@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rules",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "rules"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "idList": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/id" }
+    },
+    "textList": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "rate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "rate", "base"],
+      "properties": {
+        "type": { "const": "rate" },
+        "rate": { "type": "string", "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$" },
+        "base": { "enum": ["sale_proceeds"] }
+      }
+    },
+    "amount": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "amount", "currency"],
+      "properties": {
+        "type": { "const": "amount" },
+        "amount": { "type": "integer" },
+        "currency": { "enum": ["KRW"] }
+      }
+    },
+    "sourceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "locator": { "type": "string", "minLength": 1 }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "accounts",
+        "metric",
+        "state",
+        "event",
+        "effective_from",
+        "effective_to",
+        "date_basis",
+        "legal_status",
+        "review_status"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "accounts": { "$ref": "#/$defs/idList" },
+        "products": { "$ref": "#/$defs/idList" },
+        "metric": { "$ref": "#/$defs/id" },
+        "component": { "$ref": "#/$defs/id" },
+        "state": {
+          "enum": [
+            "value",
+            "exempt",
+            "deferred",
+            "not_applicable",
+            "allowed",
+            "conditional",
+            "ineligible",
+            "unknown"
+          ]
+        },
+        "value": { "oneOf": [{ "$ref": "#/$defs/rate" }, { "$ref": "#/$defs/amount" }] },
+        "event": { "enum": ["buy", "sell", "distribution", "settlement", "withdrawal"] },
+        "conditions": { "$ref": "#/$defs/textList" },
+        "effective_from": { "$ref": "#/$defs/date" },
+        "effective_to": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/date" }] },
+        "date_basis": { "enum": ["settlement_date"] },
+        "legal_status": { "enum": ["proposed", "passed", "enacted", "notice"] },
+        "promulgated_at": { "$ref": "#/$defs/date" },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/sourceRef" } },
+        "review_status": { "enum": ["unverified", "source_checked", "verified", "conflict"] },
+        "checked_at": { "$ref": "#/$defs/date" },
+        "note": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "required": ["metric"], "properties": { "metric": { "const": "eligibility" } } },
+          "then": {
+            "properties": { "state": { "enum": ["allowed", "conditional", "ineligible", "unknown"] } }
+          },
+          "else": {
+            "properties": {
+              "state": { "enum": ["value", "exempt", "deferred", "not_applicable", "unknown"] }
+            }
+          }
+        },
+        {
+          "if": { "required": ["state"], "properties": { "state": { "const": "value" } } },
+          "then": { "required": ["value"] },
+          "else": { "properties": { "value": false } }
+        },
+        {
+          "if": { "required": ["state"], "properties": { "state": { "const": "conditional" } } },
+          "then": { "required": ["conditions"] }
+        },
+        {
+          "if": {
+            "required": ["review_status"],
+            "properties": { "review_status": { "enum": ["source_checked", "verified"] } }
+          },
+          "then": {
+            "required": ["sources", "checked_at"],
+            "properties": { "sources": { "type": "array", "minItems": 1 } }
+          }
+        }
+      ]
+    }
+  }
+}

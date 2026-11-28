@@ -1,0 +1,298 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { describe, test } from 'node:test';
+import Ajv2020 from 'ajv/dist/2020.js';
+
+const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+
+const ajv = new Ajv2020({ allErrors: true });
+const validators = {
+  taxonomy: ajv.compile(readJson('../schemas/taxonomy.schema.json')),
+  sources: ajv.compile(readJson('../schemas/sources.schema.json')),
+  rules: ajv.compile(readJson('../schemas/rules.schema.json')),
+};
+
+const accepts = (kind, document) => {
+  const valid = validators[kind](document);
+  assert.ok(valid, JSON.stringify(validators[kind].errors, null, 2));
+};
+
+const rejects = (kind, document) => {
+  assert.equal(validators[kind](document), false, 'the document should not pass');
+};
+
+const baseRule = {
+  id: 'kospi_stt_2026',
+  accounts: ['general'],
+  products: ['kr_stock_kospi'],
+  metric: 'sell_transaction_tax',
+  state: 'value',
+  value: { type: 'rate', rate: '0.0005', base: 'sale_proceeds' },
+  event: 'sell',
+  effective_from: '2026-01-01',
+  effective_to: null,
+  date_basis: 'settlement_date',
+  legal_status: 'enacted',
+  sources: [{ id: 'stt_decree_2025_12', locator: '제5조제1호' }],
+  review_status: 'source_checked',
+  checked_at: '2026-11-28',
+};
+
+const rulesWith = (patch) => ({ schema_version: 1, rules: [{ ...baseRule, ...patch }] });
+
+const rulesWithout = (...keys) => {
+  const rule = { ...baseRule };
+  for (const key of keys) delete rule[key];
+  return { schema_version: 1, rules: [rule] };
+};
+
+const baseSource = {
+  id: 'stt_act',
+  kind: 'law',
+  publisher: '국가법령정보센터',
+  title: '증권거래세법',
+  url: 'https://www.law.go.kr/lsInfoP.do?lsiSeq=239245',
+  published_at: '2022-01-06',
+};
+
+const sourcesWith = (patch) => ({ schema_version: 1, sources: [{ ...baseSource, ...patch }] });
+
+const baseTaxonomy = {
+  schema_version: 1,
+  accounts: [{ id: 'general', name: '일반 위탁계좌' }],
+  products: [{ id: 'kr_stock_kospi', name: '국내 주식 (KOSPI)', kind: 'stock', listing: 'kr' }],
+  metrics: [{ id: 'sell_transaction_tax', name: '매도 거래세', scope: 'combination' }],
+  components: [],
+};
+
+describe('collected data', () => {
+  test('the taxonomy fits the schema', () => {
+    accepts('taxonomy', readJson('./fixtures/taxonomy.json'));
+  });
+
+  test('the seven sources fit the schema', () => {
+    const document = readJson('./fixtures/sources.json');
+    assert.equal(document.sources.length, 7);
+    accepts('sources', document);
+  });
+
+  test('the nine transaction tax rules fit the schema', () => {
+    const document = readJson('./fixtures/rules/transaction-tax.json');
+    assert.equal(document.rules.length, 9);
+    accepts('rules', document);
+  });
+});
+
+describe('rule', () => {
+  test('the base rule is accepted', () => {
+    accepts('rules', rulesWith({}));
+  });
+
+  test('a missing id is rejected', () => {
+    rejects('rules', rulesWithout('id'));
+  });
+
+  test('a misspelled key is rejected', () => {
+    rejects('rules', rulesWith({ efective_to: null }));
+  });
+
+  test('an id with uppercase letters or hyphens is rejected', () => {
+    rejects('rules', rulesWith({ id: 'KOSPI-STT' }));
+  });
+
+  test('an empty account list is rejected', () => {
+    rejects('rules', rulesWith({ accounts: [] }));
+  });
+
+  test('an account listed twice is rejected', () => {
+    rejects('rules', rulesWith({ accounts: ['general', 'general'] }));
+  });
+
+  test('a rule without products is accepted, for account-level metrics', () => {
+    accepts('rules', rulesWithout('products'));
+  });
+
+  test('an unknown event is rejected', () => {
+    rejects('rules', rulesWith({ event: 'hold' }));
+  });
+
+  test('an unknown legal status is rejected', () => {
+    rejects('rules', rulesWith({ legal_status: 'in_force' }));
+  });
+
+  test('an unknown date basis is rejected', () => {
+    rejects('rules', rulesWith({ date_basis: 'trade_date' }));
+  });
+
+  test('a source reference without an id is rejected', () => {
+    rejects('rules', rulesWith({ sources: [{ locator: '제5조제1호' }] }));
+  });
+
+  test('a missing schema version is rejected', () => {
+    rejects('rules', { rules: [baseRule] });
+  });
+});
+
+describe('rule state and value', () => {
+  test('state "value" without a value is rejected', () => {
+    rejects('rules', rulesWithout('value'));
+  });
+
+  test('a state other than "value" that carries a value is rejected', () => {
+    rejects('rules', rulesWith({ state: 'not_applicable' }));
+  });
+
+  test('state "exempt" without a value is accepted', () => {
+    const document = rulesWithout('value');
+    document.rules[0].state = 'exempt';
+    accepts('rules', document);
+  });
+
+  test('an unknown state is rejected', () => {
+    rejects('rules', rulesWith({ state: 'taxable' }));
+  });
+
+  test('a rate written as a number is rejected', () => {
+    rejects('rules', rulesWith({ value: { type: 'rate', rate: 0.0005, base: 'sale_proceeds' } }));
+  });
+
+  test('a rate written as a percentage is rejected', () => {
+    rejects('rules', rulesWith({ value: { type: 'rate', rate: '0.05%', base: 'sale_proceeds' } }));
+  });
+
+  test('a negative rate is rejected', () => {
+    rejects('rules', rulesWith({ value: { type: 'rate', rate: '-0.0005', base: 'sale_proceeds' } }));
+  });
+
+  test('a rate of zero is accepted', () => {
+    accepts('rules', rulesWith({ value: { type: 'rate', rate: '0', base: 'sale_proceeds' } }));
+  });
+
+  test('a rate without a base is rejected', () => {
+    rejects('rules', rulesWith({ value: { type: 'rate', rate: '0.0005' } }));
+  });
+
+  test('an amount in whole won is accepted', () => {
+    accepts('rules', rulesWith({ value: { type: 'amount', amount: 20000000, currency: 'KRW' } }));
+  });
+
+  test('an amount with a fraction is rejected', () => {
+    rejects('rules', rulesWith({ value: { type: 'amount', amount: 1.5, currency: 'KRW' } }));
+  });
+
+  test('an unknown value type is rejected', () => {
+    rejects('rules', rulesWith({ value: { type: 'bracket' } }));
+  });
+});
+
+describe('eligibility rule', () => {
+  const eligibility = (patch) => {
+    const document = rulesWithout('value');
+    Object.assign(document.rules[0], { metric: 'eligibility', event: 'buy', ...patch });
+    return document;
+  };
+
+  test('state "allowed" is accepted', () => {
+    accepts('rules', eligibility({ state: 'allowed' }));
+  });
+
+  test('a tax state on an eligibility rule is rejected', () => {
+    rejects('rules', eligibility({ state: 'exempt' }));
+  });
+
+  test('an eligibility state on another metric is rejected', () => {
+    const document = rulesWithout('value');
+    document.rules[0].state = 'allowed';
+    rejects('rules', document);
+  });
+
+  test('state "conditional" without conditions is rejected', () => {
+    rejects('rules', eligibility({ state: 'conditional' }));
+  });
+
+  test('state "conditional" with conditions is accepted', () => {
+    accepts('rules', eligibility({ state: 'conditional', conditions: ['투자자 교육 이수'] }));
+  });
+});
+
+describe('rule dates', () => {
+  test('a date that is not YYYY-MM-DD is rejected', () => {
+    rejects('rules', rulesWith({ effective_from: '2026-1-1' }));
+  });
+
+  test('a missing end date is rejected, an open end is written as null', () => {
+    rejects('rules', rulesWithout('effective_to'));
+  });
+});
+
+describe('rule review status', () => {
+  test('"source_checked" without sources is rejected', () => {
+    rejects('rules', rulesWithout('sources'));
+  });
+
+  test('"source_checked" with an empty source list is rejected', () => {
+    rejects('rules', rulesWith({ sources: [] }));
+  });
+
+  test('"source_checked" without a check date is rejected', () => {
+    rejects('rules', rulesWithout('checked_at'));
+  });
+
+  test('"verified" without sources is rejected', () => {
+    const document = rulesWithout('sources');
+    document.rules[0].review_status = 'verified';
+    rejects('rules', document);
+  });
+
+  test('"unverified" without sources or a check date is accepted', () => {
+    const document = rulesWithout('sources', 'checked_at');
+    document.rules[0].review_status = 'unverified';
+    accepts('rules', document);
+  });
+
+  test('an unknown review status is rejected', () => {
+    rejects('rules', rulesWith({ review_status: 'checked' }));
+  });
+});
+
+describe('source', () => {
+  test('the base source is accepted', () => {
+    accepts('sources', sourcesWith({}));
+  });
+
+  test('an unknown kind is rejected', () => {
+    rejects('sources', sourcesWith({ kind: 'blog' }));
+  });
+
+  test('a URL that is not https is rejected', () => {
+    rejects('sources', sourcesWith({ url: 'law.go.kr' }));
+  });
+
+  test('a misspelled key is rejected', () => {
+    rejects('sources', sourcesWith({ licence: 'KOGL-1' }));
+  });
+});
+
+describe('taxonomy', () => {
+  test('the base taxonomy is accepted', () => {
+    accepts('taxonomy', baseTaxonomy);
+  });
+
+  test('a product without a listing market is rejected', () => {
+    rejects('taxonomy', {
+      ...baseTaxonomy,
+      products: [{ id: 'kr_stock_kospi', name: '국내 주식 (KOSPI)', kind: 'stock' }],
+    });
+  });
+
+  test('a metric with an unknown scope is rejected', () => {
+    rejects('taxonomy', {
+      ...baseTaxonomy,
+      metrics: [{ id: 'sell_transaction_tax', name: '매도 거래세', scope: 'product' }],
+    });
+  });
+
+  test('a member without a name is rejected', () => {
+    rejects('taxonomy', { ...baseTaxonomy, accounts: [{ id: 'general' }] });
+  });
+});
