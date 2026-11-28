@@ -140,14 +140,14 @@ describe('rule', () => {
     rejects('rules', rulesWith({ legal_status: 'in_force' }));
   });
 
-  test('settlement, transfer, and payment dates are accepted as a date basis', () => {
-    for (const basis of ['settlement_date', 'transfer_date', 'payment_date']) {
+  test('settlement, transfer, payment, and trade dates are accepted as a date basis', () => {
+    for (const basis of ['settlement_date', 'transfer_date', 'payment_date', 'trade_date']) {
       accepts('rules', rulesWith({ date_basis: basis }));
     }
   });
 
   test('an unknown date basis is rejected', () => {
-    rejects('rules', rulesWith({ date_basis: 'trade_date' }));
+    rejects('rules', rulesWith({ date_basis: 'order_date' }));
   });
 
   test('a source reference without an id is rejected', () => {
@@ -242,12 +242,8 @@ describe('eligibility rule', () => {
     rejects('rules', document);
   });
 
-  test('state "conditional" without conditions is rejected', () => {
-    rejects('rules', eligibility({ state: 'conditional' }));
-  });
-
-  test('state "conditional" with conditions is accepted', () => {
-    accepts('rules', eligibility({ state: 'conditional', conditions: ['투자자 교육 이수'] }));
+  test('state "conditional" is rejected, eligibility is a yes or a no', () => {
+    rejects('rules', eligibility({ state: 'conditional', conditions: ['투자자 교육 이수'] }));
   });
 });
 

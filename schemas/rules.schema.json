@@ -82,7 +82,6 @@
             "deferred",
             "not_applicable",
             "allowed",
-            "conditional",
             "ineligible",
             "unknown"
           ]
@@ -92,7 +91,7 @@
         "conditions": { "$ref": "#/$defs/textList" },
         "effective_from": { "$ref": "#/$defs/date" },
         "effective_to": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/date" }] },
-        "date_basis": { "enum": ["settlement_date", "transfer_date", "payment_date"] },
+        "date_basis": { "enum": ["settlement_date", "transfer_date", "payment_date", "trade_date"] },
         "legal_status": { "enum": ["proposed", "passed", "enacted", "notice"] },
         "promulgated_at": { "$ref": "#/$defs/date" },
         "sources": { "type": "array", "items": { "$ref": "#/$defs/sourceRef" } },
@@ -104,7 +103,7 @@
         {
           "if": { "required": ["metric"], "properties": { "metric": { "const": "eligibility" } } },
           "then": {
-            "properties": { "state": { "enum": ["allowed", "conditional", "ineligible", "unknown"] } }
+            "properties": { "state": { "enum": ["allowed", "ineligible", "unknown"] } }
           },
           "else": {
             "properties": {
@@ -116,10 +115,6 @@
           "if": { "required": ["state"], "properties": { "state": { "const": "value" } } },
           "then": { "required": ["value"] },
           "else": { "properties": { "value": false } }
-        },
-        {
-          "if": { "required": ["state"], "properties": { "state": { "const": "conditional" } } },
-          "then": { "required": ["conditions"] }
         },
         {
           "if": {
