@@ -1,8 +1,8 @@
 # 기록 방식
 
-이슈 [#9](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/9)의 결과물입니다. 수집한 규칙과 출처를 어떤 항목으로 적는지 정합니다. 계좌, 상품, 비교 항목의 ID는 [TAXONOMY.md](TAXONOMY.md)를 따릅니다.
+이슈 [#9](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/9)의 결과물입니다. 수집한 규칙과 출처를 어떤 항목으로 적는지 정합니다. 계좌, 상품, 비교 항목의 ID는 `data/taxonomy.json`에 있고, 나누는 기준은 [TAXONOMY.md](TAXONOMY.md)에 있습니다.
 
-이 문서는 무엇을 적을지를 정합니다. 파일 형식은 이슈 [#2](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/2)에서 정합니다.
+이 문서는 무엇을 적을지를 정합니다. 데이터 파일에 적는 이름과 타입은 아래 [데이터 파일의 표현](#데이터-파일의-표현)에 있습니다.
 
 ## 규칙
 
@@ -140,57 +140,20 @@
 
 ## 기록 위치
 
-파일 형식(#2)이 정해지기 전까지 수집 결과는 `docs/data/` 아래에 Markdown으로 둡니다.
+수집 결과는 `data/` 아래 JSON 파일에 적습니다. 저장 방식은 [STORAGE.md](STORAGE.md)를 따릅니다.
 
-- 출처 목록은 `docs/data/SOURCES.md` 하나에 모읍니다.
-- 규칙은 수집 이슈마다 파일 하나에 적습니다. 예: `docs/data/TRANSACTION_TAX.md`
-- 각 파일은 필요해지는 수집 이슈에서 만듭니다.
+- 분류는 `data/taxonomy.json`에 적습니다.
+- 출처는 `data/sources.json` 하나에 모읍니다.
+- 규칙은 주제마다 `data/rules/` 아래 파일 하나에 적습니다. 예: `data/rules/transaction-tax.json`
+- 판단 근거, 확인하지 못한 것, 범위 밖은 `docs/data/`의 주제별 문서에 적습니다. 예: `docs/data/TRANSACTION_TAX.md`
 
-형식이 정해지면 이 Markdown을 그 형식으로 옮깁니다.
+값은 데이터 파일에만 적습니다. 문서에서 값을 언급해야 하면 규칙 ID로 가리킵니다.
 
 ## 예시
 
-기록 방식을 보여주기 위한 예시입니다. 값은 초기 조사에서 가져온 것이고 조문으로 확인하지 않았습니다. 이슈 [#10](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/10)에서 확인합니다.
+끝까지 적은 규칙은 `data/rules/transaction-tax.json`의 `kospi_stt_2026`입니다. 이 규칙이 가리키는 출처는 `data/sources.json`의 `stt_decree_2025_12`입니다.
 
-### 출처
-
-| 항목 | 값 |
-|---|---|
-| ID | `stt_decree_2025_12` |
-| 종류 | 법령 |
-| 기관 | 국가법령정보센터 |
-| 문서명 | 증권거래세법 시행령 개정문 |
-| 식별 정보 | 확인 안 됨 |
-| URL | https://www.law.go.kr/lsInfoP.do?chrClsCd=010102&lsiSeq=282431&viewCls=lsRvsDocInfoR |
-| 발행일 | 2025-12-31 |
-| 확인일 | 확인 안 됨 |
-| 이용조건 | 확인 안 됨 |
-
-### 규칙
-
-| 항목 | 값 |
-|---|---|
-| ID | `kospi_stt_2026` |
-| 계좌 | `general`, `isa_brokerage` |
-| 상품 | `kr_stock_kospi` |
-| 항목 | `sell_transaction_tax` |
-| 세목 | 증권거래세 |
-| 상태 | `value` |
-| 값 | 0.05% |
-| 기준 | 매도 거래대금 |
-| 발생 시점 | 매도 |
-| 조건 | 장내 거래 |
-| 적용 시작일 | 2026-01-01 |
-| 적용 종료일 | |
-| 날짜 기준 | 양도일 |
-| 법적 상태 | `enacted` |
-| 공포일 | 2025-12-31 |
-| 출처 | `stt_decree_2025_12`, 조항 확인 안 됨 |
-| 검토 상태 | `unverified` |
-| 확인일 | 확인 안 됨 |
-| 비고 | 농어촌특별세는 별도 규칙으로 기록. 날짜 기준과 계좌 범위는 #10 에서 확인 |
-
-이 예시에서 `unverified`인 이유는 조항을 적지 못했고 확인일이 없기 때문입니다. 조문에서 값과 조항을 확인하면 `source_checked`로 올립니다.
+같은 파일의 `kr_etf_stt`는 `unverified`로 남긴 예시이고, `kr_etf_rst`는 확인하지 못해 `unknown`으로 적은 예시입니다.
 
 ## 데이터 파일의 표현
 
