@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Query cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "cases"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "cases": { "type": "array", "items": { "$ref": "#/$defs/case" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "status": { "enum": ["resolved", "unknown", "ineligible"] },
+    "state": {
+      "enum": ["value", "exempt", "deferred", "not_applicable", "allowed", "conditional", "ineligible", "unknown"]
+    },
+    "conditions": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule_id", "state"],
+      "properties": {
+        "rule_id": { "$ref": "#/$defs/id" },
+        "state": { "$ref": "#/$defs/state" },
+        "value": { "type": "object" }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule_id", "state"],
+      "properties": {
+        "rule_id": { "$ref": "#/$defs/id" },
+        "component": { "$ref": "#/$defs/id" },
+        "conditions": { "$ref": "#/$defs/conditions" },
+        "state": { "$ref": "#/$defs/state" },
+        "value": { "type": "object" }
+      }
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["added", "removed", "state_changed", "value_changed"] },
+        "component": { "$ref": "#/$defs/id" },
+        "conditions": { "$ref": "#/$defs/conditions" },
+        "from": { "$ref": "#/$defs/outcome" },
+        "to": { "$ref": "#/$defs/outcome" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "added" } } },
+          "then": { "required": ["to"], "properties": { "from": false } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "removed" } } },
+          "then": { "required": ["from"], "properties": { "to": false } }
+        },
+        {
+          "if": { "properties": { "kind": { "enum": ["state_changed", "value_changed"] } } },
+          "then": { "required": ["from", "to"] }
+        }
+      ]
+    },
+    "cell": {
+      "type": "object",
+      "required": ["account", "metric"],
+      "properties": {
+        "account": { "$ref": "#/$defs/id" },
+        "product": { "$ref": "#/$defs/id" },
+        "metric": { "$ref": "#/$defs/id" },
+        "include_pending": { "type": "boolean" },
+        "include_unverified": { "type": "boolean" }
+      }
+    },
+    "cellQuery": {
+      "$ref": "#/$defs/cell",
+      "unevaluatedProperties": false,
+      "required": ["type", "date"],
+      "properties": { "type": { "const": "cell" }, "date": { "$ref": "#/$defs/date" } }
+    },
+    "diffQuery": {
+      "$ref": "#/$defs/cell",
+      "unevaluatedProperties": false,
+      "required": ["type", "from", "to"],
+      "properties": {
+        "type": { "const": "diff" },
+        "from": { "$ref": "#/$defs/date" },
+        "to": { "$ref": "#/$defs/date" }
+      }
+    },
+    "cellResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "entries"],
+      "properties": {
+        "status": { "$ref": "#/$defs/status" },
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } },
+        "eligibility_rule": { "$ref": "#/$defs/id" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "resolved" } } },
+          "then": { "properties": { "entries": { "type": "array", "minItems": 1 }, "eligibility_rule": false } },
+          "else": { "properties": { "entries": { "type": "array", "maxItems": 0 } } }
+        },
+        {
+          "if": { "properties": { "status": { "const": "ineligible" } } },
+          "then": { "required": ["eligibility_rule"] }
+        },
+        {
+          "if": { "properties": { "status": { "const": "unknown" } } },
+          "then": { "properties": { "eligibility_rule": false } }
+        }
+      ]
+    },
+    "diffResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from_status", "to_status", "changes"],
+      "properties": {
+        "from_status": { "$ref": "#/$defs/status" },
+        "to_status": { "$ref": "#/$defs/status" },
+        "changes": { "type": "array", "items": { "$ref": "#/$defs/change" } }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "description", "query", "expected"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "description": { "type": "string", "minLength": 1 },
+        "query": { "oneOf": [{ "$ref": "#/$defs/cellQuery" }, { "$ref": "#/$defs/diffQuery" }] },
+        "expected": { "oneOf": [{ "$ref": "#/$defs/cellResult" }, { "$ref": "#/$defs/diffResult" }] }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "query": { "properties": { "type": { "const": "cell" } } } } },
+          "then": { "properties": { "expected": { "$ref": "#/$defs/cellResult" } } },
+          "else": { "properties": { "expected": { "$ref": "#/$defs/diffResult" } } }
+        }
+      ]
+    }
+  }
+}
