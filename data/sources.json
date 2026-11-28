@@ -364,6 +364,144 @@
       "url": "https://investpension.miraeasset.com/contents/view.do?idx=22361",
       "published_at": "2024-12-09",
       "checked_at": "2026-11-28"
+    },
+    {
+      "id": "ita_decree_2024_12",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "소득세법 시행령",
+      "identifier": "대통령령 제35121호, 시행 2025-01-01",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=267821",
+      "published_at": "2024-12-31",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "ita_decree_2025_11",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "소득세법 시행령",
+      "identifier": "대통령령 제35878호, 시행 2025-11-28",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=279961",
+      "published_at": "2025-11-28",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "kr_us_tax_treaty",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "대한민국과 미합중국간의 소득에 관한 조세의 이중과세 회피와 탈세방지 및 국제무역과 투자의 증진을 위한 협약",
+      "identifier": "조약 제693호, 발효 1979-10-20",
+      "url": "https://www.law.go.kr/trtyInfoP.do?trtySeq=1711",
+      "published_at": "1979-09-24",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "nts_press_2026_04",
+      "kind": "agency_guidance",
+      "publisher": "국세청",
+      "title": "펀드 투자로 해외소득 얻은 금융소득종합과세 대상자는 5월 종합소득세 신고 때 펀드가 낸 세금 공제받으세요",
+      "url": "https://www.nts.go.kr/nts/na/ntt/selectNttInfo.do?mi=2201&bbsId=1028&nttSn=1350542",
+      "published_at": "2026-04-24",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "moef_brief_2025_02",
+      "kind": "agency_guidance",
+      "publisher": "기획재정부",
+      "title": "기재부 \"외국납부세액 공제 적용 제도, 합리적으로 지속 정비\"",
+      "url": "https://www.korea.kr/briefing/actuallyView.do?newsId=148939233",
+      "published_at": "2025-02-04",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "mirae_overseas_tax_guide",
+      "kind": "disclosure",
+      "publisher": "미래에셋증권",
+      "title": "해외주식 거래안내 세금안내",
+      "url": "https://securities.miraeasset.com/hki/hki3080/n04_4.do",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "moef_decree_plan_2025_01",
+      "kind": "agency_guidance",
+      "publisher": "기획재정부",
+      "title": "2024년 세법개정 후속 시행령 개정안",
+      "url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156670649",
+      "published_at": "2025-01-16",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "moef_tax_plan_2025_07",
+      "kind": "agency_guidance",
+      "publisher": "기획재정부",
+      "title": "2025년 세제개편안 발표",
+      "url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156713628",
+      "published_at": "2025-07-31",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "moef_decree_plan_2026_01",
+      "kind": "agency_guidance",
+      "publisher": "재정경제부",
+      "title": "2025년 세제개편 후속 시행령 개정안",
+      "url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156740020",
+      "published_at": "2026-01-16",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "nts_overseas_stock_2026",
+      "kind": "agency_guidance",
+      "publisher": "국세청",
+      "title": "2026년 해외주식과 세금(개인투자자용)",
+      "url": "https://www.nts.go.kr/nts/na/ntt/selectNttInfo.do?mi=40298&nttSn=1350977",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "nts_ruling_2012_485",
+      "kind": "agency_guidance",
+      "publisher": "국세청",
+      "title": "거주자의 배당소득에 대한 원천징수시 원천징수세액에서 차감하는 외국소득세액의 범위",
+      "identifier": "원천세과-485",
+      "url": "https://taxlaw.nts.go.kr/qt/USEQTA002P.do?ntstDcmId=010000000000149526",
+      "published_at": "2012-09-18",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "nts_ruling_2024_4836",
+      "kind": "agency_guidance",
+      "publisher": "국세청",
+      "title": "미국에서 자본금의 반환(ROC)으로 재분류된 배당이 배당소득에 해당하는지 여부",
+      "identifier": "서면-2024-소득-4836",
+      "url": "https://taxlaw.nts.go.kr/qt/USEQTA002P.do?ntstDcmId=200000000000010929",
+      "published_at": "2025-02-06",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "kb_isa_notice_2025_06",
+      "kind": "disclosure",
+      "publisher": "KB증권",
+      "title": "ISA계좌의 「펀드 외국납부세액 공제」 시행 안내",
+      "url": "https://m.kbsec.com/go.able?linkcd=s060300040000&seq=10008659&idt=20250630",
+      "published_at": "2025-06-30",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "kis_isa_notice_2025_07",
+      "kind": "disclosure",
+      "publisher": "한국투자증권",
+      "title": "ISA중개형 계좌 '외국납부세액 공제' 시행 안내",
+      "url": "https://m.truefriend.com/main/customer/notice/Notice.jsp?cmd=TF04ga000002&num=44873",
+      "published_at": "2025-07-01",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "eugene_foreign_tax_notice_2025_07",
+      "kind": "disclosure",
+      "publisher": "유진투자증권",
+      "title": "펀드 외국납부세액 공제 제도(ISA계좌 추가) - 공제액 계산방법 변경의 건 (25.7.1. 시행)",
+      "url": "https://www.eugenefn.com/comm/msgDetail.do?msgId=490590&menu_id=03060500&menu_level=3&boardUrl=/serv/svsc/svsc501r&msgLevel=1&dynamicColumn1=open",
+      "published_at": "2025-07-01",
+      "checked_at": "2026-11-29"
     }
   ]
 }
