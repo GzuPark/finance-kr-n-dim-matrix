@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "accounts": [
+    {
+      "id": "general",
+      "name": "일반 위탁계좌"
+    },
+    {
+      "id": "isa_brokerage",
+      "name": "중개형 ISA"
+    },
+    {
+      "id": "sample_account_a",
+      "name": "가상 계좌 A",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_account_b",
+      "name": "가상 계좌 B",
+      "note": "계약 테스트용"
+    }
+  ],
+  "products": [
+    {
+      "id": "kr_stock_kospi",
+      "name": "국내 주식 (KOSPI)",
+      "kind": "stock",
+      "listing": "kr",
+      "exposure": "kr_equity"
+    },
+    {
+      "id": "kr_stock_kosdaq",
+      "name": "국내 주식 (KOSDAQ)",
+      "kind": "stock",
+      "listing": "kr",
+      "exposure": "kr_equity"
+    },
+    {
+      "id": "us_stock",
+      "name": "미국 주식",
+      "kind": "stock",
+      "listing": "us",
+      "exposure": "foreign_equity"
+    },
+    {
+      "id": "sample_product",
+      "name": "가상 상품",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    }
+  ],
+  "metrics": [
+    {
+      "id": "eligibility",
+      "name": "거래 가능 여부",
+      "scope": "combination"
+    },
+    {
+      "id": "sell_transaction_tax",
+      "name": "매도 거래세",
+      "scope": "combination"
+    },
+    {
+      "id": "sample_fee",
+      "name": "가상 수수료",
+      "scope": "combination",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_limit",
+      "name": "가상 한도",
+      "scope": "account",
+      "note": "계약 테스트용"
+    }
+  ],
+  "components": [
+    {
+      "id": "securities_transaction_tax",
+      "name": "증권거래세"
+    },
+    {
+      "id": "rural_special_tax",
+      "name": "농어촌특별세"
+    }
+  ]
+}

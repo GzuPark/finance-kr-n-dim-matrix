@@ -1,0 +1,262 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "kospi_sell_tax_2025_12_31",
+      "description": "한 항목이 두 세목으로 이뤄지면 세목마다 하나씩 나열하고 합산하지 않는다. 세율 0은 값이다",
+      "query": { "type": "cell", "date": "2025-12-31", "account": "general", "product": "kr_stock_kospi", "metric": "sell_transaction_tax" },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          { "rule_id": "kospi_stt_8c89", "component": "securities_transaction_tax", "conditions": ["증권시장에서 거래"], "state": "value", "value": { "type": "rate", "rate": "0", "base": "sale_proceeds" } },
+          { "rule_id": "kospi_rst_ce1c", "component": "rural_special_tax", "conditions": ["증권시장에서 거래"], "state": "value", "value": { "type": "rate", "rate": "0.0015", "base": "sale_proceeds" } }
+        ]
+      }
+    },
+    {
+      "id": "kospi_sell_tax_2026_01_01",
+      "description": "종료일은 적용 기간에 들지 않는다. 종료일 당일에는 다음 규칙이 적용된다",
+      "query": { "type": "cell", "date": "2026-01-01", "account": "general", "product": "kr_stock_kospi", "metric": "sell_transaction_tax" },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          { "rule_id": "kospi_stt_ef88", "component": "securities_transaction_tax", "conditions": ["증권시장에서 거래"], "state": "value", "value": { "type": "rate", "rate": "0.0005", "base": "sale_proceeds" } },
+          { "rule_id": "kospi_rst_ce1c", "component": "rural_special_tax", "conditions": ["증권시장에서 거래"], "state": "value", "value": { "type": "rate", "rate": "0.0015", "base": "sale_proceeds" } }
+        ]
+      }
+    },
+    {
+      "id": "kosdaq_sell_tax_2025_12_31",
+      "description": "해당 없음으로 확인된 세목도 결과에 나열한다",
+      "query": { "type": "cell", "date": "2025-12-31", "account": "general", "product": "kr_stock_kosdaq", "metric": "sell_transaction_tax" },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          { "rule_id": "kosdaq_stt_5dec", "component": "securities_transaction_tax", "conditions": ["증권시장에서 거래"], "state": "value", "value": { "type": "rate", "rate": "0.0015", "base": "sale_proceeds" } },
+          { "rule_id": "kosdaq_rst_9dbc", "component": "rural_special_tax", "state": "not_applicable" }
+        ]
+      }
+    },
+    {
+      "id": "kosdaq_sell_tax_2026_01_01",
+      "description": "시작일 당일부터 새 규칙이 적용된다",
+      "query": { "type": "cell", "date": "2026-01-01", "account": "general", "product": "kr_stock_kosdaq", "metric": "sell_transaction_tax" },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          { "rule_id": "kosdaq_stt_cce1", "component": "securities_transaction_tax", "conditions": ["증권시장에서 거래"], "state": "value", "value": { "type": "rate", "rate": "0.002", "base": "sale_proceeds" } },
+          { "rule_id": "kosdaq_rst_9dbc", "component": "rural_special_tax", "state": "not_applicable" }
+        ]
+      }
+    },
+    {
+      "id": "isa_shares_the_general_rule",
+      "description": "규칙 하나가 여러 계좌를 가리키면 각 계좌에서 같은 결과가 나온다",
+      "query": { "type": "cell", "date": "2026-01-01", "account": "isa_brokerage", "product": "kr_stock_kospi", "metric": "sell_transaction_tax" },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          { "rule_id": "kospi_stt_ef88", "component": "securities_transaction_tax", "conditions": ["증권시장에서 거래"], "state": "value", "value": { "type": "rate", "rate": "0.0005", "base": "sale_proceeds" } },
+          { "rule_id": "kospi_rst_ce1c", "component": "rural_special_tax", "conditions": ["증권시장에서 거래"], "state": "value", "value": { "type": "rate", "rate": "0.0015", "base": "sale_proceeds" } }
+        ]
+      }
+    },
+    {
+      "id": "no_rule_for_the_cell",
+      "description": "규칙이 없는 조합은 미확인이다. 0이나 해당 없음으로 채우지 않는다",
+      "query": { "type": "cell", "date": "2026-01-01", "account": "general", "product": "us_stock", "metric": "sell_transaction_tax" },
+      "expected": { "status": "unknown", "entries": [] }
+    },
+    {
+      "id": "date_before_the_first_rule",
+      "description": "가장 이른 규칙의 시작일보다 앞선 날짜는 미확인이다",
+      "query": { "type": "cell", "date": "2024-12-31", "account": "general", "product": "kr_stock_kospi", "metric": "sell_transaction_tax" },
+      "expected": { "status": "unknown", "entries": [] }
+    },
+    {
+      "id": "unverified_rule_is_hidden_by_default",
+      "description": "미검증 규칙은 기본 조회에서 빠진다. 다른 규칙이 없으면 미확인이다",
+      "query": { "type": "cell", "date": "2026-01-01", "account": "sample_account_a", "product": "kr_stock_kosdaq", "metric": "sample_fee" },
+      "expected": { "status": "unknown", "entries": [] }
+    },
+    {
+      "id": "unverified_rule_is_shown_on_request",
+      "description": "미검증 규칙을 포함하도록 요청하면 결과에 나온다",
+      "query": { "type": "cell", "date": "2026-01-01", "account": "sample_account_a", "product": "kr_stock_kosdaq", "metric": "sample_fee", "include_unverified": true },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          { "rule_id": "sample_fee_4e5f", "state": "value", "value": { "type": "rate", "rate": "0.004", "base": "sale_proceeds" } }
+        ]
+      }
+    },
+    {
+      "id": "pending_rule_is_hidden_by_default",
+      "description": "정부안은 기본 조회에서 빠진다. 현재 적용되는 규칙만 나온다",
+      "query": { "type": "cell", "date": "2027-06-01", "account": "sample_account_a", "product": "kr_stock_kospi", "metric": "sample_fee" },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          { "rule_id": "sample_fee_6a7b", "state": "value", "value": { "type": "rate", "rate": "0.001", "base": "sale_proceeds" } }
+        ]
+      }
+    },
+    {
+      "id": "pending_rule_is_shown_on_request",
+      "description": "정부안을 포함하도록 요청하면 현재 규칙과 정부안을 함께 나열한다. 정부안이 현재 규칙을 대신하지 않는다",
+      "query": { "type": "cell", "date": "2027-06-01", "account": "sample_account_a", "product": "kr_stock_kospi", "metric": "sample_fee", "include_pending": true },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          { "rule_id": "sample_fee_6a7b", "state": "value", "value": { "type": "rate", "rate": "0.001", "base": "sale_proceeds" } },
+          { "rule_id": "sample_fee_8c9d", "state": "value", "value": { "type": "rate", "rate": "0.0005", "base": "sale_proceeds" } }
+        ]
+      }
+    },
+    {
+      "id": "ineligible_combination_blocks_other_metrics",
+      "description": "거래 불가인 조합의 다른 항목은 거래 불가로 나오고, 근거가 되는 거래 가능 여부 규칙을 가리킨다",
+      "query": { "type": "cell", "date": "2026-01-01", "account": "sample_account_b", "product": "sample_product", "metric": "sample_fee" },
+      "expected": { "status": "ineligible", "entries": [], "eligibility_rule": "sample_eligibility_ab12" }
+    },
+    {
+      "id": "eligibility_metric_reports_its_own_rule",
+      "description": "거래 가능 여부 항목 자체를 조회하면 그 규칙이 그대로 나온다",
+      "query": { "type": "cell", "date": "2026-01-01", "account": "sample_account_b", "product": "sample_product", "metric": "eligibility" },
+      "expected": {
+        "status": "resolved",
+        "entries": [{ "rule_id": "sample_eligibility_ab12", "state": "ineligible" }]
+      }
+    },
+    {
+      "id": "allowed_combination_resolves_normally",
+      "description": "거래 가능인 조합은 다른 항목을 평소대로 조회한다",
+      "query": { "type": "cell", "date": "2025-06-01", "account": "sample_account_a", "product": "sample_product", "metric": "sample_fee" },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          { "rule_id": "sample_fee_a1b2", "state": "value", "value": { "type": "rate", "rate": "0.001", "base": "sale_proceeds" } }
+        ]
+      }
+    },
+    {
+      "id": "rules_with_different_conditions_are_listed_together",
+      "description": "조건이 다른 규칙은 하나를 고르지 않고 조건과 함께 모두 나열한다",
+      "query": { "type": "cell", "date": "2026-01-01", "account": "sample_account_a", "product": "us_stock", "metric": "sample_fee" },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          { "rule_id": "sample_fee_0a1b", "conditions": ["온라인"], "state": "value", "value": { "type": "rate", "rate": "0.001", "base": "sale_proceeds" } },
+          { "rule_id": "sample_fee_2c3d", "conditions": ["오프라인"], "state": "value", "value": { "type": "rate", "rate": "0.003", "base": "sale_proceeds" } }
+        ]
+      }
+    },
+    {
+      "id": "account_level_metric_has_no_product",
+      "description": "계좌 단위 항목은 상품 없이 조회한다",
+      "query": { "type": "cell", "date": "2025-06-01", "account": "sample_account_a", "metric": "sample_limit" },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          { "rule_id": "sample_limit_ef56", "state": "value", "value": { "type": "amount", "amount": 1000000, "currency": "KRW" } }
+        ]
+      }
+    },
+    {
+      "id": "diff_kospi_sell_tax",
+      "description": "달라진 세목만 보고한다. 값이 같은 농어촌특별세는 변화에 넣지 않는다",
+      "query": { "type": "diff", "from": "2025-12-31", "to": "2026-01-01", "account": "general", "product": "kr_stock_kospi", "metric": "sell_transaction_tax" },
+      "expected": {
+        "from_status": "resolved",
+        "to_status": "resolved",
+        "changes": [
+          {
+            "kind": "value_changed",
+            "component": "securities_transaction_tax",
+            "conditions": ["증권시장에서 거래"],
+            "from": { "rule_id": "kospi_stt_8c89", "state": "value", "value": { "type": "rate", "rate": "0", "base": "sale_proceeds" } },
+            "to": { "rule_id": "kospi_stt_ef88", "state": "value", "value": { "type": "rate", "rate": "0.0005", "base": "sale_proceeds" } }
+          }
+        ]
+      }
+    },
+    {
+      "id": "diff_kosdaq_sell_tax",
+      "description": "해당 없음으로 그대로인 세목은 변화에 넣지 않는다",
+      "query": { "type": "diff", "from": "2025-12-31", "to": "2026-01-01", "account": "general", "product": "kr_stock_kosdaq", "metric": "sell_transaction_tax" },
+      "expected": {
+        "from_status": "resolved",
+        "to_status": "resolved",
+        "changes": [
+          {
+            "kind": "value_changed",
+            "component": "securities_transaction_tax",
+            "conditions": ["증권시장에서 거래"],
+            "from": { "rule_id": "kosdaq_stt_5dec", "state": "value", "value": { "type": "rate", "rate": "0.0015", "base": "sale_proceeds" } },
+            "to": { "rule_id": "kosdaq_stt_cce1", "state": "value", "value": { "type": "rate", "rate": "0.002", "base": "sale_proceeds" } }
+          }
+        ]
+      }
+    },
+    {
+      "id": "diff_ignores_a_change_of_rule_only",
+      "description": "규칙이 바뀌어도 상태와 값이 같으면 변화가 아니다",
+      "query": { "type": "diff", "from": "2025-06-01", "to": "2026-06-01", "account": "sample_account_a", "product": "sample_product", "metric": "sample_fee" },
+      "expected": { "from_status": "resolved", "to_status": "resolved", "changes": [] }
+    },
+    {
+      "id": "diff_reports_a_state_change",
+      "description": "상태가 바뀌면 값의 변화와 구분해 보고한다",
+      "query": { "type": "diff", "from": "2025-06-01", "to": "2026-06-01", "account": "sample_account_b", "product": "us_stock", "metric": "sample_fee" },
+      "expected": {
+        "from_status": "resolved",
+        "to_status": "resolved",
+        "changes": [
+          {
+            "kind": "state_changed",
+            "from": { "rule_id": "sample_fee_1e2f", "state": "exempt" },
+            "to": { "rule_id": "sample_fee_3a4b", "state": "value", "value": { "type": "rate", "rate": "0.001", "base": "sale_proceeds" } }
+          }
+        ]
+      }
+    },
+    {
+      "id": "diff_reports_added_entries",
+      "description": "앞 날짜에 규칙이 없었으면 뒤 날짜의 규칙을 모두 추가로 보고한다",
+      "query": { "type": "diff", "from": "2024-12-31", "to": "2025-12-31", "account": "general", "product": "kr_stock_kospi", "metric": "sell_transaction_tax" },
+      "expected": {
+        "from_status": "unknown",
+        "to_status": "resolved",
+        "changes": [
+          {
+            "kind": "added",
+            "component": "securities_transaction_tax",
+            "conditions": ["증권시장에서 거래"],
+            "to": { "rule_id": "kospi_stt_8c89", "state": "value", "value": { "type": "rate", "rate": "0", "base": "sale_proceeds" } }
+          },
+          {
+            "kind": "added",
+            "component": "rural_special_tax",
+            "conditions": ["증권시장에서 거래"],
+            "to": { "rule_id": "kospi_rst_ce1c", "state": "value", "value": { "type": "rate", "rate": "0.0015", "base": "sale_proceeds" } }
+          }
+        ]
+      }
+    },
+    {
+      "id": "diff_reports_removed_entries",
+      "description": "뒤 날짜에 규칙이 없으면 앞 날짜의 규칙을 제거로 보고한다",
+      "query": { "type": "diff", "from": "2025-06-01", "to": "2026-06-01", "account": "sample_account_a", "metric": "sample_limit" },
+      "expected": {
+        "from_status": "resolved",
+        "to_status": "unknown",
+        "changes": [
+          {
+            "kind": "removed",
+            "from": { "rule_id": "sample_limit_ef56", "state": "value", "value": { "type": "amount", "amount": 1000000, "currency": "KRW" } }
+          }
+        ]
+      }
+    }
+  ]
+}
