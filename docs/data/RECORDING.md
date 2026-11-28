@@ -184,7 +184,7 @@
 | 조건 | `conditions` | 문장 목록 | 아니오 |
 | 적용 시작일 | `effective_from` | 날짜 | 예 |
 | 적용 종료일 | `effective_to` | 날짜 또는 `null` | 예 |
-| 날짜 기준 | `date_basis` | `settlement_date`, `transfer_date`, `payment_date` | 예 |
+| 날짜 기준 | `date_basis` | `settlement_date`, `transfer_date`, `payment_date`, `trade_date`, `enrollment_date`, `termination_date` | 예 |
 | 법적 상태 | `legal_status` | 정해진 값 | 예 |
 | 공포일 | `promulgated_at` | 날짜 | 아니오 |
 | 출처 | `sources` | `{ id, locator }` 목록 | 검토 상태가 `source_checked` 이상이면 필수 |
@@ -209,11 +209,18 @@
     | `dividend` | 배당금, 분배금 |
     | `fund_sale_gain` | 집합투자증권을 팔 때의 배당소득금액 |
     | `withheld_income_tax` | 원천징수하는 소득세 |
+    | `income_over_allowance` | 비과세 한도를 넘는 이자소득과 배당소득 |
 
 - **금액.** `{ "type": "amount", "amount": 20000000, "currency": "KRW" }`
   - `amount`는 원 단위 정수입니다.
 
-공제, 손익통산, 구간별 세율처럼 이 둘로 표현되지 않는 규칙은 필요해지는 수집 이슈에서 `type`을 추가합니다.
+- **기간.** `{ "type": "duration", "years": 3 }`
+  - `years`는 1 이상의 정수입니다.
+- **문장.** `{ "type": "text", "text": "19세 이상인 거주자" }`
+  - 가입 요건처럼 숫자로 적을 수 없는 규칙에 씁니다.
+  - 숫자로 적을 수 있는 것은 문장으로 적지 않습니다.
+
+구간별 세율처럼 위 네 가지로 표현되지 않는 규칙은 필요해지는 수집 이슈에서 `type`을 추가합니다.
 
 ### 그 밖의 표현
 
@@ -229,6 +236,7 @@
 - **적용 종료일.** 유일한 예외입니다. 항상 적고, 종료가 없으면 `null`을 적습니다. 빠뜨린 것과 종료가 없는 것을 구분하기 위해서입니다.
 - **상태.** `metric`이 `eligibility`이면 거래 가능 여부의 값만, 그 밖에는 값의 상태만 쓸 수 있습니다.
 - **조건.** 사람이 읽는 문장으로 적습니다. 조회에서 조건으로 걸러야 하는 시점에 정해진 키로 바꿉니다.
+- **조건보다 계좌 나누기.** 가입 유형처럼 계좌에 따라 값이 달라지면 조건으로 적지 않고 분류에서 계좌를 나눕니다. 같은 칸에 값이 둘 나오지 않게 하기 위해서입니다. 중개형 ISA의 일반형과 서민형·농어민형이 그렇게 나뉘어 있습니다.
 - **정해진 값의 목록.** `base`, `date_basis`, 상품의 `kind`처럼 목록에 없는 값이 필요하면 스키마에 먼저 추가합니다.
 - **모르는 키.** 스키마에 없는 키는 허용하지 않습니다. 오타를 잡기 위해서입니다.
 
