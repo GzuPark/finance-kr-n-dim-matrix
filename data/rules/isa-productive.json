@@ -1,0 +1,365 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "isa_productive_enrollment_47f9",
+      "accounts": [
+        "isa_productive"
+      ],
+      "metric": "enrollment_requirement",
+      "state": "value",
+      "value": {
+        "type": "text",
+        "text": "19세 이상인 거주자, 또는 15세 이상인 근로소득자. 직전 3개 과세기간 가운데 한 번이라도 금융소득종합과세 대상이었던 사람은 제외"
+      },
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "date_basis": "enrollment_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "assembly_bill_2221039"
+        },
+        {
+          "id": "nabo_tax_bill_2026",
+          "locator": "98쪽 표 46"
+        },
+        {
+          "id": "korea_tax_plan_2026_08"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-29",
+      "note": "정부안. 국회 의결 전이어서 내용과 시행 시기가 바뀔 수 있음. 계좌를 여러 개 가질 수 있음. 2029-12-31까지 가입한 계좌가 대상"
+    },
+    {
+      "id": "isa_productive_contribution_ef73",
+      "accounts": [
+        "isa_productive"
+      ],
+      "metric": "contribution_limit",
+      "component": "annual_limit",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 20000000,
+        "currency": "KRW"
+      },
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "assembly_bill_2221039"
+        },
+        {
+          "id": "nabo_tax_bill_2026",
+          "locator": "98쪽 표 46"
+        },
+        {
+          "id": "korea_tax_plan_2026_08"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-29",
+      "note": "정부안. 국회 의결 전이어서 내용과 시행 시기가 바뀔 수 있음. 쓰지 않은 한도는 다음 해로 넘어감. 일반 ISA, 청년미래적금, 청년도약계좌의 만기 자금은 연간 한도와 별도로 납입할 수 있고 총 한도에는 들어감"
+    },
+    {
+      "id": "isa_productive_contribution_1b5e",
+      "accounts": [
+        "isa_productive"
+      ],
+      "metric": "contribution_limit",
+      "component": "total_limit",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 200000000,
+        "currency": "KRW"
+      },
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "assembly_bill_2221039"
+        },
+        {
+          "id": "nabo_tax_bill_2026",
+          "locator": "98쪽 표 46"
+        },
+        {
+          "id": "nabo_tax_bill_2026",
+          "locator": "100쪽 각주 81"
+        },
+        {
+          "id": "korea_tax_plan_2026_08"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-29",
+      "note": "정부안. 국회 의결 전이어서 내용과 시행 시기가 바뀔 수 있음"
+    },
+    {
+      "id": "isa_productive_allowance_2ea3",
+      "accounts": [
+        "isa_productive"
+      ],
+      "metric": "tax_free_allowance",
+      "state": "value",
+      "value": {
+        "type": "text",
+        "text": "한도 없음"
+      },
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "date_basis": "termination_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "assembly_bill_2221039"
+        },
+        {
+          "id": "nabo_tax_bill_2026",
+          "locator": "98쪽 표 46"
+        },
+        {
+          "id": "korea_tax_plan_2026_08"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-29",
+      "note": "정부안. 국회 의결 전이어서 내용과 시행 시기가 바뀔 수 있음. 계좌에서 생긴 이자소득과 배당소득 전액을 비과세"
+    },
+    {
+      "id": "isa_productive_settlement_146b",
+      "accounts": [
+        "isa_productive"
+      ],
+      "metric": "settlement_tax",
+      "component": "income_tax",
+      "state": "exempt",
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "date_basis": "termination_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "assembly_bill_2221039"
+        },
+        {
+          "id": "nabo_tax_bill_2026",
+          "locator": "98쪽 표 46"
+        },
+        {
+          "id": "korea_tax_plan_2026_08"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-29",
+      "note": "정부안. 국회 의결 전이어서 내용과 시행 시기가 바뀔 수 있음. 이자소득과 배당소득을 한도 없이 비과세. 의무 기간 안에 납입 원금보다 많이 인출하면 중도 해지로 보고 비과세한 소득세를 추징"
+    },
+    {
+      "id": "isa_productive_mandatory_period_c873",
+      "accounts": [
+        "isa_productive"
+      ],
+      "metric": "mandatory_period",
+      "state": "value",
+      "value": {
+        "type": "duration",
+        "years": 3
+      },
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "date_basis": "enrollment_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "assembly_bill_2221039"
+        },
+        {
+          "id": "nabo_tax_bill_2026",
+          "locator": "98쪽 표 46"
+        },
+        {
+          "id": "korea_tax_plan_2026_08"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-29",
+      "note": "정부안. 국회 의결 전이어서 내용과 시행 시기가 바뀔 수 있음. 최초 계약기간. 총 계약기간은 10년까지 연장할 수 있다고 정부가 발표"
+    },
+    {
+      "id": "isa_productive_youth_deduction_31f3",
+      "accounts": [
+        "isa_productive"
+      ],
+      "metric": "tax_deduction",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.1",
+        "base": "contribution"
+      },
+      "conditions": [
+        "15세 이상 34세 이하",
+        "직전 과세기간의 총급여 7천500만원 이하 또는 종합소득금액 6천300만원 이하"
+      ],
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "assembly_bill_2221039"
+        },
+        {
+          "id": "nabo_tax_bill_2026",
+          "locator": "98쪽 표 46"
+        },
+        {
+          "id": "nabo_tax_bill_2026",
+          "locator": "99쪽"
+        },
+        {
+          "id": "korea_tax_plan_2026_08"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-29",
+      "note": "정부안. 국회 의결 전이어서 내용과 시행 시기가 바뀔 수 있음. 세액공제가 아니라 소득공제. 납입액의 이 비율을 소득에서 뺌. 그 해의 총급여가 8천500만원 또는 종합소득금액이 7천만원을 넘으면 공제하지 않음"
+    },
+    {
+      "id": "isa_productive_youth_deduction_b34a",
+      "accounts": [
+        "isa_productive"
+      ],
+      "metric": "tax_deduction",
+      "component": "annual_limit",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 2000000,
+        "currency": "KRW"
+      },
+      "conditions": [
+        "15세 이상 34세 이하",
+        "직전 과세기간의 총급여 7천500만원 이하 또는 종합소득금액 6천300만원 이하"
+      ],
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "assembly_bill_2221039"
+        },
+        {
+          "id": "nabo_tax_bill_2026",
+          "locator": "98쪽 표 46"
+        },
+        {
+          "id": "korea_tax_plan_2026_08"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-29",
+      "note": "정부안. 국회 의결 전이어서 내용과 시행 시기가 바뀔 수 있음. 소득공제 금액의 연간 한도"
+    },
+    {
+      "id": "isa_productive_kr_eligibility_6e0d",
+      "accounts": [
+        "isa_productive"
+      ],
+      "products": [
+        "kr_stock_kospi",
+        "kr_stock_kosdaq",
+        "kr_etf_kr_equity"
+      ],
+      "metric": "eligibility",
+      "state": "allowed",
+      "event": "buy",
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "assembly_bill_2221039"
+        },
+        {
+          "id": "nabo_tax_bill_2026",
+          "locator": "98쪽 표 46"
+        },
+        {
+          "id": "korea_tax_plan_2026_08"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-29",
+      "note": "정부안. 국회 의결 전이어서 내용과 시행 시기가 바뀔 수 있음. 투자 대상은 국내 상장주식, 국내 주식형 펀드, 국민성장펀드, 기업성장집합투자기구 등. 국내 주식형 펀드로 인정되는 주식 비율은 정해지지 않음"
+    },
+    {
+      "id": "isa_productive_foreign_etf_eligibility_dac7",
+      "accounts": [
+        "isa_productive"
+      ],
+      "products": [
+        "kr_etf_foreign_equity"
+      ],
+      "metric": "eligibility",
+      "state": "ineligible",
+      "event": "buy",
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "korea_tax_plan_2026_08"
+        },
+        {
+          "id": "nabo_tax_bill_2026",
+          "locator": "98쪽 표 46"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-29",
+      "note": "정부안. 국회 의결 전이어서 내용과 시행 시기가 바뀔 수 있음. 정부가 일반 ISA와 달리 국내에 상장된 해외 ETF에는 투자할 수 없다고 발표"
+    },
+    {
+      "id": "isa_productive_other_eligibility_4d08",
+      "accounts": [
+        "isa_productive"
+      ],
+      "products": [
+        "us_stock",
+        "us_etf",
+        "kr_etf_bond",
+        "kr_etf_leveraged_inverse"
+      ],
+      "metric": "eligibility",
+      "state": "unknown",
+      "event": "buy",
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "nabo_tax_bill_2026",
+          "locator": "98쪽 표 46"
+        },
+        {
+          "id": "korea_tax_plan_2026_08"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-29",
+      "note": "정부안. 국회 의결 전이어서 내용과 시행 시기가 바뀔 수 있음. 정부안이 나열한 투자 대상에 없음. 목록이 \"등\"으로 끝나고 세부 범위는 정해지지 않아 가능 여부를 정하지 못함"
+    }
+  ]
+}
