@@ -124,7 +124,7 @@ ISA는 상품마다 세금을 매기지 않습니다. 계좌 안에서 생긴 �
 | 만기 자금을 연금계좌로 옮길 때의 세액공제 | 연금계좌 쪽의 규칙. [PENSION_SAVINGS_IRP.md](PENSION_SAVINGS_IRP.md) |
 | 납입액에 대한 세액공제 | ISA에 그런 공제가 없다는 것을 조문으로 가리킬 수 없음 |
 | 신탁형, 일임형 ISA | 분류의 범위 밖 |
-| 생산적금융 ISA | 정부안. 이슈 #15 |
+| 생산적금융 ISA | 정부안. [ISA_PRODUCTIVE.md](ISA_PRODUCTIVE.md) |
 
 ## 남은 기록
 

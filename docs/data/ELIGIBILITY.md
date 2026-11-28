@@ -4,7 +4,7 @@
 
 값은 `data/rules/eligibility.json`에 있고, 출처는 `data/sources.json`에 있습니다. 이 문서에는 값을 적지 않고 규칙 ID와 출처 ID로 가리킵니다. 상태의 뜻은 [RECORDING.md](RECORDING.md)를 따릅니다.
 
-생산적금융 ISA는 정부안이어서 이 문서에서 다루지 않습니다. 이슈 #15에서 다룹니다.
+생산적금융 ISA는 정부안이어서 이 문서에서 다루지 않습니다. [ISA_PRODUCTIVE.md](ISA_PRODUCTIVE.md)에 있습니다.
 
 ## 근거의 종류
 
@@ -74,7 +74,7 @@
 
 | 내용 | 이유 |
 |---|---|
-| 생산적금융 ISA | 정부안. 이슈 #15 |
+| 생산적금융 ISA | 정부안. [ISA_PRODUCTIVE.md](ISA_PRODUCTIVE.md) |
 | 증권사마다 다른 취급 여부 | 법령상 가능 여부를 적었고, 개별 증권사의 취급 여부는 수집하지 않음 |
 | 신탁형, 일임형 ISA | 분류의 범위 밖 |
 | 은행, 보험사의 연금저축 | 분류가 증권사 계좌 기준 |
