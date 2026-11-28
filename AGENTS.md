@@ -45,6 +45,8 @@ Changes that touch only documents do not need tests.
 
 Run the tests with `pnpm test`. Install dependencies with `pnpm install`.
 
+`pnpm test` also checks every file under `data/` against the schemas and the cross-file rules in `tools/check-dataset.mjs`. GitHub Actions runs the same command on every pull request.
+
 ## Commit messages
 
 Format: `<type>: <short description>`
