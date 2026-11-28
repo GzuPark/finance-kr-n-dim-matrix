@@ -195,7 +195,20 @@ describe('rule state and value', () => {
   });
 
   test('every base that tax rules multiply a rate by is accepted', () => {
-    for (const base of ['sale_proceeds', 'capital_gain', 'dividend', 'fund_sale_gain', 'withheld_income_tax', 'income_over_allowance']) {
+    const bases = [
+      'sale_proceeds',
+      'capital_gain',
+      'dividend',
+      'fund_sale_gain',
+      'withheld_income_tax',
+      'income_over_allowance',
+      'contribution',
+      'income_tax_credit',
+      'taxable_withdrawal',
+      'retirement_income_tax',
+      'account_balance',
+    ];
+    for (const base of bases) {
       accepts('rules', rulesWith({ value: { type: 'rate', rate: '0.14', base } }));
     }
   });
