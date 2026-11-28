@@ -16,6 +16,9 @@ The directory layout, tooling, and data format are not decided yet. Decide each 
 ## Working rules
 
 - Work from GitHub issues. Use one branch for each issue.
+- Write each issue in enough detail that someone can act on it without asking what it means.
+- Issue comments are the decision record. After you commit, leave a comment on the issue with the result: what was done, what differs from the plan or the issue, and why.
+- Before you commit, comment only for a major change of direction or a critical problem. Do not comment on work in progress.
 - Do each task in its own git worktree. Do not work in the main checkout.
 - Keep changes small. Do not create structure or files that were not requested.
 - Put documents under `docs/`, in a subdirectory for each purpose, such as `docs/plan/`. Write document file names in uppercase, such as `DATA_COLLECTION.md`.
