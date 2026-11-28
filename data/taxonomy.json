@@ -210,6 +210,14 @@
     {
       "id": "separate_taxation_threshold",
       "name": "분리과세 기준금액"
+    },
+    {
+      "id": "foreign_withholding_tax",
+      "name": "외국 원천징수세"
+    },
+    {
+      "id": "foreign_tax_credit",
+      "name": "외국납부세액 차감"
     }
   ]
 }
