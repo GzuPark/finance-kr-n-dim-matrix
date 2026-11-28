@@ -14,7 +14,7 @@
     "source": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "kind", "publisher", "title", "url", "published_at"],
+      "required": ["id", "kind", "publisher", "title", "url"],
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "kind": { "enum": ["law", "agency_guidance", "disclosure", "reference"] },

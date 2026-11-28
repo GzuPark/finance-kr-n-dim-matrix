@@ -140,6 +140,12 @@ describe('rule', () => {
     rejects('rules', rulesWith({ legal_status: 'in_force' }));
   });
 
+  test('settlement, transfer, and payment dates are accepted as a date basis', () => {
+    for (const basis of ['settlement_date', 'transfer_date', 'payment_date']) {
+      accepts('rules', rulesWith({ date_basis: basis }));
+    }
+  });
+
   test('an unknown date basis is rejected', () => {
     rejects('rules', rulesWith({ date_basis: 'trade_date' }));
   });
@@ -186,6 +192,16 @@ describe('rule state and value', () => {
 
   test('a rate of zero is accepted', () => {
     accepts('rules', rulesWith({ value: { type: 'rate', rate: '0', base: 'sale_proceeds' } }));
+  });
+
+  test('every base that tax rules multiply a rate by is accepted', () => {
+    for (const base of ['sale_proceeds', 'capital_gain', 'dividend', 'fund_sale_gain', 'withheld_income_tax']) {
+      accepts('rules', rulesWith({ value: { type: 'rate', rate: '0.14', base } }));
+    }
+  });
+
+  test('a base outside the list is rejected', () => {
+    rejects('rules', rulesWith({ value: { type: 'rate', rate: '0.14', base: 'profit' } }));
   });
 
   test('a rate without a base is rejected', () => {
@@ -278,6 +294,11 @@ describe('rule review status', () => {
 describe('source', () => {
   test('the base source is accepted', () => {
     accepts('sources', sourcesWith({}));
+  });
+
+  test('a source without a publication date is accepted, some web pages show none', () => {
+    const { published_at: _publishedAt, ...undated } = baseSource;
+    accepts('sources', { schema_version: 1, sources: [undated] });
   });
 
   test('an unknown kind is rejected', () => {
