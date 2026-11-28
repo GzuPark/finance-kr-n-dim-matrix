@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import Ajv2020 from 'ajv/dist/2020.js';
 
@@ -66,20 +66,18 @@ const baseTaxonomy = {
 };
 
 describe('collected data', () => {
-  test('the taxonomy fits the schema', () => {
-    accepts('taxonomy', readJson('./fixtures/taxonomy.json'));
+  test('data/taxonomy.json fits the schema', () => {
+    accepts('taxonomy', readJson('../data/taxonomy.json'));
   });
 
-  test('the seven sources fit the schema', () => {
-    const document = readJson('./fixtures/sources.json');
-    assert.equal(document.sources.length, 7);
-    accepts('sources', document);
+  test('data/sources.json fits the schema', () => {
+    accepts('sources', readJson('../data/sources.json'));
   });
 
-  test('the nine transaction tax rules fit the schema', () => {
-    const document = readJson('./fixtures/rules/transaction-tax.json');
-    assert.equal(document.rules.length, 9);
-    accepts('rules', document);
+  test('every file under data/rules fits the schema', () => {
+    const files = readdirSync(new URL('../data/rules/', import.meta.url));
+    assert.notEqual(files.length, 0, 'data/rules has no files');
+    for (const file of files) accepts('rules', readJson(`../data/rules/${file}`));
   });
 });
 
