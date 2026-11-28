@@ -1,0 +1,863 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "pension_enrollment_02bd",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "enrollment_requirement",
+      "state": "value",
+      "value": {
+        "type": "text",
+        "text": "가입 대상에 제한이 없음"
+      },
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "enrollment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_decree_2026_09",
+          "locator": "제40조의2제1항제1호"
+        },
+        {
+          "id": "fss_pension_overview",
+          "locator": "연금저축계좌 비교표의 가입대상"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "시행령은 계좌의 종류만 정하고 가입자의 나이나 소득을 제한하지 않음. 세액공제는 종합소득이 있는 거주자만 받음"
+    },
+    {
+      "id": "pension_contribution_03ba",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "contribution_limit",
+      "component": "annual_limit",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 18000000,
+        "currency": "KRW"
+      },
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_decree_2026_09",
+          "locator": "제40조의2제2항제1호가목"
+        },
+        {
+          "id": "rpa_decree_2026_03",
+          "locator": "제17조의2"
+        },
+        {
+          "id": "fss_pension_overview"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "연금저축계좌와 퇴직연금계좌를 모두 합친 한도. ISA 만기 전환금액, 주택차액, 연금부동산 양도차액은 이 한도와 별도로 납입. IRP는 퇴직급여를 뺀 본인 부담금 기준. 2023년 7월 시행 시행령과 현행 시행령에서 금액이 같음을 확인"
+    },
+    {
+      "id": "pension_credit_limit_bb72",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "tax_deduction",
+      "component": "annual_limit",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 6000000,
+        "currency": "KRW"
+      },
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제59조의3제1항"
+        },
+        {
+          "id": "ita_2024_12",
+          "locator": "제59조의3제1항"
+        },
+        {
+          "id": "nts_pension_credit"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "연금저축계좌 납입액 중 세액공제 대상이 되는 금액의 한도"
+    },
+    {
+      "id": "pension_credit_isa_transfer_d2fd",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "tax_deduction",
+      "component": "annual_limit",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 3000000,
+        "currency": "KRW"
+      },
+      "conditions": [
+        "개인종합자산관리계좌의 만기 잔액을 연금계좌로 납입"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제59조의3제3항, 제4항"
+        },
+        {
+          "id": "ita_2024_12",
+          "locator": "제59조의3제3항, 제4항"
+        },
+        {
+          "id": "nts_pension_credit"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "전환금액의 10%와 이 금액 중 적은 금액만큼 세액공제 대상 한도가 늘어남. 두 과세기간에 걸쳐 납입하면 직전 과세기간에 적용된 금액을 뺌"
+    },
+    {
+      "id": "pension_credit_rate_caa6",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "tax_deduction",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.12",
+        "base": "contribution"
+      },
+      "conditions": [
+        "종합소득금액 4천500만원 초과 (근로소득만 있으면 총급여액 5천500만원 초과)"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제59조의3제1항"
+        },
+        {
+          "id": "ita_2024_12",
+          "locator": "제59조의3제1항"
+        },
+        {
+          "id": "nts_pension_credit"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "세액공제 대상 한도 이내의 납입액에 곱함. 종합소득산출세액에서 공제"
+    },
+    {
+      "id": "pension_credit_rate_df13",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "tax_deduction",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.15",
+        "base": "contribution"
+      },
+      "conditions": [
+        "종합소득금액 4천500만원 이하 (근로소득만 있으면 총급여액 5천500만원 이하)"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제59조의3제1항"
+        },
+        {
+          "id": "ita_2024_12",
+          "locator": "제59조의3제1항"
+        },
+        {
+          "id": "nts_pension_credit"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "세액공제 대상 한도 이내의 납입액에 곱함. 종합소득산출세액에서 공제"
+    },
+    {
+      "id": "pension_credit_local_d75c",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "tax_deduction",
+      "component": "local_income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.1",
+        "base": "income_tax_credit"
+      },
+      "effective_from": "2025-01-01",
+      "effective_to": "2027-01-01",
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ltsa_2026_06",
+          "locator": "제167조의2제1항, 조문 끝의 적용기한"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "공제되는 소득세액의 10분의 1을 개인지방소득세에서 공제. 조문이 2026년 12월 31일까지 적용한다고 정함. 지방세특례제한법은 현행본만 읽음"
+    },
+    {
+      "id": "pension_etf_stt_fcdf",
+      "accounts": [
+        "pension_savings"
+      ],
+      "products": [
+        "kr_etf_kr_equity",
+        "kr_etf_foreign_equity",
+        "kr_etf_bond"
+      ],
+      "metric": "sell_transaction_tax",
+      "component": "securities_transaction_tax",
+      "state": "not_applicable",
+      "event": "sell",
+      "conditions": [
+        "투자신탁형 ETF"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stt_act",
+          "locator": "제1조의2, 제2조"
+        },
+        {
+          "id": "moef_ruling_2002_209"
+        },
+        {
+          "id": "krx_etf_tax"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계좌와 관계없이 투자신탁형 ETF의 수익증권은 증권거래세 과세 대상이 아님. 근거는 kr_etf_stt_dd6a와 같음"
+    },
+    {
+      "id": "pension_etf_rst_af25",
+      "accounts": [
+        "pension_savings"
+      ],
+      "products": [
+        "kr_etf_kr_equity",
+        "kr_etf_foreign_equity",
+        "kr_etf_bond"
+      ],
+      "metric": "sell_transaction_tax",
+      "component": "rural_special_tax",
+      "state": "not_applicable",
+      "event": "sell",
+      "conditions": [
+        "투자신탁형 ETF"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "rst_act_2026_05",
+          "locator": "제3조제4호"
+        },
+        {
+          "id": "stt_act",
+          "locator": "제1조의2, 제3조제1호"
+        },
+        {
+          "id": "moef_ruling_2002_209"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "농어촌특별세의 납세의무자는 증권거래세 납세의무자. 근거는 kr_etf_rst_c5e0과 같음"
+    },
+    {
+      "id": "pension_etf_cgt_433c",
+      "accounts": [
+        "pension_savings"
+      ],
+      "products": [
+        "kr_etf_kr_equity",
+        "kr_etf_foreign_equity",
+        "kr_etf_bond"
+      ],
+      "metric": "capital_gain_tax",
+      "state": "deferred",
+      "event": "sell",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "transfer_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제20조의3제1항제2호다목"
+        },
+        {
+          "id": "ita_2024_12",
+          "locator": "제20조의3제1항제2호다목"
+        },
+        {
+          "id": "nts_pension_withholding",
+          "locator": "연금계좌 원천징수세율"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "팔 때 과세하지 않음. 운용수익은 소득의 성격과 관계없이 인출할 때 연금소득이나 기타소득으로 과세. 위탁계좌에서 비과세인 국내 주식형 ETF의 매매차익도 인출할 때는 과세 대상에 들어감"
+    },
+    {
+      "id": "pension_div_a594",
+      "accounts": [
+        "pension_savings"
+      ],
+      "products": [
+        "kr_etf_kr_equity",
+        "kr_etf_foreign_equity",
+        "kr_etf_bond"
+      ],
+      "metric": "distribution_tax",
+      "state": "deferred",
+      "event": "distribution",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제20조의3제1항제2호다목"
+        },
+        {
+          "id": "ita_2024_12",
+          "locator": "제20조의3제1항제2호다목"
+        },
+        {
+          "id": "nts_pension_withholding",
+          "locator": "연금계좌 원천징수세율"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "받을 때 과세하지 않고 인출할 때 연금소득이나 기타소득으로 과세. 펀드가 외국에 낸 세금은 과세이연과 별개"
+    },
+    {
+      "id": "pension_annuity_tax_8e33",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "settlement_tax",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.05",
+        "base": "taxable_withdrawal"
+      },
+      "conditions": [
+        "연금수령",
+        "70세 미만"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제129조제1항제5호의2가목"
+        },
+        {
+          "id": "ita_2024_12",
+          "locator": "제129조제1항제5호의2가목"
+        },
+        {
+          "id": "nts_pension_withholding"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "세액공제를 받은 납입액과 운용수익을 연금수령할 때의 원천징수세율. 나이는 연금수령일 기준"
+    },
+    {
+      "id": "pension_annuity_tax_db50",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "settlement_tax",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.04",
+        "base": "taxable_withdrawal"
+      },
+      "conditions": [
+        "연금수령",
+        "70세 이상 80세 미만"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제129조제1항제5호의2가목"
+        },
+        {
+          "id": "ita_2024_12",
+          "locator": "제129조제1항제5호의2가목"
+        },
+        {
+          "id": "nts_pension_withholding"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "세액공제를 받은 납입액과 운용수익을 연금수령할 때의 원천징수세율. 나이는 연금수령일 기준"
+    },
+    {
+      "id": "pension_annuity_tax_74a8",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "settlement_tax",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.03",
+        "base": "taxable_withdrawal"
+      },
+      "conditions": [
+        "연금수령",
+        "80세 이상"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제129조제1항제5호의2가목"
+        },
+        {
+          "id": "ita_2024_12",
+          "locator": "제129조제1항제5호의2가목"
+        },
+        {
+          "id": "nts_pension_withholding"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "세액공제를 받은 납입액과 운용수익을 연금수령할 때의 원천징수세율. 나이는 연금수령일 기준"
+    },
+    {
+      "id": "pension_lump_sum_tax_8de3",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "settlement_tax",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.15",
+        "base": "taxable_withdrawal"
+      },
+      "conditions": [
+        "연금외수령"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제21조제1항제21호, 제129조제1항제6호나목, 제14조제3항제8호나목"
+        },
+        {
+          "id": "ita_2024_12",
+          "locator": "제21조제1항제21호, 제129조제1항제6호나목"
+        },
+        {
+          "id": "nts_pension_withholding"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "기타소득으로 원천징수하고 종합소득과세표준에 합산하지 않음. 연금수령 요건을 갖추지 못한 인출과 연금수령한도를 넘는 인출이 해당. 의료비, 천재지변 등 부득이한 사유로 인출하면 연금수령으로 봄"
+    },
+    {
+      "id": "pension_settlement_local_c884",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "settlement_tax",
+      "component": "local_income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.1",
+        "base": "withheld_income_tax"
+      },
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "lta_2025_12",
+          "locator": "제103조의13제1항"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "원천징수하는 소득세의 10분의 1. 지방세법은 현행본만 읽음"
+    },
+    {
+      "id": "pension_untaxed_principal_1f89",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "settlement_tax",
+      "component": "income_tax",
+      "state": "not_applicable",
+      "conditions": [
+        "세액공제를 받지 않은 납입액"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제20조의3제1항제2호"
+        },
+        {
+          "id": "ita_decree_2026_09",
+          "locator": "제40조의3제1항, 제2항"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "과세제외금액. 연금소득에도 기타소득에도 들어가지 않음. 일부를 인출하면 과세제외금액, 이연퇴직소득, 그 밖의 금액 순서로 인출한 것으로 봄"
+    },
+    {
+      "id": "pension_separate_threshold_6a89",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "settlement_tax",
+      "component": "separate_taxation_threshold",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 15000000,
+        "currency": "KRW"
+      },
+      "conditions": [
+        "연금수령"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제14조제3항제9호다목"
+        },
+        {
+          "id": "ita_2024_12",
+          "locator": "제14조제3항제9호다목"
+        },
+        {
+          "id": "nts_pension_withholding"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "이연퇴직소득과 부득이한 사유의 인출을 뺀 연금계좌 연금소득의 연간 합계 기준. 이 금액 이하이면 종합소득과세표준에 합산하지 않을 수 있음. 넘으면 전액을 종합과세하거나 따로 정한 세율로 분리과세"
+    },
+    {
+      "id": "pension_over_threshold_tax_31d0",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "settlement_tax",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.15",
+        "base": "taxable_withdrawal"
+      },
+      "conditions": [
+        "연금수령",
+        "연금소득 합계가 분리과세 기준금액 초과",
+        "분리과세 선택"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제64조의4"
+        },
+        {
+          "id": "ita_2024_12",
+          "locator": "제64조의4"
+        },
+        {
+          "id": "nts_pension_withholding"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "종합소득 신고 때 종합과세 대신 선택하는 세율. 원천징수세율이 아님"
+    },
+    {
+      "id": "pension_deferred_retirement_d576",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "settlement_tax",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.7",
+        "base": "retirement_income_tax"
+      },
+      "conditions": [
+        "이연퇴직소득 연금수령",
+        "실제 수령연차 10년 이하"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제129조제1항제5호의3가목"
+        },
+        {
+          "id": "ita_2024_12",
+          "locator": "제129조제1항제5호의3가목"
+        },
+        {
+          "id": "nts_pension_withholding"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "이연퇴직소득을 연금외수령했다면 냈을 퇴직소득세에 곱하는 비율. 연금외수령하면 이연된 퇴직소득세를 그대로 원천징수"
+    },
+    {
+      "id": "pension_deferred_retirement_15a9",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "settlement_tax",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.6",
+        "base": "retirement_income_tax"
+      },
+      "conditions": [
+        "이연퇴직소득 연금수령",
+        "실제 수령연차 10년 초과"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": "2026-01-01",
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2024_12",
+          "locator": "제129조제1항제5호의3나목"
+        },
+        {
+          "id": "nts_pension_withholding"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "이연퇴직소득을 연금외수령했다면 냈을 퇴직소득세에 곱하는 비율. 연금외수령하면 이연된 퇴직소득세를 그대로 원천징수"
+    },
+    {
+      "id": "pension_deferred_retirement_c03a",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "settlement_tax",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.6",
+        "base": "retirement_income_tax"
+      },
+      "conditions": [
+        "이연퇴직소득 연금수령",
+        "실제 수령연차 10년 초과 20년 이하"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "promulgated_at": "2025-12-23",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제129조제1항제5호의3나목, 부칙 제1조, 제15조제1항"
+        },
+        {
+          "id": "nts_pension_withholding"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "이연퇴직소득을 연금외수령했다면 냈을 퇴직소득세에 곱하는 비율. 연금외수령하면 이연된 퇴직소득세를 그대로 원천징수"
+    },
+    {
+      "id": "pension_deferred_retirement_b92f",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "settlement_tax",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.5",
+        "base": "retirement_income_tax"
+      },
+      "conditions": [
+        "이연퇴직소득 연금수령",
+        "실제 수령연차 20년 초과"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "promulgated_at": "2025-12-23",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제129조제1항제5호의3다목, 부칙 제1조, 제15조제1항"
+        },
+        {
+          "id": "nts_pension_withholding"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "이연퇴직소득을 연금외수령했다면 냈을 퇴직소득세에 곱하는 비율. 연금외수령하면 이연된 퇴직소득세를 그대로 원천징수"
+    },
+    {
+      "id": "pension_receipt_period_9a53",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "mandatory_period",
+      "state": "value",
+      "value": {
+        "type": "duration",
+        "years": 5
+      },
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "enrollment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_decree_2026_09",
+          "locator": "제40조의2제3항제1호, 제2호"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "연금수령 요건. 가입일부터 이 기간이 지나고 55세 이후에 연금수령 개시를 신청해야 함. 이연퇴직소득이 있는 계좌에는 기간 요건을 적용하지 않음. 요건을 갖추기 전의 인출은 연금외수령"
+    },
+    {
+      "id": "pension_risk_asset_limit_2ac3",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "risk_asset_limit",
+      "state": "not_applicable",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "rpa_rule_2022_07",
+          "locator": "제10조제1항"
+        },
+        {
+          "id": "ita_decree_2026_09",
+          "locator": "제40조의2제1항제1호"
+        },
+        {
+          "id": "mirae_pension_vs_irp_2024_12"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "위험자산 총투자한도는 퇴직연금제도의 적립금에만 적용. 연금저축계좌는 퇴직연금제도가 아님"
+    }
+  ]
+}
