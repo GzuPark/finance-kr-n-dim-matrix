@@ -237,6 +237,31 @@
       "note": "공제되는 소득세액의 10분의 1을 개인지방소득세에서 공제. 조문이 2026년 12월 31일까지 적용한다고 정함. 지방세특례제한법은 현행본만 읽음"
     },
     {
+      "id": "pension_allowance_6e2c",
+      "accounts": [
+        "pension_savings"
+      ],
+      "metric": "tax_free_allowance",
+      "state": "not_applicable",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2025_12",
+          "locator": "제20조의3제1항제2호"
+        },
+        {
+          "id": "ita_2024_12",
+          "locator": "제20조의3제1항제2호"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-29",
+      "note": "연금계좌에는 비과세 한도가 없음. 세액공제를 받은 납입액과 운용수익은 전부 인출할 때 과세 대상"
+    },
+    {
       "id": "pension_etf_stt_fcdf",
       "accounts": [
         "pension_savings"
