@@ -210,6 +210,11 @@
     | `fund_sale_gain` | 집합투자증권을 팔 때의 배당소득금액 |
     | `withheld_income_tax` | 원천징수하는 소득세 |
     | `income_over_allowance` | 비과세 한도를 넘는 이자소득과 배당소득 |
+    | `contribution` | 세액공제 대상 한도 이내의 납입액 |
+    | `income_tax_credit` | 공제되는 소득세액 |
+    | `taxable_withdrawal` | 인출액 가운데 과세 대상인 금액 |
+    | `retirement_income_tax` | 이연된 퇴직소득세 |
+    | `account_balance` | 계좌의 전체 적립금 |
 
 - **금액.** `{ "type": "amount", "amount": 20000000, "currency": "KRW" }`
   - `amount`는 원 단위 정수입니다.
