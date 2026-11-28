@@ -61,7 +61,8 @@
     {
       "id": "isa_kr_stock_eligibility_65ec",
       "accounts": [
-        "isa_brokerage"
+        "isa_brokerage",
+        "isa_brokerage_special"
       ],
       "products": [
         "kr_stock_kospi",
@@ -87,7 +88,8 @@
     {
       "id": "isa_kr_etf_eligibility_3a40",
       "accounts": [
-        "isa_brokerage"
+        "isa_brokerage",
+        "isa_brokerage_special"
       ],
       "products": [
         "kr_etf_kr_equity",
@@ -114,7 +116,8 @@
     {
       "id": "isa_leveraged_eligibility_7a8f",
       "accounts": [
-        "isa_brokerage"
+        "isa_brokerage",
+        "isa_brokerage_special"
       ],
       "products": [
         "kr_etf_leveraged_inverse"
@@ -142,7 +145,8 @@
     {
       "id": "isa_us_stock_eligibility_57c0",
       "accounts": [
-        "isa_brokerage"
+        "isa_brokerage",
+        "isa_brokerage_special"
       ],
       "products": [
         "us_stock"
@@ -169,9 +173,10 @@
       "note": "운용할 수 있는 재산으로 열거되지 않음. 국세청 책자가 국외 개별 주식은 투자 대상이 아니라고 안내"
     },
     {
-      "id": "isa_us_etf_eligibility_d755",
+      "id": "isa_us_etf_eligibility_afe3",
       "accounts": [
-        "isa_brokerage"
+        "isa_brokerage",
+        "isa_brokerage_special"
       ],
       "products": [
         "us_etf"
@@ -180,18 +185,54 @@
       "state": "ineligible",
       "event": "buy",
       "effective_from": "2025-01-01",
-      "effective_to": null,
+      "effective_to": "2026-01-01",
       "date_basis": "trade_date",
-      "legal_status": "enacted",
+      "legal_status": "notice",
       "sources": [
         {
-          "id": "stla_2026_03",
-          "locator": "제91조의18제3항제3호나목"
+          "id": "mirae_isa_2021"
+        },
+        {
+          "id": "kis_isa_guide"
         }
       ],
       "review_status": "source_checked",
       "checked_at": "2026-11-28",
-      "note": "외국 집합투자증권은 제외한다고 조문에 명시. 국세청 책자 173쪽은 국외 시장에 상장된 ETF에 투자할 수 있다고 적고 있어 조문과 다름. 조문을 따름"
+      "note": "증권사가 ISA에서는 국내에 상장된 ETF만 살 수 있고 해외시장에 상장된 ETF에는 투자할 수 없다고 안내. 2025년의 조문은 집합투자증권에서 외국 집합투자증권을 제외하지 않았고 국세청 책자 173쪽은 국외 시장에 상장된 ETF에 투자할 수 있다고 적었으나, 실제로 살 수 있는 길이 없어 거래 불가로 적음"
+    },
+    {
+      "id": "isa_us_etf_eligibility_d755",
+      "accounts": [
+        "isa_brokerage",
+        "isa_brokerage_special"
+      ],
+      "products": [
+        "us_etf"
+      ],
+      "metric": "eligibility",
+      "state": "ineligible",
+      "event": "buy",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "enacted",
+      "promulgated_at": "2025-12-23",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제3항제3호나목"
+        },
+        {
+          "id": "stla_2025_12",
+          "locator": "제91조의18제3항제3호나목 개정, 부칙 제1조"
+        },
+        {
+          "id": "kis_isa_guide"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "2026-01-01부터 집합투자증권에서 외국 집합투자증권을 제외. 증권사도 국내 ETF만 편입할 수 있다고 안내"
     },
     {
       "id": "pension_stock_eligibility_6f08",

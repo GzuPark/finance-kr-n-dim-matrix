@@ -4,7 +4,9 @@
     {
       "id": "kr_stock_cgt_35b3",
       "accounts": [
-        "general"
+        "general",
+        "isa_brokerage",
+        "isa_brokerage_special"
       ],
       "products": [
         "kr_stock_kospi",
@@ -293,7 +295,9 @@
     {
       "id": "kr_etf_kr_equity_cgt_a0fa",
       "accounts": [
-        "general"
+        "general",
+        "isa_brokerage",
+        "isa_brokerage_special"
       ],
       "products": [
         "kr_etf_kr_equity"

@@ -5,7 +5,8 @@
       "id": "kospi_stt_8c89",
       "accounts": [
         "general",
-        "isa_brokerage"
+        "isa_brokerage",
+        "isa_brokerage_special"
       ],
       "products": [
         "kr_stock_kospi"
@@ -41,7 +42,8 @@
       "id": "kospi_stt_ef88",
       "accounts": [
         "general",
-        "isa_brokerage"
+        "isa_brokerage",
+        "isa_brokerage_special"
       ],
       "products": [
         "kr_stock_kospi"
@@ -79,7 +81,8 @@
       "id": "kosdaq_stt_5dec",
       "accounts": [
         "general",
-        "isa_brokerage"
+        "isa_brokerage",
+        "isa_brokerage_special"
       ],
       "products": [
         "kr_stock_kosdaq"
@@ -114,7 +117,8 @@
       "id": "kosdaq_stt_cce1",
       "accounts": [
         "general",
-        "isa_brokerage"
+        "isa_brokerage",
+        "isa_brokerage_special"
       ],
       "products": [
         "kr_stock_kosdaq"
@@ -152,7 +156,8 @@
       "id": "kospi_rst_ce1c",
       "accounts": [
         "general",
-        "isa_brokerage"
+        "isa_brokerage",
+        "isa_brokerage_special"
       ],
       "products": [
         "kr_stock_kospi"
@@ -195,7 +200,8 @@
       "id": "kosdaq_rst_9dbc",
       "accounts": [
         "general",
-        "isa_brokerage"
+        "isa_brokerage",
+        "isa_brokerage_special"
       ],
       "products": [
         "kr_stock_kosdaq"
@@ -253,7 +259,8 @@
       "id": "kr_etf_stt_dd6a",
       "accounts": [
         "general",
-        "isa_brokerage"
+        "isa_brokerage",
+        "isa_brokerage_special"
       ],
       "products": [
         "kr_etf_kr_equity",
@@ -295,7 +302,8 @@
       "id": "kr_etf_rst_c5e0",
       "accounts": [
         "general",
-        "isa_brokerage"
+        "isa_brokerage",
+        "isa_brokerage_special"
       ],
       "products": [
         "kr_etf_kr_equity",
