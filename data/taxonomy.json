@@ -218,6 +218,22 @@
     {
       "id": "foreign_tax_credit",
       "name": "외국납부세액 차감"
+    },
+    {
+      "id": "brokerage_commission",
+      "name": "증권사 수수료"
+    },
+    {
+      "id": "exchange_fee",
+      "name": "유관기관 수수료"
+    },
+    {
+      "id": "plan_admin_fee",
+      "name": "운용관리 수수료"
+    },
+    {
+      "id": "asset_custody_fee",
+      "name": "자산관리 수수료"
     }
   ]
 }
