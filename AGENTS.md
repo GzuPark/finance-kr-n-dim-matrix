@@ -17,6 +17,8 @@ The directory layout, tooling, and data format are not decided yet. Decide each 
 
 - Work from GitHub issues. Use one branch for each issue.
 - Write each issue in enough detail that someone can act on it without asking what it means.
+- Group related issues as sub-issues of one parent issue. When an issue cannot start until another is done, set that as a "blocked by" relationship on GitHub. Do not record prerequisites only in the issue body.
+- Do not start an issue while an issue that blocks it is still open.
 - Issue comments are the decision record. After you commit, leave a comment on the issue with the result: what was done, what differs from the plan or the issue, and why.
 - Before you commit, comment only for a major change of direction or a critical problem. Do not comment on work in progress.
 - Do each task in its own git worktree. Do not work in the main checkout.
