@@ -18,6 +18,7 @@ The directory layout, tooling, and data format are not decided yet. Decide each 
 - Work from GitHub issues. Use one branch for each issue.
 - Do each task in its own git worktree. Do not work in the main checkout.
 - Keep changes small. Do not create structure or files that were not requested.
+- Put documents under `docs/`, in a subdirectory for each purpose, such as `docs/plan/`. Write document file names in uppercase, such as `DATA_COLLECTION.md`.
 - Do not state unverified financial figures as facts. Never commit personal account data, personal tax data, or credentials.
 
 ## Commit messages
