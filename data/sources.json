@@ -70,6 +70,83 @@
       "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=284389",
       "published_at": "2026-03-17",
       "checked_at": "2026-11-28"
+    },
+    {
+      "id": "ita_2024_12",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "소득세법",
+      "identifier": "법률 제20615호, 시행 2025-01-01",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=267581",
+      "published_at": "2024-12-31",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "ita_2025_12",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "소득세법",
+      "identifier": "법률 제21221호, 시행 2026-07-01",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=280405",
+      "published_at": "2025-12-23",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "ita_decree_2026_09",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "소득세법 시행령",
+      "identifier": "대통령령 제36737호, 시행 2026-10-01",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=290841",
+      "published_at": "2026-09-30",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "ita_rule_2026_05",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "소득세법 시행규칙",
+      "identifier": "재정경제부령 제33호, 시행 2026-07-01",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=286379",
+      "published_at": "2026-05-22",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "lta_2025_12",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "지방세법",
+      "identifier": "법률 제21308호, 시행 2026-07-01",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=282559",
+      "published_at": "2025-12-31",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "nts_ruling_2022_5398",
+      "kind": "agency_guidance",
+      "publisher": "국세청",
+      "title": "국내상장 국내주식 ETF 및 해외주식 ETF 이익과 해외상장 해외주식 ETF 손실 통산 여부",
+      "identifier": "서면-2022-법규재산-5398, 법규과-1671",
+      "url": "https://taxlaw.nts.go.kr/qt/USEQTA002P.do?ntstDcmId=200000000000004867",
+      "published_at": "2024-06-27",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "krx_etf_tax",
+      "kind": "agency_guidance",
+      "publisher": "한국거래소",
+      "title": "ETF 세금제도",
+      "url": "https://regulation.krx.co.kr/contents/RGL/03/03060105/RGL03060105.jsp",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "nts_stock_tax_2024",
+      "kind": "agency_guidance",
+      "publisher": "국세청",
+      "title": "2024 한권으로 OK 주식과 세금",
+      "url": "https://www.nts.go.kr/nts/na/ntt/selectNttInfo.do?mi=40298&nttSn=1333989",
+      "published_at": "2024-05-10",
+      "checked_at": "2026-11-28"
     }
   ]
 }

@@ -3,99 +3,183 @@
   "rules": [
     {
       "id": "kospi_stt_8c89",
-      "accounts": ["general", "isa_brokerage"],
-      "products": ["kr_stock_kospi"],
+      "accounts": [
+        "general",
+        "isa_brokerage"
+      ],
+      "products": [
+        "kr_stock_kospi"
+      ],
       "metric": "sell_transaction_tax",
       "component": "securities_transaction_tax",
       "state": "value",
-      "value": { "type": "rate", "rate": "0", "base": "sale_proceeds" },
+      "value": {
+        "type": "rate",
+        "rate": "0",
+        "base": "sale_proceeds"
+      },
       "event": "sell",
-      "conditions": ["증권시장에서 거래"],
+      "conditions": [
+        "증권시장에서 거래"
+      ],
       "effective_from": "2025-01-01",
       "effective_to": "2026-01-01",
       "date_basis": "settlement_date",
       "legal_status": "enacted",
       "promulgated_at": "2022-12-31",
-      "sources": [{ "id": "stt_decree_2022_12", "locator": "제5조제1호" }],
+      "sources": [
+        {
+          "id": "stt_decree_2022_12",
+          "locator": "제5조제1호"
+        }
+      ],
       "review_status": "source_checked",
       "checked_at": "2026-11-28",
       "note": "세율이 0으로 정해진 것이며 비과세가 아님"
     },
     {
       "id": "kospi_stt_ef88",
-      "accounts": ["general", "isa_brokerage"],
-      "products": ["kr_stock_kospi"],
+      "accounts": [
+        "general",
+        "isa_brokerage"
+      ],
+      "products": [
+        "kr_stock_kospi"
+      ],
       "metric": "sell_transaction_tax",
       "component": "securities_transaction_tax",
       "state": "value",
-      "value": { "type": "rate", "rate": "0.0005", "base": "sale_proceeds" },
+      "value": {
+        "type": "rate",
+        "rate": "0.0005",
+        "base": "sale_proceeds"
+      },
       "event": "sell",
-      "conditions": ["증권시장에서 거래"],
+      "conditions": [
+        "증권시장에서 거래"
+      ],
       "effective_from": "2026-01-01",
       "effective_to": null,
       "date_basis": "settlement_date",
       "legal_status": "enacted",
       "promulgated_at": "2025-12-31",
-      "sources": [{ "id": "stt_decree_2025_12", "locator": "제5조제1호, 부칙 제1조·제2조" }],
+      "sources": [
+        {
+          "id": "stt_decree_2025_12",
+          "locator": "제5조제1호, 부칙 제1조·제2조"
+        }
+      ],
       "review_status": "source_checked",
       "checked_at": "2026-11-28"
     },
     {
       "id": "kosdaq_stt_5dec",
-      "accounts": ["general", "isa_brokerage"],
-      "products": ["kr_stock_kosdaq"],
+      "accounts": [
+        "general",
+        "isa_brokerage"
+      ],
+      "products": [
+        "kr_stock_kosdaq"
+      ],
       "metric": "sell_transaction_tax",
       "component": "securities_transaction_tax",
       "state": "value",
-      "value": { "type": "rate", "rate": "0.0015", "base": "sale_proceeds" },
+      "value": {
+        "type": "rate",
+        "rate": "0.0015",
+        "base": "sale_proceeds"
+      },
       "event": "sell",
-      "conditions": ["증권시장에서 거래"],
+      "conditions": [
+        "증권시장에서 거래"
+      ],
       "effective_from": "2025-01-01",
       "effective_to": "2026-01-01",
       "date_basis": "settlement_date",
       "legal_status": "enacted",
       "promulgated_at": "2022-12-31",
-      "sources": [{ "id": "stt_decree_2022_12", "locator": "제5조제3호가목" }],
+      "sources": [
+        {
+          "id": "stt_decree_2022_12",
+          "locator": "제5조제3호가목"
+        }
+      ],
       "review_status": "source_checked",
       "checked_at": "2026-11-28"
     },
     {
       "id": "kosdaq_stt_cce1",
-      "accounts": ["general", "isa_brokerage"],
-      "products": ["kr_stock_kosdaq"],
+      "accounts": [
+        "general",
+        "isa_brokerage"
+      ],
+      "products": [
+        "kr_stock_kosdaq"
+      ],
       "metric": "sell_transaction_tax",
       "component": "securities_transaction_tax",
       "state": "value",
-      "value": { "type": "rate", "rate": "0.002", "base": "sale_proceeds" },
+      "value": {
+        "type": "rate",
+        "rate": "0.002",
+        "base": "sale_proceeds"
+      },
       "event": "sell",
-      "conditions": ["증권시장에서 거래"],
+      "conditions": [
+        "증권시장에서 거래"
+      ],
       "effective_from": "2026-01-01",
       "effective_to": null,
       "date_basis": "settlement_date",
       "legal_status": "enacted",
       "promulgated_at": "2025-12-31",
-      "sources": [{ "id": "stt_decree_2025_12", "locator": "제5조제3호가목, 부칙 제1조·제2조" }],
+      "sources": [
+        {
+          "id": "stt_decree_2025_12",
+          "locator": "제5조제3호가목, 부칙 제1조·제2조"
+        }
+      ],
       "review_status": "source_checked",
       "checked_at": "2026-11-28"
     },
     {
       "id": "kospi_rst_ce1c",
-      "accounts": ["general", "isa_brokerage"],
-      "products": ["kr_stock_kospi"],
+      "accounts": [
+        "general",
+        "isa_brokerage"
+      ],
+      "products": [
+        "kr_stock_kospi"
+      ],
       "metric": "sell_transaction_tax",
       "component": "rural_special_tax",
       "state": "value",
-      "value": { "type": "rate", "rate": "0.0015", "base": "sale_proceeds" },
+      "value": {
+        "type": "rate",
+        "rate": "0.0015",
+        "base": "sale_proceeds"
+      },
       "event": "sell",
-      "conditions": ["증권시장에서 거래"],
+      "conditions": [
+        "증권시장에서 거래"
+      ],
       "effective_from": "2025-01-01",
       "effective_to": null,
       "date_basis": "settlement_date",
       "legal_status": "enacted",
       "sources": [
-        { "id": "rst_act_2024_12", "locator": "제5조제1항제5호, 제4조제7호 단서" },
-        { "id": "rst_act_2026_05", "locator": "제5조제1항제5호" },
-        { "id": "rst_decree_2025_12", "locator": "제5조제1항" }
+        {
+          "id": "rst_act_2024_12",
+          "locator": "제5조제1항제5호, 제4조제7호 단서"
+        },
+        {
+          "id": "rst_act_2026_05",
+          "locator": "제5조제1항제5호"
+        },
+        {
+          "id": "rst_decree_2025_12",
+          "locator": "제5조제1항"
+        }
       ],
       "review_status": "source_checked",
       "checked_at": "2026-11-28",
@@ -103,8 +187,13 @@
     },
     {
       "id": "kosdaq_rst_9dbc",
-      "accounts": ["general", "isa_brokerage"],
-      "products": ["kr_stock_kosdaq"],
+      "accounts": [
+        "general",
+        "isa_brokerage"
+      ],
+      "products": [
+        "kr_stock_kosdaq"
+      ],
       "metric": "sell_transaction_tax",
       "component": "rural_special_tax",
       "state": "not_applicable",
@@ -114,8 +203,14 @@
       "date_basis": "settlement_date",
       "legal_status": "enacted",
       "sources": [
-        { "id": "rst_act_2026_05", "locator": "제5조제1항제5호" },
-        { "id": "rst_decree_2025_12", "locator": "제5조제1항" }
+        {
+          "id": "rst_act_2026_05",
+          "locator": "제5조제1항제5호"
+        },
+        {
+          "id": "rst_decree_2025_12",
+          "locator": "제5조제1항"
+        }
       ],
       "review_status": "source_checked",
       "checked_at": "2026-11-28",
@@ -123,8 +218,14 @@
     },
     {
       "id": "us_stt_dade",
-      "accounts": ["general", "isa_brokerage"],
-      "products": ["us_stock", "us_etf"],
+      "accounts": [
+        "general",
+        "isa_brokerage"
+      ],
+      "products": [
+        "us_stock",
+        "us_etf"
+      ],
       "metric": "sell_transaction_tax",
       "component": "securities_transaction_tax",
       "state": "not_applicable",
@@ -133,41 +234,87 @@
       "effective_to": null,
       "date_basis": "settlement_date",
       "legal_status": "enacted",
-      "sources": [{ "id": "stt_act", "locator": "제1조의2제1항, 제2조" }],
+      "sources": [
+        {
+          "id": "stt_act",
+          "locator": "제1조의2제1항, 제2조"
+        }
+      ],
       "review_status": "source_checked",
       "checked_at": "2026-11-28",
       "note": "적용 시작일은 수집 범위의 시작일"
     },
     {
       "id": "kr_etf_stt_dd6a",
-      "accounts": ["general", "isa_brokerage"],
-      "products": ["kr_etf_kr_equity", "kr_etf_foreign_equity", "kr_etf_bond", "kr_etf_leveraged_inverse"],
+      "accounts": [
+        "general",
+        "isa_brokerage"
+      ],
+      "products": [
+        "kr_etf_kr_equity",
+        "kr_etf_foreign_equity",
+        "kr_etf_bond",
+        "kr_etf_leveraged_inverse"
+      ],
       "metric": "sell_transaction_tax",
       "component": "securities_transaction_tax",
       "state": "not_applicable",
       "event": "sell",
+      "conditions": [
+        "투자신탁형 ETF"
+      ],
       "effective_from": "2025-01-01",
       "effective_to": null,
       "date_basis": "settlement_date",
       "legal_status": "enacted",
-      "sources": [{ "id": "stt_act", "locator": "제1조의2, 제2조" }],
-      "review_status": "unverified",
-      "note": "정의 조항에 수익증권이 없다는 점까지만 확인"
+      "sources": [
+        {
+          "id": "stt_act",
+          "locator": "제1조의2, 제2조"
+        },
+        {
+          "id": "krx_etf_tax"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "과세 대상은 주권과 지분이며 투자신탁형 ETF의 수익증권은 주권이 아님. 한국거래소 안내가 같은 이유로 부과되지 않는다고 설명. 회사형 ETF는 주권이어서 과세될 수 있음"
     },
     {
       "id": "kr_etf_rst_c5e0",
-      "accounts": ["general", "isa_brokerage"],
-      "products": ["kr_etf_kr_equity", "kr_etf_foreign_equity", "kr_etf_bond", "kr_etf_leveraged_inverse"],
+      "accounts": [
+        "general",
+        "isa_brokerage"
+      ],
+      "products": [
+        "kr_etf_kr_equity",
+        "kr_etf_foreign_equity",
+        "kr_etf_bond",
+        "kr_etf_leveraged_inverse"
+      ],
       "metric": "sell_transaction_tax",
       "component": "rural_special_tax",
-      "state": "unknown",
+      "state": "not_applicable",
       "event": "sell",
+      "conditions": [
+        "투자신탁형 ETF"
+      ],
       "effective_from": "2025-01-01",
       "effective_to": null,
       "date_basis": "settlement_date",
       "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "rst_act_2026_05",
+          "locator": "제3조제4호"
+        },
+        {
+          "id": "stt_act",
+          "locator": "제1조의2, 제3조제1호"
+        }
+      ],
       "review_status": "unverified",
-      "note": "조문만으로 ETF가 빠지는지 판단하지 못함"
+      "note": "농어촌특별세의 납세의무자는 증권거래세 납세의무자로 정해져 있고 투자신탁형 ETF의 매도에는 증권거래세 납세의무자가 생기지 않음. 조문을 이어 읽은 결론이며 직접 밝힌 출처는 찾지 못함"
     }
   ]
 }
