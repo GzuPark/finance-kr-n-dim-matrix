@@ -190,9 +190,6 @@
       "legal_status": "notice",
       "sources": [
         {
-          "id": "mirae_isa_2021"
-        },
-        {
           "id": "kis_isa_guide"
         }
       ],
@@ -422,9 +419,6 @@
         },
         {
           "id": "fsc_press_2016_09"
-        },
-        {
-          "id": "mirae_irp_etf_2024_01"
         }
       ],
       "review_status": "source_checked",
@@ -448,11 +442,11 @@
       "legal_status": "notice",
       "sources": [
         {
-          "id": "mirae_irp_etf_2024_01"
+          "id": "kb_pension_etf_notice"
         }
       ],
       "review_status": "source_checked",
-      "checked_at": "2026-11-28",
+      "checked_at": "2026-11-29",
       "note": "증권사 안내로만 확인. 감독규정은 외국 집합투자증권을 따로 배제하지 않음"
     }
   ]

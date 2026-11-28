@@ -275,16 +275,6 @@
       "terms_of_use": "restricted"
     },
     {
-      "id": "mirae_irp_etf_2024_01",
-      "kind": "disclosure",
-      "publisher": "미래에셋투자와연금센터",
-      "title": "IRP에서 투자할 수 있는 ETF에는 어떤 것이 있나요?",
-      "url": "https://investpension.miraeasset.com/contents/view.do?idx=20452",
-      "published_at": "2024-01-30",
-      "checked_at": "2026-11-28",
-      "terms_of_use": "restricted"
-    },
-    {
       "id": "kb_notice_2020_08",
       "kind": "disclosure",
       "publisher": "KB증권",
@@ -326,15 +316,6 @@
       "published_at": "2025-12-23",
       "checked_at": "2026-11-28",
       "terms_of_use": "not_protected"
-    },
-    {
-      "id": "mirae_isa_2021",
-      "kind": "disclosure",
-      "publisher": "미래에셋투자와연금센터",
-      "title": "투자와연금 2021 Vol.02",
-      "url": "https://investpension.miraeasset.com/file/pdfView.do?fileNm=1692580089030.pdf",
-      "checked_at": "2026-11-28",
-      "terms_of_use": "restricted"
     },
     {
       "id": "kis_isa_guide",
@@ -391,16 +372,6 @@
       "publisher": "금융감독원",
       "title": "연금저축 개요",
       "url": "https://www.fss.or.kr/fss/main/contents.do?menuNo=200974",
-      "checked_at": "2026-11-28",
-      "terms_of_use": "restricted"
-    },
-    {
-      "id": "mirae_pension_vs_irp_2024_12",
-      "kind": "disclosure",
-      "publisher": "미래에셋투자와연금센터",
-      "title": "퇴직급여를 연금저축에 이체할까, IRP로 옮길까",
-      "url": "https://investpension.miraeasset.com/contents/view.do?idx=22361",
-      "published_at": "2024-12-09",
       "checked_at": "2026-11-28",
       "terms_of_use": "restricted"
     },
@@ -672,6 +643,15 @@
       "url": "https://securities.miraeasset.com/hki/hki7000/v05.do?cs_ecis_id=202509010&strEnd=S",
       "checked_at": "2026-11-29",
       "terms_of_use": "restricted"
+    },
+    {
+      "id": "kb_pension_etf_notice",
+      "kind": "disclosure",
+      "publisher": "KB증권",
+      "title": "퇴직연금 ETF/리츠 알려드립니다",
+      "url": "https://www.kbsec.com/go.able?linkcd=s03090210P400",
+      "checked_at": "2026-11-29",
+      "terms_of_use": "unconfirmed"
     }
   ]
 }
