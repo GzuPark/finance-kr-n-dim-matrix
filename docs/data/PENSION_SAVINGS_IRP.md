@@ -74,6 +74,13 @@ IRP에는 근로자퇴직급여 보장법이 함께 적용됩니다. 위험자�
 - **ISA 만기 전환.** ISA의 계약기간이 끝나고 잔액을 연금계좌로 납입하면 세액공제 대상 한도가 늘어납니다 (제59조의3제3항, 제4항). 늘어나는 금액에 상한이 있고, 규칙에는 그 상한을 적었습니다.
 - 국세청 안내가 한도와 공제율을 같은 값으로 적고 있습니다 (`nts_pension_credit`).
 
+### 비과세 한도
+
+`pension_allowance_6e2c`입니다.
+
+- 연금계좌에는 비과세 한도가 없습니다. 세액공제를 받은 납입액과 운용수익은 전부 인출할 때 과세 대상입니다 (제20조의3제1항제2호).
+- ISA에는 이 항목에 값이 있습니다. 칸을 비워 두면 "없다"와 "아직 채우지 않았다"가 구분되지 않아서 `not_applicable` 규칙을 만들었습니다.
+
 ## 운용할 때
 
 | 대상 | 규칙 | 상태 |
@@ -187,6 +194,7 @@ IRP에는 근로자퇴직급여 보장법이 함께 적용됩니다. 위험자�
 | 세액공제 | 종합소득금액 4천500만원 초과 (근로소득만 있으면 총급여액 5천500만원 초과) | `pension_credit_rate_caa6` | `irp_credit_rate_f4c7` |
 | 세액공제 | 종합소득금액 4천500만원 이하 (근로소득만 있으면 총급여액 5천500만원 이하) | `pension_credit_rate_df13` | `irp_credit_rate_eb16` |
 | 세액공제 | - | `pension_credit_local_d75c` | `irp_credit_local_bbcf` |
+| 비과세 한도 | - | `pension_allowance_6e2c` | `irp_allowance_9af1` |
 | 매도 거래세 | 투자신탁형 ETF | `pension_etf_stt_fcdf` | `irp_etf_stt_c45b` |
 | 매도 거래세 | 투자신탁형 ETF | `pension_etf_rst_af25` | `irp_etf_rst_ea39` |
 | 매매차익 과세 | - | `pension_etf_cgt_433c` | `irp_etf_cgt_0e6c` |
