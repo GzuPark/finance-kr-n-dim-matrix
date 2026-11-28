@@ -182,6 +182,89 @@
       "url": "https://www.kbsec.com/go.able?idt=20251218&linkcd=s060901010000&seq=10009325",
       "published_at": "2025-12-18",
       "checked_at": "2026-11-28"
+    },
+    {
+      "id": "rpa_decree_2026_03",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "근로자퇴직급여 보장법 시행령",
+      "identifier": "대통령령 제36220호, 시행 2026-03-24",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=284693",
+      "published_at": "2026-03-24",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "rpa_rule_2022_07",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "근로자퇴직급여 보장법 시행규칙",
+      "identifier": "고용노동부령 제359호, 시행 2022-07-12",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=243903",
+      "published_at": "2022-07-12",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "pension_supervision_2023_11",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "퇴직연금감독규정",
+      "identifier": "금융위원회고시 제2023-56호, 시행 2023-11-16",
+      "url": "https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000231486",
+      "published_at": "2023-11-16",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "fsc_press_2017_11",
+      "kind": "agency_guidance",
+      "publisher": "금융위원회",
+      "title": "연금저축계좌를 통해 수수료가 낮고 장기투자에 적합한 ETF 투자가 가능해집니다",
+      "url": "https://www.fsc.go.kr/no010101/72906",
+      "published_at": "2017-11-21",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "fsc_press_2016_09",
+      "kind": "agency_guidance",
+      "publisher": "금융위원회",
+      "title": "「퇴직연금감독규정」 개정안 금융위 의결",
+      "url": "https://www.fsc.go.kr/no010101/72350",
+      "published_at": "2016-09-21",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "krx_kind_2021_12",
+      "kind": "disclosure",
+      "publisher": "한국거래소 상장공시시스템",
+      "title": "ETF기타시장안내",
+      "url": "https://kind.krx.co.kr/external/2021/12/10/000132/20211210000300/68629.htm",
+      "published_at": "2021-12-10",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "mirae_pension_etf_guide",
+      "kind": "disclosure",
+      "publisher": "미래에셋증권",
+      "title": "개인연금 ETF/리츠/인프라 매매안내",
+      "url": "https://securities.miraeasset.com/hkp/hkp1003/n05.do",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "mirae_irp_etf_2024_01",
+      "kind": "disclosure",
+      "publisher": "미래에셋투자와연금센터",
+      "title": "IRP에서 투자할 수 있는 ETF에는 어떤 것이 있나요?",
+      "url": "https://investpension.miraeasset.com/contents/view.do?idx=20452",
+      "published_at": "2024-01-30",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "kb_notice_2020_08",
+      "kind": "disclosure",
+      "publisher": "KB증권",
+      "title": "레버리지ETF/ETN 사전교육 이수 및 기본예탁금 안내",
+      "url": "https://www.kbsec.com/go.able?idt=20200827000000&linkcd=s060901010000&seq=10002022",
+      "published_at": "2020-08-27",
+      "checked_at": "2026-11-28"
     }
   ]
 }

@@ -225,8 +225,7 @@
     {
       "id": "us_stt_dade",
       "accounts": [
-        "general",
-        "isa_brokerage"
+        "general"
       ],
       "products": [
         "us_stock",
