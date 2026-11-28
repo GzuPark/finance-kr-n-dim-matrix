@@ -207,6 +207,7 @@ describe('rule state and value', () => {
       'taxable_withdrawal',
       'retirement_income_tax',
       'account_balance',
+      'foreign_tax_paid',
     ];
     for (const base of bases) {
       accepts('rules', rulesWith({ value: { type: 'rate', rate: '0.14', base } }));
