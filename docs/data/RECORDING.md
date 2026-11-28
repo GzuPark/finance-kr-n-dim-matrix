@@ -63,9 +63,13 @@
 | ID | 이름 | 뜻 |
 |---|---|---|
 | `allowed` | 가능 | 법령상 거래할 수 있음 |
-| `conditional` | 조건부 | 조건을 채워야 거래할 수 있음. 조건을 함께 기록 |
 | `ineligible` | 불가 | 법령상 거래할 수 없음 |
 | `unknown` | 미확인 | 아직 확인하지 못함 |
+
+거래 가능 여부는 가능과 불가 둘 중 하나로 적습니다. 매트릭스에서 한 칸이 "살 수 있다"와 "살 수 없다"로 바로 읽혀야 하기 때문입니다. "조건부"라는 상태는 두지 않습니다.
+
+- 사전교육이나 기본예탁금처럼 투자자가 갖춰야 하는 자격은 거래 불가가 아닙니다. `allowed`로 적고 비고에 자격을 적습니다.
+- 상품의 일부만 살 수 있는 경우도 `allowed`로 적고 비고에 제외되는 상품을 적습니다.
 
 거래 불가인 조합은 `eligibility`에만 기록합니다. 그 조합의 수수료나 세금은 따로 기록하지 않습니다.
 
@@ -177,7 +181,7 @@
 | 상태 | `state` | 정해진 값 | 예 |
 | 값, 기준 | `value` | 객체 | 상태가 `value`일 때만 |
 | 발생 시점 | `event` | `buy`, `sell`, `distribution`, `settlement`, `withdrawal` | 아니오 |
-| 조건 | `conditions` | 문장 목록 | 상태가 `conditional`이면 필수 |
+| 조건 | `conditions` | 문장 목록 | 아니오 |
 | 적용 시작일 | `effective_from` | 날짜 | 예 |
 | 적용 종료일 | `effective_to` | 날짜 또는 `null` | 예 |
 | 날짜 기준 | `date_basis` | `settlement_date`, `transfer_date`, `payment_date` | 예 |
