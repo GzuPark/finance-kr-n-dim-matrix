@@ -28,6 +28,23 @@ The engine layout and tooling are not decided yet. Decide each one in an issue w
 - Put documents under `docs/`, in a subdirectory for each purpose, such as `docs/plan/`. Write document file names in uppercase, such as `DATA_COLLECTION.md`.
 - Do not state unverified financial figures as facts. Never commit personal account data, personal tax data, or credentials.
 
+## Development
+
+Use test-driven development for all code, schemas, and data checks.
+
+- Write a failing test first. Run it and confirm that it fails for the reason you expect.
+- Write the smallest change that makes the test pass.
+- Refactor only while every test passes.
+- Do not write production code that no failing test requires.
+- Test behavior that a user of the code can observe. Do not test internals.
+- Give each test one behavior, and name the test after that behavior.
+- Do not weaken or delete a test to make it pass.
+- Run the whole suite before every commit. Do not commit while a test fails.
+
+Changes that touch only documents do not need tests.
+
+Run the tests with `pnpm test`. Install dependencies with `pnpm install`.
+
 ## Commit messages
 
 Format: `<type>: <short description>`
