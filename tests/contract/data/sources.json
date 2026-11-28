@@ -9,7 +9,8 @@
       "identifier": "대통령령 제33209호, 시행 2023-01-01",
       "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=247529",
       "published_at": "2022-12-31",
-      "checked_at": "2026-11-28"
+      "checked_at": "2026-11-28",
+      "terms_of_use": "not_protected"
     },
     {
       "id": "stt_decree_2025_12",
@@ -19,7 +20,8 @@
       "identifier": "대통령령 제36001호, 시행 2026-01-01",
       "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=282431",
       "published_at": "2025-12-31",
-      "checked_at": "2026-11-28"
+      "checked_at": "2026-11-28",
+      "terms_of_use": "not_protected"
     },
     {
       "id": "rst_act_2024_12",
@@ -29,7 +31,8 @@
       "identifier": "법률 제20615호, 시행 2025-01-01",
       "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=267585",
       "published_at": "2024-12-31",
-      "checked_at": "2026-11-28"
+      "checked_at": "2026-11-28",
+      "terms_of_use": "not_protected"
     },
     {
       "id": "rst_act_2026_05",
@@ -39,7 +42,8 @@
       "identifier": "법률 제21611호, 시행 2026-05-12",
       "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=285905",
       "published_at": "2026-05-12",
-      "checked_at": "2026-11-28"
+      "checked_at": "2026-11-28",
+      "terms_of_use": "not_protected"
     },
     {
       "id": "rst_decree_2025_12",
@@ -49,7 +53,8 @@
       "identifier": "대통령령 제35947호, 시행 2026-01-02",
       "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=280835",
       "published_at": "2025-12-30",
-      "checked_at": "2026-11-28"
+      "checked_at": "2026-11-28",
+      "terms_of_use": "not_protected"
     },
     {
       "id": "sample_notice",
@@ -58,7 +63,8 @@
       "title": "계약 테스트용 가상 공지",
       "url": "https://example.com/sample-notice",
       "published_at": "2024-12-01",
-      "checked_at": "2026-11-28"
+      "checked_at": "2026-11-28",
+      "terms_of_use": "unconfirmed"
     }
   ]
 }

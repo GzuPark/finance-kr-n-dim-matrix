@@ -53,6 +53,7 @@ const baseSource = {
   title: '증권거래세법',
   url: 'https://www.law.go.kr/lsInfoP.do?lsiSeq=239245',
   published_at: '2022-01-06',
+  terms_of_use: 'not_protected',
 };
 
 const sourcesWith = (patch) => ({ schema_version: 1, sources: [{ ...baseSource, ...patch }] });
@@ -338,6 +339,21 @@ describe('source', () => {
 
   test('a misspelled key is rejected', () => {
     rejects('sources', sourcesWith({ licence: 'KOGL-1' }));
+  });
+
+  test('a source without terms of use is rejected', () => {
+    const { terms_of_use: _termsOfUse, ...withoutTerms } = baseSource;
+    rejects('sources', { schema_version: 1, sources: [withoutTerms] });
+  });
+
+  test('every way of stating terms of use is accepted', () => {
+    for (const terms of ['not_protected', 'kogl_type_1', 'restricted', 'unconfirmed']) {
+      accepts('sources', sourcesWith({ terms_of_use: terms }));
+    }
+  });
+
+  test('terms of use outside the list are rejected', () => {
+    rejects('sources', sourcesWith({ terms_of_use: 'free' }));
   });
 });
 
