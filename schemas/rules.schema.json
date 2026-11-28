@@ -33,7 +33,16 @@
       "properties": {
         "type": { "const": "rate" },
         "rate": { "type": "string", "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$" },
-        "base": { "enum": ["sale_proceeds", "capital_gain", "dividend", "fund_sale_gain", "withheld_income_tax"] }
+        "base": {
+          "enum": [
+            "sale_proceeds",
+            "capital_gain",
+            "dividend",
+            "fund_sale_gain",
+            "withheld_income_tax",
+            "income_over_allowance"
+          ]
+        }
       }
     },
     "amount": {
@@ -44,6 +53,24 @@
         "type": { "const": "amount" },
         "amount": { "type": "integer" },
         "currency": { "enum": ["KRW"] }
+      }
+    },
+    "duration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "years"],
+      "properties": {
+        "type": { "const": "duration" },
+        "years": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text"],
+      "properties": {
+        "type": { "const": "text" },
+        "text": { "type": "string", "minLength": 1 }
       }
     },
     "sourceRef": {
@@ -86,12 +113,28 @@
             "unknown"
           ]
         },
-        "value": { "oneOf": [{ "$ref": "#/$defs/rate" }, { "$ref": "#/$defs/amount" }] },
+        "value": {
+          "oneOf": [
+            { "$ref": "#/$defs/rate" },
+            { "$ref": "#/$defs/amount" },
+            { "$ref": "#/$defs/duration" },
+            { "$ref": "#/$defs/text" }
+          ]
+        },
         "event": { "enum": ["buy", "sell", "distribution", "settlement", "withdrawal"] },
         "conditions": { "$ref": "#/$defs/textList" },
         "effective_from": { "$ref": "#/$defs/date" },
         "effective_to": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/date" }] },
-        "date_basis": { "enum": ["settlement_date", "transfer_date", "payment_date", "trade_date"] },
+        "date_basis": {
+          "enum": [
+            "settlement_date",
+            "transfer_date",
+            "payment_date",
+            "trade_date",
+            "enrollment_date",
+            "termination_date"
+          ]
+        },
         "legal_status": { "enum": ["proposed", "passed", "enacted", "notice"] },
         "promulgated_at": { "$ref": "#/$defs/date" },
         "sources": { "type": "array", "items": { "$ref": "#/$defs/sourceRef" } },
