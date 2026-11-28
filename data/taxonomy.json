@@ -1,44 +1,199 @@
 {
   "schema_version": 1,
   "accounts": [
-    { "id": "general", "name": "일반 위탁계좌" },
-    { "id": "isa_brokerage", "name": "중개형 ISA" },
-    { "id": "isa_productive", "name": "생산적금융 ISA", "note": "정부안" },
-    { "id": "pension_savings", "name": "연금저축펀드", "note": "증권사 계좌 기준" },
-    { "id": "irp", "name": "개인형 IRP" }
+    {
+      "id": "general",
+      "name": "일반 위탁계좌"
+    },
+    {
+      "id": "isa_brokerage",
+      "name": "중개형 ISA"
+    },
+    {
+      "id": "isa_productive",
+      "name": "생산적금융 ISA",
+      "note": "정부안"
+    },
+    {
+      "id": "pension_savings",
+      "name": "연금저축펀드",
+      "note": "증권사 계좌 기준"
+    },
+    {
+      "id": "irp",
+      "name": "개인형 IRP"
+    }
   ],
   "products": [
-    { "id": "kr_stock_kospi", "name": "국내 주식 (KOSPI)", "kind": "stock", "listing": "kr", "exposure": "kr_equity" },
-    { "id": "kr_stock_kosdaq", "name": "국내 주식 (KOSDAQ)", "kind": "stock", "listing": "kr", "exposure": "kr_equity" },
-    { "id": "us_stock", "name": "미국 주식", "kind": "stock", "listing": "us", "exposure": "foreign_equity" },
-    { "id": "kr_etf_kr_equity", "name": "국내 상장 국내 주식형 ETF", "kind": "etf", "listing": "kr", "exposure": "kr_equity" },
-    { "id": "kr_etf_foreign_equity", "name": "국내 상장 해외 주식형 ETF", "kind": "etf", "listing": "kr", "exposure": "foreign_equity" },
-    { "id": "kr_etf_bond", "name": "국내 상장 채권형 ETF", "kind": "etf", "listing": "kr", "exposure": "bond" },
-    { "id": "kr_etf_leveraged_inverse", "name": "국내 상장 레버리지·인버스 ETF", "kind": "etf", "listing": "kr", "exposure": "derivative" },
-    { "id": "us_etf", "name": "미국 상장 ETF", "kind": "etf", "listing": "us" }
+    {
+      "id": "kr_stock_kospi",
+      "name": "국내 주식 (KOSPI)",
+      "kind": "stock",
+      "listing": "kr",
+      "exposure": "kr_equity"
+    },
+    {
+      "id": "kr_stock_kosdaq",
+      "name": "국내 주식 (KOSDAQ)",
+      "kind": "stock",
+      "listing": "kr",
+      "exposure": "kr_equity"
+    },
+    {
+      "id": "us_stock",
+      "name": "미국 주식",
+      "kind": "stock",
+      "listing": "us",
+      "exposure": "foreign_equity"
+    },
+    {
+      "id": "kr_etf_kr_equity",
+      "name": "국내 상장 국내 주식형 ETF",
+      "kind": "etf",
+      "listing": "kr",
+      "exposure": "kr_equity"
+    },
+    {
+      "id": "kr_etf_foreign_equity",
+      "name": "국내 상장 해외 주식형 ETF",
+      "kind": "etf",
+      "listing": "kr",
+      "exposure": "foreign_equity"
+    },
+    {
+      "id": "kr_etf_bond",
+      "name": "국내 상장 채권형 ETF",
+      "kind": "etf",
+      "listing": "kr",
+      "exposure": "bond"
+    },
+    {
+      "id": "kr_etf_leveraged_inverse",
+      "name": "국내 상장 레버리지·인버스 ETF",
+      "kind": "etf",
+      "listing": "kr",
+      "exposure": "derivative"
+    },
+    {
+      "id": "us_etf",
+      "name": "미국 상장 ETF",
+      "kind": "etf",
+      "listing": "us"
+    }
   ],
   "metrics": [
-    { "id": "eligibility", "name": "거래 가능 여부", "scope": "combination" },
-    { "id": "buy_fee", "name": "매수 수수료", "scope": "combination" },
-    { "id": "sell_fee", "name": "매도 수수료", "scope": "combination" },
-    { "id": "sell_transaction_tax", "name": "매도 거래세", "scope": "combination" },
-    { "id": "capital_gain_tax", "name": "매매차익 과세", "scope": "combination" },
-    { "id": "distribution_tax", "name": "배당·분배금 과세", "scope": "combination" },
-    { "id": "fund_expense", "name": "상품 운용비용", "scope": "combination" },
-    { "id": "fx_cost", "name": "환전 비용", "scope": "combination" },
-    { "id": "interest_tax", "name": "이자 과세", "scope": "combination", "note": "첫 수집에서 다루지 않음" },
-    { "id": "enrollment_requirement", "name": "가입 요건", "scope": "account" },
-    { "id": "contribution_limit", "name": "납입 한도", "scope": "account" },
-    { "id": "tax_deduction", "name": "세액공제·소득공제", "scope": "account" },
-    { "id": "tax_free_allowance", "name": "비과세 한도", "scope": "account" },
-    { "id": "mandatory_period", "name": "의무 가입 기간", "scope": "account" },
-    { "id": "withdrawal_rule", "name": "중도 인출", "scope": "account" },
-    { "id": "settlement_tax", "name": "정산·인출 세금", "scope": "account" },
-    { "id": "risk_asset_limit", "name": "위험자산 한도", "scope": "account" },
-    { "id": "account_fee", "name": "계좌 수수료", "scope": "account" }
+    {
+      "id": "eligibility",
+      "name": "거래 가능 여부",
+      "scope": "combination"
+    },
+    {
+      "id": "buy_fee",
+      "name": "매수 수수료",
+      "scope": "combination"
+    },
+    {
+      "id": "sell_fee",
+      "name": "매도 수수료",
+      "scope": "combination"
+    },
+    {
+      "id": "sell_transaction_tax",
+      "name": "매도 거래세",
+      "scope": "combination"
+    },
+    {
+      "id": "capital_gain_tax",
+      "name": "매매차익 과세",
+      "scope": "combination"
+    },
+    {
+      "id": "distribution_tax",
+      "name": "배당·분배금 과세",
+      "scope": "combination"
+    },
+    {
+      "id": "fund_expense",
+      "name": "상품 운용비용",
+      "scope": "combination"
+    },
+    {
+      "id": "fx_cost",
+      "name": "환전 비용",
+      "scope": "combination"
+    },
+    {
+      "id": "interest_tax",
+      "name": "이자 과세",
+      "scope": "combination",
+      "note": "첫 수집에서 다루지 않음"
+    },
+    {
+      "id": "enrollment_requirement",
+      "name": "가입 요건",
+      "scope": "account"
+    },
+    {
+      "id": "contribution_limit",
+      "name": "납입 한도",
+      "scope": "account"
+    },
+    {
+      "id": "tax_deduction",
+      "name": "세액공제·소득공제",
+      "scope": "account"
+    },
+    {
+      "id": "tax_free_allowance",
+      "name": "비과세 한도",
+      "scope": "account"
+    },
+    {
+      "id": "mandatory_period",
+      "name": "의무 가입 기간",
+      "scope": "account"
+    },
+    {
+      "id": "withdrawal_rule",
+      "name": "중도 인출",
+      "scope": "account"
+    },
+    {
+      "id": "settlement_tax",
+      "name": "정산·인출 세금",
+      "scope": "account"
+    },
+    {
+      "id": "risk_asset_limit",
+      "name": "위험자산 한도",
+      "scope": "account"
+    },
+    {
+      "id": "account_fee",
+      "name": "계좌 수수료",
+      "scope": "account"
+    }
   ],
   "components": [
-    { "id": "securities_transaction_tax", "name": "증권거래세" },
-    { "id": "rural_special_tax", "name": "농어촌특별세" }
+    {
+      "id": "securities_transaction_tax",
+      "name": "증권거래세"
+    },
+    {
+      "id": "rural_special_tax",
+      "name": "농어촌특별세"
+    },
+    {
+      "id": "income_tax",
+      "name": "소득세"
+    },
+    {
+      "id": "local_income_tax",
+      "name": "지방소득세"
+    },
+    {
+      "id": "basic_deduction",
+      "name": "기본공제"
+    }
   ]
 }

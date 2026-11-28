@@ -1,0 +1,551 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "kr_stock_cgt_35b3",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "kr_stock_kospi",
+        "kr_stock_kosdaq"
+      ],
+      "metric": "capital_gain_tax",
+      "state": "exempt",
+      "event": "sell",
+      "conditions": [
+        "대주주가 아님",
+        "증권시장에서 거래"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "transfer_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2024_12",
+          "locator": "제94조제1항제3호가목"
+        },
+        {
+          "id": "ita_2025_12",
+          "locator": "제94조제1항제3호가목"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "양도소득의 범위에 들지 않음. 대주주의 양도와 장외 양도는 과세 대상"
+    },
+    {
+      "id": "us_stock_cgt_2dd1",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "us_stock"
+      ],
+      "metric": "capital_gain_tax",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.2",
+        "base": "capital_gain"
+      },
+      "event": "sell",
+      "conditions": [
+        "중소기업의 주식이 아님"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "transfer_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2024_12",
+          "locator": "제94조제1항제3호다목, 제104조제1항제12호나목"
+        },
+        {
+          "id": "ita_2025_12",
+          "locator": "제94조제1항제3호다목, 제104조제1항제12호나목"
+        },
+        {
+          "id": "ita_decree_2026_09",
+          "locator": "제157조의3"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "양도소득과세표준에 대한 세율"
+    },
+    {
+      "id": "us_stock_cgt_b8d8",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "us_stock"
+      ],
+      "metric": "capital_gain_tax",
+      "component": "local_income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.02",
+        "base": "capital_gain"
+      },
+      "event": "sell",
+      "conditions": [
+        "중소기업의 주식이 아님"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "transfer_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "lta_2025_12",
+          "locator": "제103조의3제1항제12호나목"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "현행 조문만 확인. 해당 항의 마지막 개정은 2024-12-31"
+    },
+    {
+      "id": "us_stock_cgt_512d",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "us_stock"
+      ],
+      "metric": "capital_gain_tax",
+      "component": "basic_deduction",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 2500000,
+        "currency": "KRW"
+      },
+      "event": "sell",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "transfer_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2024_12",
+          "locator": "제103조제1항제2호"
+        },
+        {
+          "id": "ita_2025_12",
+          "locator": "제103조제1항제2호"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "과세 대상 주식의 양도소득 전체에서 한 해에 한 번 공제. 상품별 공제가 아님"
+    },
+    {
+      "id": "us_etf_cgt_b790",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "us_etf"
+      ],
+      "metric": "capital_gain_tax",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.2",
+        "base": "capital_gain"
+      },
+      "event": "sell",
+      "conditions": [
+        "중소기업의 주식이 아님"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "transfer_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2024_12",
+          "locator": "제94조제1항제3호다목, 제104조제1항제12호나목"
+        },
+        {
+          "id": "ita_2025_12",
+          "locator": "제94조제1항제3호다목, 제104조제1항제12호나목"
+        },
+        {
+          "id": "ita_decree_2026_09",
+          "locator": "제157조의3"
+        },
+        {
+          "id": "ita_decree_2026_09",
+          "locator": "제26조의2제5항제1호"
+        },
+        {
+          "id": "nts_ruling_2022_5398"
+        },
+        {
+          "id": "nts_stock_tax_2024",
+          "locator": "55쪽, 문답 25"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "주식에 해당하는 해외 상장 ETF 기준. 국세청 책자는 해외 상장 ETF의 양도차익에 양도소득세를 낸다고 안내하고, 국세청 해석은 그 손익을 주식양도소득으로 구분함. 두 자료는 2025년 전의 법령을 기준으로 한 것"
+    },
+    {
+      "id": "us_etf_cgt_c1c3",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "us_etf"
+      ],
+      "metric": "capital_gain_tax",
+      "component": "local_income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.02",
+        "base": "capital_gain"
+      },
+      "event": "sell",
+      "conditions": [
+        "중소기업의 주식이 아님"
+      ],
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "transfer_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "lta_2025_12",
+          "locator": "제103조의3제1항제12호나목"
+        },
+        {
+          "id": "ita_decree_2026_09",
+          "locator": "제26조의2제5항제1호"
+        },
+        {
+          "id": "nts_ruling_2022_5398"
+        },
+        {
+          "id": "nts_stock_tax_2024",
+          "locator": "55쪽, 문답 25"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "주식에 해당하는 해외 상장 ETF 기준. 국세청 책자는 해외 상장 ETF의 양도차익에 양도소득세를 낸다고 안내하고, 국세청 해석은 그 손익을 주식양도소득으로 구분함. 두 자료는 2025년 전의 법령을 기준으로 한 것"
+    },
+    {
+      "id": "us_etf_cgt_184e",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "us_etf"
+      ],
+      "metric": "capital_gain_tax",
+      "component": "basic_deduction",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 2500000,
+        "currency": "KRW"
+      },
+      "event": "sell",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "transfer_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2024_12",
+          "locator": "제103조제1항제2호"
+        },
+        {
+          "id": "ita_2025_12",
+          "locator": "제103조제1항제2호"
+        },
+        {
+          "id": "ita_decree_2026_09",
+          "locator": "제26조의2제5항제1호"
+        },
+        {
+          "id": "nts_ruling_2022_5398"
+        },
+        {
+          "id": "nts_stock_tax_2024",
+          "locator": "55쪽, 문답 25"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "과세 대상 주식의 양도소득 전체에서 한 해에 한 번 공제. 상품별 공제가 아님. 주식에 해당하는 해외 상장 ETF 기준. 국세청 책자는 해외 상장 ETF의 양도차익에 양도소득세를 낸다고 안내하고, 국세청 해석은 그 손익을 주식양도소득으로 구분함. 두 자료는 2025년 전의 법령을 기준으로 한 것"
+    },
+    {
+      "id": "kr_etf_kr_equity_cgt_a0fa",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "kr_etf_kr_equity"
+      ],
+      "metric": "capital_gain_tax",
+      "state": "exempt",
+      "event": "sell",
+      "conditions": [
+        "증권시장에서 매도",
+        "증권시장에서 거래되는 주식의 가격만을 기반으로 하는 지수를 그대로 추적하는 ETF"
+      ],
+      "effective_from": "2025-03-21",
+      "effective_to": null,
+      "date_basis": "transfer_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_decree_2026_09",
+          "locator": "제26조의2제5항제2호"
+        },
+        {
+          "id": "ita_rule_2026_05",
+          "locator": "제13조제2항제1호"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "매도로 얻은 이익은 배당소득 계산에서 제외. 적용 시작일은 근거 조문이 마지막으로 개정된 날이며 그 이전의 과세 방식은 확인하지 않음"
+    },
+    {
+      "id": "kr_etf_other_cgt_4b1e",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "kr_etf_foreign_equity",
+        "kr_etf_bond",
+        "kr_etf_leveraged_inverse"
+      ],
+      "metric": "capital_gain_tax",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.14",
+        "base": "fund_sale_gain"
+      },
+      "event": "sell",
+      "conditions": [
+        "증권시장에서 매도"
+      ],
+      "effective_from": "2025-03-21",
+      "effective_to": null,
+      "date_basis": "transfer_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2024_12",
+          "locator": "제17조제1항제5호, 제129조제1항제2호나목"
+        },
+        {
+          "id": "ita_2025_12",
+          "locator": "제17조제1항제5호, 제129조제1항제2호나목"
+        },
+        {
+          "id": "ita_rule_2026_05",
+          "locator": "제13조제2항제2호, 제3항"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "배당소득으로 과세. 과세 대상 금액은 과세표준기준가격의 증가분과 실제 매매차익 가운데 적은 금액. 적용 시작일은 근거 조문이 마지막으로 개정된 날이며 그 이전의 과세 방식은 확인하지 않음"
+    },
+    {
+      "id": "kr_etf_other_cgt_a03d",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "kr_etf_foreign_equity",
+        "kr_etf_bond",
+        "kr_etf_leveraged_inverse"
+      ],
+      "metric": "capital_gain_tax",
+      "component": "local_income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.1",
+        "base": "withheld_income_tax"
+      },
+      "event": "sell",
+      "conditions": [
+        "증권시장에서 매도"
+      ],
+      "effective_from": "2025-03-21",
+      "effective_to": null,
+      "date_basis": "transfer_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "lta_2025_12",
+          "locator": "제103조의13제1항"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "원천징수하는 소득세의 10분의 1"
+    },
+    {
+      "id": "kr_stock_div_b518",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "kr_stock_kospi",
+        "kr_stock_kosdaq"
+      ],
+      "metric": "distribution_tax",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.14",
+        "base": "dividend"
+      },
+      "event": "distribution",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2024_12",
+          "locator": "제129조제1항제2호나목"
+        },
+        {
+          "id": "ita_2025_12",
+          "locator": "제129조제1항제2호나목"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "원천징수세율. 이자소득과 배당소득의 합계가 종합과세 기준금액을 넘으면 종합과세"
+    },
+    {
+      "id": "kr_stock_div_1ee7",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "kr_stock_kospi",
+        "kr_stock_kosdaq"
+      ],
+      "metric": "distribution_tax",
+      "component": "local_income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.1",
+        "base": "withheld_income_tax"
+      },
+      "event": "distribution",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "lta_2025_12",
+          "locator": "제103조의13제1항"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "원천징수하는 소득세의 10분의 1"
+    },
+    {
+      "id": "kr_etf_div_40a2",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "kr_etf_kr_equity",
+        "kr_etf_foreign_equity",
+        "kr_etf_bond",
+        "kr_etf_leveraged_inverse"
+      ],
+      "metric": "distribution_tax",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.14",
+        "base": "dividend"
+      },
+      "event": "distribution",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_2024_12",
+          "locator": "제17조제1항제5호, 제129조제1항제2호나목"
+        },
+        {
+          "id": "ita_2025_12",
+          "locator": "제17조제1항제5호, 제129조제1항제2호나목"
+        },
+        {
+          "id": "ita_rule_2026_05",
+          "locator": "제13조제1항"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "분배금 가운데 집합투자기구로부터의 이익에 해당하는 금액에만 적용"
+    },
+    {
+      "id": "kr_etf_div_e76a",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "kr_etf_kr_equity",
+        "kr_etf_foreign_equity",
+        "kr_etf_bond",
+        "kr_etf_leveraged_inverse"
+      ],
+      "metric": "distribution_tax",
+      "component": "local_income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.1",
+        "base": "withheld_income_tax"
+      },
+      "event": "distribution",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "lta_2025_12",
+          "locator": "제103조의13제1항"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "원천징수하는 소득세의 10분의 1"
+    }
+  ]
+}
