@@ -59,7 +59,6 @@
         "accounts",
         "metric",
         "state",
-        "event",
         "effective_from",
         "effective_to",
         "date_basis",

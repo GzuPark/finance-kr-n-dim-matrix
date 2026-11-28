@@ -112,6 +112,10 @@ describe('rule', () => {
     accepts('rules', rulesWithout('products'));
   });
 
+  test('a rule without an event is accepted, for metrics that no trade triggers', () => {
+    accepts('rules', rulesWithout('event'));
+  });
+
   test('an unknown event is rejected', () => {
     rejects('rules', rulesWith({ event: 'hold' }));
   });
