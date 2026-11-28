@@ -1,0 +1,418 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "general_eligibility_5e3a",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "kr_stock_kospi",
+        "kr_stock_kosdaq",
+        "us_stock",
+        "kr_etf_kr_equity",
+        "kr_etf_foreign_equity",
+        "kr_etf_bond",
+        "us_etf"
+      ],
+      "metric": "eligibility",
+      "state": "allowed",
+      "event": "buy",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "shinhan_fee_guide"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "위탁계좌의 거래 대상을 제한하는 법령은 찾지 않음. 증권사가 수수료를 안내하는 상품을 근거로 적음. 해외 상품은 증권사의 해외주식 거래 신청이 필요할 수 있음"
+    },
+    {
+      "id": "general_leveraged_eligibility_57e8",
+      "accounts": [
+        "general"
+      ],
+      "products": [
+        "kr_etf_leveraged_inverse"
+      ],
+      "metric": "eligibility",
+      "state": "allowed",
+      "event": "buy",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "krx_kind_2021_12"
+        },
+        {
+          "id": "kb_notice_2020_08"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "2배 레버리지 상품을 사려는 개인 일반투자자는 사전교육을 이수하고 증권사가 정한 기본예탁금을 맡겨야 함. 2020-09-07부터 시행. 거래 자격의 문제여서 거래 가능으로 적음. 1배 인버스 상품에도 적용되는지는 확인하지 않음"
+    },
+    {
+      "id": "isa_kr_stock_eligibility_65ec",
+      "accounts": [
+        "isa_brokerage"
+      ],
+      "products": [
+        "kr_stock_kospi",
+        "kr_stock_kosdaq"
+      ],
+      "metric": "eligibility",
+      "state": "allowed",
+      "event": "buy",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제3항제3호마목"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "주권상장법인의 주식"
+    },
+    {
+      "id": "isa_kr_etf_eligibility_3a40",
+      "accounts": [
+        "isa_brokerage"
+      ],
+      "products": [
+        "kr_etf_kr_equity",
+        "kr_etf_foreign_equity",
+        "kr_etf_bond"
+      ],
+      "metric": "eligibility",
+      "state": "allowed",
+      "event": "buy",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제3항제3호나목"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "집합투자기구의 집합투자증권"
+    },
+    {
+      "id": "isa_leveraged_eligibility_7a8f",
+      "accounts": [
+        "isa_brokerage"
+      ],
+      "products": [
+        "kr_etf_leveraged_inverse"
+      ],
+      "metric": "eligibility",
+      "state": "allowed",
+      "event": "buy",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제3항제3호나목"
+        },
+        {
+          "id": "kb_notice_2020_08"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "법령상 편입할 수 있는 재산. 2배 레버리지 상품을 사려는 개인 일반투자자는 사전교육을 이수하고 증권사가 정한 기본예탁금을 맡겨야 함. 2020-09-07부터 시행. 거래 자격의 문제여서 거래 가능으로 적음. 증권사가 ISA 계좌에도 기본예탁금을 예외 없이 적용한다고 안내"
+    },
+    {
+      "id": "isa_us_stock_eligibility_57c0",
+      "accounts": [
+        "isa_brokerage"
+      ],
+      "products": [
+        "us_stock"
+      ],
+      "metric": "eligibility",
+      "state": "ineligible",
+      "event": "buy",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제3항제3호"
+        },
+        {
+          "id": "nts_stock_tax_2024",
+          "locator": "173쪽"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "운용할 수 있는 재산으로 열거되지 않음. 국세청 책자가 국외 개별 주식은 투자 대상이 아니라고 안내"
+    },
+    {
+      "id": "isa_us_etf_eligibility_d755",
+      "accounts": [
+        "isa_brokerage"
+      ],
+      "products": [
+        "us_etf"
+      ],
+      "metric": "eligibility",
+      "state": "ineligible",
+      "event": "buy",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제3항제3호나목"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "외국 집합투자증권은 제외한다고 조문에 명시. 국세청 책자 173쪽은 국외 시장에 상장된 ETF에 투자할 수 있다고 적고 있어 조문과 다름. 조문을 따름"
+    },
+    {
+      "id": "pension_stock_eligibility_6f08",
+      "accounts": [
+        "pension_savings"
+      ],
+      "products": [
+        "kr_stock_kospi",
+        "kr_stock_kosdaq",
+        "us_stock"
+      ],
+      "metric": "eligibility",
+      "state": "ineligible",
+      "event": "buy",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_decree_2026_09",
+          "locator": "제40조의2제1항제1호나목"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "증권사의 연금저축계좌는 집합투자증권 중개계약으로 설정하는 계좌"
+    },
+    {
+      "id": "pension_kr_etf_eligibility_baad",
+      "accounts": [
+        "pension_savings"
+      ],
+      "products": [
+        "kr_etf_kr_equity",
+        "kr_etf_foreign_equity",
+        "kr_etf_bond"
+      ],
+      "metric": "eligibility",
+      "state": "allowed",
+      "event": "buy",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "ita_decree_2026_09",
+          "locator": "제40조의2제1항제1호나목"
+        },
+        {
+          "id": "fsc_press_2017_11"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "금융위원회가 연금저축계좌의 ETF 투자를 안내"
+    },
+    {
+      "id": "pension_leveraged_eligibility_4ac2",
+      "accounts": [
+        "pension_savings"
+      ],
+      "products": [
+        "kr_etf_leveraged_inverse"
+      ],
+      "metric": "eligibility",
+      "state": "ineligible",
+      "event": "buy",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "fsc_press_2017_11"
+        },
+        {
+          "id": "mirae_pension_etf_guide"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "금융위원회가 인버스와 레버리지 ETF를 연금저축펀드 편입 대상에서 제외한다고 발표. 법령 조문은 확인하지 않음"
+    },
+    {
+      "id": "pension_us_etf_eligibility_510d",
+      "accounts": [
+        "pension_savings"
+      ],
+      "products": [
+        "us_etf"
+      ],
+      "metric": "eligibility",
+      "state": "ineligible",
+      "event": "buy",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "mirae_pension_etf_guide"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "증권사 안내로만 확인. 법령이나 정부 자료는 찾지 못함"
+    },
+    {
+      "id": "irp_stock_eligibility_a39e",
+      "accounts": [
+        "irp"
+      ],
+      "products": [
+        "kr_stock_kospi",
+        "kr_stock_kosdaq",
+        "us_stock"
+      ],
+      "metric": "eligibility",
+      "state": "ineligible",
+      "event": "buy",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "rpa_decree_2026_03",
+          "locator": "제26조제1항제2호나목"
+        },
+        {
+          "id": "rpa_rule_2022_07",
+          "locator": "제10조제2항"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "지분증권은 집합투자의 방법으로만 투자할 수 있음"
+    },
+    {
+      "id": "irp_kr_etf_eligibility_f6c8",
+      "accounts": [
+        "irp"
+      ],
+      "products": [
+        "kr_etf_kr_equity",
+        "kr_etf_foreign_equity",
+        "kr_etf_bond"
+      ],
+      "metric": "eligibility",
+      "state": "allowed",
+      "event": "buy",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "pension_supervision_2023_11",
+          "locator": "제9조제1항제2호마목, 제3호가목"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "파생상품 위험평가액이 자산총액의 40%를 넘는 ETF는 제외. 증권을 기초자산으로 하는 합성 ETF는 100%가 기준. 통화나 원자재 선물에 투자하는 ETF가 해당할 수 있음. 위험자산 총투자한도는 계좌 단위 항목으로 따로 기록"
+    },
+    {
+      "id": "irp_leveraged_eligibility_54ac",
+      "accounts": [
+        "irp"
+      ],
+      "products": [
+        "kr_etf_leveraged_inverse"
+      ],
+      "metric": "eligibility",
+      "state": "ineligible",
+      "event": "buy",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "pension_supervision_2023_11",
+          "locator": "제9조제1항제2호마목, 제3호가목"
+        },
+        {
+          "id": "fsc_press_2016_09"
+        },
+        {
+          "id": "mirae_irp_etf_2024_01"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "지수의 1배를 넘거나 음의 배율로 연동하는 ETF는 위험평가액 기준의 예외에서 빠져 있음. 금융위원회가 레버리지와 인버스를 투자 대상에서 제외한다고 발표"
+    },
+    {
+      "id": "irp_us_etf_eligibility_7fcc",
+      "accounts": [
+        "irp"
+      ],
+      "products": [
+        "us_etf"
+      ],
+      "metric": "eligibility",
+      "state": "ineligible",
+      "event": "buy",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "mirae_irp_etf_2024_01"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "증권사 안내로만 확인. 감독규정은 외국 집합투자증권을 따로 배제하지 않음"
+    }
+  ]
+}
