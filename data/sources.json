@@ -147,6 +147,41 @@
       "url": "https://www.nts.go.kr/nts/na/ntt/selectNttInfo.do?mi=40298&nttSn=1333989",
       "published_at": "2024-05-10",
       "checked_at": "2026-11-28"
+    },
+    {
+      "id": "moef_ruling_2002_209",
+      "kind": "agency_guidance",
+      "publisher": "재정경제부",
+      "title": "증권투자신탁업법에 의한 상장지수투자신탁수익증권은 증권거래세 과세대상 아님",
+      "identifier": "재재산46014-209",
+      "url": "https://taxlaw.nts.go.kr/qt/USEQTA002P.do?ntstDcmId=010000000000022707",
+      "published_at": "2002-11-05",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "shinhan_fee_guide",
+      "kind": "disclosure",
+      "publisher": "신한투자증권",
+      "title": "수수료 - 증권수수료",
+      "url": "https://www.shinhansec.com/siw/customer-center/guide/business_guide_charge_tab1/contents.do",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "mirae_tax_guide",
+      "kind": "disclosure",
+      "publisher": "미래에셋증권",
+      "title": "제세금",
+      "url": "https://securities.miraeasset.com/hki/hki3099/n11.do",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "kb_notice_2025_12",
+      "kind": "disclosure",
+      "publisher": "KB증권",
+      "title": "2026년 증권거래세율 변경 안내",
+      "url": "https://www.kbsec.com/go.able?idt=20251218&linkcd=s060901010000&seq=10009325",
+      "published_at": "2025-12-18",
+      "checked_at": "2026-11-28"
     }
   ]
 }

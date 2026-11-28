@@ -67,6 +67,9 @@
         {
           "id": "stt_decree_2025_12",
           "locator": "제5조제1호, 부칙 제1조·제2조"
+        },
+        {
+          "id": "kb_notice_2025_12"
         }
       ],
       "review_status": "source_checked",
@@ -137,6 +140,9 @@
         {
           "id": "stt_decree_2025_12",
           "locator": "제5조제3호가목, 부칙 제1조·제2조"
+        },
+        {
+          "id": "kb_notice_2025_12"
         }
       ],
       "review_status": "source_checked",
@@ -273,12 +279,18 @@
           "locator": "제1조의2, 제2조"
         },
         {
+          "id": "moef_ruling_2002_209"
+        },
+        {
           "id": "krx_etf_tax"
+        },
+        {
+          "id": "shinhan_fee_guide"
         }
       ],
       "review_status": "source_checked",
       "checked_at": "2026-11-28",
-      "note": "과세 대상은 주권과 지분이며 투자신탁형 ETF의 수익증권은 주권이 아님. 한국거래소 안내가 같은 이유로 부과되지 않는다고 설명. 회사형 ETF는 주권이어서 과세될 수 있음"
+      "note": "과세 대상은 주권과 지분이며 투자신탁형 ETF의 수익증권은 주권이 아님. 재정경제부 해석이 상장지수투자신탁 수익증권은 증권거래세 과세 대상이 아니라고 회신. 해석은 2002년의 법령을 기준으로 한 것. 회사형 ETF는 주권이어서 과세될 수 있음"
     },
     {
       "id": "kr_etf_rst_c5e0",
@@ -311,10 +323,20 @@
         {
           "id": "stt_act",
           "locator": "제1조의2, 제3조제1호"
+        },
+        {
+          "id": "moef_ruling_2002_209"
+        },
+        {
+          "id": "shinhan_fee_guide"
+        },
+        {
+          "id": "mirae_tax_guide"
         }
       ],
-      "review_status": "unverified",
-      "note": "농어촌특별세의 납세의무자는 증권거래세 납세의무자로 정해져 있고 투자신탁형 ETF의 매도에는 증권거래세 납세의무자가 생기지 않음. 조문을 이어 읽은 결론이며 직접 밝힌 출처는 찾지 못함"
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "농어촌특별세의 납세의무자는 증권거래세 납세의무자로 정해져 있고, 투자신탁형 ETF의 수익증권은 증권거래세 과세 대상이 아님. 세금을 거래징수하는 증권사 두 곳이 ETF에는 농어촌특별세를 징수하지 않는다고 안내. 법령이나 정부 해석이 농어촌특별세를 직접 밝힌 것은 찾지 못함"
     }
   ]
 }
