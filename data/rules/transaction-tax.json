@@ -2,7 +2,7 @@
   "schema_version": 1,
   "rules": [
     {
-      "id": "kospi_stt_2025",
+      "id": "kospi_stt_8c89",
       "accounts": ["general", "isa_brokerage"],
       "products": ["kr_stock_kospi"],
       "metric": "sell_transaction_tax",
@@ -22,7 +22,7 @@
       "note": "세율이 0으로 정해진 것이며 비과세가 아님"
     },
     {
-      "id": "kospi_stt_2026",
+      "id": "kospi_stt_ef88",
       "accounts": ["general", "isa_brokerage"],
       "products": ["kr_stock_kospi"],
       "metric": "sell_transaction_tax",
@@ -41,7 +41,7 @@
       "checked_at": "2026-11-28"
     },
     {
-      "id": "kosdaq_stt_2025",
+      "id": "kosdaq_stt_5dec",
       "accounts": ["general", "isa_brokerage"],
       "products": ["kr_stock_kosdaq"],
       "metric": "sell_transaction_tax",
@@ -60,7 +60,7 @@
       "checked_at": "2026-11-28"
     },
     {
-      "id": "kosdaq_stt_2026",
+      "id": "kosdaq_stt_cce1",
       "accounts": ["general", "isa_brokerage"],
       "products": ["kr_stock_kosdaq"],
       "metric": "sell_transaction_tax",
@@ -79,7 +79,7 @@
       "checked_at": "2026-11-28"
     },
     {
-      "id": "kospi_rst",
+      "id": "kospi_rst_ce1c",
       "accounts": ["general", "isa_brokerage"],
       "products": ["kr_stock_kospi"],
       "metric": "sell_transaction_tax",
@@ -102,7 +102,7 @@
       "note": "적용 시작일은 확인한 가장 이른 판의 시행일이며 실제 시작일이 아님"
     },
     {
-      "id": "kosdaq_rst",
+      "id": "kosdaq_rst_9dbc",
       "accounts": ["general", "isa_brokerage"],
       "products": ["kr_stock_kosdaq"],
       "metric": "sell_transaction_tax",
@@ -122,7 +122,7 @@
       "note": "과세 대상 시장이 유가증권시장으로 정해져 있음"
     },
     {
-      "id": "us_stt",
+      "id": "us_stt_dade",
       "accounts": ["general", "isa_brokerage"],
       "products": ["us_stock", "us_etf"],
       "metric": "sell_transaction_tax",
@@ -139,7 +139,7 @@
       "note": "적용 시작일은 수집 범위의 시작일"
     },
     {
-      "id": "kr_etf_stt",
+      "id": "kr_etf_stt_dd6a",
       "accounts": ["general", "isa_brokerage"],
       "products": ["kr_etf_kr_equity", "kr_etf_foreign_equity", "kr_etf_bond", "kr_etf_leveraged_inverse"],
       "metric": "sell_transaction_tax",
@@ -155,7 +155,7 @@
       "note": "정의 조항에 수익증권이 없다는 점까지만 확인"
     },
     {
-      "id": "kr_etf_rst",
+      "id": "kr_etf_rst_c5e0",
       "accounts": ["general", "isa_brokerage"],
       "products": ["kr_etf_kr_equity", "kr_etf_foreign_equity", "kr_etf_bond", "kr_etf_leveraged_inverse"],
       "metric": "sell_transaction_tax",

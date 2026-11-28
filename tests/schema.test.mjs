@@ -22,7 +22,7 @@ const rejects = (kind, document) => {
 };
 
 const baseRule = {
-  id: 'kospi_stt_2026',
+  id: 'kospi_stt_ef88',
   accounts: ['general'],
   products: ['kr_stock_kospi'],
   metric: 'sell_transaction_tax',
@@ -96,6 +96,24 @@ describe('rule', () => {
 
   test('an id with uppercase letters or hyphens is rejected', () => {
     rejects('rules', rulesWith({ id: 'KOSPI-STT' }));
+  });
+
+  test('an id without a four-character suffix is rejected', () => {
+    rejects('rules', rulesWith({ id: 'kospi_stt' }));
+  });
+
+  test('an id whose suffix is not hexadecimal is rejected', () => {
+    rejects('rules', rulesWith({ id: 'kospi_stt_7g3a' }));
+  });
+
+  test('an id whose suffix is all digits is rejected, it reads as a year', () => {
+    rejects('rules', rulesWith({ id: 'kospi_stt_2026' }));
+  });
+
+  test('an id whose suffix has a letter in any position is accepted', () => {
+    for (const id of ['kospi_stt_a026', 'kospi_stt_2b26', 'kospi_stt_20c6', 'kospi_stt_202d']) {
+      accepts('rules', rulesWith({ id }));
+    }
   });
 
   test('an empty account list is rejected', () => {
