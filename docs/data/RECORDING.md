@@ -191,3 +191,71 @@
 | 비고 | 농어촌특별세는 별도 규칙으로 기록. 날짜 기준과 계좌 범위는 #10 에서 확인 |
 
 이 예시에서 `unverified`인 이유는 조항을 적지 못했고 확인일이 없기 때문입니다. 조문에서 값과 조항을 확인하면 `source_checked`로 올립니다.
+
+## 데이터 파일의 표현
+
+이슈 [#22](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/22)에서 정했습니다. 위 항목을 데이터 파일에 어떤 이름과 타입으로 적는지 정합니다. 형식은 `schemas/`의 스키마가 검사합니다.
+
+| 파일 | 스키마 |
+|---|---|
+| `data/taxonomy.json` | `schemas/taxonomy.schema.json` |
+| `data/sources.json` | `schemas/sources.schema.json` |
+| `data/rules/*.json` | `schemas/rules.schema.json` |
+
+### 규칙
+
+| 항목 | 키 | 타입 | 필수 |
+|---|---|---|---|
+| ID | `id` | ID | 예 |
+| 계좌 | `accounts` | ID 목록 | 예 |
+| 상품 | `products` | ID 목록 | 아니오 |
+| 항목 | `metric` | ID | 예 |
+| 세목 | `component` | ID | 아니오 |
+| 상태 | `state` | 정해진 값 | 예 |
+| 값, 기준 | `value` | 객체 | 상태가 `value`일 때만 |
+| 발생 시점 | `event` | `buy`, `sell`, `distribution`, `settlement`, `withdrawal` | 예 |
+| 조건 | `conditions` | 문장 목록 | 상태가 `conditional`이면 필수 |
+| 적용 시작일 | `effective_from` | 날짜 | 예 |
+| 적용 종료일 | `effective_to` | 날짜 또는 `null` | 예 |
+| 날짜 기준 | `date_basis` | `settlement_date` | 예 |
+| 법적 상태 | `legal_status` | 정해진 값 | 예 |
+| 공포일 | `promulgated_at` | 날짜 | 아니오 |
+| 출처 | `sources` | `{ id, locator }` 목록 | 검토 상태가 `source_checked` 이상이면 필수 |
+| 검토 상태 | `review_status` | 정해진 값 | 예 |
+| 확인일 | `checked_at` | 날짜 | 검토 상태가 `source_checked` 이상이면 필수 |
+| 비고 | `note` | 문장 | 아니오 |
+
+출처의 `locator`에는 조항이나 쪽 번호를 적습니다.
+
+### 값
+
+값은 `type`으로 종류를 구분합니다.
+
+- **비율.** `{ "type": "rate", "rate": "0.0005", "base": "sale_proceeds" }`
+  - `rate`는 퍼센트가 아닌 소수이고 문자열입니다. 0.05%는 `"0.0005"`입니다. 숫자로 적으면 부동소수 오차가 생기기 때문입니다.
+  - `base`는 비율을 곱하는 대상입니다.
+- **금액.** `{ "type": "amount", "amount": 20000000, "currency": "KRW" }`
+  - `amount`는 원 단위 정수입니다.
+
+공제, 손익통산, 구간별 세율처럼 이 둘로 표현되지 않는 규칙은 필요해지는 수집 이슈에서 `type`을 추가합니다.
+
+### 그 밖의 표현
+
+- **ID.** 영어 소문자, 숫자, 밑줄만 씁니다. 소문자로 시작합니다.
+- **날짜.** `YYYY-MM-DD` 문자열입니다.
+- **값이 없을 때.** 키를 적지 않습니다. 빈 문자열이나 `null`을 적지 않습니다.
+- **적용 종료일.** 유일한 예외입니다. 항상 적고, 종료가 없으면 `null`을 적습니다. 빠뜨린 것과 종료가 없는 것을 구분하기 위해서입니다.
+- **상태.** `metric`이 `eligibility`이면 거래 가능 여부의 값만, 그 밖에는 값의 상태만 쓸 수 있습니다.
+- **조건.** 사람이 읽는 문장으로 적습니다. 조회에서 조건으로 걸러야 하는 시점에 정해진 키로 바꿉니다.
+- **정해진 값의 목록.** `base`, `date_basis`, 상품의 `kind`처럼 목록에 없는 값이 필요하면 스키마에 먼저 추가합니다.
+- **모르는 키.** 스키마에 없는 키는 허용하지 않습니다. 오타를 잡기 위해서입니다.
+
+### 스키마가 검사하지 않는 것
+
+파일 하나만 봐서는 알 수 없는 것은 검증 도구(#24)가 검사합니다.
+
+- 규칙이 쓰는 ID가 분류와 출처에 있는지
+- ID가 중복되지 않는지
+- 적용 기간이 겹치지 않는지, 종료일이 시작일보다 뒤인지
+- 날짜가 달력에 있는 날인지
+- 계좌 단위 항목에 상품이 없고, 그 밖의 항목에 상품이 있는지
