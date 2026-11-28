@@ -124,7 +124,8 @@
     {
       "id": "fx_cost",
       "name": "환전 비용",
-      "scope": "combination"
+      "scope": "combination",
+      "note": "첫 수집에서 다루지 않음"
     },
     {
       "id": "interest_tax",
