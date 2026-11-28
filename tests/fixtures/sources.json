@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "stt_act",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "증권거래세법",
+      "identifier": "법률 제18724호, 시행 2022-07-01",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=239245",
+      "published_at": "2022-01-06",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "stt_decree_2022_12",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "증권거래세법 시행령",
+      "identifier": "대통령령 제33209호, 시행 2023-01-01",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=247529",
+      "published_at": "2022-12-31",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "stt_decree_2025_12",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "증권거래세법 시행령",
+      "identifier": "대통령령 제36001호, 시행 2026-01-01",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=282431",
+      "published_at": "2025-12-31",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "rst_act_2024_12",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "농어촌특별세법",
+      "identifier": "법률 제20615호, 시행 2025-01-01",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=267585",
+      "published_at": "2024-12-31",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "rst_act_2026_05",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "농어촌특별세법",
+      "identifier": "법률 제21611호, 시행 2026-05-12",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=285905",
+      "published_at": "2026-05-12",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "rst_decree_2025_12",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "농어촌특별세법 시행령",
+      "identifier": "대통령령 제35947호, 시행 2026-01-02",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=280835",
+      "published_at": "2025-12-30",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "stla_2026_03",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "조세특례제한법",
+      "identifier": "법률 제21467호, 시행 2026-09-18",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=284389",
+      "published_at": "2026-03-17",
+      "checked_at": "2026-11-28"
+    }
+  ]
+}

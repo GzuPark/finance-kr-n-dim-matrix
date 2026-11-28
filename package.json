@@ -1,0 +1,12 @@
+{
+  "name": "finance-kr-n-dim-matrix",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0"
+  }
+}

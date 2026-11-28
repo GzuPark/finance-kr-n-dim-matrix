@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Taxonomy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "accounts", "products", "metrics", "components"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "accounts": { "type": "array", "items": { "$ref": "#/$defs/member" } },
+    "products": { "type": "array", "items": { "$ref": "#/$defs/product" } },
+    "metrics": { "type": "array", "items": { "$ref": "#/$defs/metric" } },
+    "components": { "type": "array", "items": { "$ref": "#/$defs/member" } }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "note": { "type": "string", "minLength": 1 }
+      }
+    },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "kind", "listing"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["stock", "etf"] },
+        "listing": { "enum": ["kr", "us"] },
+        "exposure": { "enum": ["kr_equity", "foreign_equity", "bond", "derivative"] },
+        "note": { "type": "string", "minLength": 1 }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "scope"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "scope": { "enum": ["combination", "account"] },
+        "note": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
