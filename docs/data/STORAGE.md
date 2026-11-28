@@ -54,14 +54,14 @@ JSON으로 저장합니다.
 
 ### 문서별 처리
 
-| 문서 | 처리 |
-|---|---|
-| `TAXONOMY.md` | ID 표는 데이터 파일로 옮김. 범위, 분류 기준, 미룬 것은 문서에 남김 |
-| `SOURCES.md` | 출처 표는 데이터 파일로 옮김. 문서는 지움 |
-| `TRANSACTION_TAX.md` | 규칙 표는 데이터 파일로 옮김. 날짜 기준, 범위 밖, 남은 확인은 문서에 남김 |
-| `RECORDING.md` | 항목의 뜻을 정하는 문서이므로 유지. 기록 위치와 예시만 갱신 |
+이슈 [#23](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/23)에서 옮겼습니다.
 
-실제로 옮기는 작업은 이슈 [#23](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/23)에서 합니다.
+| 문서 | 지금 상태 |
+|---|---|
+| `TAXONOMY.md` | ID 표는 `data/taxonomy.json`으로 옮김. 범위, 분류 기준, 미룬 것은 문서에 있음 |
+| `SOURCES.md` | 출처 표는 `data/sources.json`으로 옮김. 문서는 지움 |
+| `TRANSACTION_TAX.md` | 규칙 표는 `data/rules/transaction-tax.json`으로 옮김. 판단 근거, 날짜 기준, 범위 밖, 남은 확인은 문서에 있음 |
+| `RECORDING.md` | 항목의 뜻을 정하는 문서이므로 유지. 기록 위치와 예시는 데이터 파일을 가리킴 |
 
 ## 위치와 파일 나누기
 
