@@ -140,8 +140,8 @@ describe('rule', () => {
     rejects('rules', rulesWith({ legal_status: 'in_force' }));
   });
 
-  test('settlement, transfer, payment, and trade dates are accepted as a date basis', () => {
-    for (const basis of ['settlement_date', 'transfer_date', 'payment_date', 'trade_date']) {
+  test('every date that rules are applied by is accepted as a date basis', () => {
+    for (const basis of ['settlement_date', 'transfer_date', 'payment_date', 'trade_date', 'enrollment_date', 'termination_date']) {
       accepts('rules', rulesWith({ date_basis: basis }));
     }
   });
@@ -195,7 +195,7 @@ describe('rule state and value', () => {
   });
 
   test('every base that tax rules multiply a rate by is accepted', () => {
-    for (const base of ['sale_proceeds', 'capital_gain', 'dividend', 'fund_sale_gain', 'withheld_income_tax']) {
+    for (const base of ['sale_proceeds', 'capital_gain', 'dividend', 'fund_sale_gain', 'withheld_income_tax', 'income_over_allowance']) {
       accepts('rules', rulesWith({ value: { type: 'rate', rate: '0.14', base } }));
     }
   });
@@ -214,6 +214,22 @@ describe('rule state and value', () => {
 
   test('an amount with a fraction is rejected', () => {
     rejects('rules', rulesWith({ value: { type: 'amount', amount: 1.5, currency: 'KRW' } }));
+  });
+
+  test('a period in whole years is accepted', () => {
+    accepts('rules', rulesWith({ value: { type: 'duration', years: 3 } }));
+  });
+
+  test('a period of zero years is rejected', () => {
+    rejects('rules', rulesWith({ value: { type: 'duration', years: 0 } }));
+  });
+
+  test('a rule written as a sentence is accepted, for requirements that are not numbers', () => {
+    accepts('rules', rulesWith({ value: { type: 'text', text: '19세 이상인 거주자' } }));
+  });
+
+  test('an empty sentence is rejected', () => {
+    rejects('rules', rulesWith({ value: { type: 'text', text: '' } }));
   });
 
   test('an unknown value type is rejected', () => {
