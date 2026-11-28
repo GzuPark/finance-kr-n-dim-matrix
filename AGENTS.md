@@ -45,6 +45,8 @@ Changes that touch only documents do not need tests.
 
 Run the tests with `pnpm test`. Install dependencies with `pnpm install`.
 
+Both engines must return the results in `tests/contract/cases.json` when they query the fixed dataset in `tests/contract/data/`. The query rules are in `docs/data/QUERY.md`. Write expected results by hand from those rules. Do not paste engine output into the cases file.
+
 `pnpm test` also checks every file under `data/` against the schemas and the cross-file rules in `tools/check-dataset.mjs`. GitHub Actions runs the same command on every pull request.
 
 ## Commit messages
