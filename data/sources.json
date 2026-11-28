@@ -265,6 +265,52 @@
       "url": "https://www.kbsec.com/go.able?idt=20200827000000&linkcd=s060901010000&seq=10002022",
       "published_at": "2020-08-27",
       "checked_at": "2026-11-28"
+    },
+    {
+      "id": "stla_decree_2026_08",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "조세특례제한법 시행령",
+      "identifier": "대통령령 제36587호, 시행 2026-09-18",
+      "url": "https://www.law.go.kr/lsInfoP.do?lsiSeq=288915",
+      "published_at": "2026-08-18",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "stla_2024_12",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "조세특례제한법 일부개정법률",
+      "identifier": "법률 제20617호, 시행 2025-01-01",
+      "url": "https://www.law.go.kr/LSW/lsRvsDocListP.do?lsId=001584&chrClsCd=010202&lsRvsGubun=all",
+      "published_at": "2024-12-31",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "stla_2025_12",
+      "kind": "law",
+      "publisher": "국가법령정보센터",
+      "title": "조세특례제한법 일부개정법률",
+      "identifier": "법률 제21223호, 시행 2026-01-01",
+      "url": "https://www.law.go.kr/LSW/lsRvsDocListP.do?lsId=001584&chrClsCd=010202&lsRvsGubun=all",
+      "published_at": "2025-12-23",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "mirae_isa_2021",
+      "kind": "disclosure",
+      "publisher": "미래에셋투자와연금센터",
+      "title": "투자와연금 2021 Vol.02",
+      "url": "https://investpension.miraeasset.com/file/pdfView.do?fileNm=1692580089030.pdf",
+      "checked_at": "2026-11-28"
+    },
+    {
+      "id": "kis_isa_guide",
+      "kind": "disclosure",
+      "publisher": "한국투자증권",
+      "title": "ISA 중개형",
+      "url": "https://www.truefriend.com/main/mall/isa/_static/TF02ef020000.jsp",
+      "checked_at": "2026-11-28"
     }
   ]
 }

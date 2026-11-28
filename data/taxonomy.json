@@ -7,7 +7,11 @@
     },
     {
       "id": "isa_brokerage",
-      "name": "중개형 ISA"
+      "name": "중개형 ISA (일반형)"
+    },
+    {
+      "id": "isa_brokerage_special",
+      "name": "중개형 ISA (서민형·농어민형)"
     },
     {
       "id": "isa_productive",
@@ -194,6 +198,14 @@
     {
       "id": "basic_deduction",
       "name": "기본공제"
+    },
+    {
+      "id": "annual_limit",
+      "name": "연간 한도"
+    },
+    {
+      "id": "total_limit",
+      "name": "총 한도"
     }
   ]
 }

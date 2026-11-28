@@ -1,0 +1,320 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "isa_enrollment_fe27",
+      "accounts": [
+        "isa_brokerage"
+      ],
+      "metric": "enrollment_requirement",
+      "state": "value",
+      "value": {
+        "type": "text",
+        "text": "19세 이상인 거주자, 또는 15세 이상이고 직전 과세기간에 근로소득이 있는 거주자"
+      },
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "enrollment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제1항제1호, 제2호"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "나이는 가입일 또는 연장일 기준. 한 사람이 계좌 하나만 가질 수 있음"
+    },
+    {
+      "id": "isa_special_enrollment_203b",
+      "accounts": [
+        "isa_brokerage_special"
+      ],
+      "metric": "enrollment_requirement",
+      "state": "value",
+      "value": {
+        "type": "text",
+        "text": "일반형의 가입 요건을 갖추고 다음 가운데 하나에 해당하는 거주자. 직전 과세기간의 총급여액이 5천만원 이하, 직전 과세기간의 종합소득금액이 3천8백만원 이하, 농어민(종합소득금액이 3천8백만원을 넘으면 제외)"
+      },
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "enrollment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제1항, 제2항제1호"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "소득은 가입일 또는 연장일이 속하는 과세기간의 직전 과세기간 기준"
+    },
+    {
+      "id": "isa_contribution_19fa",
+      "accounts": [
+        "isa_brokerage",
+        "isa_brokerage_special"
+      ],
+      "metric": "contribution_limit",
+      "component": "annual_limit",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 20000000,
+        "currency": "KRW"
+      },
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제3항제5호"
+        },
+        {
+          "id": "nts_stock_tax_2024",
+          "locator": "170쪽"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "한도는 2천만원 × (1 + 가입 후 경과한 연수) − 누적 납입금액. 경과한 연수는 4년까지만 셈. 쓰지 않은 한도가 다음 해로 넘어간다는 뜻. 계좌에서 생긴 이자와 배당은 한도에 넣지 않음"
+    },
+    {
+      "id": "isa_contribution_d156",
+      "accounts": [
+        "isa_brokerage",
+        "isa_brokerage_special"
+      ],
+      "metric": "contribution_limit",
+      "component": "total_limit",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 100000000,
+        "currency": "KRW"
+      },
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제3항제5호"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "재형저축이나 장기집합투자증권저축에 가입한 사람은 그 계약금액을 뺀 금액"
+    },
+    {
+      "id": "isa_allowance_a6b3",
+      "accounts": [
+        "isa_brokerage"
+      ],
+      "metric": "tax_free_allowance",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 2000000,
+        "currency": "KRW"
+      },
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "termination_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제2항제2호"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계좌 전체의 이자소득과 배당소득 합계에 대한 한도. 상품별 한도가 아님"
+    },
+    {
+      "id": "isa_allowance_fdb6",
+      "accounts": [
+        "isa_brokerage_special"
+      ],
+      "metric": "tax_free_allowance",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 4000000,
+        "currency": "KRW"
+      },
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "termination_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제2항제1호"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계좌 전체의 이자소득과 배당소득 합계에 대한 한도. 상품별 한도가 아님"
+    },
+    {
+      "id": "isa_settlement_bb19",
+      "accounts": [
+        "isa_brokerage",
+        "isa_brokerage_special"
+      ],
+      "metric": "settlement_tax",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.09",
+        "base": "income_over_allowance"
+      },
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "termination_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제1항, 제5항, 제6항"
+        },
+        {
+          "id": "stla_2024_12",
+          "locator": "제91조의18 개정"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "손실을 차감한 이자소득과 배당소득의 합계에서 비과세 한도를 넘는 금액에 적용. 종합소득과세표준에 합산하지 않음. 계약 해지일에 원천징수"
+    },
+    {
+      "id": "isa_settlement_ca1e",
+      "accounts": [
+        "isa_brokerage",
+        "isa_brokerage_special"
+      ],
+      "metric": "settlement_tax",
+      "component": "local_income_tax",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.1",
+        "base": "withheld_income_tax"
+      },
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "termination_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "lta_2025_12",
+          "locator": "제103조의13제1항"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "원천징수하는 소득세의 10분의 1. 지방세법은 현행본만 읽음"
+    },
+    {
+      "id": "isa_mandatory_period_9c01",
+      "accounts": [
+        "isa_brokerage",
+        "isa_brokerage_special"
+      ],
+      "metric": "mandatory_period",
+      "state": "value",
+      "value": {
+        "type": "duration",
+        "years": 3
+      },
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "enrollment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제3항제4호, 제7항"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약기간이 3년 이상이어야 함. 최초 계약일부터 3년이 되기 전에 해지하면 과세특례를 적용받은 세액을 추징. 사망, 해외이주 등 부득이한 사유는 제외"
+    },
+    {
+      "id": "isa_etf_cgt_da0d",
+      "accounts": [
+        "isa_brokerage",
+        "isa_brokerage_special"
+      ],
+      "products": [
+        "kr_etf_foreign_equity",
+        "kr_etf_bond",
+        "kr_etf_leveraged_inverse"
+      ],
+      "metric": "capital_gain_tax",
+      "state": "deferred",
+      "event": "sell",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "transfer_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제1항, 제5항, 제6항"
+        },
+        {
+          "id": "stla_2024_12",
+          "locator": "제91조의18 개정"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "팔 때 과세하지 않고 계약 해지일에 계좌의 다른 소득, 손실과 합쳐 정산"
+    },
+    {
+      "id": "isa_div_0bef",
+      "accounts": [
+        "isa_brokerage",
+        "isa_brokerage_special"
+      ],
+      "products": [
+        "kr_stock_kospi",
+        "kr_stock_kosdaq",
+        "kr_etf_kr_equity",
+        "kr_etf_foreign_equity",
+        "kr_etf_bond",
+        "kr_etf_leveraged_inverse"
+      ],
+      "metric": "distribution_tax",
+      "state": "deferred",
+      "event": "distribution",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "payment_date",
+      "legal_status": "enacted",
+      "sources": [
+        {
+          "id": "stla_2026_03",
+          "locator": "제91조의18제1항, 제5항, 제6항"
+        },
+        {
+          "id": "stla_2024_12",
+          "locator": "제91조의18 개정"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "받을 때 과세하지 않고 계약 해지일에 계좌의 다른 소득, 손실과 합쳐 정산"
+    }
+  ]
+}
