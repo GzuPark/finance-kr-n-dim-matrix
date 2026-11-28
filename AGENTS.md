@@ -11,7 +11,9 @@ This repository builds an engine for exploring Korean investment rules (accounts
 - Provide an example that uses each engine.
 - Target web browsers only.
 
-The directory layout, tooling, and data format are not decided yet. Decide each one in an issue when it is needed.
+Data is stored as JSON under `data/`. The data files are the source of truth, so do not repeat their values in documents. See `docs/data/STORAGE.md`.
+
+The engine layout and tooling are not decided yet. Decide each one in an issue when it is needed.
 
 ## Working rules
 
