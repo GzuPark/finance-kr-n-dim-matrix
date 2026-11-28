@@ -215,6 +215,7 @@
     | `taxable_withdrawal` | 인출액 가운데 과세 대상인 금액 |
     | `retirement_income_tax` | 이연된 퇴직소득세 |
     | `account_balance` | 계좌의 전체 적립금 |
+    | `foreign_tax_paid` | 외국에 낸 세액 |
 
 - **금액.** `{ "type": "amount", "amount": 20000000, "currency": "KRW" }`
   - `amount`는 원 단위 정수입니다.
