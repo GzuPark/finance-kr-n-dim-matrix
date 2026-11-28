@@ -206,6 +206,10 @@
     {
       "id": "total_limit",
       "name": "총 한도"
+    },
+    {
+      "id": "separate_taxation_threshold",
+      "name": "분리과세 기준금액"
     }
   ]
 }
