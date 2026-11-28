@@ -570,6 +570,34 @@
       "title": "이벤트 안내 (2025.01.01 ~ 2025.09.28)",
       "url": "https://securities.miraeasset.com/hki/hki7000/v05.do?cs_ecis_id=202412016&strEnd=S",
       "checked_at": "2026-11-29"
+    },
+    {
+      "id": "assembly_bill_2221039",
+      "kind": "agency_guidance",
+      "publisher": "국회 의안정보시스템",
+      "title": "조세특례제한법 일부개정법률안(정부)",
+      "identifier": "의안번호 2221039, 제안 2026-09-03",
+      "url": "https://likms.assembly.go.kr/bill/bi/billDetailPage.do?billId=ARC_G2P6J0R9J0B3C1Y0M2F3S4U0F5N3U3",
+      "published_at": "2026-09-03",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "nabo_tax_bill_2026",
+      "kind": "agency_guidance",
+      "publisher": "국회예산정책처",
+      "title": "2026년 세법개정안 분석",
+      "url": "https://www.nabo.go.kr/ko/report/analysisView.do?crawlerYn=Y&idx=9499&internalIp=N&key=2509250001",
+      "published_at": "2026-10-30",
+      "checked_at": "2026-11-29"
+    },
+    {
+      "id": "korea_tax_plan_2026_08",
+      "kind": "agency_guidance",
+      "publisher": "대한민국 정책브리핑",
+      "title": "거주용 1주택, 시가 20억 원까지 종부세 과세 대상서 제외",
+      "url": "https://www.korea.kr/news/policyNewsView.do?newsId=148969278",
+      "published_at": "2026-08-03",
+      "checked_at": "2026-11-29"
     }
   ]
 }
