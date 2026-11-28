@@ -1,0 +1,50 @@
+# AGENTS.md
+
+## Project
+
+This repository builds an engine for exploring Korean investment rules (accounts, products, taxes, fees, and year-by-year changes) as a 3D matrix.
+
+## Initial plan
+
+- Build the same engine two ways. One uses TypeScript and Three.js. The other uses Rust and WebAssembly.
+- The two engines do not depend on each other. Build each one separately.
+- Provide an example that uses each engine.
+- Target web browsers only.
+
+The directory layout, tooling, and data format are not decided yet. Decide each one in an issue when it is needed.
+
+## Working rules
+
+- Work from GitHub issues. Use one branch for each issue.
+- Do each task in its own git worktree. Do not work in the main checkout.
+- Keep changes small. Do not create structure or files that were not requested.
+- Do not state unverified financial figures as facts. Never commit personal account data, personal tax data, or credentials.
+
+## Commit messages
+
+Format: `<type>: <short description>`
+
+- Write the type in English: `doc`, `feat`, `fix`, `test`, `refactor`, `chore`.
+- Write the description in Korean. English technical terms are fine.
+- Keep the description a short phrase. Do not write a full sentence, and do not end with a period.
+- When more detail is needed, add an unordered list in the body. Keep each item a short phrase too.
+- Do not add a `Co-Authored-By` trailer or any other attribution line.
+
+```text
+feat: Three.js 엔진 기본 구조 추가
+
+- instanced cell 렌더링
+- orbit 카메라 조작
+```
+
+## Branch names
+
+Format: `<type>/<issue-number>-<short-description>`
+
+- Use the same types as commit messages.
+- Write the description in lowercase English, with words joined by hyphens.
+
+```text
+feat/2-threejs-engine
+doc/1-initial-docs
+```
