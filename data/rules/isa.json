@@ -138,7 +138,7 @@
       "note": "계좌 전체의 이자소득과 배당소득 합계에 대한 한도. 상품별 한도가 아님"
     },
     {
-      "id": "isa_allowance_fdb6",
+      "id": "isa_special_allowance_fdb6",
       "accounts": [
         "isa_brokerage_special"
       ],
