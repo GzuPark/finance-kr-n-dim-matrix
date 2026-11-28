@@ -45,7 +45,8 @@
             "income_tax_credit",
             "taxable_withdrawal",
             "retirement_income_tax",
-            "account_balance"
+            "account_balance",
+            "foreign_tax_paid"
           ]
         }
       }
