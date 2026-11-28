@@ -44,7 +44,7 @@ const brokerNotice = {
 };
 
 const baseRule = {
-  id: 'kospi_stt_2026',
+  id: 'kospi_stt_ef88',
   accounts: ['general'],
   products: ['kr_stock_kospi'],
   metric: 'sell_transaction_tax',
@@ -80,7 +80,7 @@ const found = (data) => checkDataset(data).map((problem) => problem.check);
 
 const eligibilityRule = (patch = {}) =>
   without(
-    rule({ id: 'us_stock_eligibility', metric: 'eligibility', products: ['us_stock'], event: 'buy', ...patch }),
+    rule({ id: 'us_stock_eligibility_a176', metric: 'eligibility', products: ['us_stock'], event: 'buy', ...patch }),
     'value',
     'component',
   );
@@ -99,7 +99,7 @@ describe('dataset', () => {
     const [problem] = checkDataset(dataset([rule({ accounts: ['pension'] })]));
     assert.equal(
       formatProblem(problem),
-      'data/rules/sample.json: kospi_stt_2026: account "pension" is not in the taxonomy',
+      'data/rules/sample.json: kospi_stt_ef88: account "pension" is not in the taxonomy',
     );
   });
 });
@@ -180,7 +180,7 @@ describe('metric scope', () => {
   const limit = (patch = {}) => ({
     ...without(
       rule({
-        id: 'isa_limit',
+        id: 'isa_limit_e645',
         accounts: ['isa_brokerage'],
         metric: 'contribution_limit',
         value: { type: 'amount', amount: 20000000, currency: 'KRW' },
@@ -224,15 +224,15 @@ describe('rate range', () => {
 });
 
 describe('overlapping rules', () => {
-  const earlier = rule({ id: 'kospi_stt_2025', effective_from: '2025-01-01', effective_to: '2026-01-01' });
+  const earlier = rule({ id: 'kospi_stt_8c89', effective_from: '2025-01-01', effective_to: '2026-01-01' });
 
   test('two rules for the same cell with overlapping periods are reported', () => {
-    const overlapping = rule({ id: 'kospi_stt_2025', effective_from: '2025-01-01', effective_to: '2026-06-01' });
+    const overlapping = rule({ id: 'kospi_stt_8c89', effective_from: '2025-01-01', effective_to: '2026-06-01' });
     assert.deepEqual(found(dataset([overlapping, rule()])), ['overlapping_rules']);
   });
 
   test('two open-ended rules for the same cell are reported', () => {
-    const other = rule({ id: 'kospi_stt_other', effective_from: '2025-01-01' });
+    const other = rule({ id: 'kospi_stt_other_1b7d', effective_from: '2025-01-01' });
     assert.deepEqual(found(dataset([other, rule()])), ['overlapping_rules']);
   });
 
@@ -241,27 +241,27 @@ describe('overlapping rules', () => {
   });
 
   test('rules that share only one of several accounts are still reported', () => {
-    const wide = rule({ id: 'kospi_stt_wide', accounts: ['general', 'isa_brokerage'] });
+    const wide = rule({ id: 'kospi_stt_wide_a2c8', accounts: ['general', 'isa_brokerage'] });
     assert.deepEqual(found(dataset([wide, rule()])), ['overlapping_rules']);
   });
 
   test('rules for different components of one metric are accepted', () => {
-    const farmTax = rule({ id: 'kospi_rst', component: 'rural_special_tax' });
+    const farmTax = rule({ id: 'kospi_rst_ce1c', component: 'rural_special_tax' });
     assert.deepEqual(found(dataset([farmTax, rule()])), []);
   });
 
   test('rules for different products are accepted', () => {
-    const us = rule({ id: 'us_stt', products: ['us_stock'] });
+    const us = rule({ id: 'us_stt_dade', products: ['us_stock'] });
     assert.deepEqual(found(dataset([us, rule()])), []);
   });
 
   test('rules with different conditions are accepted', () => {
-    const offExchange = rule({ id: 'kospi_stt_otc', conditions: ['장외 거래'] });
+    const offExchange = rule({ id: 'kospi_stt_otc_2acf', conditions: ['장외 거래'] });
     assert.deepEqual(found(dataset([offExchange, rule({ conditions: ['증권시장에서 거래'] })])), []);
   });
 
   test('a proposed rule over an enacted rule is accepted', () => {
-    const proposal = rule({ id: 'kospi_stt_proposal', legal_status: 'proposed', review_status: 'unverified' });
+    const proposal = rule({ id: 'kospi_stt_proposal_741c', legal_status: 'proposed', review_status: 'unverified' });
     assert.deepEqual(found(dataset([proposal, rule()])), []);
   });
 });
@@ -291,19 +291,19 @@ describe('ineligible combinations', () => {
   const isaCannotBuyUs = eligibilityRule({ accounts: ['isa_brokerage'], state: 'ineligible' });
 
   test('a tax rule on a combination marked ineligible is reported', () => {
-    const tax = rule({ id: 'isa_us_stt', accounts: ['isa_brokerage'], products: ['us_stock'] });
+    const tax = rule({ id: 'isa_us_stt_272a', accounts: ['isa_brokerage'], products: ['us_stock'] });
     assert.deepEqual(found(dataset([isaCannotBuyUs, tax])), ['rule_on_ineligible']);
   });
 
   test('a tax rule on the same product in another account is accepted', () => {
-    const tax = rule({ id: 'general_us_stt', products: ['us_stock'] });
+    const tax = rule({ id: 'general_us_stt_ff06', products: ['us_stock'] });
     assert.deepEqual(found(dataset([isaCannotBuyUs, tax])), []);
   });
 
   test('a tax rule that ended before the combination became ineligible is accepted', () => {
     const later = eligibilityRule({ accounts: ['isa_brokerage'], state: 'ineligible', effective_from: '2027-01-01' });
     const tax = rule({
-      id: 'isa_us_stt',
+      id: 'isa_us_stt_272a',
       accounts: ['isa_brokerage'],
       products: ['us_stock'],
       effective_to: '2027-01-01',
