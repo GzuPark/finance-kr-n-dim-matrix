@@ -14,7 +14,7 @@
     "source": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "kind", "publisher", "title", "url"],
+      "required": ["id", "kind", "publisher", "title", "url", "terms_of_use"],
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "kind": { "enum": ["law", "agency_guidance", "disclosure", "reference"] },
@@ -24,7 +24,7 @@
         "url": { "type": "string", "pattern": "^https://" },
         "published_at": { "$ref": "#/$defs/date" },
         "checked_at": { "$ref": "#/$defs/date" },
-        "terms_of_use": { "type": "string", "minLength": 1 }
+        "terms_of_use": { "enum": ["not_protected", "kogl_type_1", "restricted", "unconfirmed"] }
       }
     }
   }
