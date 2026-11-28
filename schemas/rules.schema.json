@@ -46,7 +46,8 @@
             "taxable_withdrawal",
             "retirement_income_tax",
             "account_balance",
-            "foreign_tax_paid"
+            "foreign_tax_paid",
+            "trade_amount"
           ]
         }
       }
