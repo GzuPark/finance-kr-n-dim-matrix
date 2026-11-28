@@ -107,7 +107,7 @@
 | 문서명 | 법령명이나 문서 제목 |
 | 식별 정보 | 법령 번호, 공지 번호 등 문서를 다시 찾을 수 있는 정보 |
 | URL | 공식 주소 |
-| 발행일 | 공포일이나 게시일 |
+| 발행일 | 공포일이나 게시일. 날짜가 없는 웹 페이지는 비움 |
 | 확인일 | 마지막으로 확인한 날 |
 | 이용조건 | 아래 [외부 자료의 이용조건](#외부-자료의-이용조건) 참고 |
 
@@ -180,7 +180,7 @@
 | 조건 | `conditions` | 문장 목록 | 상태가 `conditional`이면 필수 |
 | 적용 시작일 | `effective_from` | 날짜 | 예 |
 | 적용 종료일 | `effective_to` | 날짜 또는 `null` | 예 |
-| 날짜 기준 | `date_basis` | `settlement_date` | 예 |
+| 날짜 기준 | `date_basis` | `settlement_date`, `transfer_date`, `payment_date` | 예 |
 | 법적 상태 | `legal_status` | 정해진 값 | 예 |
 | 공포일 | `promulgated_at` | 날짜 | 아니오 |
 | 출처 | `sources` | `{ id, locator }` 목록 | 검토 상태가 `source_checked` 이상이면 필수 |
@@ -197,6 +197,15 @@
 - **비율.** `{ "type": "rate", "rate": "0.0005", "base": "sale_proceeds" }`
   - `rate`는 퍼센트가 아닌 소수이고 문자열입니다. 0.05%는 `"0.0005"`입니다. 숫자로 적으면 부동소수 오차가 생기기 때문입니다.
   - `base`는 비율을 곱하는 대상입니다.
+
+    | `base` | 뜻 |
+    |---|---|
+    | `sale_proceeds` | 매도 거래대금 |
+    | `capital_gain` | 양도소득과세표준 |
+    | `dividend` | 배당금, 분배금 |
+    | `fund_sale_gain` | 집합투자증권을 팔 때의 배당소득금액 |
+    | `withheld_income_tax` | 원천징수하는 소득세 |
+
 - **금액.** `{ "type": "amount", "amount": 20000000, "currency": "KRW" }`
   - `amount`는 원 단위 정수입니다.
 
