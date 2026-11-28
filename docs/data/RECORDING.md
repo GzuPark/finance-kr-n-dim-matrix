@@ -151,9 +151,9 @@
 
 ## 예시
 
-끝까지 적은 규칙은 `data/rules/transaction-tax.json`의 `kospi_stt_2026`입니다. 이 규칙이 가리키는 출처는 `data/sources.json`의 `stt_decree_2025_12`입니다.
+끝까지 적은 규칙은 `data/rules/transaction-tax.json`의 `kospi_stt_ef88`입니다. 이 규칙이 가리키는 출처는 `data/sources.json`의 `stt_decree_2025_12`입니다.
 
-같은 파일의 `kr_etf_stt`는 `unverified`로 남긴 예시이고, `kr_etf_rst`는 확인하지 못해 `unknown`으로 적은 예시입니다.
+같은 파일의 `kr_etf_stt_dd6a`는 `unverified`로 남긴 예시이고, `kr_etf_rst_c5e0`는 확인하지 못해 `unknown`으로 적은 예시입니다.
 
 ## 데이터 파일의 표현
 
@@ -169,7 +169,7 @@
 
 | 항목 | 키 | 타입 | 필수 |
 |---|---|---|---|
-| ID | `id` | ID | 예 |
+| ID | `id` | 규칙 ID | 예 |
 | 계좌 | `accounts` | ID 목록 | 예 |
 | 상품 | `products` | ID 목록 | 아니오 |
 | 항목 | `metric` | ID | 예 |
@@ -205,6 +205,12 @@
 ### 그 밖의 표현
 
 - **ID.** 영어 소문자, 숫자, 밑줄만 씁니다. 소문자로 시작합니다.
+- **규칙 ID.** `<대상>_<세목 또는 항목>_<4자리>` 형식입니다. 예: `kospi_stt_ef88`
+  - 앞부분은 사람이 읽는 이름입니다. 같은 대상의 규칙끼리는 같은 이름을 씁니다.
+  - 뒤의 4자리는 무작위로 정한 16진수 소문자이고 뜻이 없습니다. 규칙을 서로 구분하는 역할만 합니다.
+  - 4자리에 `a`부터 `f`까지의 글자가 하나 이상 있어야 합니다. 숫자만 있으면 연도로 읽히기 때문입니다.
+  - 연도나 날짜를 ID에 넣지 않습니다. 적용 기간은 `effective_from`과 `effective_to`에만 있습니다.
+  - 프로그램은 ID에서 뜻을 읽지 않습니다.
 - **날짜.** `YYYY-MM-DD` 문자열입니다.
 - **값이 없을 때.** 키를 적지 않습니다. 빈 문자열이나 `null`을 적지 않습니다.
 - **적용 종료일.** 유일한 예외입니다. 항상 적고, 종료가 없으면 `null`을 적습니다. 빠뜨린 것과 종료가 없는 것을 구분하기 위해서입니다.
@@ -240,5 +246,5 @@
 문제가 있으면 파일, 규칙 ID, 이유를 한 줄씩 알려줍니다.
 
 ```text
-data/rules/transaction-tax.json: kospi_rst: source "nts_guide" is not in data/sources.json
+data/rules/transaction-tax.json: kospi_rst_ce1c: source "nts_guide" is not in data/sources.json
 ```
