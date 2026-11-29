@@ -267,6 +267,7 @@ view.displayTable({ date: '2026-01-01', cells: [{ account: 'general', product: '
 - `display`의 입력은 칸 조회의 입력에 `situation`을 더한 것입니다. `displayTable`은 `date`, `situation`, `include_pending`, `include_unverified`를 칸들이 함께 쓰고, 칸마다 `account`, `product`, `metric`을 받습니다.
 - `View.situations`는 화면에서 고를 수 있는 상황의 목록입니다. 읽을 때마다 새로 복사합니다.
 - 결과에서 없는 키는 없는 채로 둡니다. `blank`는 타입이 `footnotes`, `pending`, `marks`를 가질 수 없게 막습니다.
+- 답은 부를 때마다 새 객체입니다. 받은 쪽이 고쳐도 다음 답에 영향이 없습니다. `displayTable`은 칸 하나라도 잘못이면 잘못된 첫 칸의 문제만 `QueryError`에 담습니다.
 - `createView`는 분류를 한 번 읽어 세목의 이름을 두고, 칸을 물을 때마다 건의 규칙을 읽어 `situation`과 `legal_status`를 얻습니다.
 
 고를 수 없는 `situation`은 `QueryError`로 알립니다. 코드는 `invalid_argument`, `key`는 `situation`, `expected`는 `situation`입니다. 값이 없거나 `undefined`이면 기본 가정이고, 그 밖의 값은 모두 잘못입니다. 데이터에는 있어도 고를 수 없는 `non_annuity_withdrawal`, 문자열이 아닌 값도 같습니다. 칸의 인자도 잘못이면 오류는 하나이고, 칸의 문제 뒤에 `situation`의 문제가 옵니다. `displayTable`은 칸이 틀려도 `situation`을 검사합니다.
