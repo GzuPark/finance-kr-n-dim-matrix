@@ -65,6 +65,13 @@ function duplicateIds(file, entries) {
   return problems;
 }
 
+function spellingProblem(text) {
+  if (text !== text.normalize('NFC')) return 'is not in NFC';
+  if (text !== text.trim()) return 'has whitespace at the start or the end';
+  if (/\s/.test(text.replaceAll(/(?<! ) (?! )/g, ''))) return 'has whitespace other than single spaces';
+  return null;
+}
+
 export function checkDataset({ taxonomy, sources, ruleFiles }) {
   const problems = [];
   const accounts = new Set(taxonomy.accounts.map((member) => member.id));
@@ -137,6 +144,13 @@ export function checkDataset({ taxonomy, sources, ruleFiles }) {
     }
     if (scope === 'combination' && rule.event === undefined) {
       report('missing_event', `metric "${rule.metric}" needs an event`);
+    }
+
+    const texts = (rule.conditions ?? []).map((text, index) => [`conditions[${index}]`, text]);
+    if (rule.value?.type === 'text') texts.push(['value.text', rule.value.text]);
+    for (const [field, text] of texts) {
+      const problem = spellingProblem(text);
+      if (problem) report('unnormalized_text', `${field} "${text}" ${problem}`);
     }
 
     if (rule.value?.type === 'rate' && Number(rule.value.rate) > 1) {

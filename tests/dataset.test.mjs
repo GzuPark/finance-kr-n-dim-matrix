@@ -311,3 +311,56 @@ describe('ineligible combinations', () => {
     assert.deepEqual(found(dataset([later, tax])), []);
   });
 });
+
+describe('spelling', () => {
+  const withCondition = (condition) => dataset([rule({ conditions: [condition] })]);
+  const withText = (text) => dataset([rule({ value: { type: 'text', text } })]);
+
+  test('a condition with a trailing space is reported', () => {
+    assert.deepEqual(found(withCondition('국내 상장 주식 ')), ['unnormalized_text']);
+  });
+
+  test('a condition with a leading space is reported', () => {
+    assert.deepEqual(found(withCondition(' 국내 상장 주식')), ['unnormalized_text']);
+  });
+
+  test('a condition that is not in NFC is reported', () => {
+    assert.deepEqual(found(withCondition('국내 상장 주식'.normalize('NFD'))), ['unnormalized_text']);
+  });
+
+  test('a condition with two spaces in a row is reported', () => {
+    assert.deepEqual(found(withCondition('국내  상장 주식')), ['unnormalized_text']);
+  });
+
+  test('a condition with a tab is reported', () => {
+    assert.deepEqual(found(withCondition('국내\t상장 주식')), ['unnormalized_text']);
+  });
+
+  test('a condition with a no-break space is reported', () => {
+    assert.deepEqual(found(withCondition('국내 상장 주식')), ['unnormalized_text']);
+  });
+
+  test('a text value with trailing spaces is reported', () => {
+    assert.deepEqual(found(withText('연 1회 가입  ')), ['unnormalized_text']);
+  });
+
+  test('a text value that is not in NFC is reported', () => {
+    assert.deepEqual(found(withText('연 1회 가입'.normalize('NFD'))), ['unnormalized_text']);
+  });
+
+  test('a text value with an ideographic space is reported', () => {
+    assert.deepEqual(found(withText('연　1회 가입')), ['unnormalized_text']);
+  });
+
+  test('a condition and a text value with single inner spaces are not reported', () => {
+    const clean = rule({ conditions: ['국내 상장 주식', '거주자'], value: { type: 'text', text: '연 1회 가입' } });
+    assert.deepEqual(found(dataset([clean])), []);
+  });
+
+  test('the message names the field and what is wrong', () => {
+    const [condition] = checkDataset(dataset([rule({ conditions: ['거주자', '국내 상장 주식 '] })]));
+    assert.equal(condition.message, 'conditions[1] "국내 상장 주식 " has whitespace at the start or the end');
+    const [text] = checkDataset(withText('연 1회 가입'.normalize('NFD')));
+    assert.match(text.message, /^value\.text ".*" is not in NFC$/);
+  });
+});
