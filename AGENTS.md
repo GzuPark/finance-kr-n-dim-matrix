@@ -13,7 +13,41 @@ This repository builds an engine for exploring Korean investment rules (accounts
 
 Data is stored as JSON under `data/`. The data files are the source of truth, so do not repeat their values in documents. See `docs/data/STORAGE.md`.
 
-The engine layout and tooling are not decided yet. Decide each one in an issue when it is needed.
+The repository layout is decided. See [Repository layout](#repository-layout). The modules and tooling inside each engine are not decided yet. Decide each one in an issue when it is needed.
+
+## Repository layout
+
+```text
+engines/
+  typescript/   TypeScript engine. Draws with Three.js
+  rust/         Rust engine. Builds to WebAssembly
+examples/
+  typescript/   Example that uses only the TypeScript engine
+  rust/         Example that uses only the Rust engine
+data/           Rules, taxonomy, and sources
+schemas/        Formats of the data and of the contract cases
+tests/          Dataset checks and the contract cases for both engines
+tools/          Dataset check tool
+docs/           Documents
+```
+
+The directories under `engines/` and `examples/` do not exist yet. Create each one in the issue that first adds that package. Do not create empty directories.
+
+- An engine reads data that the caller gives it, runs queries, draws the 3D view on a canvas, and provides an API that changes the date, the slice, the included accounts, and the selection.
+- An example reads `data/`, gives it to one engine, and provides the controls and the HTML table.
+- The root package contains the dataset checks, the schemas, and the contract cases.
+
+Dependency rules:
+
+- The two engines do not depend on each other. They do not share code, build output, or tool configuration.
+- An example depends on one engine, the engine of the same language. It uses only the public API of that engine. It does not import files from inside the engine directory by relative path.
+- An engine does not depend on an example.
+- Engine source code does not contain paths under `data/` or the IDs of accounts and products. It reads the taxonomy from the data that it receives. The values that `docs/data/QUERY.md` names, such as the `eligibility` metric, are the exception.
+- An engine does not read files and does not validate data against the schemas. The caller reads the files. The engine tests read `tests/contract/` and `data/` from the repository root.
+- Do not commit copies of `data/`, `schemas/`, or `tests/contract/` inside a package.
+- Only the engines implement the query rules. An example does not implement them again.
+
+The reasons, the package names, and the rejected alternatives are in `docs/architecture/REPOSITORY.md`.
 
 ## Working rules
 
@@ -44,6 +78,8 @@ Use test-driven development for all code, schemas, and data checks.
 Changes that touch only documents do not need tests.
 
 Run the tests with `pnpm test`. Install dependencies with `pnpm install`.
+
+`pnpm test` at the repository root is the whole suite. When a package is added, connect its tests to that command in the same issue, and add the commands for that package to this section.
 
 Both engines must return the results in `tests/contract/cases.json` when they query the fixed dataset in `tests/contract/data/`. The query rules are in `docs/data/QUERY.md`. Write expected results by hand from those rules. Do not paste engine output into the cases file.
 
