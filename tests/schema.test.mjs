@@ -291,6 +291,30 @@ describe('eligibility rule', () => {
   });
 });
 
+describe('rule situation', () => {
+  const conditions = ['연금소득 합계가 분리과세 기준금액을 넘는 경우'];
+
+  test('a situation with conditions is accepted', () => {
+    accepts('rules', rulesWith({ situation: 'non_annuity_withdrawal', conditions }));
+  });
+
+  test('the over-threshold situation is accepted', () => {
+    accepts('rules', rulesWith({ situation: 'pension_over_threshold_separate', conditions }));
+  });
+
+  test('a rule without a situation is accepted', () => {
+    accepts('rules', rulesWith({ conditions }));
+  });
+
+  test('an unknown situation is rejected', () => {
+    rejects('rules', rulesWith({ situation: 'early_termination', conditions }));
+  });
+
+  test('a situation without conditions is rejected', () => {
+    rejects('rules', rulesWith({ situation: 'non_annuity_withdrawal' }));
+  });
+});
+
 describe('rule dates', () => {
   test('a date that is not YYYY-MM-DD is rejected', () => {
     rejects('rules', rulesWith({ effective_from: '2026-1-1' }));

@@ -130,6 +130,7 @@
         },
         "event": { "enum": ["buy", "sell", "distribution", "settlement", "withdrawal"] },
         "conditions": { "$ref": "#/$defs/textList" },
+        "situation": { "enum": ["non_annuity_withdrawal", "pension_over_threshold_separate"] },
         "effective_from": { "$ref": "#/$defs/date" },
         "effective_to": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/date" }] },
         "date_basis": {
@@ -149,6 +150,7 @@
         "checked_at": { "$ref": "#/$defs/date" },
         "note": { "type": "string", "minLength": 1 }
       },
+      "dependentRequired": { "situation": ["conditions"] },
       "allOf": [
         {
           "if": { "required": ["metric"], "properties": { "metric": { "const": "eligibility" } } },
