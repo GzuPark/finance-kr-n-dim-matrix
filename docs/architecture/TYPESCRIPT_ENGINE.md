@@ -241,6 +241,7 @@ if (result.status === 'resolved') for (const entry of result.entries) matrix.rul
 ## 도구
 
 - **테스트 실행기는 `node --test`입니다.** 루트가 이미 쓰고 있어 의존성이 늘지 않습니다.
+- **엔진 테스트만 실행하려면 `pnpm --filter matrix-engine-typescript test`를 씁니다.** `src/`와 `test/`의 타입 검사를 한 뒤 `test/**/*.test.ts`에 맞는 파일을 실행합니다. 커밋하기 전에는 루트에서 `pnpm test`를 실행합니다.
 - **Node가 `.ts`를 직접 실행합니다.** 빌드 없이 테스트합니다. Node v26.13.1에서 확인했습니다. CI도 Node 26을 씁니다.
 - **타입 검사는 `tsc --noEmit`이고 둘로 나뉩니다.** `tsconfig.json`은 `src/`를 `types: []`와 `lib: ["es2023"]`로 검사합니다. Node 타입도 DOM 타입도 없으므로 `src/`에서 `require`, `process`, `Buffer`, `node:` import를 쓰면 타입 검사가 실패합니다. `test/tsconfig.json`은 `test/`를 Node 타입으로 검사합니다. 두 설정이 공유하는 옵션은 `tsconfig.base.json`에 있습니다. 패키지의 `test` 스크립트가 두 검사를 차례로 실행한 뒤 테스트를 실행하므로 타입 오류가 있으면 `pnpm test`가 실패합니다.
 - **검사용 파서는 `oxc-parser`입니다.** import 규칙과 `data/` 경로 검사가 소스를 구문으로 읽습니다. `typescript@7`은 안정된 파서 API를 내놓지 않아 따로 두었습니다. 개발 의존성이며 엔진의 실행 코드에는 들어가지 않습니다.
