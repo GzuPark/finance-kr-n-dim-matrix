@@ -25,3 +25,15 @@ export type {
   Taxonomy,
   Value,
 } from './query/index.ts';
+export { createView } from './view/index.ts';
+export type {
+  CellDisplay,
+  DisplayKind,
+  DisplayQuery,
+  DisplayTable,
+  DisplayTableCell,
+  SelectableSituation,
+  TableQuery,
+  View,
+  ViewSource,
+} from './view/index.ts';

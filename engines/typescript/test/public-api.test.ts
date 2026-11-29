@@ -3,6 +3,6 @@ import { test } from 'node:test';
 
 import * as api from '../src/index.ts';
 
-test('공개 진입점이 내보내는 값은 createMatrix 와 두 오류 클래스뿐이다', () => {
-  assert.deepEqual(Object.keys(api).sort(), ['DataError', 'QueryError', 'createMatrix']);
+test('공개 진입점이 내보내는 값은 createMatrix, createView 와 두 오류 클래스뿐이다', () => {
+  assert.deepEqual(Object.keys(api).sort(), ['DataError', 'QueryError', 'createMatrix', 'createView']);
 });
