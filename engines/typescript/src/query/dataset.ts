@@ -1,4 +1,4 @@
-import type { LegalStatus, ReviewStatus, RuleState, Situation } from './rule.ts';
+import type { LegalStatus, RateBase, ReviewStatus, RuleState, Situation } from './rule.ts';
 
 /** What the caller passes. Each value is the parsed JSON of one file. */
 export type DatasetInput = {
@@ -36,7 +36,7 @@ export type Source = {
 export type IsoDate = `${number}-${number}-${number}`;
 
 export type Value =
-  | { readonly type: 'rate'; readonly rate: string; readonly base: string }
+  | { readonly type: 'rate'; readonly rate: string; readonly base: RateBase }
   | { readonly type: 'amount'; readonly amount: number; readonly currency: string }
   | { readonly type: 'duration'; readonly years: number }
   | { readonly type: 'text'; readonly text: string };
