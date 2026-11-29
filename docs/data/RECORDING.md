@@ -50,6 +50,7 @@
 | `exempt` | 비과세 | 과세 대상이지만 법령이 과세하지 않음 |
 | `deferred` | 과세이연 | 지금 과세하지 않고 나중 시점에 과세함 |
 | `unlimited` | 한도 없음 | 출처에서 한도가 없음을 확인함. `value`를 적지 않음 |
+| `no_enrollment_requirement` | 가입 제한 없음 | 가입 대상에 제한이 없음을 확인함. `enrollment_requirement`에만 쓰고 `value`를 적지 않음 |
 | `not_applicable` | 해당 없음 | 이 계좌나 상품에는 이 항목이 존재하지 않음 |
 | `unknown` | 미확인 | 아직 확인하지 못함 |
 
