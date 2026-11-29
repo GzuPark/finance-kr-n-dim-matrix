@@ -5448,6 +5448,26 @@
       "review_status": "source_checked",
       "checked_at": "2026-11-28",
       "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_unlimited_ab79",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "metric": "sample_limit",
+      "state": "unlimited",
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "date_basis": "termination_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
     }
   ]
 }

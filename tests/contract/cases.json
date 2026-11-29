@@ -1247,6 +1247,106 @@
         ],
         "footnotes": ["가상 요건 문장 (가상 조건 가)", "외국 원천징수세 배당금의 2.15%"]
       }
+    },
+    {
+      "id": "cell_unlimited_proposal_included",
+      "description": "정부안을 포함하면 한도 없음 상태의 건을 돌려준다",
+      "query": {
+        "type": "cell",
+        "date": "2027-01-01",
+        "account": "sample_account_e",
+        "metric": "sample_limit",
+        "include_pending": true
+      },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          { "rule_id": "sample_unlimited_ab79", "state": "unlimited" }
+        ]
+      }
+    },
+    {
+      "id": "cell_unlimited_proposal_hidden",
+      "description": "정부안을 빼면 한도 없음 상태의 건도 빠진다",
+      "query": {
+        "type": "cell",
+        "date": "2027-01-01",
+        "account": "sample_account_e",
+        "metric": "sample_limit",
+        "include_pending": false
+      },
+      "expected": {
+        "status": "unknown",
+        "entries": []
+      }
+    },
+    {
+      "id": "display_unlimited_proposal_included",
+      "description": "정부안의 한도 없음 상태와 각주가 한 칸에 보인다",
+      "query": {
+        "type": "display",
+        "date": "2027-01-01",
+        "account": "sample_account_e",
+        "metric": "sample_limit",
+        "include_pending": true
+      },
+      "expected": {
+        "kind": "unlimited",
+        "text": "한도 없음",
+        "pending": true,
+        "footnotes": ["시행되지 않은 안"]
+      }
+    },
+    {
+      "id": "display_unlimited_proposal_hidden",
+      "description": "정부안만 있는 한도 칸은 정부안을 빼면 빈칸이다",
+      "query": {
+        "type": "display",
+        "date": "2027-01-01",
+        "account": "sample_account_e",
+        "metric": "sample_limit",
+        "include_pending": false
+      },
+      "expected": {
+        "kind": "blank",
+        "text": ""
+      }
+    },
+    {
+      "id": "display_table_unlimited_proposal_included",
+      "description": "표에서 한도 없음 칸에 정부안 각주 번호를 붙인다",
+      "query": {
+        "type": "display_table",
+        "date": "2027-01-01",
+        "include_pending": true,
+        "cells": [
+          { "account": "sample_account_e", "metric": "sample_limit" }
+        ]
+      },
+      "expected": {
+        "cells": [
+          { "kind": "unlimited", "text": "한도 없음", "pending": true, "marks": [1] }
+        ],
+        "footnotes": ["시행되지 않은 안"]
+      }
+    },
+    {
+      "id": "display_table_unlimited_proposal_hidden",
+      "description": "정부안을 빼면 표의 한도 칸은 비고 각주도 없다",
+      "query": {
+        "type": "display_table",
+        "date": "2027-01-01",
+        "include_pending": false,
+        "cells": [
+          { "account": "sample_account_e", "metric": "sample_limit" }
+        ]
+      },
+      "expected": {
+        "cells": [
+          { "kind": "blank", "text": "" }
+        ],
+        "footnotes": []
+      }
     }
   ]
 }
