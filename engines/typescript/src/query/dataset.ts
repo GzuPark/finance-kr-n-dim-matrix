@@ -224,7 +224,7 @@ export function createDataset(input: DatasetInput): Dataset {
   for (const [label, file] of Object.entries(input.rules)) {
     const origin: Origin = { input: 'rules', label };
     const lists = gate(file, origin, ['rules'], problems);
-    if (lists) ruleEntries.push(...entriesOf<Rule>(lists.rules, origin));
+    if (lists) for (const entry of entriesOf<Rule>(lists.rules, origin)) ruleEntries.push(entry);
   }
   ruleEntries.sort((a, b) => (a.item.id < b.item.id ? -1 : a.item.id > b.item.id ? 1 : 0));
 
