@@ -115,7 +115,7 @@ flowchart LR
 
 - **테스트 실행기는 `node --test`입니다.** 루트가 이미 쓰고 있어 의존성이 늘지 않습니다.
 - **Node가 `.ts`를 직접 실행합니다.** 빌드 없이 테스트합니다. Node v26.13.1에서 확인했습니다. CI도 Node 26을 씁니다.
-- **타입 검사는 `tsc --noEmit`이고 둘로 나뉩니다.** `tsconfig.src.json`은 `src/`를 `types: []`와 `lib: ["es2023"]`로 검사합니다. Node 타입도 DOM 타입도 없으므로 `src/`에서 `require`, `process`, `Buffer`, `node:` import를 쓰면 타입 검사가 실패합니다. `tsconfig.test.json`은 `test/`를 Node 타입으로 검사합니다. 두 설정이 공유하는 옵션은 `tsconfig.base.json`에 있습니다. 패키지의 `test` 스크립트가 두 검사를 차례로 실행한 뒤 테스트를 실행하므로 타입 오류가 있으면 `pnpm test`가 실패합니다.
+- **타입 검사는 `tsc --noEmit`이고 둘로 나뉩니다.** `tsconfig.json`은 `src/`를 `types: []`와 `lib: ["es2023"]`로 검사합니다. Node 타입도 DOM 타입도 없으므로 `src/`에서 `require`, `process`, `Buffer`, `node:` import를 쓰면 타입 검사가 실패합니다. `test/tsconfig.json`은 `test/`를 Node 타입으로 검사합니다. 두 설정이 공유하는 옵션은 `tsconfig.base.json`에 있습니다. 패키지의 `test` 스크립트가 두 검사를 차례로 실행한 뒤 테스트를 실행하므로 타입 오류가 있으면 `pnpm test`가 실패합니다.
 - **검사용 파서는 `oxc-parser`입니다.** import 규칙과 `data/` 경로 검사가 소스를 구문으로 읽습니다. `typescript@7`은 안정된 파서 API를 내놓지 않아 따로 두었습니다. 개발 의존성이며 엔진의 실행 코드에는 들어가지 않습니다.
 - **번들러는 Vite로 정합니다.** 브라우저 확인 페이지가 처음 필요한 #51에서 설치합니다. 써 보지 않고 고른 것이므로 #51에서 맞지 않으면 이유를 적고 바꿉니다.
 - **Three.js도 #51에서 설치합니다.** 쓰지 않는 의존성을 미리 넣지 않습니다.
@@ -130,7 +130,7 @@ Node가 `.ts`를 직접 실행하려면 소스가 두 가지를 지켜야 합니
 - `query`와 `view`는 화면 없이 `node --test`로 테스트합니다.
 - `engine`의 상태가 바뀌는 순서도 화면 없이 테스트합니다. 그리기는 붙이지 않고 확인합니다.
 - `renderer`는 화면 모델을 Three.js로 옮기는 일만 하도록 얇게 둡니다. 브라우저 확인 페이지에서 눈으로 확인합니다.
-- `tsconfig.src.json`의 `lib`에는 DOM이 없습니다. `query`와 `view`에서 `document`나 `window`를 쓰면 타입 검사가 실패합니다. `renderer`와 `engine`이 DOM 타입을 쓰는 방법은 #51에서 정합니다.
+- `tsconfig.json`의 `lib`에는 DOM이 없습니다. `query`와 `view`에서 `document`나 `window`를 쓰면 타입 검사가 실패합니다. `renderer`와 `engine`이 DOM 타입을 쓰는 방법은 #51에서 정합니다.
 
 ## 검사
 
@@ -141,7 +141,7 @@ Node가 `.ts`를 직접 실행하려면 소스가 두 가지를 지켜야 합니
 | 엔진은 저장소의 다른 패키지에 의존하지 않음 | `test/package.test.ts` |
 | 모듈은 표가 허락한 모듈과 패키지만 가져옴 | `test/boundaries.test.ts` |
 | 소스는 `node:` 모듈과 `src/` 밖의 파일을 가져오지 않음 | `test/boundaries.test.ts` |
-| 소스는 `require`, `process`, `Buffer` 같은 Node 전역을 쓰지 않음 | `tsc -p tsconfig.src.json`. Node 타입이 없어 실패 |
+| 소스는 `require`, `process`, `Buffer` 같은 Node 전역을 쓰지 않음 | `tsc -p .`. Node 타입이 없어 실패 |
 | `src/`에는 `.ts` 파일만 있음 | `test/boundaries.test.ts` |
 | `src/` 최상위에는 `index.ts`만 있음 | `test/boundaries.test.ts` |
 | 소스의 문자열에 `data/` 경로가 없음 | `test/data-paths.test.ts` |
