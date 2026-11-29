@@ -5,12 +5,10 @@ import type { Rule, RuleOutcome } from './dataset.ts';
 import { jsonEqual } from './json-copy.ts';
 import { isPending } from './rule.ts';
 
-/** One side of a change: the rule and what it says. */
 export type Side = { readonly rule_id: string } & RuleOutcome;
 
 type Pair = { readonly component?: string; readonly conditions?: readonly string[] };
 
-/** The type states which sides exist. `component` and `conditions` are absent when the pair has none. */
 export type Change = Pair &
   (
     | { readonly kind: 'added'; readonly to: Side }
@@ -28,7 +26,6 @@ export type ValidDiff = { readonly from: ValidCell; readonly to: ValidCell };
 
 const rulesOf = (resolution: Resolution): readonly Rule[] => (resolution.status === 'resolved' ? resolution.rules : []);
 
-/** A pending rule is not the current rule's successor, so the two never pair even when their component and conditions match. */
 const pairingKey = (rule: Rule): string => JSON.stringify([rule.component ?? null, rule.conditions ?? [], isPending(rule.legal_status)]);
 
 const sameOutcome = (a: Rule, b: Rule): boolean =>
