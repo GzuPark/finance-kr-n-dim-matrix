@@ -1,92 +1,78 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { createDataset, DataError } from '../src/index.ts';
-import type { DataProblem, DatasetInput } from '../src/index.ts';
+import { createMatrix, DataError } from '../src/index.ts';
+import type { DataProblem, DatasetInput, Matrix } from '../src/index.ts';
+import { readContractCellCases } from './support/cases.ts';
 import { readContractInput, readRealInput } from './support/datasets.ts';
-
-test('모든 규칙 파일의 규칙이 하나의 데이터로 합쳐진다', async () => {
-  const dataset = createDataset(await readContractInput());
-
-  assert.ok(dataset.rules.has('sample_fee_a1b2'));
-  assert.ok(dataset.rules.has('kospi_stt_8c89'));
-  assert.equal(dataset.rules.size, 19);
-});
 
 type Listed = { readonly id: string };
 const ids = (items: readonly Listed[]) => items.map((item) => item.id);
 
+const ruleIdsOf = (input: DatasetInput): string[] =>
+  Object.values(input.rules).flatMap((file) => ids((file as { rules: Listed[] }).rules));
+const sourceIdsOf = (input: DatasetInput): string[] => ids((input.sources as { sources: Listed[] }).sources);
+
+test('모든 규칙 파일의 규칙이 하나의 데이터로 합쳐진다', async () => {
+  const input = await readContractInput();
+  const matrix = createMatrix(input);
+
+  assert.equal(matrix.rule('sample_fee_a1b2').id, 'sample_fee_a1b2');
+  assert.equal(matrix.rule('kospi_stt_8c89').id, 'kospi_stt_8c89');
+  assert.equal(ruleIdsOf(input).length, 19);
+  for (const id of ruleIdsOf(input)) assert.equal(matrix.rule(id).id, id);
+});
+
 test('data/ 의 실제 데이터가 오류 없이 합쳐지고 개수가 파일과 같다', async () => {
   const input = await readRealInput();
   const taxonomy = input.taxonomy as Record<string, readonly Listed[]>;
-  const sources = input.sources as { sources: readonly Listed[] };
-  const ruleCount = Object.values(input.rules).reduce<number>((sum, file) => sum + (file as { rules: unknown[] }).rules.length, 0);
 
-  const dataset = createDataset(input);
+  const matrix = createMatrix(input);
 
-  assert.equal(dataset.accounts.size, taxonomy.accounts?.length);
-  assert.equal(dataset.products.size, taxonomy.products?.length);
-  assert.equal(dataset.metrics.size, taxonomy.metrics?.length);
-  assert.equal(dataset.components.size, taxonomy.components?.length);
-  assert.equal(dataset.sources.size, sources.sources.length);
-  assert.equal(dataset.rules.size, ruleCount);
+  assert.equal(matrix.taxonomy.accounts.length, taxonomy.accounts?.length);
+  assert.equal(matrix.taxonomy.products.length, taxonomy.products?.length);
+  assert.equal(matrix.taxonomy.metrics.length, taxonomy.metrics?.length);
+  assert.equal(matrix.taxonomy.components.length, taxonomy.components?.length);
+  for (const id of sourceIdsOf(input)) assert.equal(matrix.source(id).id, id);
+  for (const id of ruleIdsOf(input)) assert.equal(matrix.rule(id).id, id);
 });
 
-test('분류의 항목은 파일에 적힌 순서로 순회된다', async () => {
+test('분류의 항목은 파일에 적힌 순서로 나온다', async () => {
   const input = await readContractInput();
   const taxonomy = input.taxonomy as Record<string, readonly Listed[]>;
 
-  const dataset = createDataset(input);
+  const matrix = createMatrix(input);
 
-  assert.deepEqual([...dataset.accounts.keys()], ids(taxonomy.accounts ?? []));
-  assert.deepEqual([...dataset.products.keys()], ids(taxonomy.products ?? []));
-  assert.deepEqual([...dataset.metrics.keys()], ids(taxonomy.metrics ?? []));
-  assert.deepEqual([...dataset.components.keys()], ids(taxonomy.components ?? []));
+  assert.deepEqual(ids(matrix.taxonomy.accounts), ids(taxonomy.accounts ?? []));
+  assert.deepEqual(ids(matrix.taxonomy.products), ids(taxonomy.products ?? []));
+  assert.deepEqual(ids(matrix.taxonomy.metrics), ids(taxonomy.metrics ?? []));
+  assert.deepEqual(ids(matrix.taxonomy.components), ids(taxonomy.components ?? []));
 });
 
-test('출처는 파일에 적힌 순서로 순회된다', async () => {
-  const input = await readContractInput();
-
-  const dataset = createDataset(input);
-
-  assert.deepEqual([...dataset.sources.keys()], ids((input.sources as { sources: Listed[] }).sources));
-});
-
-test('규칙은 규칙 ID 의 사전순으로 순회된다', async () => {
-  const dataset = createDataset(await readContractInput());
-
-  const keys = [...dataset.rules.keys()];
-
-  assert.deepEqual(keys, [...keys].sort());
-});
+async function observe(matrix: Matrix, input: DatasetInput) {
+  const cases = await readContractCellCases();
+  return {
+    taxonomy: matrix.taxonomy,
+    rules: ruleIdsOf(input).map((id) => matrix.rule(id)),
+    sources: sourceIdsOf(input).map((id) => matrix.source(id)),
+    cells: cases.map(({ query: { type: _type, ...cell } }) => matrix.cell(cell)),
+  };
+}
 
 test('규칙 파일을 넘기는 순서가 달라도 같은 데이터가 나온다', async () => {
   const input = await readContractInput();
   const reversed = Object.fromEntries(Object.entries(input.rules).reverse());
 
-  const first = createDataset(input);
-  const second = createDataset({ ...input, rules: reversed });
+  const first = await observe(createMatrix(input), input);
+  const second = await observe(createMatrix({ ...input, rules: reversed }), input);
 
   assert.deepEqual(second, first);
-  assert.deepEqual([...second.rules.keys()], [...first.rules.keys()]);
-});
-
-test('같은 입력으로 만든 데이터 하나의 항목을 바꿔도 다른 데이터는 그대로이다', async () => {
-  const input = await readContractInput();
-  const first = createDataset(input);
-  const second = createDataset(input);
-  const before = structuredClone(second.accounts.get('general'));
-
-  Object.assign(first.accounts.get('general') ?? {}, { name: 'changed' });
-
-  assert.notEqual(first.accounts.get('general')?.name, second.accounts.get('general')?.name);
-  assert.deepEqual(second.accounts.get('general'), before);
 });
 
 test('데이터를 만든 뒤 입력을 바꿔도 데이터는 그대로이다', async () => {
   const input = await readContractInput();
-  const dataset = createDataset(input);
-  const before = structuredClone([...dataset.accounts.values(), ...dataset.sources.values(), ...dataset.rules.values()]);
+  const matrix = createMatrix(input);
+  const before = await observe(matrix, input);
 
   const taxonomy = input.taxonomy as { accounts: { name: string }[] };
   const sources = input.sources as { sources: { title: string }[] };
@@ -95,29 +81,35 @@ test('데이터를 만든 뒤 입력을 바꿔도 데이터는 그대로이다',
   Object.assign(sources.sources[0] ?? {}, { title: 'changed' });
   Object.assign(file.rules[0] ?? {}, { component: 'no_such_component' });
 
-  assert.deepEqual([...dataset.accounts.values(), ...dataset.sources.values(), ...dataset.rules.values()], before);
-  for (const rule of dataset.rules.values()) {
-    assert.ok(rule.component === undefined || dataset.components.has(rule.component));
+  assert.deepEqual(await observe(matrix, input), before);
+  const components = ids(matrix.taxonomy.components);
+  for (const id of ruleIdsOf(input)) {
+    const { component } = matrix.rule(id);
+    assert.ok(component === undefined || components.includes(component));
   }
 });
 
 test('고정된 데이터와 실제 데이터를 나란히 만들어도 섞이지 않는다', async () => {
-  const contract = createDataset(await readContractInput());
-  const real = createDataset(await readRealInput());
+  const contract = createMatrix(await readContractInput());
+  const real = createMatrix(await readRealInput());
 
-  assert.ok(contract.rules.has('sample_fee_a1b2'));
-  assert.equal(real.rules.has('sample_fee_a1b2'), false);
-  assert.ok(contract.rules.size < real.rules.size);
+  assert.equal(contract.rule('sample_fee_a1b2').id, 'sample_fee_a1b2');
+  assert.throws(() => real.rule('sample_fee_a1b2'));
+  assert.ok(contract.taxonomy.accounts.some((account) => account.id === 'sample_account_a'));
+  assert.equal(
+    real.taxonomy.accounts.some((account) => account.id === 'sample_account_a'),
+    false,
+  );
 });
 
 function problemsOf(input: DatasetInput): readonly DataProblem[] {
   try {
-    createDataset(input);
+    createMatrix(input);
   } catch (error) {
     assert.ok(error instanceof DataError, 'throws a DataError');
     return error.problems;
   }
-  assert.fail('createDataset did not throw');
+  assert.fail('createMatrix did not throw');
 }
 
 const withRules = (input: DatasetInput, rules: Record<string, unknown>): DatasetInput => ({ ...input, rules });
@@ -327,7 +319,7 @@ test('잘못된 항목 때문에 던지는 것은 TypeError 가 아니라 DataEr
   const input = await readContractInput();
 
   assert.throws(
-    () => createDataset({ ...input, rules: { 'a.json': { schema_version: 1, rules: [null] } } }),
+    () => createMatrix({ ...input, rules: { 'a.json': { schema_version: 1, rules: [null] } } }),
     (error) => error instanceof DataError,
   );
 });
@@ -337,9 +329,9 @@ test('규칙이 아주 많은 파일 하나도 합칠 수 있다', async () => {
   const template = (input.rules['sample.json'] as { rules: { id: string }[] }).rules[0];
   const rules = Array.from({ length: 130_000 }, (_, n) => ({ ...template, id: `generated_${String(n).padStart(6, '0')}` }));
 
-  const dataset = createDataset(withRules(input, { 'big.json': { schema_version: 1, rules } }));
+  const matrix = createMatrix(withRules(input, { 'big.json': { schema_version: 1, rules } }));
 
-  assert.equal(dataset.rules.size, 130_000);
+  assert.equal(matrix.rule('generated_129999').id, 'generated_129999');
 });
 
 test('규칙 파일을 넘기는 순서가 달라도 문제 목록이 같다', async () => {
@@ -422,14 +414,14 @@ test('schema_version 이 1 이 아닌 파일은 목록이 없어도 버전 문�
   );
 });
 
-test('계좌는 ID 순서와 다르게 적힌 분류 파일의 순서로 순회된다', async () => {
+test('계좌는 ID 순서와 다르게 적힌 분류 파일의 순서로 나온다', async () => {
   const input = await readContractInput();
   const taxonomy = input.taxonomy as { accounts: { id: string }[] };
   const reversed = [...taxonomy.accounts].reverse();
 
-  const dataset = createDataset({ ...input, taxonomy: { ...taxonomy, accounts: reversed } });
+  const matrix = createMatrix({ ...input, taxonomy: { ...taxonomy, accounts: reversed } });
 
-  assert.deepEqual([...dataset.accounts.keys()], ids(reversed));
+  assert.deepEqual(ids(matrix.taxonomy.accounts), ids(reversed));
   assert.notDeepEqual(ids(reversed), [...ids(reversed)].sort());
 });
 
@@ -439,7 +431,7 @@ test('DataError 의 이름은 DataError 이다', async () => {
   assert.equal(
     (() => {
       try {
-        createDataset({ ...input, sources: null });
+        createMatrix({ ...input, sources: null });
       } catch (error) {
         return (error as Error).name;
       }
