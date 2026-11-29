@@ -244,6 +244,26 @@ test('세목이 문자열이 아닌 규칙도 unknown_component 로 알린다', 
   assert.equal(problems[0]?.code, 'unknown_component');
 });
 
+test('규칙 파일 안의 규칙 순서가 달라도 duplicate_id 문제 목록이 같다', async () => {
+  const input = await readContractInput();
+  const rule = (id: string) => ({ id });
+  const listFor = (ids: string[]) =>
+    dupOf(problemsOf(withRules(input, { 'x.json': { schema_version: 1, rules: ids.map(rule) } }))).map(({ id }) => id);
+
+  assert.deepEqual(listFor(['b', 'a', 'b', 'a']), listFor(['a', 'b', 'a', 'b']));
+});
+
+test('규칙 파일 안의 규칙 순서가 달라도 unknown_component 문제 목록이 같다', async () => {
+  const input = await readContractInput();
+  const rule = (id: string) => ({ id, component: 'no_such_component' });
+  const listFor = (ids: string[]) =>
+    problemsOf(withRules(input, { 'x.json': { schema_version: 1, rules: ids.map(rule) } }))
+      .filter((problem) => problem.code === 'unknown_component')
+      .map((problem) => (problem as { rule: string }).rule);
+
+  assert.deepEqual(listFor(['b', 'a']), listFor(['a', 'b']));
+});
+
 test('여러 파일의 문제를 DataError 하나에 모두 담는다', async () => {
   const input = await readContractInput();
   const rules = {
