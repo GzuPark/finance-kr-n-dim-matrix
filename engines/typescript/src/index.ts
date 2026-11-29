@@ -9,6 +9,8 @@ export type {
   DiffQuery,
   DiffResult,
   Entry,
+  GridQuery,
+  GridResult,
   IsoDate,
   ItemKind,
   Matrix,

@@ -25,7 +25,7 @@ export type Resolution =
   | { readonly status: 'unknown' }
   | { readonly status: 'ineligible'; readonly because: Rule };
 
-const inPeriod = (rule: Rule, date: Day): boolean =>
+export const inPeriod = (rule: Rule, date: Day): boolean =>
   rule.effective_from <= date && (rule.effective_to === null || date < rule.effective_to);
 
 type Target = {

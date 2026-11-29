@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createMatrix, QueryError } from '../src/index.ts';
+import type { DatasetInput, GridQuery } from '../src/index.ts';
+import { rule } from './support/small-input.ts';
+
+export function gridInput(): DatasetInput {
+  return {
+    taxonomy: {
+      schema_version: 1,
+      accounts: ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id })),
+      products: ['p', 'q'].map((id) => ({ id, name: id, kind: 'stock', listing: 'kr' })),
+      metrics: [
+        { id: 'fee', name: 'F', scope: 'combination' },
+        { id: 'limit', name: 'L', scope: 'account' },
+        { id: 'unused', name: 'U', scope: 'combination' },
+      ],
+      components: [],
+    },
+    sources: { schema_version: 1, sources: [] },
+    rules: { 'r.json': { schema_version: 1, rules: [
+      rule({ id: 'active', effective_to: '2026-01-01' }),
+      rule({ id: 'review', accounts: ['b'], review_status: 'unverified' }),
+      rule({ id: 'draft', accounts: ['c'], legal_status: 'proposed' }),
+      rule({ id: 'passed', accounts: ['c'], products: ['q'], legal_status: 'passed' }),
+      rule({ id: 'future', accounts: ['d'], effective_from: '2026-01-01' }),
+      rule({ id: 'account', products: undefined, metric: 'limit', effective_to: '2026-01-01' }),
+    ] } },
+  };
+}
+
+const date = '2025-01-01';
+
+test('grid retains every coordinate in taxonomy order and splits metric scopes', () => {
+  const result = createMatrix(gridInput()).grid({ date });
+  assert.deepEqual(result.accounts, ['a', 'b']);
+  assert.deepEqual(result.combination.map(({ account, product, metric }) => [account, product, metric]), [
+    ['a', 'p', 'fee'], ['a', 'p', 'unused'], ['a', 'q', 'fee'], ['a', 'q', 'unused'],
+    ['b', 'p', 'fee'], ['b', 'p', 'unused'], ['b', 'q', 'fee'], ['b', 'q', 'unused'],
+  ]);
+  assert.deepEqual(result.account.map(({ account, metric }) => [account, metric]), [['a', 'limit'], ['b', 'limit']]);
+  assert.equal('product' in result.account[0]!, false);
+  assert.deepEqual(result.combination[1]?.result, { status: 'unknown', entries: [] });
+  assert.equal(result.account[0]?.result.status, 'resolved');
+});
+
+test('grid default accounts use the half-open period and exclude pending rules', () => {
+  const matrix = createMatrix(gridInput());
+  assert.deepEqual(matrix.grid({ date: '2024-12-31', include_pending: true }).accounts, []);
+  assert.deepEqual(matrix.grid({ date: '2026-01-01' }).accounts, ['b', 'd']);
+  assert.deepEqual(matrix.grid({ date, include_pending: true, include_unverified: true }).accounts, ['a', 'b']);
+});
+
+test('grid explicit accounts override defaults and deduplicate in taxonomy order', () => {
+  const matrix = createMatrix(gridInput());
+  assert.deepEqual(matrix.grid({ date, accounts: ['d', 'c', 'd', 'a'] }).accounts, ['a', 'c', 'd']);
+  assert.deepEqual(matrix.grid({ date, accounts: [] }), { accounts: [], combination: [], account: [] });
+});
+
+test('grid applies visibility flags to cell contents without changing account selection', () => {
+  const matrix = createMatrix(gridInput());
+  assert.equal(matrix.grid({ date, accounts: ['c'] }).combination[0]?.result.status, 'unknown');
+  assert.equal(matrix.grid({ date, accounts: ['c'], include_pending: true }).combination[0]?.result.status, 'resolved');
+  assert.equal(matrix.grid({ date, accounts: ['c'], include_pending: true }).combination[2]?.result.status, 'resolved');
+  assert.equal(matrix.grid({ date }).combination[4]?.result.status, 'unknown');
+  assert.equal(matrix.grid({ date, include_unverified: true }).combination[4]?.result.status, 'resolved');
+});
+
+test('grid returns independent account lists and nested results', () => {
+  const matrix = createMatrix(gridInput());
+  const first = matrix.grid({ date });
+  const copied = JSON.parse(JSON.stringify(first));
+  Reflect.set(first.accounts, 0, 'changed');
+  const entry = first.combination[0]?.result.entries[0];
+  if (entry?.state === 'value') Reflect.set(entry.value, 'rate', '9');
+  assert.deepEqual(matrix.grid({ date }), copied);
+});
+
+for (const query of [
+  { date: '2025-02-30', accounts: [] },
+  { date, accounts: ['missing'] },
+  { date, accounts: 'a' },
+  { date, accounts: [3] },
+  { date, accounts: [], include_pending: 'yes' },
+  { date, accounts: [], include_unverified: 1 },
+]) {
+  test(`grid rejects malformed or unknown inputs ${JSON.stringify(query)}`, () => {
+    assert.throws(() => createMatrix(gridInput()).grid(query as GridQuery), QueryError);
+  });
+}
+
+test('grid rejects sparse account lists', () => {
+  assert.throws(() => createMatrix(gridInput()).grid({ date, accounts: new Array<string>(1) }), QueryError);
+});
