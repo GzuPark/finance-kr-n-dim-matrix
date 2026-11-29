@@ -1061,6 +1061,101 @@
       "review_status": "source_checked",
       "checked_at": "2026-11-28",
       "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_situation_b7c8",
+      "accounts": [
+        "sample_account_a"
+      ],
+      "products": [
+        "sample_product"
+      ],
+      "metric": "sample_situation",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.0007",
+        "base": "sale_proceeds"
+      },
+      "event": "sell",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_situation_a5d6",
+      "accounts": [
+        "sample_account_a"
+      ],
+      "products": [
+        "sample_product"
+      ],
+      "metric": "sample_situation",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.0013",
+        "base": "sale_proceeds"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 인출"
+      ],
+      "situation": "non_annuity_withdrawal",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_situation_c9e0",
+      "accounts": [
+        "sample_account_a"
+      ],
+      "products": [
+        "sample_product"
+      ],
+      "metric": "sample_situation",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.0017",
+        "base": "sale_proceeds"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 초과"
+      ],
+      "situation": "pension_over_threshold_separate",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
     }
   ]
 }

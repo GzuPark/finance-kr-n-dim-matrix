@@ -8,8 +8,8 @@ import { readContractInput } from './support/datasets.ts';
 const matrix = createMatrix(await readContractInput());
 const cases = await readContractCellCases();
 
-test('계약 사례에 칸 조회가 스무 건 있다', () => {
-  assert.equal(cases.length, 20);
+test('계약 사례에 칸 조회가 스물한 건 있다', () => {
+  assert.equal(cases.length, 21);
 });
 
 for (const { id, query, expected } of cases) {

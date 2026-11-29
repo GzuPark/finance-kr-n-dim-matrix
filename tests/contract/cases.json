@@ -472,6 +472,19 @@
           }
         ]
       }
+    },
+    {
+      "id": "situation_marks_do_not_change_the_cell_listing",
+      "description": "상황 표시가 있는 규칙도 표시가 없는 규칙과 같이 나열한다. 세목이 없으므로 규칙 ID의 사전 순서를 따른다. 건에는 상황이 없다",
+      "query": { "type": "cell", "date": "2026-01-01", "account": "sample_account_a", "product": "sample_product", "metric": "sample_situation" },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          { "rule_id": "sample_situation_a5d6", "conditions": ["가상 인출"], "state": "value", "value": { "type": "rate", "rate": "0.0013", "base": "sale_proceeds" } },
+          { "rule_id": "sample_situation_b7c8", "state": "value", "value": { "type": "rate", "rate": "0.0007", "base": "sale_proceeds" } },
+          { "rule_id": "sample_situation_c9e0", "conditions": ["가상 초과"], "state": "value", "value": { "type": "rate", "rate": "0.0017", "base": "sale_proceeds" } }
+        ]
+      }
     }
   ]
 }
