@@ -34,7 +34,7 @@ tools/          데이터 검사 도구
 docs/           문서
 ```
 
-`engines/`와 `examples/` 아래의 폴더는 아직 없습니다. 각 폴더는 그 패키지를 처음 만드는 이슈에서 생깁니다. 빈 폴더를 미리 만들지 않습니다.
+지금 있는 것은 `engines/typescript`뿐입니다. 나머지 폴더는 그 패키지를 처음 만드는 이슈에서 생깁니다. 빈 폴더를 미리 만들지 않습니다.
 
 | 패키지 | 맡는 일 | 만드는 이슈 |
 |---|---|---|
@@ -110,7 +110,7 @@ flowchart TD
 
 ## pnpm과 Cargo의 범위
 
-- pnpm workspace의 루트는 저장소 루트입니다. `engines/typescript`와 `examples/*`를 넣습니다.
+- pnpm workspace의 루트는 저장소 루트입니다. `engines/typescript`와 `examples/*`를 넣습니다. 예제는 예제 패키지를 만드는 이슈에서 `pnpm-workspace.yaml`에 더합니다.
 - 루트 패키지는 지금처럼 데이터 검사를 가집니다.
 - Cargo workspace의 루트는 `engines/rust`입니다. `target/`과 `node_modules/`가 서로 다른 폴더 아래에 생깁니다.
 - `examples/rust`는 pnpm 패키지입니다. Rust 엔진의 빌드 결과물을 브라우저에 올리는 페이지이고 Cargo workspace에는 넣지 않습니다. 예제에 Rust 코드가 필요해지면 #56에서 다시 정합니다.
