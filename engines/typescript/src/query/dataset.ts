@@ -154,10 +154,11 @@ function gate<K extends string>(
     });
     return undefined;
   }
+  const own: Record<string, unknown> = JSON.parse(JSON.stringify(file));
   const lists = {} as Record<K, readonly unknown[]>;
   let usable = true;
   for (const key of keys) {
-    const list = file[key];
+    const list = own[key];
     if (Array.isArray(list)) {
       const index = list.findIndex((item) => !isObject(item) || typeof item['id'] !== 'string');
       if (index === -1) {

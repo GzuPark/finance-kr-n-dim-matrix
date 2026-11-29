@@ -71,14 +71,34 @@ test('규칙 파일을 넘기는 순서가 달라도 같은 데이터가 나온�
   assert.deepEqual([...second.rules.keys()], [...first.rules.keys()]);
 });
 
-test('같은 입력으로 두 번 만들면 서로 독립이고 값이 같다', async () => {
+test('같은 입력으로 만든 데이터 하나의 항목을 바꿔도 다른 데이터는 그대로이다', async () => {
   const input = await readContractInput();
-
   const first = createDataset(input);
   const second = createDataset(input);
+  const before = structuredClone(second.accounts.get('general'));
 
-  assert.notEqual(first.rules, second.rules);
-  assert.deepEqual(second, first);
+  Object.assign(first.accounts.get('general') ?? {}, { name: 'changed' });
+
+  assert.notEqual(first.accounts.get('general')?.name, second.accounts.get('general')?.name);
+  assert.deepEqual(second.accounts.get('general'), before);
+});
+
+test('데이터를 만든 뒤 입력을 바꿔도 데이터는 그대로이다', async () => {
+  const input = await readContractInput();
+  const dataset = createDataset(input);
+  const before = structuredClone([...dataset.accounts.values(), ...dataset.sources.values(), ...dataset.rules.values()]);
+
+  const taxonomy = input.taxonomy as { accounts: { name: string }[] };
+  const sources = input.sources as { sources: { title: string }[] };
+  const file = input.rules['sample.json'] as { rules: { component?: string }[] };
+  Object.assign(taxonomy.accounts[0] ?? {}, { name: 'changed' });
+  Object.assign(sources.sources[0] ?? {}, { title: 'changed' });
+  Object.assign(file.rules[0] ?? {}, { component: 'no_such_component' });
+
+  assert.deepEqual([...dataset.accounts.values(), ...dataset.sources.values(), ...dataset.rules.values()], before);
+  for (const rule of dataset.rules.values()) {
+    assert.ok(rule.component === undefined || dataset.components.has(rule.component));
+  }
 });
 
 test('시험용 데이터와 실제 데이터를 나란히 만들어도 섞이지 않는다', async () => {
