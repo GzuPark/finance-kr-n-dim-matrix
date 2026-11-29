@@ -20,6 +20,8 @@ export type QueryItemKind = 'account' | 'product' | 'metric' | 'rule' | 'source'
 export type QueryProblem = { readonly message: string } & (
   | { readonly code: 'invalid_date'; readonly date: string }
   | { readonly code: 'unknown_id'; readonly kind: QueryItemKind; readonly id: string }
+  /** The value of a key has the wrong type, which a caller who ignores the types can pass. */
+  | { readonly code: 'invalid_argument'; readonly key: keyof CellQuery; readonly expected: 'string' | 'boolean' }
   /** An account-scope metric was asked with a product. */
   | { readonly code: 'product_not_allowed'; readonly metric: string; readonly product: string }
   /** A combination-scope metric was asked without a product. */
@@ -76,46 +78,91 @@ function parseDay(date: string): Day | undefined {
   return month >= 1 && month <= 12 && day >= 1 && day <= daysIn(year, month) ? (date as Day) : undefined;
 }
 
+/** What `parseCellQuery` accepts. The types say what a caller should pass, and nothing here is trusted. */
+type RawQuery = { readonly [K in keyof CellQuery]: unknown };
+
+type Read<T> = { readonly ok: true; readonly value: T } | { readonly ok: false };
+
+const isString = (value: unknown): value is string => typeof value === 'string';
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+
+function required<T>(raw: RawQuery, key: keyof CellQuery, expected: 'string' | 'boolean', guard: (value: unknown) => value is T, problems: QueryProblem[]): Read<T> {
+  const value = raw[key];
+  if (guard(value)) return { ok: true, value };
+  problems.push({ code: 'invalid_argument', key, expected, message: `${key} must be a ${expected}` });
+  return { ok: false };
+}
+
+function optional<T>(raw: RawQuery, key: keyof CellQuery, expected: 'string' | 'boolean', guard: (value: unknown) => value is T, problems: QueryProblem[]): Read<T | undefined> {
+  return raw[key] === undefined ? { ok: true, value: undefined } : required(raw, key, expected, guard, problems);
+}
+
+function parseMetric(lookups: Pick<Dataset, 'metrics'>, id: Read<string>, problems: QueryProblem[]): Metric | undefined {
+  if (!id.ok) return undefined;
+  const metric = lookups.metrics.get(id.value);
+  if (!metric) problems.push(unknownId('metric', id.value));
+  return metric;
+}
+
 type Scope = { readonly metric: AccountMetric; readonly product?: never } | { readonly metric: CombinationMetric; readonly product: Product };
 
-function parseScope(lookups: Pick<Dataset, 'products' | 'metrics'>, query: CellQuery, problems: QueryProblem[]): Scope | undefined {
-  const metric = lookups.metrics.get(query.metric);
-  if (!metric) {
-    problems.push(unknownId('metric', query.metric));
+/** An unresolved metric has no scope, so only whether the product exists is checked. */
+function parseScope(
+  lookups: Pick<Dataset, 'products'>,
+  metric: Metric | undefined,
+  id: Read<string | undefined>,
+  problems: QueryProblem[],
+): Scope | undefined {
+  if (!id.ok) return undefined;
+  const product = id.value === undefined ? undefined : lookups.products.get(id.value);
+  if (metric === undefined) {
+    if (id.value !== undefined && !product) problems.push(unknownId('product', id.value));
     return undefined;
   }
   if (metric.scope === 'account') {
-    if (query.product === undefined) return { metric };
+    if (id.value === undefined) return { metric };
     problems.push({
       code: 'product_not_allowed',
       metric: metric.id,
-      product: query.product,
-      message: `metric ${metric.id} is per account, so a product (${JSON.stringify(query.product)}) cannot be given`,
+      product: id.value,
+      message: `metric ${metric.id} is per account, so a product (${JSON.stringify(id.value)}) cannot be given`,
     });
     return undefined;
   }
-  if (query.product === undefined) {
+  if (id.value === undefined) {
     problems.push({ code: 'product_required', metric: metric.id, message: `metric ${metric.id} is per product, so a product is required` });
     return undefined;
   }
-  const product = lookups.products.get(query.product);
   if (!product) {
-    problems.push(unknownId('product', query.product));
+    problems.push(unknownId('product', id.value));
     return undefined;
   }
   return { metric, product };
 }
 
-export function parseCellQuery(lookups: Pick<Dataset, 'accounts' | 'products' | 'metrics'>, query: CellQuery): ValidCell {
+/** Throws a `QueryError` with every problem found, in the order date, account, metric, product, then the two flags. */
+export function parseCellQuery(lookups: Pick<Dataset, 'accounts' | 'products' | 'metrics'>, query: RawQuery): ValidCell {
   const problems: QueryProblem[] = [];
-  const date = parseDay(query.date);
-  if (!date) problems.push({ code: 'invalid_date', date: query.date, message: `${JSON.stringify(query.date)} is not a calendar day in YYYY-MM-DD` });
-  const account = lookups.accounts.get(query.account);
-  if (!account) problems.push(unknownId('account', query.account));
-  const scope = parseScope(lookups, query, problems);
+
+  const rawDate = required(query, 'date', 'string', isString, problems);
+  const date = rawDate.ok ? parseDay(rawDate.value) : undefined;
+  if (rawDate.ok && !date) {
+    problems.push({ code: 'invalid_date', date: rawDate.value, message: `${JSON.stringify(rawDate.value)} is not a calendar day in YYYY-MM-DD` });
+  }
+
+  const rawAccount = required(query, 'account', 'string', isString, problems);
+  const account = rawAccount.ok ? lookups.accounts.get(rawAccount.value) : undefined;
+  if (rawAccount.ok && !account) problems.push(unknownId('account', rawAccount.value));
+
+  const metric = parseMetric(lookups, required(query, 'metric', 'string', isString, problems), problems);
+  const scope = parseScope(lookups, metric, optional(query, 'product', 'string', isString, problems), problems);
+  const includePending = optional(query, 'include_pending', 'boolean', isBoolean, problems);
+  const includeUnverified = optional(query, 'include_unverified', 'boolean', isBoolean, problems);
 
   const [first, ...rest] = problems;
   if (first) throw new QueryError([first, ...rest]);
-  if (!date || !account || !scope) throw new Error('a part of the query is missing without a problem');
-  return { ...scope, date, account, includePending: query.include_pending ?? false, includeUnverified: query.include_unverified ?? false };
+  if (!date || !account || !scope || !includePending.ok || !includeUnverified.ok) {
+    throw new Error('a part of the query is missing without a problem');
+  }
+  return { ...scope, date, account, includePending: includePending.value ?? false, includeUnverified: includeUnverified.value ?? false };
 }
