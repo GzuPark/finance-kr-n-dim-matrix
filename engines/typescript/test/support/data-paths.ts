@@ -1,11 +1,14 @@
+import { parseSource } from './parse.ts';
 import type { SourceFile } from './sources.ts';
 
 export type DataPath = { file: string; literal: string };
 
-const LITERAL_WITH_DATA_PATH = /(['"`])(?:(?!\1).)*\bdata\/(?:(?!\1).)*\1/g;
+const DATA_SEGMENT = /(^|\/)data\//;
 
 export function findDataPaths(files: readonly SourceFile[]): DataPath[] {
   return files.flatMap((file) =>
-    [...file.text.matchAll(LITERAL_WITH_DATA_PATH)].map((match) => ({ file: file.path, literal: match[0] })),
+    parseSource(file)
+      .strings.filter((literal) => DATA_SEGMENT.test(literal))
+      .map((literal) => ({ file: file.path, literal })),
   );
 }
