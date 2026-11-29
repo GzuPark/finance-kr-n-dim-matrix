@@ -1,9 +1,6 @@
 import type { CellDisplay, DisplayTable, DisplayTableCell } from './model.ts';
 
-/**
- * CELL_VALUE.md "표의 각주 번호". `displays` come in reading order.
- * A sentence gets its number the first time it appears, and equal sentences share one.
- */
+/** CELL_VALUE.md "표의 각주 번호". `displays` come in reading order. */
 export function numberFootnotes(displays: readonly CellDisplay[]): DisplayTable {
   const numbers = new Map<string, number>();
   const cells = displays.map((display): DisplayTableCell => {

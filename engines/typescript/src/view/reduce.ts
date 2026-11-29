@@ -15,21 +15,23 @@ type Shown = { readonly kind: Exclude<DisplayKind, 'blank'>; readonly text: stri
 /** What a cell shows and which entries its footnotes name, in listing order. */
 type Outcome = { readonly shown: Shown; readonly footnoted: readonly Live[] };
 
+type RateRange = { readonly low: Decimal; readonly high: Decimal };
+
 const blank = (): CellDisplay => ({ kind: 'blank', text: '' });
 const NOT_APPLICABLE: Shown = { kind: 'not_applicable', text: NOT_APPLICABLE_TEXT };
 const ONE = parseDecimal('1');
-const NONE: Range = { low: ZERO, high: ZERO };
+const ZERO_RANGE: RateRange = { low: ZERO, high: ZERO };
 
 const isKnown = (item: Item): item is Known => item.value.type !== 'unknown';
 const isLive = (item: Known): item is Live => item.value.type !== 'not_applicable';
 const isForeign = (item: Item): boolean => item.component !== undefined && FOREIGN_COMPONENTS.has(item.component.id);
 const isRate = (item: Live): item is RateItem => item.value.type === 'rate';
 
-/** CELL_VALUE.md 계산 순서 2. Drops the entries of a situation that was not chosen. */
+/** CELL_VALUE.md 계산 순서 2. */
 const inChosenSituation = (items: readonly Item[], situation: SelectableSituation | undefined): Item[] =>
   items.filter((item) => item.situation === undefined || item.situation === situation);
 
-/** CELL_VALUE.md 계산 순서 3. Entries in force hide the proposed ones. A cell of proposed entries only is pending. */
+/** CELL_VALUE.md 계산 순서 3. A cell of proposed entries only is pending. */
 function preferCurrent(items: readonly Item[]): { readonly items: readonly Item[]; readonly pending: boolean } {
   const current = items.filter((item) => !item.pending);
   return current.length > 0 ? { items: current, pending: false } : { items, pending: items.length > 0 };
@@ -37,7 +39,7 @@ function preferCurrent(items: readonly Item[]): { readonly items: readonly Item[
 
 const rateBase = (item: Item) => (item.value.type === 'rate' ? item.value.base : undefined);
 
-/** CELL_VALUE.md 계산 순서 4. A chosen situation replaces the default entries of the same component and base. */
+/** CELL_VALUE.md 계산 순서 4. */
 function replaceDefaults(items: readonly Item[]): Item[] {
   const chosen = items.filter((item) => item.situation !== undefined);
   const replaces = (other: Item, item: Item) =>
@@ -52,11 +54,9 @@ const onFirstBase = (rates: readonly RateItem[]): RateItem[] => {
 
 const withRole = (rates: readonly RateItem[], role: BaseRole): RateItem[] => rates.filter((rate) => BASES[rate.value.base].role === role);
 
-type Range = { readonly low: Decimal; readonly high: Decimal };
-
-/** Per component the smallest and the largest rate, then each end added over the components. */
-function rangeOf(rates: readonly RateItem[]): Range {
-  const perComponent = new Map<string | undefined, Range>();
+/** CELL_VALUE.md 계산 순서 7, 더하기. */
+function rangeOf(rates: readonly RateItem[]): RateRange {
+  const perComponent = new Map<string | undefined, RateRange>();
   for (const { component, value } of rates) {
     const seen = perComponent.get(component?.id);
     perComponent.set(
@@ -66,7 +66,7 @@ function rangeOf(rates: readonly RateItem[]): Range {
         : { low: compare(value.rate, seen.low) < 0 ? value.rate : seen.low, high: compare(value.rate, seen.high) > 0 ? value.rate : seen.high },
     );
   }
-  return [...perComponent.values()].reduce((sum, range) => ({ low: add(sum.low, range.low), high: add(sum.high, range.high) }), NONE);
+  return [...perComponent.values()].reduce((sum, range) => ({ low: add(sum.low, range.low), high: add(sum.high, range.high) }), ZERO_RANGE);
 }
 
 /** CELL_VALUE.md 계산 순서 7. Undefined when no domestic entry is a rate on an amount. */
@@ -75,58 +75,42 @@ function sumRates(alive: readonly Live[], domestic: readonly Live[]): Outcome | 
   const primary = onFirstBase(withRole(rates, 'amount'));
   if (primary.length === 0) return undefined;
   const stacked = onFirstBase(withRole(rates, 'stacked'));
-  const base = rangeOf(primary);
-  const lift = rangeOf(stacked);
-  const low = multiply(base.low, add(ONE, lift.low));
-  const high = multiply(base.high, add(ONE, lift.high));
+  const primaryRange = rangeOf(primary);
+  const stackedRange = rangeOf(stacked);
+  const low = multiply(primaryRange.low, add(ONE, stackedRange.low));
+  const high = multiply(primaryRange.high, add(ONE, stackedRange.high));
   const used = new Set<Live>([...primary, ...stacked]);
   return { shown: { kind: 'rate', text: percentRangeText(low, high) }, footnoted: alive.filter((item) => !used.has(item)) };
 }
 
 /** The entry step 8 shows, the entries it counts as shown too, and whether the shown ones still go to the footnotes. */
-type Pick = { readonly shown: Shown; readonly counted: readonly Live[]; readonly footnoteShown: boolean };
+type Choice = { readonly shown: Shown; readonly counted: readonly Live[]; readonly footnoteShown: boolean };
 
-const pickState = (items: readonly Live[]): Pick | undefined => {
-  const states = items.filter((item): item is Item<Extract<LiveValue, { readonly type: 'state' }>> => item.value.type === 'state');
-  const [first] = states;
-  if (first === undefined) return undefined;
-  const { state } = first.value;
-  return {
-    shown: { kind: state, text: STATE_WORDS[state] },
-    counted: states.filter((item) => item.value.state === state),
-    footnoteShown: false,
-  };
-};
+/** Step 8 order. A state comes first, then an amount, a duration or a sentence, then a rate. */
+const SHOW_RANK: Readonly<Record<LiveValue['type'], number>> = { state: 0, amount: 1, duration: 1, text: 1, rate: 2 };
 
-type PlainValue = Extract<LiveValue, { readonly type: 'amount' | 'duration' | 'text' }>;
-const isPlainValue = (item: Live): item is Item<PlainValue> => ['amount', 'duration', 'text'].includes(item.value.type);
-
-function showPlain(value: PlainValue): Shown {
+/** CELL_VALUE.md 계산 순서 8. The earliest entry of the best rank wins, and `first` is the earliest of `items`. */
+function choose(first: Live, items: readonly Live[]): Choice {
+  const winner = items.reduce((best, item) => (SHOW_RANK[item.value.type] < SHOW_RANK[best.value.type] ? item : best), first);
+  const { value } = winner;
   switch (value.type) {
+    case 'state': {
+      const sameState = items.filter((item) => item.value.type === 'state' && item.value.state === value.state);
+      return { shown: { kind: value.state, text: STATE_WORDS[value.state] }, counted: sameState, footnoteShown: false };
+    }
     case 'amount':
-      return { kind: 'amount', text: amountText(value.amount) };
+      return { shown: { kind: 'amount', text: amountText(value.amount) }, counted: [winner], footnoteShown: false };
     case 'duration':
-      return { kind: 'duration', text: durationText(value.years) };
+      return { shown: { kind: 'duration', text: durationText(value.years) }, counted: [winner], footnoteShown: false };
     case 'text':
-      return { kind: 'requirement', text: REQUIREMENT_TEXT };
+      return { shown: { kind: 'requirement', text: REQUIREMENT_TEXT }, counted: [winner], footnoteShown: false };
+    case 'rate':
+      return { shown: { kind: 'rate', text: percentText(value.rate) }, counted: [winner], footnoteShown: true };
+    default: {
+      const unreachable: never = value;
+      return unreachable;
+    }
   }
-}
-
-const pickValue = (items: readonly Live[]): Pick | undefined => {
-  const first = items.find(isPlainValue);
-  return first === undefined ? undefined : { shown: showPlain(first.value), counted: [first], footnoteShown: false };
-};
-
-const pickRate = (items: readonly Live[]): Pick | undefined => {
-  const first = items.find(isRate);
-  return first === undefined ? undefined : { shown: { kind: 'rate', text: percentText(first.value.rate) }, counted: [first], footnoteShown: true };
-};
-
-/** CELL_VALUE.md 계산 순서 8. States come before amounts, durations and sentences, and those before a rate that cannot be summed. */
-function showFirst(items: readonly Live[]): Pick {
-  const pick = pickState(items) ?? pickValue(items) ?? pickRate(items);
-  if (pick === undefined) throw new Error('a live entry is neither a state, a value, nor a rate');
-  return pick;
 }
 
 /** CELL_VALUE.md 계산 순서 6 to 8. */
@@ -136,27 +120,28 @@ function settle(known: readonly Known[]): Outcome {
     return { shown: NOT_APPLICABLE, footnoted: known.filter(isLive) };
   }
   const alive = known.filter(isLive);
-  if (alive.length === 0) return { shown: NOT_APPLICABLE, footnoted: [] };
+  const [firstAlive] = alive;
+  if (firstAlive === undefined) return { shown: NOT_APPLICABLE, footnoted: [] };
   const aliveDomestic = alive.filter((item) => !isForeign(item));
   const summed = sumRates(alive, aliveDomestic);
   if (summed !== undefined) return summed;
-  const foreignOnly = aliveDomestic.length === 0;
-  const { shown, counted, footnoteShown } = showFirst(foreignOnly ? alive : aliveDomestic);
-  const footnoteAll = foreignOnly || footnoteShown;
-  return { shown, footnoted: footnoteAll ? alive : alive.filter((item) => !counted.includes(item)) };
+  const [firstDomestic] = aliveDomestic;
+  const foreignOnly = firstDomestic === undefined;
+  const { shown, counted, footnoteShown } = foreignOnly ? choose(firstAlive, alive) : choose(firstDomestic, aliveDomestic);
+  return { shown, footnoted: foreignOnly || footnoteShown ? alive : alive.filter((item) => !counted.includes(item)) };
 }
 
-function present(outcome: Outcome, pending: boolean): CellDisplay {
+function toDisplay(outcome: Outcome, pending: boolean): CellDisplay {
   const sentences = [...(pending ? [PENDING_FOOTNOTE] : []), ...outcome.footnoted.map(footnoteSentence)];
   const footnotes = [...new Set(sentences)];
   return { ...outcome.shown, ...(footnotes.length > 0 && { footnotes }), ...(pending && { pending: true as const }) };
 }
 
-/** CELL_VALUE.md "계산 순서". The one value a cell shows, and its footnotes. */
+/** CELL_VALUE.md "계산 순서". */
 export function reduceCell(cell: CellInput, situation: SelectableSituation | undefined): CellDisplay {
   if (cell.status === 'unknown') return blank();
-  if (cell.status === 'ineligible') return present({ shown: { kind: 'ineligible', text: STATE_WORDS.ineligible }, footnoted: [] }, cell.pending);
+  if (cell.status === 'ineligible') return toDisplay({ shown: { kind: 'ineligible', text: STATE_WORDS.ineligible }, footnoted: [] }, cell.pending);
   const { items, pending } = preferCurrent(inChosenSituation(cell.items, situation));
   const known = replaceDefaults(items).filter(isKnown);
-  return known.length === 0 ? blank() : present(settle(known), pending);
+  return known.length === 0 ? blank() : toDisplay(settle(known), pending);
 }
