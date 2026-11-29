@@ -301,3 +301,13 @@ test('잘못된 항목 때문에 던지는 것은 TypeError 가 아니라 DataEr
     (error) => error instanceof DataError,
   );
 });
+
+test('규칙이 아주 많은 파일 하나도 합칠 수 있다', async () => {
+  const input = await readContractInput();
+  const template = (input.rules['sample.json'] as { rules: { id: string }[] }).rules[0];
+  const rules = Array.from({ length: 130_000 }, (_, n) => ({ ...template, id: `generated_${String(n).padStart(6, '0')}` }));
+
+  const dataset = createDataset(withRules(input, { 'big.json': { schema_version: 1, rules } }));
+
+  assert.equal(dataset.rules.size, 130_000);
+});
