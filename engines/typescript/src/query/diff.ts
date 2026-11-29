@@ -2,7 +2,7 @@ import type { ValidCell } from './arguments.ts';
 import { compareForListing, resolveCell, toEntry } from './cell.ts';
 import type { CellResult, CellSource, Resolution } from './cell.ts';
 import type { Rule, RuleOutcome } from './dataset.ts';
-import { jsonEqual } from './json-copy.ts';
+import { equalIgnoringKeyOrder } from './json-copy.ts';
 import { isPending } from './rule.ts';
 
 export type Side = { readonly rule_id: string } & RuleOutcome;
@@ -26,10 +26,15 @@ export type ValidDiff = { readonly from: ValidCell; readonly to: ValidCell };
 
 const rulesOf = (resolution: Resolution): readonly Rule[] => (resolution.status === 'resolved' ? resolution.rules : []);
 
-const pairingKey = (rule: Rule): string => JSON.stringify([rule.component ?? null, rule.conditions ?? [], isPending(rule.legal_status)]);
+function pairingKey(rule: Rule): string {
+  const component = rule.component ?? null;
+  const conditions = rule.conditions ?? [];
+  const pending = isPending(rule.legal_status);
+  return JSON.stringify({ component, conditions, pending });
+}
 
 const sameOutcome = (a: Rule, b: Rule): boolean =>
-  a.state === b.state && (a.state !== 'value' || (b.state === 'value' && jsonEqual(a.value, b.value)));
+  a.state === b.state && (a.state !== 'value' || (b.state === 'value' && equalIgnoringKeyOrder(a.value, b.value)));
 
 function describe(rule: Rule): { readonly pair: Pair; readonly side: Side } {
   const { rule_id, component, conditions, ...outcome } = toEntry(rule);

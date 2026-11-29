@@ -64,7 +64,7 @@ export type Day = string & { readonly [dayBrand]: true };
 type AccountMetric = Extract<Metric, { readonly scope: 'account' }>;
 type CombinationMetric = Extract<Metric, { readonly scope: 'combination' }>;
 
-type Shared = {
+type CellWithoutDate = {
   readonly account: Account;
   readonly includePending: boolean;
   readonly includeUnverified: boolean;
@@ -73,7 +73,7 @@ type Shared = {
   | { readonly metric: CombinationMetric; readonly product: Product }
 );
 
-export type ValidCell = Shared & { readonly date: Day };
+export type ValidCell = CellWithoutDate & { readonly date: Day };
 
 const DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -162,7 +162,7 @@ function parseScope(
 
 type Lookups = Pick<Dataset, 'accounts' | 'products' | 'metrics'>;
 
-function readShared(lookups: Lookups, query: RawQuery, problems: QueryProblem[]): Shared | undefined {
+function readCellWithoutDate(lookups: Lookups, query: RawQuery, problems: QueryProblem[]): CellWithoutDate | undefined {
   const rawAccount = required(query, 'account', 'string', isString, problems);
   const account = rawAccount.ok ? lookups.accounts.get(rawAccount.value) : undefined;
   if (rawAccount.ok && !account) problems.push(unknownId('account', rawAccount.value));
@@ -185,14 +185,14 @@ function failWith(problems: readonly QueryProblem[]): never {
 export function parseCellQuery(lookups: Lookups, query: RawQuery): ValidCell {
   const problems: QueryProblem[] = [];
   const date = readDay(query, 'date', problems);
-  const shared = readShared(lookups, query, problems);
-  return date && shared ? { ...shared, date } : failWith(problems);
+  const cell = readCellWithoutDate(lookups, query, problems);
+  return date && cell ? { ...cell, date } : failWith(problems);
 }
 
 export function parseDiffQuery(lookups: Lookups, query: RawQuery): { readonly from: ValidCell; readonly to: ValidCell } {
   const problems: QueryProblem[] = [];
   const from = readDay(query, 'from', problems);
   const to = readDay(query, 'to', problems);
-  const shared = readShared(lookups, query, problems);
-  return from && to && shared ? { from: { ...shared, date: from }, to: { ...shared, date: to } } : failWith(problems);
+  const cell = readCellWithoutDate(lookups, query, problems);
+  return from && to && cell ? { from: { ...cell, date: from }, to: { ...cell, date: to } } : failWith(problems);
 }
