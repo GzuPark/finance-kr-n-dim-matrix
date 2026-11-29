@@ -11,6 +11,7 @@
 | 모듈 | `query`, `view`, `renderer`, `engine` 네 개와 공개 진입점 `index.ts` |
 | 의존 방향 | `engine` → `renderer` → `view` → `query`. 거꾸로 가져오지 않음 |
 | Three.js | `renderer`만 사용 |
+| 조회하는 방법 | `createMatrix`가 `Matrix`를 만들고, 부르는 쪽은 `Matrix`의 `cell`, `rule`, `source`, `taxonomy`로 묻기만 함. 저장하는 모양은 내보이지 않음 |
 | 화면 없이 쓰기 | 조회와 단면의 값은 canvas 없이 쓸 수 있음. 그리기는 나중에 붙임 |
 | 상태 | `engine`이 값 하나로 가짐. API로만 바꿈 |
 | 테스트 실행기 | `node --test`. Node가 `.ts`를 직접 실행 |
@@ -32,7 +33,7 @@ engines/typescript/
     support/     테스트가 쓰는 검사 도구
 ```
 
-`query/`만 있습니다([#46](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/46)). 나머지 폴더는 처음 쓰는 이슈에서 생깁니다. `src/`에는 `.ts` 파일만 둘 수 있고, 최상위에는 `index.ts`만 둘 수 있습니다.
+`query/`만 있습니다([#46](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/46), [#47](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/47)). 나머지 폴더는 처음 쓰는 이슈에서 생깁니다. `src/`에는 `.ts` 파일만 둘 수 있고, 최상위에는 `index.ts`만 둘 수 있습니다.
 
 | 모듈 | 맡는 일 | 가져올 수 있는 모듈 | 쓸 수 있는 패키지 |
 |---|---|---|---|
@@ -42,6 +43,8 @@ engines/typescript/
 | `engine` | 상태를 가지고 위 셋을 묶어 API와 이벤트를 내보임 | `query`, `view`, `renderer` | 없음 |
 | `index.ts` | 밖에 내보일 것만 다시 내보냄 | 모두 | 없음 |
 
+모듈마다 `index.ts`가 그 모듈의 문입니다. 다른 모듈과 공개 진입점은 모듈을 그 모듈의 `index.ts`로만 가져옵니다. 모듈 안의 파일끼리는 자유롭게 가져옵니다. 모듈의 `index.ts`는 밖에 보일 것만 다시 내보냅니다.
+
 이 표의 원본은 `test/support/boundaries.ts`입니다. 모듈을 더하거나 규칙을 바꾸려면 그 파일을 고치고 이 표를 함께 맞춥니다.
 
 ### 이렇게 나눈 이유
@@ -49,7 +52,8 @@ engines/typescript/
 - **`query`는 화면을 모릅니다.** 조회 규칙은 두 엔진이 맞춰야 하는 기준이고 `tests/contract/`로 확인합니다. Three.js나 DOM이 섞이면 화면 없이 테스트할 수 없습니다.
 - **`view`를 `renderer`에서 떼었습니다.** 칸의 자리, 모양, 흐림, 강조는 계산입니다. 계산을 그리기와 나누면 계산은 화면 없이 테스트하고, 그리기는 받은 것을 옮기기만 합니다.
 - **`renderer`는 `query`를 가져오지 않습니다.** 렌더러가 조회 결과를 직접 읽으면 상태를 해석하는 코드가 두 곳에 생깁니다. 렌더러가 알아야 하는 것은 모두 화면 모델에 담습니다. 그래서 렌더러에는 계좌 이름이나 축의 크기가 없습니다.
-- **모듈은 `index.ts`를 가져오지 않습니다.** 공개 진입점을 안에서 쓰면 모듈 사이의 방향이 다시 얽힙니다.
+- **모듈은 `src/index.ts`를 가져오지 않습니다.** 공개 진입점을 안에서 쓰면 모듈 사이의 방향이 다시 얽힙니다.
+- **다른 모듈은 `index.ts`로만 가져옵니다.** 모듈이 내보낸 것만 다른 모듈이 알게 되므로 안의 파일을 바꿔도 밖이 깨지지 않습니다.
 
 ## 데이터가 흐르는 길
 
@@ -64,7 +68,7 @@ flowchart LR
   grid --> slice[단면의 값]
 ```
 
-- 합친 데이터, 조회 결과, 단면의 값은 `query`가 만듭니다.
+- 합친 데이터, 조회 결과, 단면의 값은 `query`가 만듭니다. 합친 데이터는 `query` 안에만 있고 `Matrix`가 감쌉니다.
 - 화면 모델은 `view`가 만듭니다.
 - 화면은 `renderer`가 그립니다.
 - 상태를 바꾸고 다시 계산을 일으키는 것은 `engine`입니다.
@@ -113,14 +117,14 @@ flowchart LR
 
 ## 데이터를 받는 방법
 
-이슈 [#46](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/46)에서 정했습니다. 코드는 `src/query/dataset.ts`에 있습니다.
+이슈 [#46](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/46)에서 정했고, 이슈 [#47](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/47)에서 내보이는 모양을 바꿨습니다. 코드는 `src/query/dataset.ts`와 `src/query/matrix.ts`에 있습니다.
 
 ### 받는 모양
 
-엔진은 파일을 읽지 않습니다. 부르는 쪽이 읽은 JSON을 `createDataset`에 넘깁니다. 넘기는 값은 `JSON.parse`가 낸 값이어야 합니다.
+엔진은 파일을 읽지 않습니다. 부르는 쪽이 읽은 JSON을 `createMatrix`에 넘깁니다. 넘기는 값은 `JSON.parse`가 낸 값이어야 합니다.
 
 ```ts
-createDataset({ taxonomy, sources, rules: { 'isa.json': isa, 'fees.json': fees } })
+createMatrix({ taxonomy, sources, rules: { 'isa.json': isa, 'fees.json': fees } })
 ```
 
 - `taxonomy`와 `sources`는 파일 하나씩, `rules`는 규칙 파일마다 하나씩입니다.
@@ -129,23 +133,24 @@ createDataset({ taxonomy, sources, rules: { 'isa.json': isa, 'fees.json': fees }
 - JSON이 만들 수 없는 값(`BigInt`, `Symbol`)은 다루지 않습니다.
 - 복사는 JSON으로 쓰고 다시 읽어서 하므로 `-0`은 `0`이 됩니다.
 - `rules`의 키는 부르는 쪽이 고른 이름이고 보통 파일 이름입니다. 엔진은 문제를 알릴 때 이 이름을 되돌려 줄 뿐 경로로 읽지 않습니다. 이름의 사전순으로 파일을 처리하므로 문제 목록은 넘기는 순서와 상관없이 같습니다.
-- 한 번 부르면 데이터 하나가 나옵니다. 데이터에 파일을 더하거나 두 데이터를 합치는 함수는 없습니다. 고정된 데이터와 실제 데이터를 함께 쓰려면 두 번 부릅니다.
+- 한 번 부르면 `Matrix` 하나가 나옵니다. `Matrix`에 파일을 더하거나 두 `Matrix`를 합치는 함수는 없습니다. 고정된 데이터와 실제 데이터를 함께 쓰려면 두 번 부릅니다.
 
 ### 만들어지는 모양
 
-`Dataset`은 읽기만 하는 일반 데이터이고 `ReadonlyMap` 여섯 개를 가집니다.
+`createMatrix`는 `Matrix`를 돌려줍니다. 부르는 쪽은 `Matrix`에 묻기만 하고 데이터가 어떻게 저장되는지는 모릅니다.
 
-- `createDataset`은 받은 파일을 복사합니다. 데이터는 자기 값을 스스로 가지므로 부른 뒤에 입력을 바꿔도 데이터가 바뀌지 않고, 같은 입력으로 만든 두 데이터는 아무것도 공유하지 않습니다.
-- 읽기만 한다는 약속은 컴파일할 때만 지켜집니다. 엔진은 아무것도 얼리지 않습니다. 타입을 단언해 바꾸면 런타임에 바뀝니다.
-
-| 필드 | 순회 순서 |
+| 멤버 | 하는 일 |
 |---|---|
-| `accounts`, `products`, `metrics`, `components` | 분류 파일의 순서 |
-| `sources` | 출처 파일의 순서 |
-| `rules` | 규칙 ID의 사전순 |
+| `taxonomy` | 계좌, 상품, 항목, 세목을 분류 파일에 적힌 순서로 돌려줌. 축의 순서입니다 |
+| `cell(query)` | 칸 조회 |
+| `rule(id)` | 건의 `rule_id`가 가리키는, 기록된 규칙 전체 |
+| `source(id)` | 규칙이 가리키는 출처 |
 
-- 분류의 순서는 축의 순서입니다. 세목의 순서는 조회 결과를 정렬하는 기준이 되므로 이 순서가 뒤따르는 이슈에 쓰입니다.
-- 규칙을 ID순으로 둡니다. 그래서 규칙 파일을 넘기는 순서가 결과에 드러나지 않습니다.
+- 받은 파일을 복사해 가집니다. 부른 뒤에 입력을 바꿔도 `Matrix`가 바뀌지 않고, 같은 입력으로 만든 두 `Matrix`는 아무것도 공유하지 않습니다.
+- `Matrix`가 내주는 값(`taxonomy`, 조회 결과의 건, `rule`, `source`)도 복사본입니다. 받은 값을 바꿔도 `Matrix`와 다음 답이 바뀌지 않습니다. `taxonomy`는 읽을 때마다 새로 복사하므로 한 번 읽어 두고 씁니다.
+- 읽기만 한다는 약속은 컴파일할 때만 지켜집니다. 엔진은 아무것도 얼리지 않습니다. 복사본이므로 타입을 단언해 바꿔도 `Matrix`에는 닿지 않습니다.
+- 안에서는 `Dataset`(`ReadonlyMap` 여섯 개)에 담지만 내보내지 않습니다. 안의 모양과 순회 순서는 부르는 쪽에 드러나지 않으므로 바꿀 수 있습니다.
+- 안에서 규칙을 ID순으로 둡니다. 그래서 규칙 파일을 넘기는 순서가 달라도 `taxonomy`, 모든 규칙과 출처, 칸 조회의 결과가 같습니다.
 
 ### 쓸 수 없는 데이터
 
@@ -166,11 +171,11 @@ createDataset({ taxonomy, sources, rules: { 'isa.json': isa, 'fees.json': fees }
 - 없는 세목은 조회 결과의 순서를 정할 수 없습니다.
 - 나머지는 스키마와 `tools/check-dataset.mjs`가 이미 검사합니다. 엔진이 되풀이하면 두 곳의 규칙이 어긋납니다. 조회 규칙의 전제([QUERY.md](../data/QUERY.md))도 이 검사를 통과한 데이터를 받는다는 것입니다.
 
-검사를 통과하지 못한 파일은 그 뒤의 합치기에 아무것도 내지 않습니다. 그래서 한 파일의 문제 때문에 엉뚱한 두 번째 문제가 따라 생기지 않습니다. 입력이 파싱된 JSON이고 `rules`가 객체이면 `createDataset`은 `DataError` 말고는 던지지 않습니다. 버전이 1이 아닌 파일은 목록을 보지 않고 `unsupported_version`만 알립니다. 문제 목록은 `rules`의 키 순서와 상관없이 같습니다.
+검사를 통과하지 못한 파일은 그 뒤의 합치기에 아무것도 내지 않습니다. 그래서 한 파일의 문제 때문에 엉뚱한 두 번째 문제가 따라 생기지 않습니다. 입력이 파싱된 JSON이고 `rules`가 객체이면 `createMatrix`는 `DataError` 말고는 던지지 않습니다. 버전이 1이 아닌 파일은 목록을 보지 않고 `unsupported_version`만 알립니다. 문제 목록은 `rules`의 키 순서와 상관없이 같습니다.
 
 ### 데이터가 보장하는 것
 
-`createDataset`이 돌아오면 아래가 참입니다.
+`createMatrix`가 돌아오면 아래가 참입니다.
 
 - 한 종류 안에서 ID가 겹치지 않습니다.
 - 모든 규칙의 `component`는 분류에 있습니다.
@@ -178,18 +183,56 @@ createDataset({ taxonomy, sources, rules: { 'isa.json': isa, 'fees.json': fees }
 
 보장하지 않는 것도 있습니다. 규칙의 계좌, 상품, 항목, 출처 참조가 실제로 있는지는 확인하지 않습니다. 이는 `tools/check-dataset.mjs`의 몫입니다.
 
-### 뒤따르는 이슈에 남기는 결정
-
-- 조회의 잘못된 인자(없는 계좌 ID 등)는 `DataError`와 다른 오류 클래스로 던집니다. #47에서 정합니다.
-- 엔진을 만드는 API가 생기면 그 API가 `Dataset`을 받거나, `createDataset`을 더 이상 내보내지 않습니다. 데이터를 만드는 길을 하나로 둡니다.
-
 ### 검토한 대안
 
-- **`Dataset`을 감추고 접근 함수만 내놓기.** 안의 모양을 바꾸기 쉽습니다. 하지만 감춘 데이터는 읽는 방법이 새로 생길 때마다 내보내는 함수가 하나씩 늘어납니다. 일반 데이터는 테스트에서 바로 비교할 수 있고 순회 순서도 `Map`으로 바로 드러납니다. 택하지 않았습니다.
+- **`Dataset`을 일반 데이터로 내놓기.** #46에서 택했고 #47에서 바꿨습니다. 일반 데이터는 테스트에서 바로 비교할 수 있고 순회 순서도 `Map`으로 바로 드러나기 때문입니다. 부르는 쪽이 엔진의 안쪽을 몰라도 원하는 것을 물을 수 있어야 한다는 요구가 더해지면서 이유가 뒤집혔습니다. 여섯 개의 `Map`과 그 순회 순서를 내보이면 부르는 쪽이 `rules`를 직접 훑어 선택 규칙을 다시 구현할 수 있고, 안의 모양을 바꿀 수 없습니다. #46이 걱정한 "읽는 방법이 생길 때마다 함수가 늘어난다"는 점은, `Matrix`의 멤버가 저장소를 읽는 함수가 아니라 부르는 쪽의 질문(`cell`, `rule`, 뒤따를 `diff`와 `slice`)이라서 줄어듭니다. 테스트는 안을 비교하지 않고 답을 비교합니다.
 - **입력에 타입 붙이기.** 호출하는 쪽이 `JSON.parse` 결과를 타입으로 단언하게 됩니다. 검사하지 않은 값에 타입을 붙이는 셈이라 `unknown`으로 받았습니다.
 - **첫 문제만 알리기.** 데이터를 한 번 고칠 때마다 다시 돌려야 합니다. 모든 문제를 한 번에 알립니다.
 - **규칙 파일을 배열로 받기.** 문제를 알릴 때 어느 파일인지 말할 이름이 없습니다. 이름을 키로 하는 객체로 받습니다.
 - **항목별 색인을 지금 만들기.** 실제 데이터는 규칙 144개이고 전체 격자를 훑어도 계산이 작습니다. 재 보기 전에는 만들지 않습니다.
+
+## 조회 API
+
+이슈 [#47](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/47)에서 정했습니다. 코드는 `src/query/`에 있습니다.
+
+### 묻는 방법
+
+```ts
+const matrix = createMatrix(input);
+const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' });
+if (result.status === 'resolved') for (const entry of result.entries) matrix.rule(entry.rule_id);
+```
+
+- `cell`의 키는 [QUERY.md](../data/QUERY.md)와 `tests/contract/cases.json`의 `query`(`type` 제외)와 같습니다. 이름을 바꿔 옮기는 코드가 없습니다. `include_pending`과 `include_unverified`의 기본은 `false`입니다.
+- 결과는 `status`로 나뉘는 합 타입입니다. `resolved`는 건이 하나 이상이고, `unknown`은 비어 있고, `ineligible`은 비어 있으면서 `eligibility_rule`을 가집니다. 건에 없는 키는 없는 채로 두며 `undefined`로 채우지 않습니다.
+- 건에 없는 정보(출처, 법적 상태, 날짜 기준)는 `matrix.rule(entry.rule_id)`로 읽습니다.
+- 정부안은 법적 상태가 `proposed`나 `passed`인 규칙입니다. 걸러내는 단계와 나열 순서가 같은 판정을 씁니다.
+- `state`, `legal_status`, `review_status`의 허용 값은 `src/query/rule.ts`의 목록에서 타입을 만들고, `test/vocabulary.test.ts`가 그 목록이 `schemas/rules.schema.json`과 같은지 검사합니다.
+
+### 잘못된 인자
+
+부르는 쪽이 고칠 수 있는 인자의 잘못은 `QueryError`로 던집니다. `DataError`와 다른 클래스이고, 쓸 수 없는 데이터는 `QueryError`가 되지 않습니다. `problems`에 찾은 문제를 모두 담고 비어 있는 일은 없습니다.
+
+| `code` | 경우 |
+|---|---|
+| `invalid_date` | `date`가 실제 달력에 있는 `YYYY-MM-DD`가 아님. 윤년을 따짐 |
+| `unknown_id` | 없는 ID. `kind`가 `account`, `product`, `metric`, `rule`, `source` 가운데 하나이고 `id`를 적음 |
+| `product_not_allowed` | 계좌 단위 항목에 `product`를 줌 |
+| `product_required` | 조합 단위 항목에 `product`를 주지 않음 |
+
+- 항목이 없으면 상품이 항목에 맞는지는 따지지 않습니다. 계좌 단위 항목에 상품을 주면 그 상품이 있는지는 보지 않고 `product_not_allowed`만 알립니다.
+- 잘못된 질문에 `unknown`을 돌려주지 않습니다. `unknown`은 아직 수집하지 않았다는 뜻입니다([QUERY.md](../data/QUERY.md)).
+
+### 모양을 정한 이유
+
+- **파일마다 아는 것이 하나입니다.** `arguments.ts`는 부르는 쪽이 적을 수 있는 것, `cell.ts`는 QUERY.md의 칸 조회, `rule.ts`는 어휘, `dataset.ts`는 파일 합치기, `matrix.ts`는 이들을 잇는 일을 맡습니다. QUERY.md가 바뀌면 `cell.ts`만 고칩니다.
+- **인자는 검사한 뒤에야 선택으로 넘어갑니다.** `parseCellQuery`가 `CellQuery`를 `ValidCell`로 바꿉니다. `ValidCell`에서는 항목의 단위와 상품의 있고 없음이 타입으로 맞아 있어서 `cell.ts`에는 "계좌 단위 항목에 상품이 있는 경우"를 다루는 갈래가 없습니다. 날짜는 `Day`라는 이름표를 단 문자열이고 `parseCellQuery`만 만듭니다. 그래서 저장된 날짜와 문자열로 비교해도 맞습니다.
+- **넣어 주는 것은 값입니다.** `resolveCell(cell, { rules, componentOrder })`는 저장소를 모르고 규칙 목록과 세목 순서만 받습니다. `parseCellQuery`는 `Dataset` 전체가 아니라 읽는 조회 셋만 받습니다. 둘 다 손으로 만든 값으로 테스트하고, 뒤따르는 이슈가 더 좁은 규칙 목록을 넘겨도 `cell.ts`를 고치지 않습니다. `Matrix`를 받는 곳(뒤따를 `engine`)은 테스트에서 가짜 `Matrix`를 넣을 수 있습니다. `Matrix`가 객체 타입이기 때문입니다.
+- **뒤따르는 이슈가 붙는 방법.** 두 날짜 비교(#48)와 단면(#49)은 `Matrix`의 멤버로 붙고 `resolveCell`과 `compareForListing`을 다시 씁니다. 칸 조회는 고치지 않습니다.
+- **일부러 추상화하지 않은 것.**
+  - 선택 단계(대상, 기간, 법적 상태, 검토 상태)를 끼워 넣는 전략은 두지 않습니다. 단계는 두 엔진이 맞춰야 하는 규칙이고, 끼워 넣을 수 있으면 `cases.json`이 정하지 않은 조회를 만들 수 있습니다. 구현도 하나뿐입니다.
+  - 규칙을 훑는 일 앞에 인터페이스를 두지 않습니다. 구현이 하나이고, 색인은 재 보기 전에는 만들지 않기로 했습니다. 필요해지면 `resolveCell`에 넘기는 값이 바뀔 뿐입니다.
+  - 시계를 넣지 않습니다. 모든 조회가 날짜를 받습니다.
 
 ## 도구
 
@@ -220,6 +263,8 @@ Node가 `.ts`를 직접 실행하려면 소스가 두 가지를 지켜야 합니
 |---|---|
 | 엔진은 저장소의 다른 패키지에 의존하지 않음 | `test/package.test.ts` |
 | 모듈은 표가 허락한 모듈과 패키지만 가져옴 | `test/boundaries.test.ts` |
+| 다른 모듈과 `src/index.ts`는 모듈을 그 모듈의 `index.ts`로만 가져옴 | `test/boundaries.test.ts` |
+| 엔진이 아는 `state`, `legal_status`, `review_status`의 값이 스키마와 같음 | `test/vocabulary.test.ts` |
 | 소스는 `node:` 모듈과 `src/` 밖의 파일을 가져오지 않음 | `test/boundaries.test.ts` |
 | 소스는 `require`, `process`, `Buffer` 같은 Node 전역을 쓰지 않음 | `tsc -p .`. Node 타입이 없어 실패 |
 | `src/`에는 `.ts` 파일만 있음 | `test/boundaries.test.ts` |
