@@ -32,8 +32,8 @@ export type QueryProblem = { readonly message: string } & (
   /** `key` says which date it is. `date` is the value that was given. */
   | { readonly code: 'invalid_date'; readonly key: DateKey; readonly date: string }
   | { readonly code: 'unknown_id'; readonly kind: QueryItemKind; readonly id: string }
-  /** The value of a key has the wrong type, which a caller who ignores the types can pass. */
-  | { readonly code: 'invalid_argument'; readonly key: QueryKey; readonly expected: 'string' | 'boolean' }
+  /** The value of a key has the wrong type, which a caller who ignores the types can pass. `situation` is the key a view adds, and a situation the screen can offer is what it expects. */
+  | { readonly code: 'invalid_argument'; readonly key: QueryKey | 'situation'; readonly expected: 'string' | 'boolean' | 'situation' }
   /** An account-scope metric was asked with a product. */
   | { readonly code: 'product_not_allowed'; readonly metric: string; readonly product: string }
   /** A combination-scope metric was asked without a product. */

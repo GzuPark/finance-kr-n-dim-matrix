@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { createMatrix, createView, QueryError } from '../src/index.ts';
+import type { DisplayQuery, TableQuery, ViewSource } from '../src/index.ts';
+import { readContractInput } from './support/datasets.ts';
+
+const matrix = createMatrix(await readContractInput());
+const view = createView(matrix);
+
+const cell = { date: '2026-06-01', account: 'sample_account_e', product: 'sample_p_plain', metric: 'sample_display' } as const;
+const asQuery = (situation: unknown): DisplayQuery => ({ ...cell, situation }) as DisplayQuery;
+const asTable = (situation: unknown): TableQuery => ({ date: cell.date, situation, cells: [cell] }) as TableQuery;
+
+const problemsOf = (run: () => unknown) => {
+  try {
+    run();
+  } catch (error) {
+    assert.ok(error instanceof QueryError, 'QueryError 가 아닌 것이 던져짐');
+    return error.problems.map(({ code, key, kind }: { code: string; key?: string; kind?: string }) => ({ code, key, kind }));
+  }
+  return assert.fail('던져지지 않음');
+};
+
+const SITUATION_PROBLEM = { code: 'invalid_argument', key: 'situation', kind: undefined };
+
+test('고를 수 있는 상황은 기준금액 초과 분리과세 하나이다', () => {
+  assert.deepStrictEqual(view.situations, ['pension_over_threshold_separate']);
+});
+
+test('고를 수 있는 상황의 목록을 바꿔도 다음에 읽는 목록이 바뀌지 않는다', () => {
+  (view.situations as string[]).push('non_annuity_withdrawal');
+
+  assert.deepStrictEqual(view.situations, ['pension_over_threshold_separate']);
+});
+
+test('상황을 적지 않거나 undefined 로 적으면 기본 가정이다', () => {
+  assert.deepStrictEqual(view.display(asQuery(undefined)), view.display(cell));
+});
+
+for (const bad of ['non_annuity_withdrawal', 'unknown_situation', '', null, 7, true, {}]) {
+  test(`상황이 ${JSON.stringify(bad)} 이면 situation 의 인자 오류이다`, () => {
+    assert.deepStrictEqual(problemsOf(() => view.display(asQuery(bad))), [SITUATION_PROBLEM]);
+  });
+}
+
+test('칸 조회의 잘못이 있으면 그 문제 뒤에 상황의 문제를 붙여 하나로 알린다', () => {
+  const query = { ...asQuery('non_annuity_withdrawal'), account: 'no_such_account' };
+
+  assert.deepStrictEqual(problemsOf(() => view.display(query)), [
+    { code: 'unknown_id', key: undefined, kind: 'account' },
+    SITUATION_PROBLEM,
+  ]);
+});
+
+test('상황이 올바르면 칸 조회의 오류가 그대로 나온다', () => {
+  const query = { ...cell, account: 'no_such_account' };
+
+  assert.deepStrictEqual(problemsOf(() => view.display(query)), [{ code: 'unknown_id', key: undefined, kind: 'account' }]);
+});
+
+test('표도 잘못된 상황을 알린다', () => {
+  assert.deepStrictEqual(problemsOf(() => view.displayTable(asTable('non_annuity_withdrawal'))), [SITUATION_PROBLEM]);
+});
+
+test('표는 칸이 틀려도 상황을 검사해 그 문제 뒤에 붙인다', () => {
+  const query = { ...asTable(null), cells: [{ ...cell, metric: 'no_such_metric' }] };
+
+  assert.deepStrictEqual(problemsOf(() => view.displayTable(query)), [
+    { code: 'unknown_id', key: undefined, kind: 'metric' },
+    SITUATION_PROBLEM,
+  ]);
+});
+
+test('Matrix 가 아닌 가짜 원천으로도 만들 수 있다', () => {
+  const fake: ViewSource = {
+    taxonomy: { accounts: [], products: [], metrics: [], components: [{ id: 'income_tax', name: '가짜 소득세' }] },
+    cell: () => ({ status: 'resolved', entries: [{ rule_id: 'fake_1', component: 'income_tax', state: 'value', value: { type: 'rate', rate: '0.5', base: 'dividend' } }] }),
+    rule: () => ({
+      id: 'fake_1',
+      accounts: ['a'],
+      metric: 'm',
+      state: 'value',
+      value: { type: 'rate', rate: '0.5', base: 'dividend' },
+      effective_from: '2026-01-01',
+      effective_to: null,
+      date_basis: 'enforcement',
+      legal_status: 'enacted',
+      review_status: 'verified',
+    }),
+  };
+
+  assert.deepStrictEqual(createView(fake).display(cell), { kind: 'rate', text: '50%' });
+});

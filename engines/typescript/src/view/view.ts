@@ -1,9 +1,10 @@
-import { isPending } from '../query/index.ts';
-import type { CellQuery, CellResult, Entry, Matrix, Value } from '../query/index.ts';
+import { isPending, QueryError } from '../query/index.ts';
+import type { CellQuery, CellResult, Entry, Matrix, QueryProblem, Value } from '../query/index.ts';
 import { parseDecimal } from './decimal.ts';
 import type { CellDisplay, CellInput, DisplayTable, Item, ItemValue } from './model.ts';
 import { reduceCell } from './reduce.ts';
 import { numberFootnotes } from './table.ts';
+import { SELECTABLE_SITUATIONS } from './vocabulary.ts';
 import type { SelectableSituation } from './vocabulary.ts';
 
 /** What a view reads. A `Matrix` satisfies it, and so does a fake in a test. */
@@ -21,7 +22,9 @@ export type TableQuery = Pick<DisplayQuery, 'date' | 'situation' | 'include_pend
 };
 
 export type View = {
-  /** The one value of a cell, with its footnotes. CELL_VALUE.md. Throws `QueryError` for arguments the caller can fix. */
+  /** The situations a screen can offer, for a picker. Each read is a new copy. */
+  readonly situations: readonly SelectableSituation[];
+  /** The one value of a cell, with its footnotes. CELL_VALUE.md. Throws `QueryError` for arguments the caller can fix, a `situation` among them. */
   display(query: DisplayQuery): CellDisplay;
   /** The cells with their footnotes numbered for one table. Throws `QueryError` for arguments the caller can fix. */
   displayTable(query: TableQuery): DisplayTable;
@@ -53,6 +56,30 @@ function toItemValue(entry: Entry): ItemValue {
   }
 }
 
+const isSelectable = (value: unknown): value is SelectableSituation => SELECTABLE_SITUATIONS.some((situation) => situation === value);
+
+const invalidSituation: QueryProblem = {
+  code: 'invalid_argument',
+  key: 'situation',
+  expected: 'situation',
+  message: `situation must be absent or one of ${SELECTABLE_SITUATIONS.map((situation) => JSON.stringify(situation)).join(', ')}`,
+};
+
+/**
+ * Runs `fetch`, then rejects a situation a screen cannot offer. One `QueryError` carries the problems of the
+ * cells first and the problem of the situation last.
+ */
+function fetchIn<T>(situation: unknown, fetch: () => T): readonly [T, SelectableSituation | undefined] {
+  if (situation === undefined || isSelectable(situation)) return [fetch(), situation];
+  try {
+    fetch();
+  } catch (error) {
+    if (error instanceof QueryError) throw new QueryError([...error.problems, invalidSituation]);
+    throw error;
+  }
+  throw new QueryError([invalidSituation]);
+}
+
 /** Reads a taxonomy once, and each entry's rule when a cell is asked. */
 export function createView(source: ViewSource): View {
   const names = new Map(source.taxonomy.components.map((component) => [component.id, component.name]));
@@ -75,10 +102,17 @@ export function createView(source: ViewSource): View {
     return { status: 'resolved', items: [toItem(first), ...rest.map(toItem)] };
   };
 
-  const display = ({ situation, ...cell }: DisplayQuery): CellDisplay => reduceCell(toInput(source.cell(cell)), situation);
-
   return {
-    display,
-    displayTable: ({ cells, ...shared }) => numberFootnotes(cells.map((cell) => display({ ...shared, ...cell }))),
+    get situations() {
+      return [...SELECTABLE_SITUATIONS];
+    },
+    display({ situation, ...cell }) {
+      const [answer, chosen] = fetchIn(situation, () => source.cell(cell));
+      return reduceCell(toInput(answer), chosen);
+    },
+    displayTable({ cells, situation, ...shared }) {
+      const [answers, chosen] = fetchIn(situation, () => cells.map((cell) => source.cell({ ...shared, ...cell })));
+      return numberFootnotes(answers.map((answer) => reduceCell(toInput(answer), chosen)));
+    },
   };
 }
