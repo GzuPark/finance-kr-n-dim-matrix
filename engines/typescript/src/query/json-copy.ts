@@ -11,7 +11,6 @@ const isList = (value: Json): value is readonly Json[] => Array.isArray(value);
 
 const definedKeys = (object: JsonObject): string[] => Object.keys(object).filter((key) => object[key] !== undefined);
 
-/** Same content, whatever the order of an object's keys. An absent key and one that is `undefined` are the same. */
 export function jsonEqual(a: Json | undefined, b: Json | undefined): boolean {
   if (a === b) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
