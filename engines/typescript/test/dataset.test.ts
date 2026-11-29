@@ -253,3 +253,51 @@ test('걸러진 파일 때문에 다른 문제가 따라 생기지 않는다', a
     ['duplicate_id', 'duplicate_id', 'duplicate_id', 'duplicate_id', 'duplicate_id', 'duplicate_id', 'malformed_file'],
   );
 });
+
+type ItemProblem = Extract<DataProblem, { code: 'malformed_file' }>;
+const malformedOf = (problems: readonly DataProblem[]): ItemProblem[] =>
+  problems.filter((problem): problem is ItemProblem => problem.code === 'malformed_file');
+
+test('목록의 항목이 객체가 아니거나 문자열 id 가 없으면 malformed_file 로 파일, 키, 위치를 알린다', async () => {
+  const input = await readContractInput();
+  const taxonomy = input.taxonomy as { accounts: unknown[] };
+  const sources = input.sources as { sources: unknown[] };
+  const file = input.rules['sample.json'] as { rules: unknown[] };
+
+  for (const bad of [null, 3, 'text', [], {}, { id: 7 }, { name: 'no id' }]) {
+    const inTaxonomy = problemsOf({ ...input, taxonomy: { ...taxonomy, accounts: [taxonomy.accounts[0], bad] } });
+    const inSources = problemsOf({ ...input, sources: { ...sources, sources: [bad, ...sources.sources] } });
+    const inRules = problemsOf(withRules(input, { ...input.rules, 'sample.json': { ...file, rules: [...file.rules, bad] } }));
+
+    assert.deepEqual(
+      [inTaxonomy, inSources, inRules].map((problems) => malformedOf(problems).map(({ origin, key, index }) => ({ origin, key, index }))),
+      [
+        [{ origin: { input: 'taxonomy' }, key: 'accounts', index: 1 }],
+        [{ origin: { input: 'sources' }, key: 'sources', index: 0 }],
+        [{ origin: { input: 'rules', label: 'sample.json' }, key: 'rules', index: file.rules.length }],
+      ],
+    );
+  }
+});
+
+test('항목이 잘못된 파일은 겹침 검사에 아무것도 내지 않는다', async () => {
+  const input = await readContractInput();
+  const file = input.rules['transaction-tax.json'] as { rules: unknown[] };
+  const rules = { ...input.rules, 'transaction-tax.json': { ...file, rules: [...file.rules, null] }, 'copy.json': input.rules['transaction-tax.json'] };
+
+  const problems = problemsOf(withRules(input, rules));
+
+  assert.deepEqual(
+    problems.map((problem) => problem.code),
+    ['malformed_file'],
+  );
+});
+
+test('잘못된 항목 때문에 던지는 것은 TypeError 가 아니라 DataError 이다', async () => {
+  const input = await readContractInput();
+
+  assert.throws(
+    () => createDataset({ ...input, rules: { 'a.json': { schema_version: 1, rules: [null] } } }),
+    (error) => error instanceof DataError,
+  );
+});

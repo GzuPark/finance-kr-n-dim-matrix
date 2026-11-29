@@ -96,8 +96,10 @@ export type DataProblem = { readonly message: string } & (
   | {
       readonly code: 'malformed_file';
       readonly origin: Origin;
-      /** The list that is missing or not an array. Absent when the whole file is not an object. */
+      /** The list that is missing, not an array, or holds a bad item. Absent when the whole file is not an object. */
       readonly key?: string;
+      /** Set when the list is fine but this item of it is not an object with a string `id`. */
+      readonly index?: number;
     }
   | {
       readonly code: 'duplicate_id';
@@ -157,7 +159,19 @@ function gate<K extends string>(
   for (const key of keys) {
     const list = file[key];
     if (Array.isArray(list)) {
-      lists[key] = list;
+      const index = list.findIndex((item) => !isObject(item) || typeof item['id'] !== 'string');
+      if (index === -1) {
+        lists[key] = list;
+      } else {
+        usable = false;
+        problems.push({
+          code: 'malformed_file',
+          origin,
+          key,
+          index,
+          message: `${where(origin)}: ${key}[${index}] is not an object with a string id`,
+        });
+      }
     } else {
       usable = false;
       problems.push({ code: 'malformed_file', origin, key, message: `${where(origin)}: ${key} is missing or not an array` });
