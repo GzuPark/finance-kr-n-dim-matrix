@@ -751,13 +751,13 @@
       "id": "display_conditions_make_a_range_from_low_ends_and_high_ends",
       "description": "7번. 세목마다 가장 작은 값끼리, 가장 큰 값끼리 더해 범위를 만든다. 조건의 짝은 보지 않는다",
       "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_rng_a", "metric": "sample_display" },
-      "expected": { "kind": "rate", "text": "2.4%~3.6%" }
+      "expected": { "kind": "rate", "text": "2.4~3.6%" }
     },
     {
       "id": "display_range_with_a_stacked_rate_pairs_low_with_low_and_high_with_high",
       "description": "7번. 얹히는 비율도 작은 끝은 작은 끝에, 큰 끝은 큰 끝에 곱한다",
       "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_rng_b", "metric": "sample_display" },
-      "expected": { "kind": "rate", "text": "2.2%~3.6%" }
+      "expected": { "kind": "rate", "text": "2.2~3.6%" }
     },
     {
       "id": "display_range_whose_ends_are_equal_after_rounding_is_one_value",
