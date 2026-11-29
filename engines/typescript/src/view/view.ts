@@ -111,7 +111,7 @@ export function createView(source: ViewSource): View {
       return reduceCell(toInput(answer), chosen);
     },
     displayTable({ cells, situation, ...shared }) {
-      const [answers, chosen] = fetchIn(situation, () => cells.map((cell) => source.cell({ ...shared, ...cell })));
+      const [answers, chosen] = fetchIn(situation, () => cells.map(({ account, product, metric }) => source.cell({ ...shared, account, ...(product !== undefined && { product }), metric })));
       return numberFootnotes(answers.map((answer) => reduceCell(toInput(answer), chosen)));
     },
   };
