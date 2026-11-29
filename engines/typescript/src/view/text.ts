@@ -1,5 +1,7 @@
 import { multiply, parseDecimal, roundHalfUp, toText } from './decimal.ts';
 import type { Decimal } from './decimal.ts';
+import type { Item, LiveValue } from './model.ts';
+import { BASES, STATE_WORDS } from './vocabulary.ts';
 
 const HUNDRED = parseDecimal('100');
 const PERCENT_DIGITS = 3;
@@ -31,3 +33,25 @@ export function amountText(amount: number): string {
 }
 
 export const durationText = (years: number): string => `${years}년`;
+
+function valueText(value: LiveValue): string {
+  switch (value.type) {
+    case 'rate':
+      return `${BASES[value.base].word} ${percentText(value.rate)}`;
+    case 'amount':
+      return amountText(value.amount);
+    case 'duration':
+      return durationText(value.years);
+    case 'text':
+      return value.text;
+    case 'state':
+      return STATE_WORDS[value.state];
+  }
+}
+
+/** CELL_VALUE.md "각주". `[세목의 이름 ]<값>[ (<조건>, <조건>)]`. */
+export function footnoteSentence(item: Item<LiveValue>): string {
+  const name = item.component === undefined ? '' : `${item.component.name} `;
+  const conditions = item.conditions === undefined ? '' : ` (${item.conditions.join(', ')})`;
+  return `${name}${valueText(item.value)}${conditions}`;
+}
