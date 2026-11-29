@@ -148,7 +148,7 @@
 | 경로 | 내용 |
 |---|---|
 | `tests/contract/data/` | 조회 대상이 되는 고정된 데이터. `data/`와 같은 구조 |
-| `tests/contract/cases.json` | 조회와 기대 결과의 목록. 형식은 `schemas/query-cases.schema.json` |
+| `tests/contract/cases.json` | 조회와 기대 결과의 목록. 형식은 `schemas/query-cases.schema.json`. 조회의 종류는 `cell`, `diff`, 그리고 [CELL_VALUE.md](../view/CELL_VALUE.md)의 `display`, `display_table` |
 
 엔진의 테스트는 `tests/contract/data/`를 읽고, `cases.json`의 `query`마다 조회해 `expected`와 같은지 확인합니다.
 
@@ -158,6 +158,7 @@
 
 - 매도 거래세 규칙 6개는 실제 데이터에서 복사한 것입니다.
 - ID가 `sample_`로 시작하는 계좌, 상품, 항목, 규칙은 가상입니다. 정부안, 거래 불가, 조건이 다른 규칙, 상황 표시가 있는 규칙처럼 실제 데이터에 아직 없는 경우를 다루려고 만들었습니다. 실제 제도와 무관합니다.
+- `tests/contract/data/rules/display.json`은 `display`와 `display_table` 사례를 위한 가상 규칙입니다. 칸 하나가 CELL_VALUE.md의 분기 하나를 다룹니다. 계산이 읽는 세목과 기준의 ID는 실제 분류에서 가져왔고, 값과 조건은 모두 지어낸 것입니다.
 
 ### 기대 결과를 고칠 때
 

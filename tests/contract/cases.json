@@ -485,6 +485,557 @@
           { "rule_id": "sample_situation_c9e0", "conditions": ["가상 초과"], "state": "value", "value": { "type": "rate", "rate": "0.0017", "base": "sale_proceeds" } }
         ]
       }
+    },
+    {
+      "id": "display_cell_without_rules_is_blank",
+      "description": "1번. 칸 조회가 미확인이면 빈칸이고 각주도 없다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_none", "metric": "sample_display" },
+      "expected": { "kind": "blank", "text": "" }
+    },
+    {
+      "id": "display_ineligible_cell_shows_unavailable",
+      "description": "1번. 거래 불가인 칸은 `불가`로 보인다. 현재 규칙이 근거이면 `pending`을 적지 않는다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_barred", "metric": "sample_display" },
+      "expected": { "kind": "ineligible", "text": "불가" }
+    },
+    {
+      "id": "display_ineligible_by_a_proposed_rule_is_pending",
+      "description": "1번. 거래 불가의 근거가 정부안이면 `pending`을 적고 각주는 `시행되지 않은 안` 하나이다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "product": "sample_p_barred_plan",
+        "metric": "sample_display",
+        "include_pending": true
+      },
+      "expected": { "kind": "ineligible", "text": "불가", "footnotes": ["시행되지 않은 안"], "pending": true }
+    },
+    {
+      "id": "display_ineligible_by_a_current_rule_ignores_the_proposed_one",
+      "description": "1번. 근거는 나열 순서의 첫 거래 불가 규칙이다. 현재 규칙이 정부안보다 먼저이므로 `pending`이 없다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "product": "sample_p_barred_both",
+        "metric": "sample_display",
+        "include_pending": true
+      },
+      "expected": { "kind": "ineligible", "text": "불가" }
+    },
+    {
+      "id": "display_without_situation_hides_both_kinds_of_situation_entries",
+      "description": "2번. 상황을 고르지 않으면 두 종류의 상황의 건이 모두 빠진다. 빠진 건은 각주에도 적지 않는다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_sit_a", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "3.41%", "footnotes": ["소득세 양도소득과세표준의 0.2% (가상 조건 나)"] }
+    },
+    {
+      "id": "display_situation_entry_replaces_the_default_entry_of_the_same_component_and_base",
+      "description": "4번. 고른 상황의 건은 세목과 기준이 같은 기본 가정의 건을 대신한다. 기준이 다른 건과 다른 세목의 건은 남고, 고르지 않은 상황의 건은 계속 빠진다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "product": "sample_p_sit_a",
+        "metric": "sample_display",
+        "situation": "pension_over_threshold_separate"
+      },
+      "expected": { "kind": "rate", "text": "1.815%", "footnotes": ["소득세 양도소득과세표준의 0.2% (가상 조건 나)"] }
+    },
+    {
+      "id": "display_without_situation_keeps_the_default_entry",
+      "description": "2번. 상황을 고르지 않으면 기본 가정의 건만 남는다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_sit_b", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "2.2%" }
+    },
+    {
+      "id": "display_situation_replaces_the_default_entry_whatever_its_conditions",
+      "description": "4번. 대신할 건을 고를 때 조건은 보지 않는다. 조건이 다른 기본 가정의 건도 빠진다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "product": "sample_p_sit_b",
+        "metric": "sample_display",
+        "situation": "pension_over_threshold_separate"
+      },
+      "expected": { "kind": "rate", "text": "1.1%" }
+    },
+    {
+      "id": "display_cell_of_unselected_situation_entries_only_is_blank",
+      "description": "2번. 남은 건이 하나도 없으면 빈칸이다. 상황의 건만 있는 칸에서 상황을 고르지 않은 경우이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_sit_c", "metric": "sample_display" },
+      "expected": { "kind": "blank", "text": "" }
+    },
+    {
+      "id": "display_situation_entry_with_nothing_to_replace_is_kept",
+      "description": "4번. 대신할 건이 없어도 고른 상황의 건은 남는다. 다른 상황의 건은 여전히 빠진다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "product": "sample_p_sit_c",
+        "metric": "sample_display",
+        "situation": "pension_over_threshold_separate"
+      },
+      "expected": { "kind": "rate", "text": "1.25%" }
+    },
+    {
+      "id": "display_kept_situation_entry_is_summed_with_the_default_entry",
+      "description": "4번. 대신할 건이 없는 상황의 건은 다른 세목의 건과 더한다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "product": "sample_p_sit_d",
+        "metric": "sample_display",
+        "situation": "pension_over_threshold_separate"
+      },
+      "expected": { "kind": "rate", "text": "3.41%" }
+    },
+    {
+      "id": "display_chosen_situation_on_a_cell_without_situation_rules_is_the_default",
+      "description": "4번. 상황의 규칙이 없는 칸은 상황을 골라도 기본 가정과 같다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "product": "sample_p_plain",
+        "metric": "sample_display",
+        "situation": "pension_over_threshold_separate"
+      },
+      "expected": { "kind": "rate", "text": "2%" }
+    },
+    {
+      "id": "display_pending_situation_entry_does_not_replace_a_current_entry",
+      "description": "3번이 4번보다 먼저이다. 현재 규칙의 건이 있으면 정부안인 상황의 건이 빠지므로 현재 규칙이 그대로 쓰이고 `pending`이 없다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "product": "sample_p_sit_e",
+        "metric": "sample_display",
+        "include_pending": true,
+        "situation": "pension_over_threshold_separate"
+      },
+      "expected": { "kind": "rate", "text": "2.6%" }
+    },
+    {
+      "id": "display_current_entry_of_an_unselected_situation_does_not_hide_a_proposed_entry",
+      "description": "2번이 3번보다 먼저이다. 고르지 않은 상황의 현재 규칙은 빠진 뒤이므로 정부안만 남은 칸으로 본다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "product": "sample_p_sit_f",
+        "metric": "sample_display",
+        "include_pending": true
+      },
+      "expected": { "kind": "rate", "text": "2%", "footnotes": ["시행되지 않은 안"], "pending": true }
+    },
+    {
+      "id": "display_current_entry_hides_every_proposed_entry",
+      "description": "3번. 현재 규칙의 건이 하나라도 있으면 정부안의 건은 모두 빠지고 `pending`도 각주도 없다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "product": "sample_p_pend_a",
+        "metric": "sample_display",
+        "include_pending": true
+      },
+      "expected": { "kind": "rate", "text": "3%" }
+    },
+    {
+      "id": "display_proposed_only_cell_shows_its_value_with_the_pending_note_first",
+      "description": "3번. 정부안의 건만 있으면 그대로 계산하고 `pending`을 적는다. `시행되지 않은 안`이 각주의 맨 앞이다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "product": "sample_p_pend_b",
+        "metric": "sample_display",
+        "include_pending": true
+      },
+      "expected": { "kind": "rate", "text": "1.7%", "footnotes": ["시행되지 않은 안", "가상 요건 문장 (가상 조건 나)"], "pending": true }
+    },
+    {
+      "id": "display_proposed_only_cell_of_unknown_entries_is_blank_without_pending",
+      "description": "3번. 정부안의 건만 있어도 결과가 빈칸이면 `pending`과 각주를 적지 않는다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "product": "sample_p_pend_c",
+        "metric": "sample_display",
+        "include_pending": true
+      },
+      "expected": { "kind": "blank", "text": "" }
+    },
+    {
+      "id": "display_proposed_only_cell_of_not_applicable_entries_is_marked_pending",
+      "description": "3번. 정부안의 건만 있고 결과가 해당 없음이면 빈칸이 아니므로 `pending`과 `시행되지 않은 안`을 적는다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "product": "sample_p_pend_d",
+        "metric": "sample_display",
+        "include_pending": true
+      },
+      "expected": { "kind": "not_applicable", "text": "—", "footnotes": ["시행되지 않은 안"], "pending": true }
+    },
+    {
+      "id": "display_current_unknown_entry_hides_a_proposed_rate",
+      "description": "3번. 현재 규칙의 건이 미확인이어도 정부안의 건은 빠진다. 현재 규칙의 값을 모르는 칸에 정부안의 값을 보이지 않는다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "product": "sample_p_pend_e",
+        "metric": "sample_display",
+        "include_pending": true
+      },
+      "expected": { "kind": "blank", "text": "" }
+    },
+    {
+      "id": "display_unknown_entry_beside_a_rate_is_silent",
+      "description": "5번. 미확인인 건은 빠지고 각주에도 적지 않는다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_unk_a", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "3%" }
+    },
+    {
+      "id": "display_cell_of_unknown_entries_only_is_blank",
+      "description": "5번. 미확인이 아닌 건이 남지 않으면 빈칸이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_unk_b", "metric": "sample_display" },
+      "expected": { "kind": "blank", "text": "" }
+    },
+    {
+      "id": "display_all_domestic_entries_not_applicable_shows_a_dash",
+      "description": "6번. 국내의 건이 모두 해당 없음이면 `—`이고 각주는 없다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_na_a", "metric": "sample_display" },
+      "expected": { "kind": "not_applicable", "text": "—" }
+    },
+    {
+      "id": "display_not_applicable_with_a_foreign_rate_footnotes_the_foreign_rate",
+      "description": "6번. 국내의 건이 모두 해당 없음이면 `—`이다. 외국 세금의 건은 각주로 보낸다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_na_b", "metric": "sample_display" },
+      "expected": { "kind": "not_applicable", "text": "—", "footnotes": ["외국 원천징수세 배당금의 2.15%"] }
+    },
+    {
+      "id": "display_not_applicable_beside_a_rate_is_silent",
+      "description": "6번. 해당 없음인 건은 비율 옆에서 빠지고 각주에도 적지 않는다. 같은 세목에 비율과 해당 없음이 조건으로 갈려도 비율만 보인다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_na_c", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "4%" }
+    },
+    {
+      "id": "display_foreign_entries_all_not_applicable_show_a_dash",
+      "description": "6번. 외국 세금의 건만 있고 모두 해당 없음이면 살아 있는 건이 없으므로 `—`이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_na_d", "metric": "sample_display" },
+      "expected": { "kind": "not_applicable", "text": "—" }
+    },
+    {
+      "id": "display_components_on_the_same_base_are_added",
+      "description": "7번. 으뜸 기준이 같은 두 세목의 비율은 더한다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_sum_a", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "3.8%" }
+    },
+    {
+      "id": "display_stacked_rate_multiplies_the_sum",
+      "description": "7번. 얹히는 기준의 비율은 더한 값에 곱한다. A × (1 + B)이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_stk_a", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "3.025%" }
+    },
+    {
+      "id": "display_conditions_make_a_range_from_low_ends_and_high_ends",
+      "description": "7번. 세목마다 가장 작은 값끼리, 가장 큰 값끼리 더해 범위를 만든다. 조건의 짝은 보지 않는다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_rng_a", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "2.4%~3.6%" }
+    },
+    {
+      "id": "display_range_with_a_stacked_rate_pairs_low_with_low_and_high_with_high",
+      "description": "7번. 얹히는 비율도 작은 끝은 작은 끝에, 큰 끝은 큰 끝에 곱한다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_rng_b", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "2.2%~3.6%" }
+    },
+    {
+      "id": "display_range_whose_ends_are_equal_after_rounding_is_one_value",
+      "description": "글자 규칙. 두 끝을 반올림한 글자가 같으면 값 하나로 적는다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_rng_c", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "2%" }
+    },
+    {
+      "id": "display_first_amount_base_in_listing_order_is_primary",
+      "description": "7번. 으뜸 기준은 나열 순서의 첫 건의 기준이다. 파일에서는 뒤에 있지만 규칙 ID가 앞서는 양도소득 기준이 으뜸이고 배당금 기준은 각주이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_pri_a", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "1.2%", "footnotes": ["소득세 배당금의 3.1% (가상 조건 가)"] }
+    },
+    {
+      "id": "display_rate_on_the_retirement_income_tax_is_never_primary",
+      "description": "7번. 이연된 퇴직소득세에 곱하는 비율은 규칙 ID가 앞서도 으뜸이 아니고 각주이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_ret_a", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "5.5%", "footnotes": ["소득세 이연된 퇴직소득세의 70% (가상 조건 가)"] }
+    },
+    {
+      "id": "display_second_stacked_base_is_footnoted",
+      "description": "7번. 얹히는 기준이 둘이면 나열 순서의 첫 건의 기준만 쓰고 다른 기준의 비율은 각주이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_stk_b", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "3.41%", "footnotes": ["지방소득세 공제되는 소득세액의 5% (가상 조건 나)"] }
+    },
+    {
+      "id": "display_entries_that_are_not_rates_beside_a_rate_are_footnoted",
+      "description": "7번. 쓰지 않은 건은 모두 각주이다. 문장, 기간, 상태, 금액을 나열 순서대로 각각의 글자로 적는다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_bes_a", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "3.1%", "footnotes": ["가상 요건 문장 (가상 조건 나)", "3년 (가상 조건 가)", "소득세 과세이연 (가상 조건 가)", "지방소득세 비과세", "기본공제 500만원"] }
+    },
+    {
+      "id": "display_foreign_withholding_beside_a_domestic_rate_is_footnoted",
+      "description": "6번. 외국 원천징수세는 기준이 같아도 더하지 않고 각주로 보낸다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_for_a", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "3.1%", "footnotes": ["외국 원천징수세 배당금의 2.15%"] }
+    },
+    {
+      "id": "display_foreign_tax_credit_is_footnoted",
+      "description": "7번. 외국납부세액 차감은 외국에 낸 세액에 곱하는 비율이고 계산에 넣지 않고 각주이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_for_b", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "3.1%", "footnotes": ["외국납부세액 차감 외국에 낸 세액의 45%"] }
+    },
+    {
+      "id": "display_rate_that_binary_floats_round_down_rounds_up",
+      "description": "글자 규칙. 2.0005%는 정확히 절반이므로 올려 `2.001%`이다. 부동소수로 계산하면 `2%`가 된다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_rnd_half_float", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "2.001%" }
+    },
+    {
+      "id": "display_exact_half_rounds_up",
+      "description": "글자 규칙. 소수점 아래 넷째 자리가 5이고 그 아래가 없으면 올린다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_rnd_half", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "0.124%" }
+    },
+    {
+      "id": "display_rounding_can_carry_into_the_integer_part",
+      "description": "글자 규칙. 99.9995%는 올림이 정수 부분까지 번져 `100%`이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_rnd_carry", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "100%" }
+    },
+    {
+      "id": "display_rate_that_rounds_to_zero_shows_zero_percent",
+      "description": "글자 규칙. 반올림해서 0이 되는 비율은 `0%`로 보인다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_rnd_zero_small", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "0%" }
+    },
+    {
+      "id": "display_zero_rate_shows_zero_percent",
+      "description": "글자 규칙. 세율 0은 값이고 `0%`이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_rnd_zero", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "0%" }
+    },
+    {
+      "id": "display_trailing_zeros_of_a_percent_are_dropped",
+      "description": "글자 규칙. 12.500%의 끝의 0은 적지 않는다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_rnd_trailing", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "12.5%" }
+    },
+    {
+      "id": "display_sum_is_rounded_once_after_adding",
+      "description": "글자 규칙. 더한 결과를 반올림하지 않고 마지막에 한 번만 반올림한다. 각각 반올림해 더하면 `2%`가 된다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_rnd_sum", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "2.001%" }
+    },
+    {
+      "id": "display_state_comes_before_amount",
+      "description": "8번. 상태만 있는 건이 금액보다 먼저 보인다. 금액은 각주이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_st_a", "metric": "sample_display" },
+      "expected": { "kind": "exempt", "text": "비과세", "footnotes": ["기본공제 200만원"] }
+    },
+    {
+      "id": "display_first_state_is_shown_and_a_different_state_is_footnoted",
+      "description": "8번. 상태가 다른 건이 함께 있으면 나열 순서의 첫 건의 상태를 보이고 나머지는 각주이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_st_b", "metric": "sample_display" },
+      "expected": { "kind": "deferred", "text": "과세이연", "footnotes": ["지방소득세 비과세"] }
+    },
+    {
+      "id": "display_entries_with_the_shown_state_need_no_footnote",
+      "description": "8번. 보인 상태와 같은 상태의 다른 건은 보인 것으로 치고 각주에 적지 않는다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_st_c", "metric": "sample_display" },
+      "expected": { "kind": "exempt", "text": "비과세" }
+    },
+    {
+      "id": "display_first_amount_is_shown_and_the_others_are_footnoted_in_their_formats",
+      "description": "8번. 금액은 더하지 않고 첫 건만 보인다. 나머지는 각주이고 0원, 억원, 만원, 원과 쉼표를 글자 규칙대로 적는다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_am_b", "metric": "sample_display" },
+      "expected": {
+        "kind": "amount",
+        "text": "0원",
+        "footnotes": ["3억원 (가상 조건 나)", "15,000만원 (가상 조건 다)", "500만원 (가상 조건 라)", "10억원 (가상 조건 마)", "1,234,567원 (가상 조건 바)", "1,234만원 (가상 조건 사)"]
+      }
+    },
+    {
+      "id": "display_duration_is_shown_in_years",
+      "description": "8번. 기간은 첫 건이 `<햇수>년`으로 보이고 나머지는 각주이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_dur_a", "metric": "sample_display" },
+      "expected": { "kind": "duration", "text": "5년", "footnotes": ["3년 (가상 조건 나)"] }
+    },
+    {
+      "id": "display_text_shows_a_requirement_and_footnotes_the_other_sentence",
+      "description": "8번. 문장인 값은 `요건 있음`으로만 보인다. 보이지 않은 문장은 그대로 각주에 적는다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_txt_a", "metric": "sample_display" },
+      "expected": { "kind": "requirement", "text": "요건 있음", "footnotes": ["가상 요건 문장 이 (가상 조건 나)"] }
+    },
+    {
+      "id": "display_stacked_rate_alone_is_shown_and_also_footnoted",
+      "description": "8번. 얹히는 기준의 비율만 있으면 퍼센트로 보이고 무엇의 비율인지 알리려고 각주에도 적는다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_ot_a", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "10%", "footnotes": ["지방소득세 원천징수하는 소득세의 10%"] }
+    },
+    {
+      "id": "display_first_of_the_stacked_and_other_tax_rates_is_shown_and_both_are_footnoted",
+      "description": "8번. 얹히는 기준과 다른 세액에 곱하는 기준의 비율만 있으면 나열 순서의 첫 건을 보이고 두 건 모두 각주이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_ot_b", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "70%", "footnotes": ["소득세 이연된 퇴직소득세의 70%", "지방소득세 원천징수하는 소득세의 10%"] }
+    },
+    {
+      "id": "display_foreign_only_cell_shows_its_first_rate_and_footnotes_every_foreign_rate",
+      "description": "8번. 외국 세금의 건만 있으면 그 건에 같은 방법을 쓴다. 비율은 첫 건이 보이고 보인 건도 각주이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_fo_a", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "2.15%", "footnotes": ["외국 원천징수세 배당금의 2.15%", "외국납부세액 차감 외국에 낸 세액의 45%"] }
+    },
+    {
+      "id": "display_foreign_only_text_shows_a_requirement_and_is_footnoted",
+      "description": "8번. 외국 세금의 건만 있고 값이 문장이면 `요건 있음`이다. 보인 건도 각주에 적고 문장은 그대로이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_fo_b", "metric": "sample_display" },
+      "expected": { "kind": "requirement", "text": "요건 있음", "footnotes": ["외국 원천징수세 가상 요건 문장"] }
+    },
+    {
+      "id": "display_foreign_rate_beside_a_domestic_state_is_footnoted",
+      "description": "8번. 국내의 건에 비율이 없으면 상태를 보인다. 보이지 않은 외국 세금의 건은 각주이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_st_d", "metric": "sample_display" },
+      "expected": { "kind": "exempt", "text": "비과세", "footnotes": ["외국 원천징수세 배당금의 2.15%"] }
+    },
+    {
+      "id": "display_eligibility_cell_that_allows_trading_shows_allowed",
+      "description": "8번. 거래 가능 여부 항목의 칸에서 상태가 가능이면 `가능`이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_el_allowed", "metric": "eligibility" },
+      "expected": { "kind": "allowed", "text": "가능" }
+    },
+    {
+      "id": "display_eligibility_cell_of_an_ineligible_combination_shows_unavailable",
+      "description": "8번. 거래 가능 여부 항목을 조회할 때는 거래 불가 단계를 건너뛰어 칸 조회가 풀린 결과를 준다. 그 건의 상태가 불가이므로 1번이 아니라 8번이 `불가`를 정한다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_barred", "metric": "eligibility" },
+      "expected": { "kind": "ineligible", "text": "불가" }
+    },
+    {
+      "id": "display_first_eligibility_state_is_shown_and_the_other_is_footnoted",
+      "description": "8번. 가능과 불가가 조건으로 갈리면 나열 순서의 첫 건의 상태를 보인다. 여기서는 규칙 ID가 앞서는 불가이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_el_mixed", "metric": "eligibility" },
+      "expected": { "kind": "ineligible", "text": "불가", "footnotes": ["가능 (가상 조건 나)"] }
+    },
+    {
+      "id": "display_footnote_lists_conditions_in_the_written_order",
+      "description": "각주. 조건은 적힌 순서대로 쉼표와 공백으로 잇고 괄호로 감싼다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_fn_a", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "3.1%", "footnotes": ["소득세 양도소득과세표준의 1.2% (가상 조건 다, 가상 조건 가)"] }
+    },
+    {
+      "id": "display_identical_footnote_sentences_in_one_cell_are_written_once",
+      "description": "각주. 한 칸 안에서 같은 문장은 한 번만 적는다. 조건 둘을 잇은 글자와 쉼표가 든 조건 하나가 같은 문장이 된다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_dup_a", "metric": "sample_display" },
+      "expected": { "kind": "rate", "text": "3.1%", "footnotes": ["소득세 양도소득과세표준의 1.2% (가상 조건 가, 가상 조건 나)"] }
+    },
+    {
+      "id": "display_unverified_rule_is_hidden_by_default",
+      "description": "칸 조회의 입력. 미검증 규칙만 있는 칸은 기본으로 빈칸이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_unv", "metric": "sample_display" },
+      "expected": { "kind": "blank", "text": "" }
+    },
+    {
+      "id": "display_unverified_rule_is_shown_on_request",
+      "description": "칸 조회의 입력. `include_unverified`를 켜면 미검증 규칙의 값이 보인다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "product": "sample_p_unv",
+        "metric": "sample_display",
+        "include_unverified": true
+      },
+      "expected": { "kind": "rate", "text": "3%" }
+    },
+    {
+      "id": "display_table_numbers_footnotes_in_reading_order",
+      "description": "표. 같은 문장은 번호 하나를 함께 쓰고, 번호는 읽는 순서로 처음 나오는 차례로 매긴다. 칸의 번호는 그 칸의 각주 순서이므로 `[2, 1]`일 수 있다. 빈칸과 각주가 없는 칸에는 `marks`가 없다",
+      "query": {
+        "type": "display_table",
+        "date": "2026-06-01",
+        "cells": [
+          { "account": "sample_account_e", "product": "sample_p_for_a", "metric": "sample_display" },
+          { "account": "sample_account_e", "product": "sample_p_tbl_y", "metric": "sample_display" },
+          { "account": "sample_account_e", "product": "sample_p_none", "metric": "sample_display" },
+          { "account": "sample_account_e", "product": "sample_p_plain", "metric": "sample_display" },
+          { "account": "sample_account_e", "product": "sample_p_tbl_z", "metric": "sample_display" }
+        ]
+      },
+      "expected": {
+        "cells": [
+          { "kind": "rate", "text": "3.1%", "marks": [1] },
+          { "kind": "rate", "text": "1.2%", "marks": [2, 1] },
+          { "kind": "blank", "text": "" },
+          { "kind": "rate", "text": "2%" },
+          { "kind": "rate", "text": "5%", "marks": [3] }
+        ],
+        "footnotes": ["외국 원천징수세 배당금의 2.15%", "가상 요건 문장 (가상 조건 가)", "3년 (가상 조건 나)"]
+      }
+    },
+    {
+      "id": "display_table_shares_the_pending_note_between_cells",
+      "description": "표. `시행되지 않은 안`도 다른 각주와 같이 처음 나오는 차례로 번호를 받고 여러 칸이 함께 쓴다. `pending`은 표의 칸에도 적는다. 현재 규칙이 있는 칸에는 없다",
+      "query": {
+        "type": "display_table",
+        "date": "2026-06-01",
+        "include_pending": true,
+        "cells": [
+          { "account": "sample_account_e", "product": "sample_p_na_b", "metric": "sample_display" },
+          { "account": "sample_account_e", "product": "sample_p_pend_b", "metric": "sample_display" },
+          { "account": "sample_account_e", "product": "sample_p_pend_d", "metric": "sample_display" },
+          { "account": "sample_account_e", "product": "sample_p_pend_a", "metric": "sample_display" },
+          { "account": "sample_account_e", "product": "sample_p_barred_plan", "metric": "sample_display" }
+        ]
+      },
+      "expected": {
+        "cells": [
+          { "kind": "not_applicable", "text": "—", "marks": [1] },
+          { "kind": "rate", "text": "1.7%", "pending": true, "marks": [2, 3] },
+          { "kind": "not_applicable", "text": "—", "pending": true, "marks": [2] },
+          { "kind": "rate", "text": "3%" },
+          { "kind": "ineligible", "text": "불가", "pending": true, "marks": [2] }
+        ],
+        "footnotes": ["외국 원천징수세 배당금의 2.15%", "시행되지 않은 안", "가상 요건 문장 (가상 조건 나)"]
+      }
+    },
+    {
+      "id": "display_table_applies_the_situation_to_every_cell",
+      "description": "표. 고른 상황은 모든 칸에 적용된다. 상황의 규칙이 없는 칸은 기본 가정 그대로이다",
+      "query": {
+        "type": "display_table",
+        "date": "2026-06-01",
+        "situation": "pension_over_threshold_separate",
+        "cells": [
+          { "account": "sample_account_e", "product": "sample_p_sit_b", "metric": "sample_display" },
+          { "account": "sample_account_e", "product": "sample_p_sit_c", "metric": "sample_display" },
+          { "account": "sample_account_e", "product": "sample_p_sit_a", "metric": "sample_display" },
+          { "account": "sample_account_e", "product": "sample_p_plain", "metric": "sample_display" }
+        ]
+      },
+      "expected": {
+        "cells": [
+          { "kind": "rate", "text": "1.1%" },
+          { "kind": "rate", "text": "1.25%" },
+          { "kind": "rate", "text": "1.815%", "marks": [1] },
+          { "kind": "rate", "text": "2%" }
+        ],
+        "footnotes": ["소득세 양도소득과세표준의 0.2% (가상 조건 나)"]
+      }
     }
   ]
 }
