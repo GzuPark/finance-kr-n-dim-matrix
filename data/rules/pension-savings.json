@@ -7,11 +7,7 @@
         "pension_savings"
       ],
       "metric": "enrollment_requirement",
-      "state": "value",
-      "value": {
-        "type": "text",
-        "text": "가입 대상에 제한이 없음"
-      },
+      "state": "no_enrollment_requirement",
       "effective_from": "2025-01-01",
       "effective_to": null,
       "date_basis": "enrollment_date",
