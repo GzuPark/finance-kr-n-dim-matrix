@@ -118,6 +118,7 @@ function readDay(raw: RawQuery, key: DateKey, problems: QueryProblem[]): Day | u
   if (!day) problems.push({ code: 'invalid_date', key, date: given.value, message: `${key} ${JSON.stringify(given.value)} is not a calendar day in YYYY-MM-DD` });
   return day;
 }
+
 function parseMetric(lookups: Pick<Dataset, 'metrics'>, id: Read<string>, problems: QueryProblem[]): Metric | undefined {
   if (!id.ok) return undefined;
   const metric = lookups.metrics.get(id.value);
@@ -161,8 +162,10 @@ function parseScope(
   return { metric, product };
 }
 
+type Lookups = Pick<Dataset, 'accounts' | 'products' | 'metrics'>;
+
 /** Everything a query says besides its dates, in the order account, metric, product, then the two flags. */
-function readShared(lookups: Pick<Dataset, 'accounts' | 'products' | 'metrics'>, query: RawQuery, problems: QueryProblem[]): Shared | undefined {
+function readShared(lookups: Lookups, query: RawQuery, problems: QueryProblem[]): Shared | undefined {
   const rawAccount = required(query, 'account', 'string', isString, problems);
   const account = rawAccount.ok ? lookups.accounts.get(rawAccount.value) : undefined;
   if (rawAccount.ok && !account) problems.push(unknownId('account', rawAccount.value));
@@ -181,8 +184,6 @@ function failWith(problems: readonly QueryProblem[]): never {
   if (first) throw new QueryError([first, ...rest]);
   throw new Error('a part of the query is missing without a problem');
 }
-
-type Lookups = Pick<Dataset, 'accounts' | 'products' | 'metrics'>;
 
 /** Throws a `QueryError` with every problem found, in the order date, account, metric, product, then the two flags. */
 export function parseCellQuery(lookups: Lookups, query: RawQuery): ValidCell {
