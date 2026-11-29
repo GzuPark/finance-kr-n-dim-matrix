@@ -173,7 +173,7 @@ TypeScript와 Rust는 서로의 소스를 가져올 수 없어서 두 엔진이 
 
 - TypeScript 엔진의 모듈 구조, 번들러, 테스트 실행기. 이슈 #45
 - Rust 엔진의 crate 구성과 렌더러. 이슈 #4
-- 엔진이 받는 데이터의 모양. 이슈 #46과 #4
+- Rust 엔진이 받는 데이터의 모양. 이슈 #4. TypeScript 엔진은 [TYPESCRIPT_ENGINE.md](TYPESCRIPT_ENGINE.md)에서 정했습니다.
 - 예제의 빌드 방법과 `data/rules/`의 파일 목록을 얻는 방법. 이슈 #55, #56
 - 두 엔진을 비교하는 코드의 위치. 이슈 #6
 - 임의 N차원 축 선택 같은 범용화와 저장소 분리. 범위 밖
