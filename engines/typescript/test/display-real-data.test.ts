@@ -58,3 +58,12 @@ test('생산적 ISA 정부안의 비과세 한도는 한도 없음으로 보인�
   const shown = view.display({ date: '2027-01-01', account: 'isa_productive', metric: 'tax_free_allowance', include_pending: true });
   assert.deepStrictEqual(shown, { kind: 'unlimited', text: '한도 없음', footnotes: ['시행되지 않은 안'], pending: true });
 });
+
+test('연금저축 가입 제한이 없으면 가입 제한 없음으로 보인다', () => {
+  const query = { date: DATE, account: 'pension_savings', metric: 'enrollment_requirement' };
+  assert.deepStrictEqual(view.display(query), { kind: 'no_enrollment_requirement', text: '가입 제한 없음' });
+});
+
+test('IRP 가입 요건은 요건 있음으로 보인다', () => {
+  assert.deepStrictEqual(view.display({ date: DATE, account: 'irp', metric: 'enrollment_requirement' }), { kind: 'requirement', text: '요건 있음' });
+});
