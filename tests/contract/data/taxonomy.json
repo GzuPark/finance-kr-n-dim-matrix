@@ -82,6 +82,12 @@
       "name": "가상 한도",
       "scope": "account",
       "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_situation",
+      "name": "가상 상황별 수수료",
+      "scope": "combination",
+      "note": "계약 테스트용"
     }
   ],
   "components": [
