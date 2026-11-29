@@ -11,7 +11,7 @@
 | 모듈 | `query`, `view`, `renderer`, `engine` 네 개와 공개 진입점 `index.ts` |
 | 의존 방향 | `engine` → `renderer` → `view` → `query`. 거꾸로 가져오지 않음 |
 | Three.js | `renderer`만 사용 |
-| 조회하는 방법 | `createMatrix`가 `Matrix`를 만들고, 부르는 쪽은 `Matrix`의 `cell`, `rule`, `source`, `taxonomy`로 묻기만 함. 저장하는 모양은 내보이지 않음 |
+| 조회하는 방법 | `createMatrix`가 `Matrix`를 만들고, 부르는 쪽은 `Matrix`의 `cell`, `diff`, `grid`, `diffGrid`, `rule`, `source`, `taxonomy`로 묻기만 함. 저장하는 모양은 내보이지 않음 |
 | 화면 없이 쓰기 | 조회와 단면의 값은 canvas 없이 쓸 수 있음. 그리기는 나중에 붙임 |
 | 상태 | `engine`이 값 하나로 가짐. API로만 바꿈 |
 | 테스트 실행기 | `node --test`. Node가 `.ts`를 직접 실행 |
@@ -144,6 +144,8 @@ createMatrix({ taxonomy, sources, rules: { 'isa.json': isa, 'fees.json': fees } 
 | `taxonomy` | 계좌, 상품, 항목, 세목을 분류 파일에 적힌 순서로 돌려줌. 축의 순서입니다. 읽을 때마다 새로 복사합니다 |
 | `cell(query)` | 칸 조회 |
 | `diff(query)` | 한 칸을 두 날짜에 견주어 달라진 건을 알림 |
+| `grid(query)` | 전체 또는 한 축을 고정한 단면의 칸을 조회 |
+| `diffGrid(query)` | 전체 또는 단면의 모든 칸을 두 날짜에 견줌 |
 | `rule(id)` | 건의 `rule_id`가 가리키는, 기록된 규칙 전체 |
 | `source(id)` | 규칙이 가리키는 출처 |
 
@@ -241,12 +243,58 @@ const changes = matrix.diff({ from: '2025-12-31', to: '2026-01-01', account: 'ge
 - 인자의 잘못은 `cell`과 같은 `QueryError`로 알립니다. `from`과 `to`는 `date`와 같이 검사합니다.
 - 코드는 `src/query/diff.ts`에 있습니다. 두 날짜에 `resolveCell`을 한 번씩 부른 뒤 규칙을 짝짓습니다. 규칙 선택, 정부안 판정, 나열 순서는 다시 구현하지 않고 `cell.ts`의 것을 씁니다. 짝은 세목, 조건, 정부안 여부로 짓고, 값은 내용으로 비교하므로 객체의 키 순서는 보지 않습니다. 비율의 글자는 비교하기 전에 바꾸지 않습니다. 같은 세율은 늘 같은 글자로 적도록 스키마가 막기 때문입니다([RECORDING.md](../data/RECORDING.md)).
 
+### 전체와 단면 조회
+
+이슈 [#49](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/49)에서 정했습니다.
+
+```ts
+matrix.grid({ date: '2026-01-01' });
+matrix.grid({ date: '2026-01-01', accounts: ['general'], slice: { axis: 'product', id: 'kr_stock_kospi' } });
+matrix.diffGrid({ from: '2025-12-31', to: '2026-01-01', slice: { axis: 'metric', id: 'sell_transaction_tax' } });
+```
+
+`grid`는 `GridQuery`, `diffGrid`는 `DiffGridQuery`를 받습니다. 두 타입과 `GridSlice`, `GridResult`는 공개 진입점에서 내보냅니다.
+
+| 키 | 뜻 |
+|---|---|
+| `date` | `grid`의 조회일. `cell`과 같은 날짜 검사 |
+| `from`, `to` | `diffGrid`의 두 조회일. 역순과 같은 날짜도 허용 |
+| `accounts` | 선택할 계좌 ID 목록. 없으면 아래 기본 선택을 사용 |
+| `slice` | `{ axis: 'account' 또는 'product' 또는 'metric', id: string }`. 없으면 전체 조회 |
+| `include_pending`, `include_unverified` | 각 칸의 규칙 포함 여부. 둘 다 기본은 `false` |
+
+계좌의 기본 선택은 `grid`에서는 조회일에, `diffGrid`에서는 두 날짜 중 어느 한쪽에 기간이 맞는 규칙을 가진 계좌입니다. `proposed`와 `passed`인 규칙은 기본 계좌 선택에 쓰지 않습니다. 기간은 `cell`과 같이 시작일을 포함하고 종료일을 포함하지 않습니다. `include_pending`과 `include_unverified`는 칸의 내용만 바꾸며 기본 계좌 선택에는 영향을 주지 않습니다. 미검증 규칙만 있는 계좌도 기본 선택에 들어갈 수 있습니다.
+
+`accounts`를 주면 기본 선택을 대신합니다. 정부안만 있거나 해당 날짜에 규칙이 없는 계좌도 넣을 수 있습니다. 중복은 없애고 분류 파일의 계좌 순서로 나열합니다. `[]`는 계좌를 하나도 고르지 않습니다. 두 날짜 사이에 같은 좌표를 유지하려면 `accounts`를 명시합니다.
+
+결과는 `grid`가 `GridResult<CellResult>`, `diffGrid`가 `GridResult<DiffResult>`입니다.
+
+| 키 | 모양과 순서 |
+|---|---|
+| `accounts` | 선택된 계좌 ID 목록. 분류 파일의 계좌 순서 |
+| `combination` | `{ account, product, metric, result }` 목록. 계좌, 상품, 항목의 분류 순서 |
+| `account` | `{ account, metric, result }` 목록. 계좌, 항목의 분류 순서. `product` 키는 없음 |
+
+`combination`은 조합 단위 항목만, `account`는 계좌 단위 항목만 담습니다. 규칙이 없는 항목과 `unknown`, `ineligible`인 칸도 좌표를 유지합니다. 각 `result`는 같은 인자로 `cell` 또는 `diff`를 직접 부른 결과와 같습니다. 계좌 ID 목록과 칸의 중첩 값까지 모두 복사본입니다.
+
+단면은 선택된 계좌와 고정한 축의 교집합입니다.
+
+| 고정한 축 | 남는 좌표 |
+|---|---|
+| `account` | 선택된 계좌에 그 ID가 있으면 해당 계좌의 두 목록. 없으면 계좌 목록과 두 칸 목록 모두 비어 있음 |
+| `product` | 해당 상품의 `combination`만 남음. `account`는 비어 있음 |
+| `metric` | 조합 단위 항목이면 `combination`만, 계좌 단위 항목이면 `account`만 남음 |
+
+인자는 좌표를 나열하기 전에 한 번 검사합니다. 빈 계좌 목록에서도 날짜, 불리언, 계좌 ID, 단면을 검사합니다. 없는 계좌나 단면 ID는 `unknown_id`이고, `kind`는 해당 축입니다. `accounts`가 문자열 배열이 아니면 `invalid_argument`, `key: 'accounts'`, `expected: 'string[]'`입니다. 배열의 빈 자리도 잘못입니다. `slice`의 축이나 ID 타입이 틀리면 `invalid_argument`, `key: 'slice'`, `expected: 'slice'`입니다. 문제 순서는 날짜, `include_pending`, `include_unverified`, `slice`, `accounts`입니다. `diffGrid`는 날짜 자리에 `from`, `to`를 차례로 검사합니다. 객체가 아닌 최상위 질의는 `cell`처럼 계약 밖입니다.
+
+코드는 `src/query/grid.ts`에 있습니다. 두 메서드는 좌표 나열을 함께 쓰고, 규칙의 선택과 비교는 기존 칸 조회 함수에 맡깁니다. 기본 비교 계좌를 두 날짜의 합집합으로 골라 사라진 계좌와 새 계좌의 변화를 함께 돌려줍니다. 계좌 단위 항목은 상품 없이 나열하므로 상품 수만큼 같은 결과를 반복하지 않습니다. 표의 방향과 그리기는 부르는 쪽이 정합니다.
+
 ### 모양을 정한 이유
 
-- **파일마다 아는 것이 하나입니다.** `arguments.ts`는 부르는 쪽이 적을 수 있는 것, `cell.ts`는 QUERY.md의 칸 조회, `rule.ts`는 어휘, `dataset.ts`는 파일 합치기, `matrix.ts`는 이들을 잇는 일을 맡습니다. QUERY.md의 칸 조회가 바뀌면 `cell.ts`를, 두 날짜 비교가 바뀌면 `diff.ts`를 고칩니다. 비교는 칸 조회를 바꾸지 않고 `cell.ts`의 함수를 그대로 씁니다.
-- **인자는 검사한 뒤에야 선택으로 넘어갑니다.** `parseCellQuery`가 `CellQuery`를 `ValidCell`로 바꿉니다. `ValidCell`에서는 항목의 단위와 상품의 있고 없음이 타입으로 맞아 있어서 `cell.ts`에는 "계좌 단위 항목에 상품이 있는 경우"를 다루는 갈래가 없습니다. 날짜는 `Day`라는 이름표를 단 문자열이고 `parseCellQuery`와 `parseDiffQuery`만 만듭니다. 그래서 저장된 날짜와 문자열로 비교해도 맞습니다.
+- **파일마다 아는 것이 하나입니다.** `arguments.ts`는 부르는 쪽이 적을 수 있는 것, `cell.ts`는 QUERY.md의 칸 조회, `rule.ts`는 어휘, `grid.ts`는 전체와 단면의 좌표 나열, `dataset.ts`는 파일 합치기, `matrix.ts`는 이들을 잇는 일을 맡습니다. QUERY.md의 칸 조회가 바뀌면 `cell.ts`를, 두 날짜 비교가 바뀌면 `diff.ts`를 고칩니다. 비교는 칸 조회를 바꾸지 않고 `cell.ts`의 함수를 그대로 씁니다.
+- **인자는 검사한 뒤에야 선택으로 넘어갑니다.** `parseCellQuery`가 `CellQuery`를 `ValidCell`로 바꿉니다. `ValidCell`에서는 항목의 단위와 상품의 있고 없음이 타입으로 맞아 있어서 `cell.ts`에는 "계좌 단위 항목에 상품이 있는 경우"를 다루는 갈래가 없습니다. 날짜는 `Day`라는 이름표를 단 문자열이고 `arguments.ts`의 조회 검사 함수들만 만듭니다. 그래서 저장된 날짜와 문자열로 비교해도 맞습니다.
 - **넣어 주는 것은 값입니다.** `resolveCell(cell, { rules, componentOrder })`는 저장소를 모르고 규칙 목록과 세목 순서만 받습니다. `parseCellQuery`는 `Dataset` 전체가 아니라 읽는 조회 셋만 받습니다. 둘 다 손으로 만든 값으로 테스트하고, 뒤따르는 이슈가 더 좁은 규칙 목록을 넘겨도 `cell.ts`를 고치지 않습니다. `Matrix`를 받는 곳(뒤따를 `engine`)은 테스트에서 가짜 `Matrix`를 넣을 수 있습니다. `Matrix`가 객체 타입이기 때문입니다.
-- **뒤따르는 이슈가 붙는 방법.** 두 날짜 비교(#48)는 `Matrix`의 멤버로 붙었고 단면(#49)도 그렇게 붙습니다. 둘 다 `resolveCell`과 `compareForListing`을 다시 씁니다. 칸 조회는 고치지 않습니다. 나열 순서와 정부안 판정이 `query` 안에만 있으므로, 부르는 쪽이 두 규칙을 다시 구현할 일이 없어야 합니다. 새 멤버가 그 일을 맡습니다.
+- **뒤따르는 이슈가 붙는 방법.** 두 날짜 비교(#48), 전체와 단면 조회(#49)는 `Matrix`의 멤버입니다. `grid`는 `resolveCell`과 `toCellResult`를, `diffGrid`는 `diffCell`을 다시 씁니다. 칸 조회는 고치지 않습니다. 나열 순서와 정부안 판정이 `query` 안에만 있으므로, 부르는 쪽이 두 규칙을 다시 구현할 일이 없어야 합니다. 새 멤버가 그 일을 맡습니다.
 - **일부러 추상화하지 않은 것.**
   - 선택 단계(대상, 기간, 법적 상태, 검토 상태)를 끼워 넣는 전략은 두지 않습니다. 단계는 두 엔진이 맞춰야 하는 규칙이고, 끼워 넣을 수 있으면 `cases.json`이 정하지 않은 조회를 만들 수 있습니다. 구현도 하나뿐입니다.
   - 규칙을 훑는 일 앞에 인터페이스를 두지 않습니다. 구현이 하나이고, 색인은 재 보기 전에는 만들지 않기로 했습니다. 필요해지면 `resolveCell`에 넘기는 값이 바뀔 뿐입니다.
