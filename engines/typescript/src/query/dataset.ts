@@ -18,7 +18,8 @@ export type Product = Member & {
   readonly exposure?: string;
 };
 
-export type Metric = Member & { readonly scope: 'combination' | 'account' };
+/** A union on `scope`, so a metric that is checked for its scope is narrowed. */
+export type Metric = Member & ({ readonly scope: 'combination' } | { readonly scope: 'account' });
 
 export type Source = {
   readonly id: string;

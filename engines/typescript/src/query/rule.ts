@@ -6,3 +6,11 @@ export const REVIEW_STATUSES = ['unverified', 'source_checked', 'verified', 'con
 export type RuleState = (typeof RULE_STATES)[number];
 export type LegalStatus = (typeof LEGAL_STATUSES)[number];
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
+
+/**
+ * "Pending" for the filter (QUERY.md step 3) and for the listing order. A Record, so a new legal status
+ * does not compile until someone decides which side it is on.
+ */
+const PENDING: Readonly<Record<LegalStatus, boolean>> = { proposed: true, passed: true, enacted: false, notice: false };
+
+export const isPending = (status: LegalStatus): boolean => PENDING[status];
