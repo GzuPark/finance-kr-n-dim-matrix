@@ -176,6 +176,24 @@ describe('rule state and value', () => {
     accepts('rules', document);
   });
 
+  test('no enrollment requirement is accepted without a value', () => {
+    const document = rulesWithout('value');
+    Object.assign(document.rules[0], { metric: 'enrollment_requirement', state: 'no_enrollment_requirement' });
+    accepts('rules', document);
+  });
+
+  test('no enrollment requirement cannot carry a value', () => {
+    rejects('rules', rulesWith({ metric: 'enrollment_requirement', state: 'no_enrollment_requirement' }));
+  });
+
+  test('no enrollment requirement cannot describe another metric', () => {
+    for (const metric of ['sell_transaction_tax', 'eligibility']) {
+      const document = rulesWithout('value');
+      Object.assign(document.rules[0], { metric, state: 'no_enrollment_requirement' });
+      rejects('rules', document);
+    }
+  });
+
   test('state "unlimited" without a value is accepted', () => {
     const document = rulesWithout('value');
     document.rules[0].state = 'unlimited';
@@ -484,6 +502,7 @@ const fixedTexts = {
   exempt: '비과세',
   deferred: '과세이연',
   unlimited: '한도 없음',
+  no_enrollment_requirement: '가입 제한 없음',
   allowed: '가능',
   requirement: '요건 있음',
 };

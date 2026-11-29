@@ -1,4 +1,4 @@
-export const RULE_STATES = ['value', 'exempt', 'deferred', 'unlimited', 'not_applicable', 'unknown', 'allowed', 'ineligible'] as const;
+export const RULE_STATES = ['value', 'exempt', 'deferred', 'unlimited', 'no_enrollment_requirement', 'not_applicable', 'unknown', 'allowed', 'ineligible'] as const;
 export const LEGAL_STATUSES = ['proposed', 'passed', 'enacted', 'notice'] as const;
 export const REVIEW_STATUSES = ['unverified', 'source_checked', 'verified', 'conflict'] as const;
 export const SITUATIONS = ['non_annuity_withdrawal', 'pension_over_threshold_separate'] as const;

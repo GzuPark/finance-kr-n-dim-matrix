@@ -60,6 +60,7 @@ function toItemValue(entry: Entry): ItemValue {
     case 'exempt':
     case 'deferred':
     case 'unlimited':
+    case 'no_enrollment_requirement':
     case 'allowed':
     case 'ineligible':
       return { type: 'state', state: entry.state };

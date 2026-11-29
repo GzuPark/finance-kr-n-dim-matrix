@@ -13,7 +13,7 @@
     "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
     "status": { "enum": ["resolved", "unknown", "ineligible"] },
     "state": {
-      "enum": ["value", "exempt", "deferred", "unlimited", "not_applicable", "allowed", "ineligible", "unknown"]
+      "enum": ["value", "exempt", "deferred", "unlimited", "no_enrollment_requirement", "not_applicable", "allowed", "ineligible", "unknown"]
     },
     "conditions": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
     "outcome": {
@@ -168,6 +168,7 @@
         "exempt",
         "deferred",
         "unlimited",
+        "no_enrollment_requirement",
         "allowed",
         "rate",
         "amount",
@@ -187,6 +188,7 @@
         { "if": { "properties": { "kind": { "const": "exempt" } } }, "then": { "properties": { "text": { "const": "비과세" } } } },
         { "if": { "properties": { "kind": { "const": "deferred" } } }, "then": { "properties": { "text": { "const": "과세이연" } } } },
         { "if": { "properties": { "kind": { "const": "unlimited" } } }, "then": { "properties": { "text": { "const": "한도 없음" } } } },
+        { "if": { "properties": { "kind": { "const": "no_enrollment_requirement" } } }, "then": { "properties": { "text": { "const": "가입 제한 없음" } } } },
         { "if": { "properties": { "kind": { "const": "allowed" } } }, "then": { "properties": { "text": { "const": "가능" } } } },
         { "if": { "properties": { "kind": { "const": "requirement" } } }, "then": { "properties": { "text": { "const": "요건 있음" } } } }
       ]

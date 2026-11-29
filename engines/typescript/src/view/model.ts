@@ -35,6 +35,7 @@ export type DisplayKind =
   | 'exempt'
   | 'deferred'
   | 'unlimited'
+  | 'no_enrollment_requirement'
   | 'allowed'
   | 'rate'
   | 'amount'

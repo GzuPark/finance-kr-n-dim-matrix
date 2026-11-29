@@ -115,6 +115,7 @@
             "exempt",
             "deferred",
             "unlimited",
+            "no_enrollment_requirement",
             "not_applicable",
             "allowed",
             "ineligible",
@@ -163,9 +164,13 @@
           },
           "else": {
             "properties": {
-              "state": { "enum": ["value", "exempt", "deferred", "unlimited", "not_applicable", "unknown"] }
+              "state": { "enum": ["value", "exempt", "deferred", "unlimited", "no_enrollment_requirement", "not_applicable", "unknown"] }
             }
           }
+        },
+        {
+          "if": { "required": ["state"], "properties": { "state": { "const": "no_enrollment_requirement" } } },
+          "then": { "properties": { "metric": { "const": "enrollment_requirement" } } }
         },
         {
           "if": { "required": ["situation"] },
