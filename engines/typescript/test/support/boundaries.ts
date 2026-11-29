@@ -12,6 +12,8 @@ const BOUNDARIES: Record<string, Boundary> = {
   engine: { modules: ['query', 'view', 'renderer'], packages: [] },
 };
 
+const ENTRY = 'index.ts';
+
 export type Violation = { file: string; specifier: string; reason: string };
 
 function moduleOf(path: string): string | undefined {
@@ -36,15 +38,13 @@ function reasonFor(file: string, specifier: string): string | undefined {
 
   const target = posix.normalize(posix.join(posix.dirname(file), specifier));
   if (target.startsWith('..')) return 'src 밖의 파일';
-  if (from === undefined) return undefined;
 
   const to = moduleOf(target);
   if (to === from) return undefined;
   if (to === undefined) return '모듈은 공개 진입점을 가져올 수 없음';
-  return boundary?.modules.includes(to) ? undefined : `${from} 은 ${to} 를 가져올 수 없음`;
+  if (from !== undefined && !boundary?.modules.includes(to)) return `${from} 은 ${to} 를 가져올 수 없음`;
+  return target === `${to}/${ENTRY}` ? undefined : `${to} 의 파일은 ${to}/${ENTRY} 로만 가져올 수 있음`;
 }
-
-const ENTRY = 'index.ts';
 
 export function findViolations(files: readonly SourceFile[]): Violation[] {
   return files.flatMap((file) => {
