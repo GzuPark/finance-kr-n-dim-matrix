@@ -7,7 +7,7 @@ import { readSources } from './support/sources.ts';
 const specifiers = (path: string, text: string) => findViolations([{ path, text }]).map((v) => v.specifier);
 
 test('표가 허락한 모듈을 가져오면 위반이 아니다', () => {
-  assert.deepEqual(specifiers('view/cells.ts', "import { queryCell } from '../query/cell.ts';"), []);
+  assert.deepEqual(specifiers('view/cells.ts', "import { queryCell } from '../query/index.ts';"), []);
 });
 
 test('표가 허락하지 않은 모듈을 가져오면 위반이다', () => {
@@ -16,6 +16,31 @@ test('표가 허락하지 않은 모듈을 가져오면 위반이다', () => {
 
 test('같은 모듈 안의 파일은 가져올 수 있다', () => {
   assert.deepEqual(specifiers('query/diff.ts', "import { queryCell } from './cell.ts';"), []);
+});
+
+test('다른 모듈의 파일은 그 모듈의 index.ts 로만 가져온다', () => {
+  assert.deepEqual(specifiers('view/cells.ts', "import { queryCell } from '../query/cell.ts';"), ['../query/cell.ts']);
+});
+
+test('다른 모듈의 index.ts 가 아닌 파일을 다시 내보내도 위반이다', () => {
+  assert.deepEqual(specifiers('engine/engine.ts', "export type { Cell } from '../view/cells.ts';"), ['../view/cells.ts']);
+});
+
+test('공개 진입점도 모듈의 index.ts 로만 가져온다', () => {
+  assert.deepEqual(specifiers('index.ts', "export { createMatrix } from './query/matrix.ts';"), ['./query/matrix.ts']);
+  assert.deepEqual(specifiers('index.ts', "export { createMatrix } from './query/index.ts';"), []);
+});
+
+test('모듈의 하위 폴더의 index.ts 는 모듈의 문이 아니다', () => {
+  assert.deepEqual(specifiers('view/cells.ts', "import { x } from '../query/inner/index.ts';"), ['../query/inner/index.ts']);
+});
+
+test('같은 모듈 안에서는 index.ts 가 아닌 파일도 가져올 수 있다', () => {
+  assert.deepEqual(specifiers('query/index.ts', "export { createMatrix } from './matrix.ts';"), []);
+});
+
+test('모듈의 index.ts 도 그 모듈이 가져올 수 있는 모듈만 가져온다', () => {
+  assert.deepEqual(specifiers('query/index.ts', "export * from '../view/index.ts';"), ['../view/index.ts']);
 });
 
 test('렌더러가 아닌 모듈이 three 를 가져오면 위반이다', () => {
@@ -51,7 +76,7 @@ test('다시 내보내기와 동적 import 도 검사한다', () => {
 });
 
 test('공개 진입점은 모든 모듈을 가져올 수 있다', () => {
-  assert.deepEqual(specifiers('index.ts', "export { createEngine } from './engine/engine.ts';"), []);
+  assert.deepEqual(specifiers('index.ts', "export { createEngine } from './engine/index.ts';"), []);
 });
 
 test('문장 속의 import 낱말은 위반이 아니다', () => {
