@@ -230,6 +230,19 @@ export function createDataset(input: DatasetInput): Dataset {
   const sources = sourcesFile ? indexById('source', entriesOf<Source>(sourcesFile.sources, sourcesOrigin), problems) : empty;
   const rules = indexById('rule', ruleEntries, problems);
 
+  if (taxonomy) {
+    for (const { item, origin } of ruleEntries) {
+      if (item.component === undefined || components.has(item.component)) continue;
+      problems.push({
+        code: 'unknown_component',
+        origin,
+        rule: item.id,
+        component: item.component,
+        message: `${where(origin)}: rule ${item.id} names component ${item.component}, which the taxonomy lacks`,
+      });
+    }
+  }
+
   if (problems.length > 0) throw new DataError(problems);
   return { accounts, products, metrics, components, sources, rules } as Dataset;
 }
