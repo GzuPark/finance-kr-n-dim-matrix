@@ -2,7 +2,7 @@ type Manifest = Partial<
   Record<'dependencies' | 'devDependencies' | 'peerDependencies' | 'optionalDependencies', Record<string, string>>
 >;
 
-const LOCAL_PROTOCOL = /^(workspace|file|link):/;
+const LOCAL_PROTOCOL = /^(workspace:|file:|link:|portal:|[./~])/;
 
 export function localDependencies(manifest: Manifest): string[] {
   const all = {
