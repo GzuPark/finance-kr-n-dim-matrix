@@ -155,7 +155,10 @@
         {
           "if": { "required": ["metric"], "properties": { "metric": { "const": "eligibility" } } },
           "then": {
-            "properties": { "state": { "enum": ["allowed", "ineligible", "unknown"] } }
+            "properties": {
+              "state": { "enum": ["allowed", "ineligible", "unknown"] },
+              "situation": false
+            }
           },
           "else": {
             "properties": {
