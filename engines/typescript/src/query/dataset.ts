@@ -1,3 +1,5 @@
+import type { LegalStatus, ReviewStatus, RuleState } from './rule.ts';
+
 /** What the caller passes. Each value is the parsed JSON of one file. */
 export type DatasetInput = {
   readonly taxonomy: unknown;
@@ -51,22 +53,20 @@ type RuleCommon = {
   readonly effective_from: IsoDate;
   readonly effective_to: IsoDate | null;
   readonly date_basis: string;
-  readonly legal_status: 'proposed' | 'passed' | 'enacted' | 'notice';
-  readonly review_status: 'unverified' | 'source_checked' | 'verified' | 'conflict';
+  readonly legal_status: LegalStatus;
+  readonly review_status: ReviewStatus;
   readonly promulgated_at?: IsoDate;
   readonly sources?: readonly { readonly id: string; readonly locator?: string }[];
   readonly checked_at?: IsoDate;
   readonly note?: string;
 };
 
-export type Rule = RuleCommon &
-  (
-    | { readonly state: 'value'; readonly value: Value }
-    | {
-        readonly state: 'exempt' | 'deferred' | 'not_applicable' | 'unknown' | 'allowed' | 'ineligible';
-        readonly value?: never;
-      }
-  );
+/** The state and value pair of a stored rule and of a query entry. A value exists exactly when the state is `value`. */
+export type RuleOutcome =
+  | { readonly state: 'value'; readonly value: Value }
+  | { readonly state: Exclude<RuleState, 'value'>; readonly value?: never };
+
+export type Rule = RuleCommon & RuleOutcome;
 
 /**
  * One dataset built from one taxonomy, one sources file, and any number of rule files.
