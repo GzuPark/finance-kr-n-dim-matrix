@@ -126,6 +126,92 @@
         "changes": { "type": "array", "items": { "$ref": "#/$defs/change" } }
       }
     },
+    "situation": { "enum": ["pension_over_threshold_separate"] },
+    "displayQuery": {
+      "$ref": "#/$defs/cell",
+      "unevaluatedProperties": false,
+      "required": ["type", "date"],
+      "properties": {
+        "type": { "const": "display" },
+        "date": { "$ref": "#/$defs/date" },
+        "situation": { "$ref": "#/$defs/situation" }
+      }
+    },
+    "tableCell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["account", "metric"],
+      "properties": {
+        "account": { "$ref": "#/$defs/id" },
+        "product": { "$ref": "#/$defs/id" },
+        "metric": { "$ref": "#/$defs/id" }
+      }
+    },
+    "displayTableQuery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "date", "cells"],
+      "properties": {
+        "type": { "const": "display_table" },
+        "date": { "$ref": "#/$defs/date" },
+        "situation": { "$ref": "#/$defs/situation" },
+        "include_pending": { "type": "boolean" },
+        "include_unverified": { "type": "boolean" },
+        "cells": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/tableCell" } }
+      }
+    },
+    "kind": {
+      "enum": [
+        "blank",
+        "ineligible",
+        "not_applicable",
+        "exempt",
+        "deferred",
+        "allowed",
+        "rate",
+        "amount",
+        "duration",
+        "requirement"
+      ]
+    },
+    "footnote": { "type": "string", "minLength": 1 },
+    "blankShowsNothing": {
+      "if": { "properties": { "kind": { "const": "blank" } } },
+      "then": { "properties": { "text": { "const": "" }, "footnotes": false, "pending": false, "marks": false } }
+    },
+    "displayResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "text"],
+      "properties": {
+        "kind": { "$ref": "#/$defs/kind" },
+        "text": { "type": "string" },
+        "footnotes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/footnote" } },
+        "pending": { "const": true }
+      },
+      "allOf": [{ "$ref": "#/$defs/blankShowsNothing" }]
+    },
+    "tableCellResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "text"],
+      "properties": {
+        "kind": { "$ref": "#/$defs/kind" },
+        "text": { "type": "string" },
+        "pending": { "const": true },
+        "marks": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 1 } }
+      },
+      "allOf": [{ "$ref": "#/$defs/blankShowsNothing" }]
+    },
+    "displayTableResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cells", "footnotes"],
+      "properties": {
+        "cells": { "type": "array", "items": { "$ref": "#/$defs/tableCellResult" } },
+        "footnotes": { "type": "array", "items": { "$ref": "#/$defs/footnote" } }
+      }
+    },
     "case": {
       "type": "object",
       "additionalProperties": false,
@@ -133,14 +219,32 @@
       "properties": {
         "id": { "$ref": "#/$defs/id" },
         "description": { "type": "string", "minLength": 1 },
-        "query": { "oneOf": [{ "$ref": "#/$defs/cellQuery" }, { "$ref": "#/$defs/diffQuery" }] },
-        "expected": { "oneOf": [{ "$ref": "#/$defs/cellResult" }, { "$ref": "#/$defs/diffResult" }] }
+        "query": {
+          "oneOf": [
+            { "$ref": "#/$defs/cellQuery" },
+            { "$ref": "#/$defs/diffQuery" },
+            { "$ref": "#/$defs/displayQuery" },
+            { "$ref": "#/$defs/displayTableQuery" }
+          ]
+        },
+        "expected": { "type": "object" }
       },
       "allOf": [
         {
           "if": { "properties": { "query": { "properties": { "type": { "const": "cell" } } } } },
-          "then": { "properties": { "expected": { "$ref": "#/$defs/cellResult" } } },
-          "else": { "properties": { "expected": { "$ref": "#/$defs/diffResult" } } }
+          "then": { "properties": { "expected": { "$ref": "#/$defs/cellResult" } } }
+        },
+        {
+          "if": { "properties": { "query": { "properties": { "type": { "const": "diff" } } } } },
+          "then": { "properties": { "expected": { "$ref": "#/$defs/diffResult" } } }
+        },
+        {
+          "if": { "properties": { "query": { "properties": { "type": { "const": "display" } } } } },
+          "then": { "properties": { "expected": { "$ref": "#/$defs/displayResult" } } }
+        },
+        {
+          "if": { "properties": { "query": { "properties": { "type": { "const": "display_table" } } } } },
+          "then": { "properties": { "expected": { "$ref": "#/$defs/displayTableResult" } } }
         }
       ]
     }
