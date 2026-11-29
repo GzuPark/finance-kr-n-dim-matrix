@@ -5,18 +5,14 @@ export function jsonCopy<T extends Json>(value: T): T {
   return JSON.parse(JSON.stringify(value));
 }
 
-type JsonObject = { readonly [key: string]: Json | undefined };
-
 const isList = (value: Json): value is readonly Json[] => Array.isArray(value);
 
-const definedKeys = (object: JsonObject): string[] => Object.keys(object).filter((key) => object[key] !== undefined);
-
-export function jsonEqual(a: Json | undefined, b: Json | undefined): boolean {
+export function equalIgnoringKeyOrder(a: Json | undefined, b: Json | undefined): boolean {
   if (a === b) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
   if (isList(a) || isList(b)) {
-    return isList(a) && isList(b) && a.length === b.length && a.every((item, index) => jsonEqual(item, b[index]));
+    return isList(a) && isList(b) && a.length === b.length && a.every((item, index) => equalIgnoringKeyOrder(item, b[index]));
   }
-  const keys = definedKeys(a);
-  return keys.length === definedKeys(b).length && keys.every((key) => jsonEqual(a[key], b[key]));
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => key in b && equalIgnoringKeyOrder(a[key], b[key]));
 }
