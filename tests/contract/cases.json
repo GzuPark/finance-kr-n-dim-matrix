@@ -292,6 +292,72 @@
           }
         ]
       }
+    },
+    {
+      "id": "diff_pending_rule_appears_beside_an_unchanged_current_rule",
+      "description": "정부안이 뒤 날짜에 새로 생기면 그대로인 현재 규칙은 두고 정부안만 추가로 보고한다",
+      "query": { "type": "diff", "from": "2026-06-01", "to": "2027-01-01", "account": "sample_account_c", "product": "us_stock", "metric": "sample_fee", "include_pending": true },
+      "expected": {
+        "from_status": "resolved",
+        "to_status": "resolved",
+        "changes": [
+          {
+            "kind": "added",
+            "to": { "rule_id": "sample_fee_3c4d", "state": "value", "value": { "type": "rate", "rate": "0.002", "base": "sale_proceeds" } }
+          }
+        ]
+      }
+    },
+    {
+      "id": "diff_current_rule_is_not_paired_with_a_pending_rule",
+      "description": "세목과 조건이 같아도 현재 규칙과 정부안은 짝짓지 않는다",
+      "query": { "type": "diff", "from": "2026-06-01", "to": "2027-01-01", "account": "sample_account_c", "product": "kr_stock_kospi", "metric": "sample_fee", "include_pending": true },
+      "expected": {
+        "from_status": "resolved",
+        "to_status": "resolved",
+        "changes": [
+          {
+            "kind": "added",
+            "to": { "rule_id": "sample_fee_7a8b", "state": "value", "value": { "type": "rate", "rate": "0.001", "base": "sale_proceeds" } }
+          }
+        ]
+      }
+    },
+    {
+      "id": "diff_pending_rule_becomes_law",
+      "description": "정부안이 법이 되면 정부안은 제거로, 현재 규칙은 서로 비교해 값의 변화로 보고한다",
+      "query": { "type": "diff", "from": "2026-06-01", "to": "2027-01-01", "account": "sample_account_c", "product": "kr_stock_kosdaq", "metric": "sample_fee", "include_pending": true },
+      "expected": {
+        "from_status": "resolved",
+        "to_status": "resolved",
+        "changes": [
+          {
+            "kind": "value_changed",
+            "from": { "rule_id": "sample_fee_4c5d", "state": "value", "value": { "type": "rate", "rate": "0.001", "base": "sale_proceeds" } },
+            "to": { "rule_id": "sample_fee_6e7f", "state": "value", "value": { "type": "rate", "rate": "0.002", "base": "sale_proceeds" } }
+          },
+          {
+            "kind": "removed",
+            "from": { "rule_id": "sample_fee_2a3b", "state": "value", "value": { "type": "rate", "rate": "0.002", "base": "sale_proceeds" } }
+          }
+        ]
+      }
+    },
+    {
+      "id": "diff_without_pending_ignores_the_pending_rule_that_becomes_law",
+      "description": "정부안을 포함하지 않으면 같은 칸에서 현재 규칙의 값의 변화만 보고한다",
+      "query": { "type": "diff", "from": "2026-06-01", "to": "2027-01-01", "account": "sample_account_c", "product": "kr_stock_kosdaq", "metric": "sample_fee" },
+      "expected": {
+        "from_status": "resolved",
+        "to_status": "resolved",
+        "changes": [
+          {
+            "kind": "value_changed",
+            "from": { "rule_id": "sample_fee_4c5d", "state": "value", "value": { "type": "rate", "rate": "0.001", "base": "sale_proceeds" } },
+            "to": { "rule_id": "sample_fee_6e7f", "state": "value", "value": { "type": "rate", "rate": "0.002", "base": "sale_proceeds" } }
+          }
+        ]
+      }
     }
   ]
 }
