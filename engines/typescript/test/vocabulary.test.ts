@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { LEGAL_STATUSES, RATE_BASES, REVIEW_STATUSES, RULE_STATES, SITUATIONS } from '../src/query/rule.ts';
+import { FOREIGN_COMPONENTS } from '../src/view/vocabulary.ts';
+import { readRealInput } from './support/datasets.ts';
 import { readSchema } from './support/schemas.ts';
 
 type Json = Record<string, unknown>;
@@ -47,4 +49,11 @@ test('엔진이 아는 비율의 기준이 스키마의 기준과 같다', async
   const schema = (await readSchema('rules')) as RuleSchema;
 
   assert.deepEqual(new Set(RATE_BASES), new Set(schema.$defs.rate.properties.base.enum));
+});
+
+test('보기가 외국 세금으로 가리는 세목이 분류에 있다', async () => {
+  const { taxonomy } = await readRealInput();
+  const ids = new Set((taxonomy as { components: { id: string }[] }).components.map((component) => component.id));
+
+  for (const id of FOREIGN_COMPONENTS) assert.ok(ids.has(id), `${id} is not in data/taxonomy.json`);
 });
