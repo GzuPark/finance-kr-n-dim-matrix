@@ -23,7 +23,11 @@ export type DiffQuery = Omit<CellQuery, 'date'> & {
 };
 
 type DateKey = 'date' | 'from' | 'to';
-type QueryKey = keyof CellQuery | keyof DiffQuery;
+export type GridQuery = Pick<CellQuery, 'date' | 'include_pending' | 'include_unverified'> & {
+  readonly accounts?: readonly string[];
+};
+
+type QueryKey = keyof CellQuery | keyof DiffQuery | keyof GridQuery;
 
 export type QueryItemKind = 'account' | 'product' | 'metric' | 'rule' | 'source';
 
@@ -33,7 +37,7 @@ export type QueryProblem = { readonly message: string } & (
   | { readonly code: 'invalid_date'; readonly key: DateKey; readonly date: string }
   | { readonly code: 'unknown_id'; readonly kind: QueryItemKind; readonly id: string }
   /** The value of a key has the wrong type, which a caller who ignores the types can pass. */
-  | { readonly code: 'invalid_argument'; readonly key: QueryKey | 'situation'; readonly expected: 'string' | 'boolean' | 'situation' }
+  | { readonly code: 'invalid_argument'; readonly key: QueryKey | 'situation'; readonly expected: 'string' | 'boolean' | 'situation' | 'string[]' }
   /** An account-scope metric was asked with a product. */
   | { readonly code: 'product_not_allowed'; readonly metric: string; readonly product: string }
   /** A combination-scope metric was asked without a product. */
@@ -195,4 +199,33 @@ export function parseDiffQuery(lookups: Lookups, query: RawQuery): { readonly fr
   const to = readDay(query, 'to', problems);
   const cell = readCellWithoutDate(lookups, query, problems);
   return from && to && cell ? { from: { ...cell, date: from }, to: { ...cell, date: to } } : failWith(problems);
+}
+
+export type ValidGrid = {
+  readonly date: Day;
+  readonly accounts: readonly Account[] | undefined;
+  readonly includePending: boolean;
+  readonly includeUnverified: boolean;
+};
+
+export function parseGridQuery(lookups: Lookups, query: RawQuery): ValidGrid {
+  const problems: QueryProblem[] = [];
+  const date = readDay(query, 'date', problems);
+  const includePending = optional(query, 'include_pending', 'boolean', isBoolean, problems);
+  const includeUnverified = optional(query, 'include_unverified', 'boolean', isBoolean, problems);
+  let accounts: readonly Account[] | undefined;
+  if (query.accounts !== undefined) {
+    const ids = Array.isArray(query.accounts) ? [...query.accounts] : undefined;
+    if (!ids || !ids.every(isString)) {
+      problems.push({ code: 'invalid_argument', key: 'accounts', expected: 'string[]', message: 'accounts must be a string[]' });
+    } else {
+      const selected = new Set<string>(ids);
+      for (const id of selected) {
+        if (!lookups.accounts.has(id)) problems.push(unknownId('account', id));
+      }
+      accounts = [...lookups.accounts.values()].filter((account) => selected.has(account.id));
+    }
+  }
+  if (problems.length || !date || !includePending.ok || !includeUnverified.ok) return failWith(problems);
+  return { date, accounts, includePending: includePending.value ?? false, includeUnverified: includeUnverified.value ?? false };
 }
