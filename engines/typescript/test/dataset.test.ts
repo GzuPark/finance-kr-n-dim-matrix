@@ -32,7 +32,7 @@ test('data/ 의 실제 데이터가 오류 없이 합쳐지고 개수가 파일�
   assert.equal(dataset.rules.size, ruleCount);
 });
 
-test('분류 체계의 항목은 파일에 적힌 순서로 순회된다', async () => {
+test('분류의 항목은 파일에 적힌 순서로 순회된다', async () => {
   const input = await readContractInput();
   const taxonomy = input.taxonomy as Record<string, readonly Listed[]>;
 
@@ -101,7 +101,7 @@ test('데이터를 만든 뒤 입력을 바꿔도 데이터는 그대로이다',
   }
 });
 
-test('시험용 데이터와 실제 데이터를 나란히 만들어도 섞이지 않는다', async () => {
+test('고정된 데이터와 실제 데이터를 나란히 만들어도 섞이지 않는다', async () => {
   const contract = createDataset(await readContractInput());
   const real = createDataset(await readRealInput());
 
@@ -122,7 +122,7 @@ function problemsOf(input: DatasetInput): readonly DataProblem[] {
 
 const withRules = (input: DatasetInput, rules: Record<string, unknown>): DatasetInput => ({ ...input, rules });
 
-test('분류 체계의 schema_version 이 1 이 아니면 unsupported_version 으로 알린다', async () => {
+test('분류의 schema_version 이 1 이 아니면 unsupported_version 으로 알린다', async () => {
   const input = await readContractInput();
 
   const problems = problemsOf({ ...input, taxonomy: { ...(input.taxonomy as object), schema_version: 2 } });
@@ -186,7 +186,7 @@ test('합칠 때 읽는 목록이 없거나 배열이 아니면 malformed_file �
 const dupOf = (problems: readonly DataProblem[]) =>
   problems.filter((problem): problem is Extract<DataProblem, { code: 'duplicate_id' }> => problem.code === 'duplicate_id');
 
-test('분류 체계 목록 안에서 ID 가 겹치면 duplicate_id 로 알린다', async () => {
+test('분류 목록 안에서 ID 가 겹치면 duplicate_id 로 알린다', async () => {
   const input = await readContractInput();
   const taxonomy = input.taxonomy as { accounts: { id: string }[] };
 
@@ -224,7 +224,7 @@ test('규칙 ID 가 두 파일에 있으면 그 파일을 모두 이름으로 �
   ]);
 });
 
-test('분류 체계에 없는 세목을 쓴 규칙은 unknown_component 로 알린다', async () => {
+test('분류에 없는 세목을 쓴 규칙은 unknown_component 로 알린다', async () => {
   const input = await readContractInput();
   const file = input.rules['transaction-tax.json'] as { rules: { id: string; component?: string }[] };
   const changed = { ...file, rules: file.rules.map((rule) => (rule.id === 'kospi_stt_8c89' ? { ...rule, component: 'no_such_component' } : rule)) };
@@ -357,4 +357,83 @@ test('문제 없이는 DataError 를 만들 수 없다', () => {
 
   assert.deepEqual(new DataError([problem]).problems, [problem]);
   assert.ok(empty instanceof DataError);
+});
+
+test('상품, 항목, 세목의 ID 가 겹쳐도 각자의 종류로 알린다', async () => {
+  const input = await readContractInput();
+  const taxonomy = input.taxonomy as Record<'products' | 'metrics' | 'components', { id: string }[]>;
+
+  const kinds = (['products', 'metrics', 'components'] as const).map((key) => {
+    const list = taxonomy[key];
+    const problems = problemsOf({ ...input, taxonomy: { ...taxonomy, [key]: [...list, list[0]] } });
+    return dupOf(problems).map(({ kind, id }) => ({ kind, id }));
+  });
+
+  assert.deepEqual(kinds, [
+    [{ kind: 'product', id: taxonomy.products[0]?.id }],
+    [{ kind: 'metric', id: taxonomy.metrics[0]?.id }],
+    [{ kind: 'component', id: taxonomy.components[0]?.id }],
+  ]);
+});
+
+test('문제의 설명에 규칙 파일의 이름이 들어 있다', async () => {
+  const input = await readContractInput();
+  const file = input.rules['transaction-tax.json'];
+
+  const version = problemsOf(withRules(input, { 'old.json': { schema_version: 2 } }));
+  const malformed = problemsOf(withRules(input, { 'bad.json': { schema_version: 1 } }));
+  const duplicate = dupOf(problemsOf(withRules(input, { 'x.json': file, 'y.json': file })));
+
+  assert.match(version[0]?.message ?? '', /old\.json/);
+  assert.match(malformed[0]?.message ?? '', /bad\.json/);
+  assert.match(duplicate[0]?.message ?? '', /x\.json.*y\.json/);
+});
+
+test('읽는 목록이 둘 없는 파일은 둘 다 알린다', async () => {
+  const input = await readContractInput();
+  const { products: _products, metrics: _metrics, ...rest } = input.taxonomy as Record<string, unknown>;
+
+  const problems = problemsOf({ ...input, taxonomy: rest });
+
+  assert.deepEqual(
+    malformedOf(problems).map((problem) => problem.key),
+    ['products', 'metrics'],
+  );
+});
+
+test('schema_version 이 1 이 아닌 파일은 목록이 없어도 버전 문제만 알린다', async () => {
+  const input = await readContractInput();
+
+  const problems = problemsOf({ ...input, taxonomy: { schema_version: 2 } });
+
+  assert.deepEqual(
+    problems.map((problem) => problem.code),
+    ['unsupported_version'],
+  );
+});
+
+test('계좌는 ID 순서와 다르게 적힌 분류 파일의 순서로 순회된다', async () => {
+  const input = await readContractInput();
+  const taxonomy = input.taxonomy as { accounts: { id: string }[] };
+  const reversed = [...taxonomy.accounts].reverse();
+
+  const dataset = createDataset({ ...input, taxonomy: { ...taxonomy, accounts: reversed } });
+
+  assert.deepEqual([...dataset.accounts.keys()], ids(reversed));
+  assert.notDeepEqual(ids(reversed), [...ids(reversed)].sort());
+});
+
+test('DataError 의 이름은 DataError 이다', async () => {
+  const input = await readContractInput();
+
+  assert.equal(
+    (() => {
+      try {
+        createDataset({ ...input, sources: null });
+      } catch (error) {
+        return (error as Error).name;
+      }
+    })(),
+    'DataError',
+  );
 });
