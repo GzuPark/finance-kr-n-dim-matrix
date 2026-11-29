@@ -23,8 +23,11 @@ export type DiffQuery = Omit<CellQuery, 'date'> & {
 };
 
 type DateKey = 'date' | 'from' | 'to';
+export type GridSlice = { readonly axis: 'account' | 'product' | 'metric'; readonly id: string };
+
 export type GridQuery = Pick<CellQuery, 'date' | 'include_pending' | 'include_unverified'> & {
   readonly accounts?: readonly string[];
+  readonly slice?: GridSlice;
 };
 
 type QueryKey = keyof CellQuery | keyof DiffQuery | keyof GridQuery;
@@ -37,7 +40,7 @@ export type QueryProblem = { readonly message: string } & (
   | { readonly code: 'invalid_date'; readonly key: DateKey; readonly date: string }
   | { readonly code: 'unknown_id'; readonly kind: QueryItemKind; readonly id: string }
   /** The value of a key has the wrong type, which a caller who ignores the types can pass. */
-  | { readonly code: 'invalid_argument'; readonly key: QueryKey | 'situation'; readonly expected: 'string' | 'boolean' | 'situation' | 'string[]' }
+  | { readonly code: 'invalid_argument'; readonly key: QueryKey | 'situation'; readonly expected: 'string' | 'boolean' | 'situation' | 'string[]' | 'slice' }
   /** An account-scope metric was asked with a product. */
   | { readonly code: 'product_not_allowed'; readonly metric: string; readonly product: string }
   /** A combination-scope metric was asked without a product. */
@@ -203,16 +206,32 @@ export function parseDiffQuery(lookups: Lookups, query: RawQuery): { readonly fr
 
 export type ValidGrid = {
   readonly date: Day;
+  readonly slice: GridSlice | undefined;
   readonly accounts: readonly Account[] | undefined;
   readonly includePending: boolean;
   readonly includeUnverified: boolean;
 };
+
+function readSlice(lookups: Lookups, given: unknown, problems: QueryProblem[]): GridSlice | undefined {
+  if (given === undefined) return undefined;
+  if (given !== null && typeof given === 'object' && 'axis' in given && 'id' in given && typeof given.id === 'string') {
+    const { axis, id } = given;
+    if (axis === 'account' || axis === 'product' || axis === 'metric') {
+      const items = axis === 'account' ? lookups.accounts : axis === 'product' ? lookups.products : lookups.metrics;
+      if (!items.has(id)) problems.push(unknownId(axis, id));
+      return { axis, id };
+    }
+  }
+  problems.push({ code: 'invalid_argument', key: 'slice', expected: 'slice', message: 'slice must have an account, product, or metric axis and a string id' });
+  return undefined;
+}
 
 export function parseGridQuery(lookups: Lookups, query: RawQuery): ValidGrid {
   const problems: QueryProblem[] = [];
   const date = readDay(query, 'date', problems);
   const includePending = optional(query, 'include_pending', 'boolean', isBoolean, problems);
   const includeUnverified = optional(query, 'include_unverified', 'boolean', isBoolean, problems);
+  const slice = readSlice(lookups, query.slice, problems);
   let accounts: readonly Account[] | undefined;
   if (query.accounts !== undefined) {
     const ids = Array.isArray(query.accounts) ? [...query.accounts] : undefined;
@@ -227,5 +246,5 @@ export function parseGridQuery(lookups: Lookups, query: RawQuery): ValidGrid {
     }
   }
   if (problems.length || !date || !includePending.ok || !includeUnverified.ok) return failWith(problems);
-  return { date, accounts, includePending: includePending.value ?? false, includeUnverified: includeUnverified.value ?? false };
+  return { date, accounts, slice, includePending: includePending.value ?? false, includeUnverified: includeUnverified.value ?? false };
 }

@@ -92,3 +92,33 @@ for (const query of [
 test('grid rejects sparse account lists', () => {
   assert.throws(() => createMatrix(gridInput()).grid({ date, accounts: new Array<string>(1) }), QueryError);
 });
+
+for (const [slice, accounts, combination, account] of [
+  [{ axis: 'account', id: 'b' }, ['b'], [['b', 'p', 'fee'], ['b', 'p', 'unused'], ['b', 'q', 'fee'], ['b', 'q', 'unused']], [['b', 'limit']]],
+  [{ axis: 'product', id: 'q' }, ['a', 'b'], [['a', 'q', 'fee'], ['a', 'q', 'unused'], ['b', 'q', 'fee'], ['b', 'q', 'unused']], []],
+  [{ axis: 'metric', id: 'fee' }, ['a', 'b'], [['a', 'p', 'fee'], ['a', 'q', 'fee'], ['b', 'p', 'fee'], ['b', 'q', 'fee']], []],
+  [{ axis: 'metric', id: 'limit' }, ['a', 'b'], [], [['a', 'limit'], ['b', 'limit']]],
+] satisfies readonly [ { axis: 'account' | 'product' | 'metric'; id: string }, string[], string[][], string[][] ][]) {
+  test(`grid slices the ${slice.axis} axis at ${slice.id} without phantom positions`, () => {
+    const result = createMatrix(gridInput()).grid({ date, slice });
+    assert.deepEqual(result.accounts, accounts);
+    assert.deepEqual(result.combination.map(({ account, product, metric }) => [account, product, metric]), combination);
+    assert.deepEqual(result.account.map(({ account, metric }) => [account, metric]), account);
+  });
+}
+
+test('grid intersects an account slice with the selected accounts', () => {
+  const matrix = createMatrix(gridInput());
+  assert.deepEqual(matrix.grid({ date, accounts: ['a'], slice: { axis: 'account', id: 'b' } }), { accounts: [], combination: [], account: [] });
+  assert.deepEqual(matrix.grid({ date, slice: { axis: 'account', id: 'c' } }).accounts, []);
+  assert.deepEqual(matrix.grid({ date, accounts: ['c'], slice: { axis: 'account', id: 'c' } }).accounts, ['c']);
+});
+
+for (const slice of [
+  null, [], 'fee', {}, { axis: 'other', id: 'a' }, { axis: 'metric', id: 1 },
+  { axis: 'account', id: 'missing' }, { axis: 'product', id: 'missing' }, { axis: 'metric', id: 'missing' },
+]) {
+  test(`grid validates slices even when accounts are empty ${JSON.stringify(slice)}`, () => {
+    assert.throws(() => createMatrix(gridInput()).grid({ date, accounts: [], slice } as GridQuery), QueryError);
+  });
+}
