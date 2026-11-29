@@ -195,7 +195,7 @@
 | 값, 기준 | `value` | 객체 | 상태가 `value`일 때만 |
 | 발생 시점 | `event` | `buy`, `sell`, `distribution`, `settlement`, `withdrawal` | 아니오 |
 | 조건 | `conditions` | 문장 목록 | 아니오 |
-| 상황 | `situation` | 정해진 값 | 아니오. 적으면 `conditions`도 필수 |
+| 상황 | `situation` | 정해진 값 | 아니오. 적으면 `conditions`도 필수. 거래 가능 여부의 규칙에는 적지 않음 |
 | 적용 시작일 | `effective_from` | 날짜 | 예 |
 | 적용 종료일 | `effective_to` | 날짜 또는 `null` | 예 |
 | 날짜 기준 | `date_basis` | `settlement_date`, `transfer_date`, `payment_date`, `trade_date`, `enrollment_date`, `termination_date` | 예 |
