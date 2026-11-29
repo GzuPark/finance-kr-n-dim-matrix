@@ -30,7 +30,7 @@ export type Source = {
   readonly checked_at?: string;
 };
 
-/** `YYYY-MM-DD`. Compared as strings, which the half-open period rule relies on. */
+/** `YYYY-MM-DD`. */
 export type IsoDate = string;
 
 export type Value =
@@ -59,7 +59,6 @@ type RuleCommon = {
   readonly note?: string;
 };
 
-/** `state: 'value'` carries a value and every other state has none, as in the schema. */
 export type Rule = RuleCommon &
   (
     | { readonly state: 'value'; readonly value: Value }
@@ -85,7 +84,6 @@ export type Dataset = {
   readonly rules: ReadonlyMap<string, Rule>;
 };
 
-/** Where a problem came from: the taxonomy, the sources, or a rule file by the caller's label. */
 export type Origin =
   | { readonly input: 'taxonomy' }
   | { readonly input: 'sources' }
@@ -134,10 +132,6 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 const where = (origin: Origin): string => (origin.input === 'rules' ? `rules file ${origin.label}` : origin.input);
 
-/**
- * Accepts a file only when its version is supported and every list the merge reads is an array.
- * A rejected file contributes nothing further, so later steps never see a malformed shape.
- */
 function gate<K extends string>(
   file: unknown,
   origin: Origin,
