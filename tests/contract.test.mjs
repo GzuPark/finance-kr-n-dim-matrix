@@ -29,8 +29,9 @@ describe('contract dataset', () => {
   test('every file fits its schema', () => {
     fits('../schemas/taxonomy.schema.json', dataset.taxonomy);
     fits('../schemas/sources.schema.json', dataset.sources);
-    for (const { rules: list } of dataset.ruleFiles) {
-      fits('../schemas/rules.schema.json', { schema_version: 1, rules: list });
+    assert.notEqual(dataset.ruleFiles.length, 0, 'the contract dataset has no rule files');
+    for (const { file } of dataset.ruleFiles) {
+      fits('../schemas/rules.schema.json', readJson(`./contract/${file}`));
     }
   });
 
