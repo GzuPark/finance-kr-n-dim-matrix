@@ -94,7 +94,7 @@ export function resolveCell(cell: ValidCell, source: CellSource): Resolution {
   return first === undefined ? { status: 'unknown' } : { status: 'resolved', rules: [first, ...rest] };
 }
 
-function toEntry(rule: Rule): Entry {
+export function toEntry(rule: Rule): Entry {
   const outcome: RuleOutcome = rule.state === 'value' ? { state: 'value', value: jsonCopy(rule.value) } : { state: rule.state };
   return {
     rule_id: rule.id,

@@ -14,6 +14,14 @@ export type CellQuery = {
   readonly include_unverified?: boolean;
 };
 
+/** The same cell on two dates. Everything but the dates is as in `CellQuery`. `from` may be later than or equal to `to`. */
+export type DiffQuery = Omit<CellQuery, 'date'> & {
+  /** `YYYY-MM-DD`, a real calendar day. */
+  readonly from: string;
+  /** `YYYY-MM-DD`, a real calendar day. */
+  readonly to: string;
+};
+
 export type QueryItemKind = 'account' | 'product' | 'metric' | 'rule' | 'source';
 
 /** One mistake in the arguments of a query. */
