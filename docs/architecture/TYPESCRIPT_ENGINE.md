@@ -33,12 +33,12 @@ engines/typescript/
     support/     테스트가 쓰는 검사 도구
 ```
 
-`query/`만 있습니다([#46](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/46), [#47](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/47), [#48](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/48)). 나머지 폴더는 처음 쓰는 이슈에서 생깁니다. `src/`에는 `.ts` 파일만 둘 수 있고, 최상위에는 `index.ts`만 둘 수 있습니다.
+`query/`와 `view/`만 있습니다. `query/`는 [#46](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/46), [#47](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/47), [#48](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/48)에서, `view/`는 [#74](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/74)에서 만들었습니다. 나머지 폴더는 처음 쓰는 이슈에서 생깁니다. `src/`에는 `.ts` 파일만 둘 수 있고, 최상위에는 `index.ts`만 둘 수 있습니다.
 
 | 모듈 | 맡는 일 | 가져올 수 있는 모듈 | 쓸 수 있는 패키지 |
 |---|---|---|---|
 | `query` | 받은 데이터를 합침. 칸 조회, 두 날짜 비교, 단면과 전체 조회 | 없음 | 없음 |
-| `view` | 조회 결과와 엔진의 상태에서 어느 칸을 어디에 어떤 모양으로 그릴지 계산 | `query` | 없음 |
+| `view` | 칸 조회의 결과를 칸의 값 하나와 각주로 줄임. 조회 결과와 엔진의 상태에서 어느 칸을 어디에 어떤 모양으로 그릴지 계산 | `query` | 없음 |
 | `renderer` | 화면 모델을 Three.js로 그림. 카메라, 움직임, 화면 좌표에서 칸 찾기 | `view` | `three` |
 | `engine` | 상태를 가지고 위 셋을 묶어 API와 이벤트를 내보임 | `query`, `view`, `renderer` | 없음 |
 | `index.ts` | 밖에 내보일 것만 다시 내보냄 | 모두 | 없음 |
@@ -208,7 +208,7 @@ if (result.status === 'resolved') for (const entry of result.entries) matrix.rul
 - 결과는 `status`로 나뉘는 합 타입입니다. `resolved`는 건이 하나 이상이고, `unknown`은 비어 있고, `ineligible`은 비어 있으면서 `eligibility_rule`을 가집니다. 건에 없는 키는 없는 채로 두며 `undefined`로 채우지 않습니다.
 - 건에 없는 정보(출처, 법적 상태, 날짜 기준)는 `matrix.rule(entry.rule_id)`로 읽습니다.
 - 정부안은 법적 상태가 `proposed`나 `passed`인 규칙입니다. 걸러내는 단계와 나열 순서가 같은 판정을 씁니다.
-- `state`, `legal_status`, `review_status`, `situation`의 허용 값은 `src/query/rule.ts`의 목록에서 타입을 만들고, `test/vocabulary.test.ts`가 그 목록이 `schemas/rules.schema.json`과 같은지 검사합니다.
+- `state`, `legal_status`, `review_status`, `situation`, 비율의 `base`의 허용 값은 `src/query/rule.ts`의 목록에서 타입을 만들고, `test/vocabulary.test.ts`가 그 목록이 `schemas/rules.schema.json`과 같은지 검사합니다.
 
 ### 잘못된 인자
 
@@ -252,6 +252,35 @@ const changes = matrix.diff({ from: '2025-12-31', to: '2026-01-01', account: 'ge
   - 규칙을 훑는 일 앞에 인터페이스를 두지 않습니다. 구현이 하나이고, 색인은 재 보기 전에는 만들지 않기로 했습니다. 필요해지면 `resolveCell`에 넘기는 값이 바뀔 뿐입니다.
   - 시계를 넣지 않습니다. 모든 조회가 날짜를 받습니다.
 
+## 값 하나 API
+
+이슈 [#74](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/74)에서 정했습니다. 계산 규칙은 [CELL_VALUE.md](../view/CELL_VALUE.md)에 있고 이 절은 엔진의 모양만 적습니다. 코드는 `src/view/`에 있습니다.
+
+```ts
+const view = createView(matrix);
+view.display({ date: '2026-01-01', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax', situation: 'pension_over_threshold_separate' });
+view.displayTable({ date: '2026-01-01', cells: [{ account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' }] });
+```
+
+- `createView(source)`는 `View`를 돌려줍니다. `source`는 `Matrix`의 `cell`, `rule`, `taxonomy`만 있으면 됩니다. `Matrix`가 그대로 들어가고, 테스트는 같은 모양의 가짜 객체를 넣을 수 있습니다. `view`가 `source`를 부르는 곳은 `view.ts` 한 파일입니다.
+- `display(query)`는 칸 하나의 `CellDisplay`를, `displayTable(query)`는 칸의 목록을 읽는 순서로 받아 각주 번호를 매긴 `DisplayTable`을 돌려줍니다. 계약 사례의 `display`와 `display_table`이 두 함수에 대응합니다.
+- `display`의 입력은 칸 조회의 입력에 `situation`을 더한 것입니다. `displayTable`은 `date`, `situation`, `include_pending`, `include_unverified`를 칸들이 함께 쓰고, 칸마다 `account`, `product`, `metric`을 받습니다.
+- `View.situations`는 화면에서 고를 수 있는 상황의 목록입니다. 읽을 때마다 새로 복사합니다.
+- 결과에서 없는 키는 없는 채로 둡니다. `blank`는 타입이 `footnotes`, `pending`, `marks`를 가질 수 없게 막습니다.
+- `createView`는 분류를 한 번 읽어 세목의 이름을 두고, 칸을 물을 때마다 건의 규칙을 읽어 `situation`과 `legal_status`를 얻습니다.
+
+고를 수 없는 `situation`은 `QueryError`로 알립니다. 코드는 `invalid_argument`, `key`는 `situation`, `expected`는 `situation`입니다. 값이 없거나 `undefined`이면 기본 가정이고, 그 밖의 값은 모두 잘못입니다. 데이터에는 있어도 고를 수 없는 `non_annuity_withdrawal`, 문자열이 아닌 값도 같습니다. 칸의 인자도 잘못이면 오류는 하나이고, 칸의 문제 뒤에 `situation`의 문제가 옵니다. `displayTable`은 칸이 틀려도 `situation`을 검사합니다.
+
+`src/index.ts`는 `export *`를 쓰지 않고 내보낼 것을 하나씩 적습니다. 값은 `createMatrix`, `createView`, `DataError`, `QueryError` 넷뿐입니다. 정부안 판정처럼 모듈이 다른 모듈에 내주는 것은 공개되지 않습니다.
+
+### 모양을 정한 이유
+
+- **파일마다 아는 것이 하나입니다.** `view.ts`는 `source`를 부르고 질문을 검사하는 어댑터, `reduce.ts`는 CELL_VALUE.md의 계산 순서, `text.ts`는 글자, `decimal.ts`는 정확한 소수 계산, `table.ts`는 각주 번호, `vocabulary.ts`는 기준과 세목과 고정된 글자의 목록, `model.ts`는 주고받는 값의 모양입니다.
+- **계산은 평범한 값만 봅니다.** `reduce.ts`와 `table.ts`는 `Matrix`를 모르고 건의 목록만 받습니다. 손으로 만든 건으로 테스트하고, 규칙을 읽는 일이 바뀌어도 계산은 그대로입니다.
+- **기준은 목록에서 정합니다.** 비율의 `base`마다 역할(더함, 얹힘, 다른 세액)과 기준의 말을 `vocabulary.ts`의 표에 적습니다. 표의 타입이 `base`의 모든 값을 요구하므로 스키마에 기준을 더하면 역할과 말이 없는 한 컴파일되지 않습니다.
+- **정부안의 판정은 `query`에 둡니다.** `view`는 `query`가 내주는 판정을 그대로 씁니다. 같은 판정이 두 곳에 생기지 않습니다.
+- **소수는 `bigint`로 계산합니다.** 부동소수가 `2.0005%`를 `2%`로 적는 사례가 계약 사례에 있습니다.
+
 ## 도구
 
 - **테스트 실행기는 `node --test`입니다.** 루트가 이미 쓰고 있어 의존성이 늘지 않습니다.
@@ -283,7 +312,9 @@ Node가 `.ts`를 직접 실행하려면 소스가 두 가지를 지켜야 합니
 | 엔진은 저장소의 다른 패키지에 의존하지 않음 | `test/package.test.ts` |
 | 모듈은 표가 허락한 모듈과 패키지만 가져옴 | `test/boundaries.test.ts` |
 | 다른 모듈과 `src/index.ts`는 모듈을 그 모듈의 `index.ts`로만 가져옴 | `test/boundaries.test.ts` |
-| 엔진이 아는 `state`, `legal_status`, `review_status`, `situation`의 값이 스키마와 같음 | `test/vocabulary.test.ts` |
+| 엔진이 아는 `state`, `legal_status`, `review_status`, `situation`, 비율의 `base`의 값이 스키마와 같음 | `test/vocabulary.test.ts` |
+| `view`가 외국 세금으로 가르는 세목이 분류에 있음 | `test/vocabulary.test.ts` |
+| 공개 진입점이 내보내는 값이 정해진 넷뿐임 | `test/public-api.test.ts` |
 | 소스는 `node:` 모듈과 `src/` 밖의 파일을 가져오지 않음 | `test/boundaries.test.ts` |
 | 소스는 `require`, `process`, `Buffer` 같은 Node 전역을 쓰지 않음 | `tsc -p .`. Node 타입이 없어 실패 |
 | `src/`에는 `.ts` 파일만 있음 | `test/boundaries.test.ts` |
