@@ -9,7 +9,6 @@ const input = await readContractInput();
 const matrix = () => createMatrix(input);
 
 type Writable<T> = { -readonly [K in keyof T]: Writable<T[K]> };
-/** The types say readonly, but nothing is frozen. A caller who ignores the types can still write. */
 const writable = <T>(value: T): Writable<T> => value as Writable<T>;
 
 const kospi: CellQuery = { date: '2025-12-31', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' };

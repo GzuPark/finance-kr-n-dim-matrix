@@ -114,7 +114,7 @@ test('문제마다 사람이 읽을 설명이 있고 오류의 메시지에 모�
 test('문제 없이는 QueryError 를 만들 수 없다', () => {
   const problem: QueryProblem = { code: 'product_required', metric: 'sell_transaction_tax', message: 'x' };
 
-  // @ts-expect-error problems is a non-empty tuple
+  // @ts-expect-error
   const empty = new QueryError([]);
 
   assert.deepEqual(new QueryError([problem]).problems, [problem]);

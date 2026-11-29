@@ -2,7 +2,6 @@ import type { DatasetInput } from '../../src/index.ts';
 
 type RuleFields = { id: string } & Record<string, unknown>;
 
-/** A rule on account `a`, product `p`, metric `fee`, current and checked. Fields override the defaults. */
 export function rule(fields: RuleFields): Record<string, unknown> {
   return {
     accounts: ['a'],
@@ -19,11 +18,9 @@ export function rule(fields: RuleFields): Record<string, unknown> {
   };
 }
 
-/** A rule of the `eligibility` metric that says the combination cannot be traded. */
 export const ineligible = (fields: RuleFields): Record<string, unknown> =>
   rule({ metric: 'eligibility', state: 'ineligible', value: undefined, ...fields });
 
-/** A dataset with one account, one product, a combination metric `fee`, `eligibility`, and components `c1` then `c2`. */
 export function smallInput(rules: readonly Record<string, unknown>[]): DatasetInput {
   return {
     taxonomy: {

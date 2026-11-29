@@ -15,10 +15,8 @@ export type CellResult =
   | { readonly status: 'unknown'; readonly entries: readonly [] }
   | { readonly status: 'ineligible'; readonly entries: readonly []; readonly eligibility_rule: string };
 
-/** What the selection reads. Passed in, so a later query can hand over fewer rules without touching this file. */
 export type CellSource = {
   readonly rules: readonly Rule[];
-  /** Component IDs in taxonomy order. */
   readonly componentOrder: readonly string[];
 };
 
@@ -52,7 +50,6 @@ function select(rules: readonly Rule[], target: Target): Rule[] {
   );
 }
 
-/** QUERY.md "나열 순서": no component first, then taxonomy order; current before pending; then rule ID. */
 export function compareForListing(componentOrder: readonly string[]): (a: Rule, b: Rule) => number {
   const rank = (rule: Rule) => (rule.component === undefined ? -1 : componentOrder.indexOf(rule.component));
   return (a, b) =>
