@@ -1,7 +1,9 @@
 import { parseCellQuery, QueryError, unknownId } from './arguments.ts';
-import type { CellQuery, QueryItemKind } from './arguments.ts';
+import type { CellQuery, DiffQuery, QueryItemKind } from './arguments.ts';
 import { resolveCell, toCellResult } from './cell.ts';
 import type { CellResult } from './cell.ts';
+import { diffCell } from './diff.ts';
+import type { DiffResult } from './diff.ts';
 import { jsonCopy } from './json-copy.ts';
 import { createDataset } from './dataset.ts';
 import type { Account, DatasetInput, Member, Metric, Product, Rule, Source } from './dataset.ts';
@@ -23,6 +25,8 @@ export type Matrix = {
   readonly taxonomy: Taxonomy;
   /** QUERY.md "칸 조회". Throws `QueryError` for arguments the caller can fix. */
   cell(query: CellQuery): CellResult;
+  /** QUERY.md "두 날짜 비교". Throws `QueryError` for arguments the caller can fix. */
+  diff(query: DiffQuery): DiffResult;
   /** The full recorded rule behind an entry's `rule_id`. Throws `QueryError` for an ID that does not exist. */
   rule(id: string): Rule;
   /** A source a rule names. Throws `QueryError` for an ID that does not exist. */
@@ -49,6 +53,11 @@ export function createMatrix(input: DatasetInput): Matrix {
       });
     },
     cell: (query) => toCellResult(resolveCell(parseCellQuery(dataset, query), source)),
+    diff: (query) =>
+      diffCell(
+        { from: parseCellQuery(dataset, { ...query, date: query.from }), to: parseCellQuery(dataset, { ...query, date: query.to }) },
+        source,
+      ),
     rule: (id) => jsonCopy(find('rule', dataset.rules, id)),
     source: (id) => jsonCopy(find('source', dataset.sources, id)),
   };
