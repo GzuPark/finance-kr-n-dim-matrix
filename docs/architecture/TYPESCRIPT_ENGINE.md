@@ -208,7 +208,7 @@ if (result.status === 'resolved') for (const entry of result.entries) matrix.rul
 - 결과는 `status`로 나뉘는 합 타입입니다. `resolved`는 건이 하나 이상이고, `unknown`은 비어 있고, `ineligible`은 비어 있으면서 `eligibility_rule`을 가집니다. 건에 없는 키는 없는 채로 두며 `undefined`로 채우지 않습니다.
 - 건에 없는 정보(출처, 법적 상태, 날짜 기준)는 `matrix.rule(entry.rule_id)`로 읽습니다.
 - 정부안은 법적 상태가 `proposed`나 `passed`인 규칙입니다. 걸러내는 단계와 나열 순서가 같은 판정을 씁니다.
-- `state`, `legal_status`, `review_status`의 허용 값은 `src/query/rule.ts`의 목록에서 타입을 만들고, `test/vocabulary.test.ts`가 그 목록이 `schemas/rules.schema.json`과 같은지 검사합니다.
+- `state`, `legal_status`, `review_status`, `situation`의 허용 값은 `src/query/rule.ts`의 목록에서 타입을 만들고, `test/vocabulary.test.ts`가 그 목록이 `schemas/rules.schema.json`과 같은지 검사합니다.
 
 ### 잘못된 인자
 
@@ -283,7 +283,7 @@ Node가 `.ts`를 직접 실행하려면 소스가 두 가지를 지켜야 합니
 | 엔진은 저장소의 다른 패키지에 의존하지 않음 | `test/package.test.ts` |
 | 모듈은 표가 허락한 모듈과 패키지만 가져옴 | `test/boundaries.test.ts` |
 | 다른 모듈과 `src/index.ts`는 모듈을 그 모듈의 `index.ts`로만 가져옴 | `test/boundaries.test.ts` |
-| 엔진이 아는 `state`, `legal_status`, `review_status`의 값이 스키마와 같음 | `test/vocabulary.test.ts` |
+| 엔진이 아는 `state`, `legal_status`, `review_status`, `situation`의 값이 스키마와 같음 | `test/vocabulary.test.ts` |
 | 소스는 `node:` 모듈과 `src/` 밖의 파일을 가져오지 않음 | `test/boundaries.test.ts` |
 | 소스는 `require`, `process`, `Buffer` 같은 Node 전역을 쓰지 않음 | `tsc -p .`. Node 타입이 없어 실패 |
 | `src/`에는 `.ts` 파일만 있음 | `test/boundaries.test.ts` |
