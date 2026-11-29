@@ -13,7 +13,7 @@ This repository builds an engine for exploring Korean investment rules (accounts
 
 Data is stored as JSON under `data/`. The data files are the source of truth, so do not repeat their values in documents. See `docs/data/STORAGE.md`.
 
-The repository layout is decided. See [Repository layout](#repository-layout). The modules and tooling inside each engine are not decided yet. Decide each one in an issue when it is needed.
+The repository layout is decided. See [Repository layout](#repository-layout). The modules and tooling of the TypeScript engine are decided. See [TypeScript engine](#typescript-engine). The modules and tooling of the Rust engine are not decided yet. Decide them in an issue when they are needed.
 
 ## Repository layout
 
@@ -31,7 +31,7 @@ tools/          Dataset check tool
 docs/           Documents
 ```
 
-The directories under `engines/` and `examples/` do not exist yet. Create each one in the issue that first adds that package. Do not create empty directories.
+Only `engines/typescript` exists. Create each of the other directories under `engines/` and `examples/` in the issue that first adds that package. Do not create empty directories.
 
 - An engine reads data that the caller gives it, runs queries, draws the 3D view on a canvas, and provides an API that changes the date, the slice, the included accounts, and the selection.
 - An example reads `data/`, gives it to one engine, and provides the controls and the HTML table.
@@ -48,6 +48,29 @@ Dependency rules:
 - Only the engines implement the query rules. An example does not implement them again.
 
 The reasons, the package names, and the rejected alternatives are in `docs/architecture/REPOSITORY.md`.
+
+## TypeScript engine
+
+The engine has four modules under `engines/typescript/src/` and one public entry file.
+
+| Module | Responsibility | Can import | Can use |
+|---|---|---|---|
+| `query/` | Merges the data that the caller gives. Runs the cell query, the diff, and the slice and grid queries | nothing | nothing |
+| `view/` | Calculates which cell to draw, where, and in which form, from the query results and the engine state | `query` | nothing |
+| `renderer/` | Draws the view model with Three.js. Owns the camera, the motion, and the hit test | `view` | `three` |
+| `engine/` | Holds the state, connects the three modules, and provides the API and the events | `query`, `view`, `renderer` | nothing |
+| `index.ts` | Exports the public API again | all modules | nothing |
+
+The directories under `src/` do not exist yet. Create each one in the issue that first needs it.
+
+- Put new code in the module whose responsibility matches. Do not add a module directory that is not in the table.
+- The table in `engines/typescript/test/support/boundaries.ts` is the source of truth. To add a module or change a rule, change that file, this table, and `docs/architecture/TYPESCRIPT_ENGINE.md` together.
+- Source code under `src/` does not import Node APIs, files outside `src/`, or the public entry file from inside a module.
+- `query` and `view` do not use the DOM. Test them without a canvas.
+- Node runs the `.ts` files directly. Use only syntax that Node can erase: no `enum`, no `namespace`, no parameter properties. Write the `.ts` extension in relative imports.
+- Keep `renderer` thin. Put calculations in `view` so that tests can check them.
+
+The reasons, the data flow, the engine state, and the API direction are in `docs/architecture/TYPESCRIPT_ENGINE.md`.
 
 ## Working rules
 
@@ -79,7 +102,9 @@ Changes that touch only documents do not need tests.
 
 Run the tests with `pnpm test`. Install dependencies with `pnpm install`.
 
-`pnpm test` at the repository root is the whole suite. When a package is added, connect its tests to that command in the same issue, and add the commands for that package to this section.
+`pnpm test` at the repository root is the whole suite. It runs the dataset checks and then the tests of each package in the pnpm workspace. When a package is added, connect its tests to that command in the same issue, and add the commands for that package to this section.
+
+To run only the TypeScript engine tests, run `pnpm --filter matrix-engine-typescript test`. That command checks the types with `tsc` and then runs the files that match `test/**/*.test.ts`.
 
 Both engines must return the results in `tests/contract/cases.json` when they query the fixed dataset in `tests/contract/data/`. The query rules are in `docs/data/QUERY.md`. Write expected results by hand from those rules. Do not paste engine output into the cases file.
 
