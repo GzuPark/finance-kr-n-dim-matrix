@@ -10,6 +10,7 @@ const validators = {
   taxonomy: ajv.compile(readJson('../schemas/taxonomy.schema.json')),
   sources: ajv.compile(readJson('../schemas/sources.schema.json')),
   rules: ajv.compile(readJson('../schemas/rules.schema.json')),
+  cases: ajv.compile(readJson('../schemas/query-cases.schema.json')),
 };
 
 const accepts = (kind, document) => {
@@ -445,5 +446,197 @@ describe('taxonomy', () => {
 
   test('a member without a name is rejected', () => {
     rejects('taxonomy', { ...baseTaxonomy, accounts: [{ id: 'general' }] });
+  });
+});
+
+const cellQuery = {
+  type: 'cell',
+  date: '2026-06-01',
+  account: 'sample_account_a',
+  product: 'sample_product',
+  metric: 'sample_fee',
+};
+
+const cellResult = {
+  status: 'resolved',
+  entries: [{ rule_id: 'sample_fee_c3d4', state: 'value', value: { type: 'rate', rate: '0.001', base: 'sale_proceeds' } }],
+};
+
+const displayQuery = { ...cellQuery, type: 'display' };
+const displayResult = { kind: 'rate', text: '0.1%' };
+
+const tableQuery = {
+  type: 'display_table',
+  date: '2026-06-01',
+  cells: [
+    { account: 'sample_account_a', product: 'sample_product', metric: 'sample_fee' },
+    { account: 'sample_account_a', metric: 'sample_limit' },
+  ],
+};
+
+const tableResult = {
+  cells: [
+    { kind: 'rate', text: '0.1%', marks: [1] },
+    { kind: 'blank', text: '' },
+  ],
+  footnotes: ['가상 각주'],
+};
+
+const casesWith = (query, expected) => ({
+  schema_version: 1,
+  cases: [{ id: 'sample_case', description: '가상 사례', query, expected }],
+});
+
+describe('cell value case', () => {
+  test('a cell case is accepted', () => {
+    accepts('cases', casesWith(cellQuery, cellResult));
+  });
+
+  test('a display case is accepted', () => {
+    accepts('cases', casesWith(displayQuery, displayResult));
+  });
+
+  test('a display query that chooses the over-threshold situation is accepted', () => {
+    accepts('cases', casesWith({ ...displayQuery, situation: 'pension_over_threshold_separate' }, displayResult));
+  });
+
+  test('a display query that chooses a situation the screen does not offer is rejected', () => {
+    rejects('cases', casesWith({ ...displayQuery, situation: 'non_annuity_withdrawal' }, displayResult));
+  });
+
+  test('a display query with a key outside the cell query is rejected', () => {
+    rejects('cases', casesWith({ ...displayQuery, from: '2026-01-01' }, displayResult));
+  });
+
+  test('a display result with footnotes and pending is accepted', () => {
+    accepts('cases', casesWith(displayQuery, { ...displayResult, footnotes: ['시행되지 않은 안'], pending: true }));
+  });
+
+  test('every kind of display result is accepted', () => {
+    const kinds = ['ineligible', 'not_applicable', 'exempt', 'deferred', 'allowed', 'rate', 'amount', 'duration', 'requirement'];
+    for (const kind of kinds) accepts('cases', casesWith(displayQuery, { kind, text: '가상' }));
+  });
+
+  test('a display result of an unknown kind is rejected', () => {
+    rejects('cases', casesWith(displayQuery, { kind: 'range', text: '0.1~0.2%' }));
+  });
+
+  test('a display result without text is rejected', () => {
+    rejects('cases', casesWith(displayQuery, { kind: 'rate' }));
+  });
+
+  test('an empty footnote list is rejected, a result without footnotes leaves the key out', () => {
+    rejects('cases', casesWith(displayQuery, { ...displayResult, footnotes: [] }));
+  });
+
+  test('an empty footnote is rejected', () => {
+    rejects('cases', casesWith(displayQuery, { ...displayResult, footnotes: [''] }));
+  });
+
+  test('pending written as false is rejected, a current result leaves the key out', () => {
+    rejects('cases', casesWith(displayQuery, { ...displayResult, pending: false }));
+  });
+
+  test('a display result with an unknown key is rejected', () => {
+    rejects('cases', casesWith(displayQuery, { ...displayResult, marks: [1] }));
+  });
+
+  test('a blank result with an empty text is accepted', () => {
+    accepts('cases', casesWith(displayQuery, { kind: 'blank', text: '' }));
+  });
+
+  test('a blank result with text is rejected', () => {
+    rejects('cases', casesWith(displayQuery, { kind: 'blank', text: '—' }));
+  });
+
+  test('a blank result with footnotes is rejected', () => {
+    rejects('cases', casesWith(displayQuery, { kind: 'blank', text: '', footnotes: ['가상 각주'] }));
+  });
+
+  test('a blank result marked pending is rejected', () => {
+    rejects('cases', casesWith(displayQuery, { kind: 'blank', text: '', pending: true }));
+  });
+
+  test('a display case with a cell result is rejected', () => {
+    rejects('cases', casesWith(displayQuery, cellResult));
+  });
+
+  test('a cell case with a display result is rejected', () => {
+    rejects('cases', casesWith(cellQuery, displayResult));
+  });
+
+  test('a diff case with a display result is rejected', () => {
+    const { date: _date, ...cell } = cellQuery;
+    rejects('cases', casesWith({ ...cell, type: 'diff', from: '2025-06-01', to: '2026-06-01' }, displayResult));
+  });
+});
+
+describe('cell value table case', () => {
+  test('a table case is accepted', () => {
+    accepts('cases', casesWith(tableQuery, tableResult));
+  });
+
+  test('a table query with a situation and both switches is accepted', () => {
+    const query = { ...tableQuery, situation: 'pension_over_threshold_separate', include_pending: true, include_unverified: true };
+    accepts('cases', casesWith(query, tableResult));
+  });
+
+  test('a table query that chooses a situation the screen does not offer is rejected', () => {
+    rejects('cases', casesWith({ ...tableQuery, situation: 'non_annuity_withdrawal' }, tableResult));
+  });
+
+  test('a table query without cells is rejected', () => {
+    rejects('cases', casesWith({ ...tableQuery, cells: [] }, { cells: [], footnotes: [] }));
+  });
+
+  test('a table query that names a cell outside the cell list is rejected', () => {
+    rejects('cases', casesWith({ ...tableQuery, account: 'sample_account_a', metric: 'sample_fee' }, tableResult));
+  });
+
+  test('a table cell with a key other than account, product and metric is rejected', () => {
+    const cells = [{ account: 'sample_account_a', metric: 'sample_limit', date: '2026-06-01' }];
+    rejects('cases', casesWith({ ...tableQuery, cells }, { cells: [{ kind: 'blank', text: '' }], footnotes: [] }));
+  });
+
+  test('a table cell without a metric is rejected', () => {
+    const cells = [{ account: 'sample_account_a' }];
+    rejects('cases', casesWith({ ...tableQuery, cells }, { cells: [{ kind: 'blank', text: '' }], footnotes: [] }));
+  });
+
+  test('a table result without its footnote list is rejected', () => {
+    rejects('cases', casesWith(tableQuery, { cells: tableResult.cells }));
+  });
+
+  test('a table result cell that carries footnote sentences is rejected, it carries numbers', () => {
+    const cells = [{ kind: 'rate', text: '0.1%', footnotes: ['가상 각주'] }, tableResult.cells[1]];
+    rejects('cases', casesWith(tableQuery, { ...tableResult, cells }));
+  });
+
+  test('a mark of zero is rejected, numbers start at 1', () => {
+    const cells = [{ kind: 'rate', text: '0.1%', marks: [0] }, tableResult.cells[1]];
+    rejects('cases', casesWith(tableQuery, { ...tableResult, cells }));
+  });
+
+  test('an empty mark list is rejected, a cell without footnotes leaves the key out', () => {
+    const cells = [{ kind: 'rate', text: '0.1%', marks: [] }, tableResult.cells[1]];
+    rejects('cases', casesWith(tableQuery, { ...tableResult, cells }));
+  });
+
+  test('a pending table cell is accepted', () => {
+    const cells = [{ kind: 'rate', text: '0.1%', pending: true, marks: [1] }, tableResult.cells[1]];
+    accepts('cases', casesWith(tableQuery, { ...tableResult, cells }));
+  });
+
+  test('a blank table cell with marks is rejected', () => {
+    const cells = [tableResult.cells[0], { kind: 'blank', text: '', marks: [1] }];
+    rejects('cases', casesWith(tableQuery, { ...tableResult, cells }));
+  });
+
+  test('a table case with a display result is rejected', () => {
+    rejects('cases', casesWith(tableQuery, displayResult));
+  });
+
+  test('a display case with a table result is rejected', () => {
+    rejects('cases', casesWith(displayQuery, tableResult));
   });
 });
