@@ -1,4 +1,4 @@
-import { parseCellQuery, QueryError, unknownId } from './arguments.ts';
+import { parseCellQuery, parseDiffQuery, QueryError, unknownId } from './arguments.ts';
 import type { CellQuery, DiffQuery, QueryItemKind } from './arguments.ts';
 import { resolveCell, toCellResult } from './cell.ts';
 import type { CellResult } from './cell.ts';
@@ -53,11 +53,7 @@ export function createMatrix(input: DatasetInput): Matrix {
       });
     },
     cell: (query) => toCellResult(resolveCell(parseCellQuery(dataset, query), source)),
-    diff: (query) =>
-      diffCell(
-        { from: parseCellQuery(dataset, { ...query, date: query.from }), to: parseCellQuery(dataset, { ...query, date: query.to }) },
-        source,
-      ),
+    diff: (query) => diffCell(parseDiffQuery(dataset, query), source),
     rule: (id) => jsonCopy(find('rule', dataset.rules, id)),
     source: (id) => jsonCopy(find('source', dataset.sources, id)),
   };
