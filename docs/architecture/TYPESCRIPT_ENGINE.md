@@ -141,7 +141,7 @@ createMatrix({ taxonomy, sources, rules: { 'isa.json': isa, 'fees.json': fees } 
 
 | 멤버 | 하는 일 |
 |---|---|
-| `taxonomy` | 계좌, 상품, 항목, 세목을 분류 파일에 적힌 순서로 돌려줌. 축의 순서입니다 |
+| `taxonomy` | 계좌, 상품, 항목, 세목을 분류 파일에 적힌 순서로 돌려줌. 축의 순서입니다. 읽을 때마다 새로 복사합니다 |
 | `cell(query)` | 칸 조회 |
 | `rule(id)` | 건의 `rule_id`가 가리키는, 기록된 규칙 전체 |
 | `source(id)` | 규칙이 가리키는 출처 |
@@ -150,7 +150,7 @@ createMatrix({ taxonomy, sources, rules: { 'isa.json': isa, 'fees.json': fees } 
 - `Matrix`가 내주는 값(`taxonomy`, 조회 결과의 건, `rule`, `source`)도 복사본입니다. 받은 값을 바꿔도 `Matrix`와 다음 답이 바뀌지 않습니다. `taxonomy`는 읽을 때마다 새로 복사하므로 한 번 읽어 두고 씁니다.
 - 읽기만 한다는 약속은 컴파일할 때만 지켜집니다. 엔진은 아무것도 얼리지 않습니다. 복사본이므로 타입을 단언해 바꿔도 `Matrix`에는 닿지 않습니다.
 - 안에서는 `Dataset`(`ReadonlyMap` 여섯 개)에 담지만 내보내지 않습니다. 안의 모양과 순회 순서는 부르는 쪽에 드러나지 않으므로 바꿀 수 있습니다.
-- 안에서 규칙을 ID순으로 둡니다. 그래서 규칙 파일을 넘기는 순서가 달라도 `taxonomy`, 모든 규칙과 출처, 칸 조회의 결과가 같습니다.
+- 규칙 파일은 이름의 사전순으로 합치고, 칸 조회 결과의 순서는 `compareForListing` 한 곳이 정합니다(규칙 ID가 마지막 기준입니다). 그래서 규칙 파일을 넘기는 순서가 달라도 `taxonomy`, 모든 규칙과 출처, 칸 조회의 결과가 같습니다.
 
 ### 쓸 수 없는 데이터
 
@@ -219,8 +219,12 @@ if (result.status === 'resolved') for (const entry of result.entries) matrix.rul
 | `unknown_id` | 없는 ID. `kind`가 `account`, `product`, `metric`, `rule`, `source` 가운데 하나이고 `id`를 적음 |
 | `product_not_allowed` | 계좌 단위 항목에 `product`를 줌 |
 | `product_required` | 조합 단위 항목에 `product`를 주지 않음 |
+| `invalid_argument` | 값의 타입이 틀림. `key`와 `expected`를 적음. `date`, `account`, `metric`은 문자열, `product`는 있으면 문자열, `include_pending`과 `include_unverified`는 있으면 불리언 |
 
-- 항목이 없으면 상품이 항목에 맞는지는 따지지 않습니다. 계좌 단위 항목에 상품을 주면 그 상품이 있는지는 보지 않고 `product_not_allowed`만 알립니다.
+- 항목이 없으면 상품이 항목에 맞는지는 따지지 않습니다. 그래도 상품이 분류에 없으면 그것도 함께 알립니다. 계좌 단위 항목에 상품을 주면 그 상품이 있는지는 보지 않고 `product_not_allowed`만 알립니다.
+- 타입이 틀린 키는 그 키의 나머지 검사를 건너뜁니다. 문자열이 아닌 `date`는 `invalid_date`가 아니라 `invalid_argument`만 알립니다. 타입이 틀린 `include_pending`을 참으로 보지 않습니다.
+- 문제는 `date`, `account`, `metric`, `product`, `include_pending`, `include_unverified`의 순서로 담습니다. 부르는 쪽이 보는 순서이므로 테스트가 고정합니다.
+- `cell`이 `QueryError`만 던진다고 말할 수 있는 조건은 둘입니다. 데이터가 스키마와 `tools/check-dataset.mjs`의 검사를 통과했고, 질의가 객체입니다. 객체가 아닌 값(`null`, 문자열)은 계약 밖이고 무엇이 던져지는지 정하지 않습니다.
 - 잘못된 질문에 `unknown`을 돌려주지 않습니다. `unknown`은 아직 수집하지 않았다는 뜻입니다([QUERY.md](../data/QUERY.md)).
 
 ### 모양을 정한 이유
@@ -228,7 +232,7 @@ if (result.status === 'resolved') for (const entry of result.entries) matrix.rul
 - **파일마다 아는 것이 하나입니다.** `arguments.ts`는 부르는 쪽이 적을 수 있는 것, `cell.ts`는 QUERY.md의 칸 조회, `rule.ts`는 어휘, `dataset.ts`는 파일 합치기, `matrix.ts`는 이들을 잇는 일을 맡습니다. QUERY.md가 바뀌면 `cell.ts`만 고칩니다.
 - **인자는 검사한 뒤에야 선택으로 넘어갑니다.** `parseCellQuery`가 `CellQuery`를 `ValidCell`로 바꿉니다. `ValidCell`에서는 항목의 단위와 상품의 있고 없음이 타입으로 맞아 있어서 `cell.ts`에는 "계좌 단위 항목에 상품이 있는 경우"를 다루는 갈래가 없습니다. 날짜는 `Day`라는 이름표를 단 문자열이고 `parseCellQuery`만 만듭니다. 그래서 저장된 날짜와 문자열로 비교해도 맞습니다.
 - **넣어 주는 것은 값입니다.** `resolveCell(cell, { rules, componentOrder })`는 저장소를 모르고 규칙 목록과 세목 순서만 받습니다. `parseCellQuery`는 `Dataset` 전체가 아니라 읽는 조회 셋만 받습니다. 둘 다 손으로 만든 값으로 테스트하고, 뒤따르는 이슈가 더 좁은 규칙 목록을 넘겨도 `cell.ts`를 고치지 않습니다. `Matrix`를 받는 곳(뒤따를 `engine`)은 테스트에서 가짜 `Matrix`를 넣을 수 있습니다. `Matrix`가 객체 타입이기 때문입니다.
-- **뒤따르는 이슈가 붙는 방법.** 두 날짜 비교(#48)와 단면(#49)은 `Matrix`의 멤버로 붙고 `resolveCell`과 `compareForListing`을 다시 씁니다. 칸 조회는 고치지 않습니다.
+- **뒤따르는 이슈가 붙는 방법.** 두 날짜 비교(#48)와 단면(#49)은 `Matrix`의 멤버로 붙고 `resolveCell`과 `compareForListing`을 다시 씁니다. 칸 조회는 고치지 않습니다. 나열 순서와 정부안 판정이 `query` 안에만 있으므로, 부르는 쪽이 두 규칙을 다시 구현할 일이 없어야 합니다. 새 멤버가 그 일을 맡습니다.
 - **일부러 추상화하지 않은 것.**
   - 선택 단계(대상, 기간, 법적 상태, 검토 상태)를 끼워 넣는 전략은 두지 않습니다. 단계는 두 엔진이 맞춰야 하는 규칙이고, 끼워 넣을 수 있으면 `cases.json`이 정하지 않은 조회를 만들 수 있습니다. 구현도 하나뿐입니다.
   - 규칙을 훑는 일 앞에 인터페이스를 두지 않습니다. 구현이 하나이고, 색인은 재 보기 전에는 만들지 않기로 했습니다. 필요해지면 `resolveCell`에 넘기는 값이 바뀔 뿐입니다.
