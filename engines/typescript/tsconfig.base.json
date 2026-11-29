@@ -3,7 +3,6 @@
     "target": "es2023",
     "lib": ["es2023"],
     "module": "nodenext",
-    "types": ["node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
@@ -11,6 +10,5 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
-  },
-  "include": ["src", "test"]
+  }
 }
