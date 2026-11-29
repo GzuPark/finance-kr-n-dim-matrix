@@ -644,6 +644,13 @@
       "kind": "stock",
       "listing": "kr",
       "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_bun_a",
+      "name": "가상 상품 (묶음 가)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
     }
   ],
   "metrics": [

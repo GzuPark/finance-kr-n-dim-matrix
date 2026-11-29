@@ -19,7 +19,7 @@ test('모든 규칙 파일의 규칙이 하나의 데이터로 합쳐진다', as
 
   assert.equal(matrix.rule('sample_fee_a1b2').id, 'sample_fee_a1b2');
   assert.equal(matrix.rule('kospi_stt_8c89').id, 'kospi_stt_8c89');
-  assert.equal(ruleIdsOf(input).length, 218);
+  assert.equal(ruleIdsOf(input).length, 221);
   for (const id of ruleIdsOf(input)) assert.equal(matrix.rule(id).id, id);
 });
 

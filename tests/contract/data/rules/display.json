@@ -5149,6 +5149,102 @@
       ],
       "review_status": "unverified",
       "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_e034",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_bun_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.011",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_e035",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_bun_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.033",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_e036",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_bun_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.044",
+        "base": "capital_gain"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 다"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
     }
   ]
 }
