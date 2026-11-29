@@ -52,11 +52,12 @@ function select(rules: readonly Rule[], target: Target): Rule[] {
   );
 }
 
-/** QUERY.md "나열 순서": no component first, then taxonomy order; then rule ID. */
+/** QUERY.md "나열 순서": no component first, then taxonomy order; current before pending; then rule ID. */
 export function compareForListing(componentOrder: readonly string[]): (a: Rule, b: Rule) => number {
   const rank = (rule: Rule) => (rule.component === undefined ? -1 : componentOrder.indexOf(rule.component));
   return (a, b) =>
     rank(a) - rank(b) ||
+    Number(isPending(a.legal_status)) - Number(isPending(b.legal_status)) ||
     (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
@@ -71,11 +72,14 @@ export function resolveCell(cell: ValidCell, source: CellSource): Resolution {
     includePending: cell.includePending,
     includeUnverified: cell.includeUnverified,
   };
+  const listing = compareForListing(source.componentOrder);
   if (cell.product !== undefined && target.metric !== ELIGIBILITY) {
-    const because = select(source.rules, { ...target, metric: ELIGIBILITY }).find((rule) => rule.state === 'ineligible');
+    const [because] = select(source.rules, { ...target, metric: ELIGIBILITY })
+      .filter((rule) => rule.state === 'ineligible')
+      .sort(listing);
     if (because) return { status: 'ineligible', because };
   }
-  const [first, ...rest] = select(source.rules, target).sort(compareForListing(source.componentOrder));
+  const [first, ...rest] = select(source.rules, target).sort(listing);
   return first === undefined ? { status: 'unknown' } : { status: 'resolved', rules: [first, ...rest] };
 }
 
