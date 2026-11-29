@@ -53,3 +53,8 @@ test('상황이 적힌 규칙을 모두 지워도 기본 가정의 칸은 그대
     }
   }
 });
+
+test('생산적 ISA 정부안의 비과세 한도는 한도 없음으로 보인다', () => {
+  const shown = view.display({ date: '2027-01-01', account: 'isa_productive', metric: 'tax_free_allowance', include_pending: true });
+  assert.deepStrictEqual(shown, { kind: 'unlimited', text: '한도 없음', footnotes: ['시행되지 않은 안'], pending: true });
+});
