@@ -45,13 +45,11 @@ export const unknownId = (kind: QueryItemKind, id: string): QueryProblem => ({
 });
 
 declare const dayBrand: unique symbol;
-/** A real calendar day in `YYYY-MM-DD`. Only `parseDay` makes one, so comparing it with a stored `IsoDate` as a string is sound. */
 export type Day = string & { readonly [dayBrand]: true };
 
 type AccountMetric = Extract<Metric, { readonly scope: 'account' }>;
 type CombinationMetric = Extract<Metric, { readonly scope: 'combination' }>;
 
-/** What the selection trusts. The metric's scope and the product agree by type. */
 export type ValidCell = {
   readonly date: Day;
   readonly account: Account;
@@ -80,7 +78,6 @@ function parseDay(date: string): Day | undefined {
 
 type Scope = { readonly metric: AccountMetric; readonly product?: never } | { readonly metric: CombinationMetric; readonly product: Product };
 
-/** Checks the metric, then the product against the metric's scope. Reports nothing about the product when the metric is unknown. */
 function parseScope(lookups: Pick<Dataset, 'products' | 'metrics'>, query: CellQuery, problems: QueryProblem[]): Scope | undefined {
   const metric = lookups.metrics.get(query.metric);
   if (!metric) {
@@ -109,7 +106,6 @@ function parseScope(lookups: Pick<Dataset, 'products' | 'metrics'>, query: CellQ
   return { metric, product };
 }
 
-/** Throws a `QueryError` with every problem found, in the order date, account, metric, product. */
 export function parseCellQuery(lookups: Pick<Dataset, 'accounts' | 'products' | 'metrics'>, query: CellQuery): ValidCell {
   const problems: QueryProblem[] = [];
   const date = parseDay(query.date);

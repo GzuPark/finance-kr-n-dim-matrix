@@ -18,7 +18,6 @@ export type Product = Member & {
   readonly exposure?: string;
 };
 
-/** A union on `scope`, so a metric that is checked for its scope is narrowed. */
 export type Metric = Member & ({ readonly scope: 'combination' } | { readonly scope: 'account' });
 
 export type Source = {
@@ -62,7 +61,6 @@ type RuleCommon = {
   readonly note?: string;
 };
 
-/** The state and value pair of a stored rule and of a query entry. A value exists exactly when the state is `value`. */
 export type RuleOutcome =
   | { readonly state: 'value'; readonly value: Value }
   | { readonly state: Exclude<RuleState, 'value'>; readonly value?: never };
