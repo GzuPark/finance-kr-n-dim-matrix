@@ -44,9 +44,17 @@ function reasonFor(file: string, specifier: string): string | undefined {
   return boundary?.modules.includes(to) ? undefined : `${from} 은 ${to} 를 가져올 수 없음`;
 }
 
+const ENTRY = 'index.ts';
+
 export function findViolations(files: readonly SourceFile[]): Violation[] {
   return files.flatMap((file) => {
+    if (!file.path.endsWith('.ts')) {
+      return [{ file: file.path, specifier: file.path, reason: 'src 에는 .ts 파일만 둘 수 있음' }];
+    }
     const from = moduleOf(file.path);
+    if (from === undefined && file.path !== ENTRY) {
+      return [{ file: file.path, specifier: file.path, reason: '모듈 표에 없는 파일' }];
+    }
     if (from !== undefined && !(from in BOUNDARIES)) {
       return [{ file: file.path, specifier: from, reason: '모듈 표에 없는 폴더' }];
     }

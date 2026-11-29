@@ -83,6 +83,16 @@ test('경로를 알 수 없는 동적 import 는 위반이다', () => {
   ]);
 });
 
+test('.ts 가 아닌 파일은 위반이다', () => {
+  assert.deepEqual(specifiers('query/b.mts', 'export const x = 1;'), ['query/b.mts']);
+  assert.deepEqual(specifiers('query/c.js', 'export const x = 1;'), ['query/c.js']);
+  assert.deepEqual(specifiers('view/d.tsx', 'export const x = 1;'), ['view/d.tsx']);
+});
+
+test('src 바로 아래에는 공개 진입점만 둘 수 있다', () => {
+  assert.deepEqual(specifiers('helpers.ts', 'export const x = 1;'), ['helpers.ts']);
+});
+
 test('엔진의 소스는 모듈 표를 지킨다', async () => {
   assert.deepEqual(findViolations(await readSources()), []);
 });

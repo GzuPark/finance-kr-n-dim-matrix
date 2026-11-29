@@ -11,7 +11,7 @@ export async function readSources(): Promise<SourceFile[]> {
     if (error.code === 'ENOENT') return [];
     throw error;
   });
-  const files = entries.filter((entry) => entry.isFile() && entry.name.endsWith('.ts'));
+  const files = entries.filter((entry) => entry.isFile());
   return Promise.all(
     files.map(async (entry) => {
       const absolute = `${entry.parentPath}${sep}${entry.name}`;
