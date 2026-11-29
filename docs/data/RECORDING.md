@@ -168,7 +168,9 @@
 
 끝까지 적은 규칙은 `data/rules/transaction-tax.json`의 `kospi_stt_ef88`입니다. 이 규칙이 가리키는 출처는 `data/sources.json`의 `stt_decree_2025_12`입니다.
 
-같은 파일의 `kr_etf_stt_dd6a`는 `unverified`로 남긴 예시이고, `kr_etf_rst_c5e0`는 확인하지 못해 `unknown`으로 적은 예시입니다.
+확인하지 못해 상태를 `unknown`으로 적은 규칙은 `data/rules/isa-productive.json`의 `isa_productive_other_eligibility_4d08`입니다. 확인하지 못한 이유는 [ISA_PRODUCTIVE.md](ISA_PRODUCTIVE.md#살-수-있는-상품)에 있습니다.
+
+`data/`에는 검토 상태가 `unverified`인 규칙이 없습니다. `unverified`인 규칙은 공개하는 데이터에 넣지 않기 때문입니다. 적는 형태는 고정된 데이터 `tests/contract/data/rules/sample.json`의 `sample_fee_4e5f`에서 볼 수 있습니다. 이 규칙은 가상입니다.
 
 ## 데이터 파일의 표현
 
