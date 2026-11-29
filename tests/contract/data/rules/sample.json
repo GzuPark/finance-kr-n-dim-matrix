@@ -501,6 +501,209 @@
       "review_status": "source_checked",
       "checked_at": "2026-11-28",
       "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_fee_1a2b",
+      "accounts": [
+        "sample_account_c"
+      ],
+      "products": [
+        "us_stock"
+      ],
+      "metric": "sample_fee",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.001",
+        "base": "sale_proceeds"
+      },
+      "event": "sell",
+      "effective_from": "2025-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_fee_3c4d",
+      "accounts": [
+        "sample_account_c"
+      ],
+      "products": [
+        "us_stock"
+      ],
+      "metric": "sample_fee",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.002",
+        "base": "sale_proceeds"
+      },
+      "event": "sell",
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_fee_5e6f",
+      "accounts": [
+        "sample_account_c"
+      ],
+      "products": [
+        "kr_stock_kospi"
+      ],
+      "metric": "sample_fee",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.0005",
+        "base": "sale_proceeds"
+      },
+      "event": "sell",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_fee_7a8b",
+      "accounts": [
+        "sample_account_c"
+      ],
+      "products": [
+        "kr_stock_kospi"
+      ],
+      "metric": "sample_fee",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.001",
+        "base": "sale_proceeds"
+      },
+      "event": "sell",
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_fee_4c5d",
+      "accounts": [
+        "sample_account_c"
+      ],
+      "products": [
+        "kr_stock_kosdaq"
+      ],
+      "metric": "sample_fee",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.001",
+        "base": "sale_proceeds"
+      },
+      "event": "sell",
+      "effective_from": "2025-01-01",
+      "effective_to": "2027-01-01",
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_fee_2a3b",
+      "accounts": [
+        "sample_account_c"
+      ],
+      "products": [
+        "kr_stock_kosdaq"
+      ],
+      "metric": "sample_fee",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.002",
+        "base": "sale_proceeds"
+      },
+      "event": "sell",
+      "effective_from": "2026-01-01",
+      "effective_to": "2027-01-01",
+      "date_basis": "settlement_date",
+      "legal_status": "passed",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_fee_6e7f",
+      "accounts": [
+        "sample_account_c"
+      ],
+      "products": [
+        "kr_stock_kosdaq"
+      ],
+      "metric": "sample_fee",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.002",
+        "base": "sale_proceeds"
+      },
+      "event": "sell",
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
     }
   ]
 }
