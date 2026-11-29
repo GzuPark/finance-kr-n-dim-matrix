@@ -112,7 +112,8 @@ export type DataProblem = { readonly message: string } & (
       readonly code: 'unknown_component';
       readonly origin: Origin;
       readonly rule: string;
-      readonly component: string;
+      /** Not always a string, since the input is parsed JSON. */
+      readonly component: unknown;
     }
 );
 
@@ -245,7 +246,7 @@ export function createDataset(input: DatasetInput): Dataset {
         origin,
         rule: item.id,
         component: item.component,
-        message: `${where(origin)}: rule ${item.id} names component ${item.component}, which the taxonomy lacks`,
+        message: `${where(origin)}: rule ${item.id} names component ${JSON.stringify(item.component)}, which the taxonomy lacks`,
       });
     }
   }
