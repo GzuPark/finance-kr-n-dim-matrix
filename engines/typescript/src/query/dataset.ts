@@ -118,9 +118,9 @@ export type DataProblem = { readonly message: string } & (
 
 /** Thrown by `createDataset`. Carries every problem found, and never none. */
 export class DataError extends Error {
-  readonly problems: readonly DataProblem[];
+  readonly problems: readonly [DataProblem, ...DataProblem[]];
 
-  constructor(problems: readonly DataProblem[]) {
+  constructor(problems: readonly [DataProblem, ...DataProblem[]]) {
     super(problems.map((problem) => problem.message).join('\n'));
     this.name = 'DataError';
     this.problems = problems;
@@ -253,6 +253,7 @@ export function createDataset(input: DatasetInput): Dataset {
     }
   }
 
-  if (problems.length > 0) throw new DataError(problems);
+  const [first, ...rest] = problems;
+  if (first) throw new DataError([first, ...rest]);
   return { accounts, products, metrics, components, sources, rules } as Dataset;
 }
