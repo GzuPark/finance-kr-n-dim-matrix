@@ -1,8 +1,7 @@
-export { createDataset, DataError } from './query/dataset.ts';
+export { DataError } from './query/dataset.ts';
 export type {
   Account,
   DataProblem,
-  Dataset,
   DatasetInput,
   IsoDate,
   ItemKind,
@@ -11,6 +10,7 @@ export type {
   Origin,
   Product,
   Rule,
+  RuleOutcome,
   Source,
   Value,
 } from './query/dataset.ts';

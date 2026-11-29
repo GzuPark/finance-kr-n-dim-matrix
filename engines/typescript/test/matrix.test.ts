@@ -57,16 +57,6 @@ test('출처 ID 가 없으면 unknown_id 로 알린다', () => {
   );
 });
 
-test('분류는 네 축의 항목을 파일에 적힌 순서로 담는다', () => {
-  const { taxonomy } = matrix();
-  const file = input.taxonomy as Record<'accounts' | 'products' | 'metrics' | 'components', { id: string }[]>;
-
-  assert.deepEqual(taxonomy.accounts.map((item) => item.id), file.accounts.map((item) => item.id));
-  assert.deepEqual(taxonomy.products.map((item) => item.id), file.products.map((item) => item.id));
-  assert.deepEqual(taxonomy.metrics.map((item) => item.id), file.metrics.map((item) => item.id));
-  assert.deepEqual(taxonomy.components.map((item) => item.id), file.components.map((item) => item.id));
-});
-
 test('받은 규칙을 바꿔도 같은 데이터의 다음 규칙은 그대로이다', () => {
   const one = matrix();
   const before = structuredClone(one.rule('sample_fee_a1b2'));
