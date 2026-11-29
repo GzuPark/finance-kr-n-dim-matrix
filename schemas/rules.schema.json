@@ -114,6 +114,7 @@
             "value",
             "exempt",
             "deferred",
+            "unlimited",
             "not_applicable",
             "allowed",
             "ineligible",
@@ -162,7 +163,7 @@
           },
           "else": {
             "properties": {
-              "state": { "enum": ["value", "exempt", "deferred", "not_applicable", "unknown"] }
+              "state": { "enum": ["value", "exempt", "deferred", "unlimited", "not_applicable", "unknown"] }
             }
           }
         },

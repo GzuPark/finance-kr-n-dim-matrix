@@ -176,6 +176,22 @@ describe('rule state and value', () => {
     accepts('rules', document);
   });
 
+  test('state "unlimited" without a value is accepted', () => {
+    const document = rulesWithout('value');
+    document.rules[0].state = 'unlimited';
+    accepts('rules', document);
+  });
+
+  test('state "unlimited" cannot carry a value', () => {
+    rejects('rules', rulesWith({ state: 'unlimited' }));
+  });
+
+  test('eligibility cannot be unlimited', () => {
+    const document = rulesWithout('value');
+    Object.assign(document.rules[0], { metric: 'eligibility', state: 'unlimited' });
+    rejects('rules', document);
+  });
+
   test('an unknown state is rejected', () => {
     rejects('rules', rulesWith({ state: 'taxable' }));
   });
@@ -467,6 +483,7 @@ const fixedTexts = {
   not_applicable: '\u2014',
   exempt: '비과세',
   deferred: '과세이연',
+  unlimited: '한도 없음',
   allowed: '가능',
   requirement: '요건 있음',
 };
