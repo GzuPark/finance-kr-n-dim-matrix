@@ -98,6 +98,86 @@ test('찾은 문제를 하나의 QueryError 에 모두 담는다', () => {
   assert.deepEqual(codesOf(problems), ['invalid_date', 'unknown_id', 'product_not_allowed']);
 });
 
+const asQuery = (value: unknown): CellQuery => value as CellQuery;
+
+const invalidArguments = (problems: readonly QueryProblem[]) =>
+  problems.map((problem) => (problem.code === 'invalid_argument' ? problem.key : problem.code));
+
+test('날짜, 계좌, 항목이 문자열이 아니면 invalid_argument 로 키를 알린다', () => {
+  for (const key of ['date', 'account', 'metric'] as const) {
+    for (const value of [['2025-06-01'], 20250601, null, undefined, { toString: () => 'general' }]) {
+      const problems = problemsOf(asQuery({ ...taxQuery, [key]: value }));
+
+      assert.deepEqual(invalidArguments(problems), [key], `${key}: ${String(value)}`);
+    }
+  }
+});
+
+test('상품이 있는데 문자열이 아니면 invalid_argument 만 알린다', () => {
+  for (const value of [5, null, ['kr_stock_kospi'], false]) {
+    assert.deepEqual(invalidArguments(problemsOf(asQuery({ ...taxQuery, product: value }))), ['product'], String(value));
+    assert.deepEqual(invalidArguments(problemsOf(asQuery({ ...limitQuery, product: value }))), ['product'], String(value));
+  }
+});
+
+test('정부안과 미검증 포함이 불리언이 아니면 invalid_argument 로 알린다', () => {
+  for (const key of ['include_pending', 'include_unverified'] as const) {
+    for (const value of ['false', 'true', 0, 1, null, []]) {
+      assert.deepEqual(invalidArguments(problemsOf(asQuery({ ...taxQuery, [key]: value }))), [key], `${key}: ${JSON.stringify(value)}`);
+    }
+  }
+});
+
+test('불리언이 아닌 포함 여부는 정부안이나 미검증 규칙을 끌어들이지 않는다', () => {
+  assert.throws(() => matrix.cell(asQuery({ ...taxQuery, date: '2027-06-01', account: 'sample_account_a', product: 'kr_stock_kospi', metric: 'sample_fee', include_pending: 'false' })), QueryError);
+});
+
+test('인자 하나가 틀려도 다른 인자의 문제를 함께 알린다', () => {
+  const problems = problemsOf(asQuery({ date: ['2025-06-01'], account: 'no_such_account', product: 5, metric: 'sample_fee', include_pending: 'yes' }));
+
+  assert.deepEqual(invalidArguments(problems), ['date', 'unknown_id', 'product', 'include_pending']);
+});
+
+test('항목이 없어도 없는 상품은 함께 알린다', () => {
+  const problems = problemsOf({ ...taxQuery, metric: 'no_such_metric', product: 'no_such_product' });
+
+  assert.deepEqual(
+    problems.map((problem) => problem.code === 'unknown_id' && [problem.kind, problem.id]),
+    [
+      ['metric', 'no_such_metric'],
+      ['product', 'no_such_product'],
+    ],
+  );
+});
+
+test('항목이 문자열이 아니어도 없는 상품은 함께 알린다', () => {
+  const problems = problemsOf(asQuery({ ...taxQuery, metric: 5, product: 'no_such_product' }));
+
+  assert.deepEqual(invalidArguments(problems), ['metric', 'unknown_id']);
+});
+
+test('문제는 날짜, 계좌, 항목, 상품의 순서로 알린다', () => {
+  const problems = problemsOf({ date: '2025-02-30', account: 'no_such_account', metric: 'no_such_metric', product: 'no_such_product' });
+
+  assert.deepEqual(
+    problems.map((problem) => (problem.code === 'unknown_id' ? problem.kind : problem.code)),
+    ['invalid_date', 'account', 'metric', 'product'],
+  );
+});
+
+test('상품이 없는 조합 단위 항목의 문제는 항목 뒤에 알린다', () => {
+  const { product: _product, ...withoutProduct } = taxQuery;
+
+  const problems = problemsOf({ ...withoutProduct, date: '2025-02-30', account: 'no_such_account' });
+
+  assert.deepEqual(codesOf(problems), ['invalid_date', 'unknown_id', 'product_required']);
+});
+
+test('2026-01-01 뒤에 줄바꿈과 글자가 붙은 날짜는 invalid_date 로 알린다', () => {
+  assert.deepEqual(codesOf(problemsOf({ ...taxQuery, date: '2026-01-01\nxx' })), ['invalid_date']);
+  assert.deepEqual(codesOf(problemsOf({ ...taxQuery, date: 'xx\n2026-01-01' })), ['invalid_date']);
+});
+
 test('문제마다 사람이 읽을 설명이 있고 오류의 메시지에 모두 들어간다', () => {
   try {
     matrix.cell({ ...taxQuery, date: '2025-02-30', account: 'no_such_account' });
