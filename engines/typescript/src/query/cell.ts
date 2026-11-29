@@ -1,0 +1,97 @@
+import type { Day, ValidCell } from './arguments.ts';
+import { copy } from './copy.ts';
+import type { Rule, RuleOutcome } from './dataset.ts';
+import { isPending } from './rule.ts';
+
+/** One selected rule, copied. A key the rule lacks is absent, never `undefined`. */
+export type Entry = {
+  readonly rule_id: string;
+  readonly component?: string;
+  readonly conditions?: readonly string[];
+} & RuleOutcome;
+
+export type CellResult =
+  | { readonly status: 'resolved'; readonly entries: readonly [Entry, ...Entry[]] }
+  | { readonly status: 'unknown'; readonly entries: readonly [] }
+  | { readonly status: 'ineligible'; readonly entries: readonly []; readonly eligibility_rule: string };
+
+/** What the selection reads. Passed in, so a later query can hand over fewer rules without touching this file. */
+export type CellSource = {
+  readonly rules: readonly Rule[];
+  /** Component IDs in taxonomy order. */
+  readonly componentOrder: readonly string[];
+};
+
+export type Resolution =
+  | { readonly status: 'resolved'; readonly rules: readonly [Rule, ...Rule[]] }
+  | { readonly status: 'unknown' }
+  | { readonly status: 'ineligible'; readonly because: Rule };
+
+const inPeriod = (rule: Rule, date: Day): boolean =>
+  rule.effective_from <= date && (rule.effective_to === null || date < rule.effective_to);
+
+type Target = {
+  readonly date: Day;
+  readonly account: string;
+  readonly product: string | undefined;
+  readonly metric: string;
+  readonly includePending: boolean;
+  readonly includeUnverified: boolean;
+};
+
+function select(rules: readonly Rule[], target: Target): Rule[] {
+  const { product } = target;
+  return rules.filter(
+    (rule) =>
+      rule.metric === target.metric &&
+      rule.accounts.includes(target.account) &&
+      (product === undefined ? rule.products === undefined : rule.products?.includes(product) === true) &&
+      inPeriod(rule, target.date) &&
+      (target.includePending || !isPending(rule.legal_status)) &&
+      (target.includeUnverified || rule.review_status !== 'unverified'),
+  );
+}
+
+/** QUERY.md "나열 순서": no component first, then taxonomy order; then rule ID. */
+export function compareForListing(componentOrder: readonly string[]): (a: Rule, b: Rule) => number {
+  const rank = (rule: Rule) => (rule.component === undefined ? -1 : componentOrder.indexOf(rule.component));
+  return (a, b) =>
+    rank(a) - rank(b) ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
+
+const ELIGIBILITY = 'eligibility';
+
+export function resolveCell(cell: ValidCell, source: CellSource): Resolution {
+  const target: Target = {
+    date: cell.date,
+    account: cell.account.id,
+    product: cell.product?.id,
+    metric: cell.metric.id,
+    includePending: cell.includePending,
+    includeUnverified: cell.includeUnverified,
+  };
+  if (cell.product !== undefined && target.metric !== ELIGIBILITY) {
+    const because = select(source.rules, { ...target, metric: ELIGIBILITY }).find((rule) => rule.state === 'ineligible');
+    if (because) return { status: 'ineligible', because };
+  }
+  const [first, ...rest] = select(source.rules, target).sort(compareForListing(source.componentOrder));
+  return first === undefined ? { status: 'unknown' } : { status: 'resolved', rules: [first, ...rest] };
+}
+
+function toEntry(rule: Rule): Entry {
+  const outcome: RuleOutcome = rule.state === 'value' ? { state: 'value', value: copy(rule.value) } : { state: rule.state };
+  return {
+    rule_id: rule.id,
+    ...(rule.component !== undefined && { component: rule.component }),
+    ...(rule.conditions !== undefined && { conditions: copy(rule.conditions) }),
+    ...outcome,
+  };
+}
+
+export function toCellResult(resolution: Resolution): CellResult {
+  if (resolution.status === 'unknown') return { status: 'unknown', entries: [] };
+  if (resolution.status === 'ineligible') return { status: 'ineligible', entries: [], eligibility_rule: resolution.because.id };
+  const [first, ...rest] = resolution.rules;
+  return { status: 'resolved', entries: [toEntry(first), ...rest.map(toEntry)] };
+}
