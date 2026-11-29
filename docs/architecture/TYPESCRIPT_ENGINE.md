@@ -33,7 +33,7 @@ engines/typescript/
     support/     테스트가 쓰는 검사 도구
 ```
 
-`query/`만 있습니다([#46](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/46), [#47](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/47)). 나머지 폴더는 처음 쓰는 이슈에서 생깁니다. `src/`에는 `.ts` 파일만 둘 수 있고, 최상위에는 `index.ts`만 둘 수 있습니다.
+`query/`만 있습니다([#46](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/46), [#47](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/47), [#48](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/48)). 나머지 폴더는 처음 쓰는 이슈에서 생깁니다. `src/`에는 `.ts` 파일만 둘 수 있고, 최상위에는 `index.ts`만 둘 수 있습니다.
 
 | 모듈 | 맡는 일 | 가져올 수 있는 모듈 | 쓸 수 있는 패키지 |
 |---|---|---|---|
@@ -143,6 +143,7 @@ createMatrix({ taxonomy, sources, rules: { 'isa.json': isa, 'fees.json': fees } 
 |---|---|
 | `taxonomy` | 계좌, 상품, 항목, 세목을 분류 파일에 적힌 순서로 돌려줌. 축의 순서입니다. 읽을 때마다 새로 복사합니다 |
 | `cell(query)` | 칸 조회 |
+| `diff(query)` | 한 칸을 두 날짜에 견주어 달라진 건을 알림 |
 | `rule(id)` | 건의 `rule_id`가 가리키는, 기록된 규칙 전체 |
 | `source(id)` | 규칙이 가리키는 출처 |
 
@@ -185,7 +186,7 @@ createMatrix({ taxonomy, sources, rules: { 'isa.json': isa, 'fees.json': fees } 
 
 ### 검토한 대안
 
-- **`Dataset`을 일반 데이터로 내놓기.** #46에서 택했고 #47에서 바꿨습니다. 일반 데이터는 테스트에서 바로 비교할 수 있고 순회 순서도 `Map`으로 바로 드러나기 때문입니다. 부르는 쪽이 엔진의 안쪽을 몰라도 원하는 것을 물을 수 있어야 한다는 요구가 더해지면서 이유가 뒤집혔습니다. 여섯 개의 `Map`과 그 순회 순서를 내보이면 부르는 쪽이 `rules`를 직접 훑어 선택 규칙을 다시 구현할 수 있고, 안의 모양을 바꿀 수 없습니다. #46이 걱정한 "읽는 방법이 생길 때마다 함수가 늘어난다"는 점은, `Matrix`의 멤버가 저장소를 읽는 함수가 아니라 부르는 쪽의 질문(`cell`, `rule`, 뒤따를 `diff`와 `slice`)이라서 줄어듭니다. 테스트는 안을 비교하지 않고 답을 비교합니다.
+- **`Dataset`을 일반 데이터로 내놓기.** #46에서 택했고 #47에서 바꿨습니다. 일반 데이터는 테스트에서 바로 비교할 수 있고 순회 순서도 `Map`으로 바로 드러나기 때문입니다. 부르는 쪽이 엔진의 안쪽을 몰라도 원하는 것을 물을 수 있어야 한다는 요구가 더해지면서 이유가 뒤집혔습니다. 여섯 개의 `Map`과 그 순회 순서를 내보이면 부르는 쪽이 `rules`를 직접 훑어 선택 규칙을 다시 구현할 수 있고, 안의 모양을 바꿀 수 없습니다. #46이 걱정한 "읽는 방법이 생길 때마다 함수가 늘어난다"는 점은, `Matrix`의 멤버가 저장소를 읽는 함수가 아니라 부르는 쪽의 질문(`cell`, `diff`, `rule`, 뒤따를 `slice`)이라서 줄어듭니다. 테스트는 안을 비교하지 않고 답을 비교합니다.
 - **입력에 타입 붙이기.** 호출하는 쪽이 `JSON.parse` 결과를 타입으로 단언하게 됩니다. 검사하지 않은 값에 타입을 붙이는 셈이라 `unknown`으로 받았습니다.
 - **첫 문제만 알리기.** 데이터를 한 번 고칠 때마다 다시 돌려야 합니다. 모든 문제를 한 번에 알립니다.
 - **규칙 파일을 배열로 받기.** 문제를 알릴 때 어느 파일인지 말할 이름이 없습니다. 이름을 키로 하는 객체로 받습니다.
@@ -215,24 +216,37 @@ if (result.status === 'resolved') for (const entry of result.entries) matrix.rul
 
 | `code` | 경우 |
 |---|---|
-| `invalid_date` | `date`가 실제 달력에 있는 `YYYY-MM-DD`가 아님. 윤년을 따짐 |
+| `invalid_date` | `date`, `from`, `to`가 실제 달력에 있는 `YYYY-MM-DD`가 아님. 윤년을 따짐. `key`가 어느 날짜인지 알림 |
 | `unknown_id` | 없는 ID. `kind`가 `account`, `product`, `metric`, `rule`, `source` 가운데 하나이고 `id`를 적음 |
 | `product_not_allowed` | 계좌 단위 항목에 `product`를 줌 |
 | `product_required` | 조합 단위 항목에 `product`를 주지 않음 |
-| `invalid_argument` | 값의 타입이 틀림. `key`와 `expected`를 적음. `date`, `account`, `metric`은 문자열, `product`는 있으면 문자열, `include_pending`과 `include_unverified`는 있으면 불리언 |
+| `invalid_argument` | 값의 타입이 틀림. `key`와 `expected`를 적음. `date`(`diff`는 `from`과 `to`), `account`, `metric`은 문자열, `product`는 있으면 문자열, `include_pending`과 `include_unverified`는 있으면 불리언 |
 
 - 항목이 없으면 상품이 항목에 맞는지는 따지지 않습니다. 그래도 상품이 분류에 없으면 그것도 함께 알립니다. 계좌 단위 항목에 상품을 주면 그 상품이 있는지는 보지 않고 `product_not_allowed`만 알립니다.
 - 타입이 틀린 키는 그 키의 나머지 검사를 건너뜁니다. 문자열이 아닌 `date`는 `invalid_date`가 아니라 `invalid_argument`만 알립니다. 타입이 틀린 `include_pending`을 참으로 보지 않습니다.
-- 문제는 `date`, `account`, `metric`, `product`, `include_pending`, `include_unverified`의 순서로 담습니다. 부르는 쪽이 보는 순서이므로 테스트가 고정합니다.
+- 문제는 `date`, `account`, `metric`, `product`, `include_pending`, `include_unverified`의 순서로 담습니다. `diff`는 `date` 자리에 `from`, `to`가 차례로 옵니다. 부르는 쪽이 보는 순서이므로 테스트가 고정합니다.
 - `cell`이 `QueryError`만 던진다고 말할 수 있는 조건은 둘입니다. 데이터가 스키마와 `tools/check-dataset.mjs`의 검사를 통과했고, 질의가 객체입니다. 객체가 아닌 값(`null`, 문자열)은 계약 밖이고 무엇이 던져지는지 정하지 않습니다.
 - 잘못된 질문에 `unknown`을 돌려주지 않습니다. `unknown`은 아직 수집하지 않았다는 뜻입니다([QUERY.md](../data/QUERY.md)).
+
+### 두 날짜 비교
+
+```ts
+const changes = matrix.diff({ from: '2025-12-31', to: '2026-01-01', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' });
+```
+
+- `diff`의 키는 [QUERY.md](../data/QUERY.md)와 `tests/contract/cases.json`의 `query`(`type` 제외)와 같습니다. `date` 대신 `from`과 `to`를 받습니다.
+- 결과는 `{ from_status, to_status, changes }`입니다. `changes`의 한 건은 `kind`로 나뉘는 합 타입이라 어느 쪽이 있는지를 타입이 말합니다. `added`는 `to`만, `removed`는 `from`만, `state_changed`와 `value_changed`는 둘 다 가집니다. 한쪽은 `rule_id`와 `state`, `value`입니다. `component`와 `conditions`는 짝에 없으면 없는 채로 둡니다.
+- 받은 결과는 복사본입니다. 바꿔도 `Matrix`와 다음 답이 바뀌지 않습니다.
+- `from`이 `to`보다 늦거나 같아도 던지지 않고 답합니다.
+- 인자의 잘못은 `cell`과 같은 `QueryError`로 알립니다. `from`과 `to`는 `date`와 같이 검사합니다.
+- 코드는 `src/query/diff.ts`에 있습니다. 두 날짜에 `resolveCell`을 한 번씩 부른 뒤 규칙을 짝짓습니다. 규칙 선택, 정부안 판정, 나열 순서는 다시 구현하지 않고 `cell.ts`의 것을 씁니다. 짝은 세목, 조건, 정부안 여부로 짓고, 값은 내용으로 비교하므로 객체의 키 순서는 보지 않습니다.
 
 ### 모양을 정한 이유
 
 - **파일마다 아는 것이 하나입니다.** `arguments.ts`는 부르는 쪽이 적을 수 있는 것, `cell.ts`는 QUERY.md의 칸 조회, `rule.ts`는 어휘, `dataset.ts`는 파일 합치기, `matrix.ts`는 이들을 잇는 일을 맡습니다. QUERY.md가 바뀌면 `cell.ts`만 고칩니다.
 - **인자는 검사한 뒤에야 선택으로 넘어갑니다.** `parseCellQuery`가 `CellQuery`를 `ValidCell`로 바꿉니다. `ValidCell`에서는 항목의 단위와 상품의 있고 없음이 타입으로 맞아 있어서 `cell.ts`에는 "계좌 단위 항목에 상품이 있는 경우"를 다루는 갈래가 없습니다. 날짜는 `Day`라는 이름표를 단 문자열이고 `parseCellQuery`만 만듭니다. 그래서 저장된 날짜와 문자열로 비교해도 맞습니다.
 - **넣어 주는 것은 값입니다.** `resolveCell(cell, { rules, componentOrder })`는 저장소를 모르고 규칙 목록과 세목 순서만 받습니다. `parseCellQuery`는 `Dataset` 전체가 아니라 읽는 조회 셋만 받습니다. 둘 다 손으로 만든 값으로 테스트하고, 뒤따르는 이슈가 더 좁은 규칙 목록을 넘겨도 `cell.ts`를 고치지 않습니다. `Matrix`를 받는 곳(뒤따를 `engine`)은 테스트에서 가짜 `Matrix`를 넣을 수 있습니다. `Matrix`가 객체 타입이기 때문입니다.
-- **뒤따르는 이슈가 붙는 방법.** 두 날짜 비교(#48)와 단면(#49)은 `Matrix`의 멤버로 붙고 `resolveCell`과 `compareForListing`을 다시 씁니다. 칸 조회는 고치지 않습니다. 나열 순서와 정부안 판정이 `query` 안에만 있으므로, 부르는 쪽이 두 규칙을 다시 구현할 일이 없어야 합니다. 새 멤버가 그 일을 맡습니다.
+- **뒤따르는 이슈가 붙는 방법.** 두 날짜 비교(#48)는 `Matrix`의 멤버로 붙었고 단면(#49)도 그렇게 붙습니다. 둘 다 `resolveCell`과 `compareForListing`을 다시 씁니다. 칸 조회는 고치지 않습니다. 나열 순서와 정부안 판정이 `query` 안에만 있으므로, 부르는 쪽이 두 규칙을 다시 구현할 일이 없어야 합니다. 새 멤버가 그 일을 맡습니다.
 - **일부러 추상화하지 않은 것.**
   - 선택 단계(대상, 기간, 법적 상태, 검토 상태)를 끼워 넣는 전략은 두지 않습니다. 단계는 두 엔진이 맞춰야 하는 규칙이고, 끼워 넣을 수 있으면 `cases.json`이 정하지 않은 조회를 만들 수 있습니다. 구현도 하나뿐입니다.
   - 규칙을 훑는 일 앞에 인터페이스를 두지 않습니다. 구현이 하나이고, 색인은 재 보기 전에는 만들지 않기로 했습니다. 필요해지면 `resolveCell`에 넘기는 값이 바뀔 뿐입니다.
