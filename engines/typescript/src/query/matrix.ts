@@ -1,20 +1,55 @@
-import { parseCellQuery } from './arguments.ts';
-import type { CellQuery } from './arguments.ts';
+import { parseCellQuery, QueryError, unknownId } from './arguments.ts';
+import type { CellQuery, QueryItemKind } from './arguments.ts';
 import { resolveCell, toCellResult } from './cell.ts';
 import type { CellResult } from './cell.ts';
+import { copy } from './copy.ts';
 import { createDataset } from './dataset.ts';
-import type { DatasetInput } from './dataset.ts';
+import type { Account, DatasetInput, Member, Metric, Product, Rule, Source } from './dataset.ts';
 
-/** Everything a caller can ask of one dataset. */
-export type Matrix = {
-  /** QUERY.md "칸 조회". */
-  cell(query: CellQuery): CellResult;
+/** The four axes, each in the order of the taxonomy file. */
+export type Taxonomy = {
+  readonly accounts: readonly Account[];
+  readonly products: readonly Product[];
+  readonly metrics: readonly Metric[];
+  readonly components: readonly Member[];
 };
 
+/**
+ * Everything a caller can ask of one dataset. Nothing it returns is shared with the matrix,
+ * so changing a returned value changes neither the matrix nor a later answer.
+ */
+export type Matrix = {
+  /** The axes, for a caller that builds controls or a grid. Each read is a new copy. */
+  readonly taxonomy: Taxonomy;
+  /** QUERY.md "칸 조회". Throws `QueryError` for arguments the caller can fix. */
+  cell(query: CellQuery): CellResult;
+  /** The full recorded rule behind an entry's `rule_id`. Throws `QueryError` for an ID that does not exist. */
+  rule(id: string): Rule;
+  /** A source a rule names. Throws `QueryError` for an ID that does not exist. */
+  source(id: string): Source;
+};
+
+function find<T>(kind: QueryItemKind, items: ReadonlyMap<string, T>, id: string): T {
+  const item = items.get(id);
+  if (item === undefined) throw new QueryError([unknownId(kind, id)]);
+  return item;
+}
+
+/** Throws `DataError` when the data cannot be built. */
 export function createMatrix(input: DatasetInput): Matrix {
   const dataset = createDataset(input);
   const source = { rules: [...dataset.rules.values()], componentOrder: [...dataset.components.keys()] };
   return {
+    get taxonomy() {
+      return copy({
+        accounts: [...dataset.accounts.values()],
+        products: [...dataset.products.values()],
+        metrics: [...dataset.metrics.values()],
+        components: [...dataset.components.values()],
+      });
+    },
     cell: (query) => toCellResult(resolveCell(parseCellQuery(dataset, query), source)),
+    rule: (id) => copy(find('rule', dataset.rules, id)),
+    source: (id) => copy(find('source', dataset.sources, id)),
   };
 }
