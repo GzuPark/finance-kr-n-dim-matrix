@@ -292,7 +292,7 @@ describe('eligibility rule', () => {
 });
 
 describe('rule situation', () => {
-  const conditions = ['연금소득 합계가 분리과세 기준금액을 넘는 경우'];
+  const conditions = ['가상 조건'];
 
   test('a situation with conditions is accepted', () => {
     accepts('rules', rulesWith({ situation: 'non_annuity_withdrawal', conditions }));
@@ -312,6 +312,18 @@ describe('rule situation', () => {
 
   test('a situation without conditions is rejected', () => {
     rejects('rules', rulesWith({ situation: 'non_annuity_withdrawal' }));
+  });
+
+  test('a situation on an eligibility rule is rejected', () => {
+    const document = rulesWithout('value');
+    Object.assign(document.rules[0], {
+      metric: 'eligibility',
+      event: 'buy',
+      state: 'ineligible',
+      situation: 'non_annuity_withdrawal',
+      conditions,
+    });
+    rejects('rules', document);
   });
 });
 
