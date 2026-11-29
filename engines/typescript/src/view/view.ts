@@ -1,5 +1,5 @@
 import { isPending, QueryError } from '../query/index.ts';
-import type { CellQuery, CellResult, Entry, Matrix, QueryProblem, Value } from '../query/index.ts';
+import type { CellQuery, CellResult, Entry, Matrix, QueryProblem } from '../query/index.ts';
 import { parseDecimal } from './decimal.ts';
 import type { CellDisplay, CellInput, DisplayTable, Item, ItemValue } from './model.ts';
 import { reduceCell } from './reduce.ts';
@@ -26,39 +26,50 @@ export type View = {
   readonly situations: readonly SelectableSituation[];
   /** The one value of a cell, with its footnotes. CELL_VALUE.md. Throws `QueryError` for arguments the caller can fix, a `situation` among them. */
   display(query: DisplayQuery): CellDisplay;
-  /** The cells with their footnotes numbered for one table. Throws `QueryError` for arguments the caller can fix. */
+  /** The cells with their footnotes numbered for one table. Throws `QueryError` with the problems of the first invalid cell, and of the `situation`. */
   displayTable(query: TableQuery): DisplayTable;
 };
 
-function toValue(value: Value): ItemValue {
-  switch (value.type) {
-    case 'rate':
-      return { type: 'rate', rate: parseDecimal(value.rate), base: value.base };
-    case 'amount':
-      return { type: 'amount', amount: value.amount };
-    case 'duration':
-      return { type: 'duration', years: value.years };
-    case 'text':
-      return { type: 'text', text: value.text };
-  }
-}
-
+/** What one entry holds, as the reduction reads it. */
 function toItemValue(entry: Entry): ItemValue {
   switch (entry.state) {
-    case 'value':
-      return toValue(entry.value);
+    case 'value': {
+      const { value } = entry;
+      switch (value.type) {
+        case 'rate':
+          return { type: 'rate', rate: parseDecimal(value.rate), base: value.base };
+        case 'amount':
+          return { type: 'amount', amount: value.amount };
+        case 'duration':
+          return { type: 'duration', years: value.years };
+        case 'text':
+          return { type: 'text', text: value.text };
+        default: {
+          const unreachable: never = value;
+          return unreachable;
+        }
+      }
+    }
     case 'unknown':
       return { type: 'unknown' };
     case 'not_applicable':
       return { type: 'not_applicable' };
-    default:
+    case 'exempt':
+    case 'deferred':
+    case 'allowed':
+    case 'ineligible':
       return { type: 'state', state: entry.state };
+    default: {
+      const unreachable: never = entry;
+      return unreachable;
+    }
   }
 }
 
 const isSelectable = (value: unknown): value is SelectableSituation => SELECTABLE_SITUATIONS.some((situation) => situation === value);
+const isChoice = (value: unknown): value is SelectableSituation | undefined => value === undefined || isSelectable(value);
 
-const invalidSituation: QueryProblem = {
+const INVALID_SITUATION: QueryProblem = {
   code: 'invalid_argument',
   key: 'situation',
   expected: 'situation',
@@ -66,18 +77,18 @@ const invalidSituation: QueryProblem = {
 };
 
 /**
- * Runs `fetch`, then rejects a situation a screen cannot offer. One `QueryError` carries the problems of the
- * cells first and the problem of the situation last.
+ * Runs `read` once and checks the situation. One `QueryError` carries the problems of `read` first and the
+ * problem of the situation last.
  */
-function fetchIn<T>(situation: unknown, fetch: () => T): readonly [T, SelectableSituation | undefined] {
-  if (situation === undefined || isSelectable(situation)) return [fetch(), situation];
+function readInSituation<T>(situation: unknown, read: () => T): readonly [T, SelectableSituation | undefined] {
   try {
-    fetch();
+    const answer = read();
+    if (isChoice(situation)) return [answer, situation];
   } catch (error) {
-    if (error instanceof QueryError) throw new QueryError([...error.problems, invalidSituation]);
-    throw error;
+    if (!(error instanceof QueryError) || isChoice(situation)) throw error;
+    throw new QueryError([...error.problems, INVALID_SITUATION]);
   }
-  throw new QueryError([invalidSituation]);
+  throw new QueryError([INVALID_SITUATION]);
 }
 
 /** Reads a taxonomy once, and each entry's rule when a cell is asked. */
@@ -107,11 +118,11 @@ export function createView(source: ViewSource): View {
       return [...SELECTABLE_SITUATIONS];
     },
     display({ situation, ...cell }) {
-      const [answer, chosen] = fetchIn(situation, () => source.cell(cell));
+      const [answer, chosen] = readInSituation(situation, () => source.cell(cell));
       return reduceCell(toInput(answer), chosen);
     },
     displayTable({ cells, situation, ...shared }) {
-      const [answers, chosen] = fetchIn(situation, () => cells.map(({ account, product, metric }) => source.cell({ ...shared, account, ...(product !== undefined && { product }), metric })));
+      const [answers, chosen] = readInSituation(situation, () => cells.map(({ account, product, metric }) => source.cell({ ...shared, account, ...(product !== undefined && { product }), metric })));
       return numberFootnotes(answers.map((answer) => reduceCell(toInput(answer), chosen)));
     },
   };
