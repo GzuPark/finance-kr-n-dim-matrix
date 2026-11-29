@@ -1,4 +1,4 @@
-import type { LegalStatus, ReviewStatus, RuleState } from './rule.ts';
+import type { LegalStatus, ReviewStatus, RuleState, Situation } from './rule.ts';
 
 /** What the caller passes. Each value is the parsed JSON of one file. */
 export type DatasetInput = {
@@ -49,6 +49,7 @@ type RuleCommon = {
   readonly metric: string;
   readonly component?: string;
   readonly conditions?: readonly string[];
+  readonly situation?: Situation;
   readonly event?: string;
   readonly effective_from: IsoDate;
   readonly effective_to: IsoDate | null;

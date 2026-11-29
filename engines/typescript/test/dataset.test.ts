@@ -23,6 +23,13 @@ test('모든 규칙 파일의 규칙이 하나의 데이터로 합쳐진다', as
   for (const id of ruleIdsOf(input)) assert.equal(matrix.rule(id).id, id);
 });
 
+test('규칙을 읽으면 기록된 상황이 그대로 나오고 적지 않은 규칙에는 없다', async () => {
+  const matrix = createMatrix(await readContractInput());
+
+  assert.equal(matrix.rule('sample_situation_c9e0').situation, 'pension_over_threshold_separate');
+  assert.equal(matrix.rule('sample_fee_a1b2').situation, undefined);
+});
+
 test('data/ 의 실제 데이터가 오류 없이 합쳐지고 개수가 파일과 같다', async () => {
   const input = await readRealInput();
   const taxonomy = input.taxonomy as Record<string, readonly Listed[]>;

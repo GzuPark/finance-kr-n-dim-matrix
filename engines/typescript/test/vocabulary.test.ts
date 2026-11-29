@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { LEGAL_STATUSES, REVIEW_STATUSES, RULE_STATES } from '../src/query/rule.ts';
+import { LEGAL_STATUSES, REVIEW_STATUSES, RULE_STATES, SITUATIONS } from '../src/query/rule.ts';
 import { readSchema } from './support/schemas.ts';
 
 type Json = Record<string, unknown>;
@@ -35,4 +35,10 @@ test('엔진이 아는 검토 상태가 스키마의 검토 상태와 같다', a
   const rule = await ruleSchema();
 
   assert.deepEqual(new Set(REVIEW_STATUSES), new Set(rule.properties['review_status']?.enum));
+});
+
+test('엔진이 아는 상황이 스키마의 상황과 같다', async () => {
+  const rule = await ruleSchema();
+
+  assert.deepEqual(new Set(SITUATIONS), new Set(rule.properties['situation']?.enum));
 });
