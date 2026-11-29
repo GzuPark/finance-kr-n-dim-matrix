@@ -54,6 +54,35 @@ test('공개 진입점은 모든 모듈을 가져올 수 있다', () => {
   assert.deepEqual(specifiers('index.ts', "export { createEngine } from './engine/engine.ts';"), []);
 });
 
+test('문장 속의 import 낱말은 위반이 아니다', () => {
+  const text = "throw new Error(`cannot find; import it from 'query' first`);\n// we import cells from 'the caller'";
+
+  assert.deepEqual(specifiers('query/cell.ts', text), []);
+});
+
+test('템플릿 문자열로 쓴 동적 import 도 검사한다', () => {
+  assert.deepEqual(specifiers('query/c.ts', 'await import(`../view/c.ts`);'), ['../view/c.ts']);
+});
+
+test('주석이 낀 동적 import 도 검사한다', () => {
+  assert.deepEqual(specifiers('query/c.ts', "await import(/* x */ '../view/c.ts');"), ['../view/c.ts']);
+});
+
+test('import 절에 주석이 있어도 검사한다', () => {
+  assert.deepEqual(specifiers('query/b.ts', "import { a } // it's\nfrom '../view/b.ts';"), ['../view/b.ts']);
+});
+
+test('타입 자리의 import 형식도 검사한다', () => {
+  assert.deepEqual(specifiers('query/b.ts', "type X = import('../view/b.ts').Y;"), ['../view/b.ts']);
+});
+
+test('경로를 알 수 없는 동적 import 는 위반이다', () => {
+  assert.deepEqual(specifiers('query/c.ts', 'await import(`../${name}.ts`);\nawait import(name);'), [
+    '동적 import',
+    '동적 import',
+  ]);
+});
+
 test('엔진의 소스는 모듈 표를 지킨다', async () => {
   assert.deepEqual(findViolations(await readSources()), []);
 });
