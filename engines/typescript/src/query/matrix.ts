@@ -2,7 +2,7 @@ import { parseCellQuery, QueryError, unknownId } from './arguments.ts';
 import type { CellQuery, QueryItemKind } from './arguments.ts';
 import { resolveCell, toCellResult } from './cell.ts';
 import type { CellResult } from './cell.ts';
-import { copy } from './copy.ts';
+import { jsonCopy } from './json-copy.ts';
 import { createDataset } from './dataset.ts';
 import type { Account, DatasetInput, Member, Metric, Product, Rule, Source } from './dataset.ts';
 
@@ -41,7 +41,7 @@ export function createMatrix(input: DatasetInput): Matrix {
   const source = { rules: [...dataset.rules.values()], componentOrder: [...dataset.components.keys()] };
   return {
     get taxonomy() {
-      return copy({
+      return jsonCopy({
         accounts: [...dataset.accounts.values()],
         products: [...dataset.products.values()],
         metrics: [...dataset.metrics.values()],
@@ -49,7 +49,7 @@ export function createMatrix(input: DatasetInput): Matrix {
       });
     },
     cell: (query) => toCellResult(resolveCell(parseCellQuery(dataset, query), source)),
-    rule: (id) => copy(find('rule', dataset.rules, id)),
-    source: (id) => copy(find('source', dataset.sources, id)),
+    rule: (id) => jsonCopy(find('rule', dataset.rules, id)),
+    source: (id) => jsonCopy(find('source', dataset.sources, id)),
   };
 }

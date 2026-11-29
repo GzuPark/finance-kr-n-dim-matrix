@@ -1,5 +1,5 @@
 import type { Day, ValidCell } from './arguments.ts';
-import { copy } from './copy.ts';
+import { jsonCopy } from './json-copy.ts';
 import type { Rule, RuleOutcome } from './dataset.ts';
 import { isPending } from './rule.ts';
 
@@ -50,12 +50,26 @@ function select(rules: readonly Rule[], target: Target): Rule[] {
   );
 }
 
-export function compareForListing(componentOrder: readonly string[]): (a: Rule, b: Rule) => number {
+type Comparison = (a: Rule, b: Rule) => number;
+
+const byComponent = (componentOrder: readonly string[]): Comparison => {
   const rank = (rule: Rule) => (rule.component === undefined ? -1 : componentOrder.indexOf(rule.component));
-  return (a, b) =>
-    rank(a) - rank(b) ||
-    Number(isPending(a.legal_status)) - Number(isPending(b.legal_status)) ||
-    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  return (a, b) => rank(a) - rank(b);
+};
+
+const currentBeforePending: Comparison = (a, b) => Number(isPending(a.legal_status)) - Number(isPending(b.legal_status));
+
+const byRuleId: Comparison = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+export function compareForListing(componentOrder: readonly string[]): Comparison {
+  const keys = [byComponent(componentOrder), currentBeforePending, byRuleId];
+  return (a, b) => {
+    for (const compare of keys) {
+      const order = compare(a, b);
+      if (order !== 0) return order;
+    }
+    return 0;
+  };
 }
 
 const ELIGIBILITY = 'eligibility';
@@ -81,11 +95,11 @@ export function resolveCell(cell: ValidCell, source: CellSource): Resolution {
 }
 
 function toEntry(rule: Rule): Entry {
-  const outcome: RuleOutcome = rule.state === 'value' ? { state: 'value', value: copy(rule.value) } : { state: rule.state };
+  const outcome: RuleOutcome = rule.state === 'value' ? { state: 'value', value: jsonCopy(rule.value) } : { state: rule.state };
   return {
     rule_id: rule.id,
     ...(rule.component !== undefined && { component: rule.component }),
-    ...(rule.conditions !== undefined && { conditions: copy(rule.conditions) }),
+    ...(rule.conditions !== undefined && { conditions: jsonCopy(rule.conditions) }),
     ...outcome,
   };
 }
