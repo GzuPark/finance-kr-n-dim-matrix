@@ -108,11 +108,7 @@
         "isa_productive"
       ],
       "metric": "tax_free_allowance",
-      "state": "value",
-      "value": {
-        "type": "text",
-        "text": "한도 없음"
-      },
+      "state": "unlimited",
       "effective_from": "2027-01-01",
       "effective_to": null,
       "date_basis": "termination_date",
