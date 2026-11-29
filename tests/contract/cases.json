@@ -1113,6 +1113,24 @@
       "expected": { "kind": "rate", "text": "1.1~3.3%", "footnotes": ["양도소득과세표준의 4.4% (가상 조건 다)"] }
     },
     {
+      "id": "display_duration_before_amount_shows_the_duration",
+      "description": "8번 2. 금액, 기간, 문장 가운데 나열 순서의 첫 건을 보인다. 기간이 금액보다 앞이면 기간을 보이고 금액은 각주이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_mix_a", "metric": "sample_display" },
+      "expected": { "kind": "duration", "text": "9년", "footnotes": ["기본공제 300만원"] }
+    },
+    {
+      "id": "display_sentence_before_amount_shows_the_requirement",
+      "description": "8번 2. 문장이 금액보다 앞이면 `요건 있음`을 보이고 금액은 각주이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_mix_b", "metric": "sample_display" },
+      "expected": { "kind": "requirement", "text": "요건 있음", "footnotes": ["기본공제 250만원"] }
+    },
+    {
+      "id": "display_amount_before_duration_and_sentence_shows_the_amount",
+      "description": "8번 2. 금액이 맨 앞이면 금액을 보이고 기간과 문장은 나열 순서대로 각주이다",
+      "query": { "type": "display", "date": "2026-06-01", "account": "sample_account_e", "product": "sample_p_mix_c", "metric": "sample_display" },
+      "expected": { "kind": "amount", "text": "120만원", "footnotes": ["소득세 8년", "지방소득세 가상 요건 문장"] }
+    },
+    {
       "id": "display_table_numbers_footnotes_in_reading_order",
       "description": "표. 같은 문장은 번호 하나를 함께 쓰고, 번호는 읽는 순서로 처음 나오는 차례로 매긴다. 칸의 번호는 그 칸의 각주 순서이므로 `[2, 1]`일 수 있다. 빈칸과 각주가 없는 칸에는 `marks`가 없다",
       "query": {

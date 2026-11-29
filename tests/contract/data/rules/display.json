@@ -5245,6 +5245,209 @@
       "review_status": "source_checked",
       "checked_at": "2026-11-28",
       "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_f001",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_mix_a"
+      ],
+      "metric": "sample_display",
+      "component": "basic_deduction",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 3000000,
+        "currency": "KRW"
+      },
+      "event": "sell",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_f002",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_mix_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "duration",
+        "years": 9
+      },
+      "event": "sell",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_f003",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_mix_b"
+      ],
+      "metric": "sample_display",
+      "component": "basic_deduction",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 2500000,
+        "currency": "KRW"
+      },
+      "event": "sell",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_f004",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_mix_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "text",
+        "text": "가상 요건 문장"
+      },
+      "event": "sell",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_f005",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_mix_c"
+      ],
+      "metric": "sample_display",
+      "component": "local_income_tax",
+      "state": "value",
+      "value": {
+        "type": "text",
+        "text": "가상 요건 문장"
+      },
+      "event": "sell",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_f006",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_mix_c"
+      ],
+      "metric": "sample_display",
+      "component": "income_tax",
+      "state": "value",
+      "value": {
+        "type": "duration",
+        "years": 8
+      },
+      "event": "sell",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_f007",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_mix_c"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 1200000,
+        "currency": "KRW"
+      },
+      "event": "sell",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
     }
   ]
 }

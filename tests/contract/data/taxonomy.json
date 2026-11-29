@@ -651,6 +651,27 @@
       "kind": "stock",
       "listing": "kr",
       "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_mix_a",
+      "name": "가상 상품 (혼합 가)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_mix_b",
+      "name": "가상 상품 (혼합 나)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_mix_c",
+      "name": "가상 상품 (혼합 다)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
     }
   ],
   "metrics": [
