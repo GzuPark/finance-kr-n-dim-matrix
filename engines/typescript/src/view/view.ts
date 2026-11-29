@@ -122,7 +122,7 @@ export function createView(source: ViewSource): View {
       return reduceCell(toInput(answer), chosen);
     },
     displayTable({ cells, situation, ...shared }) {
-      const [answers, chosen] = readInSituation(situation, () => cells.map(({ account, product, metric }) => source.cell({ ...shared, account, ...(product !== undefined && { product }), metric })));
+      const [answers, chosen] = readInSituation(situation, () => cells.map((cell) => source.cell({ ...shared, account: cell?.account, ...(cell?.product !== undefined && { product: cell.product }), metric: cell?.metric })));
       return numberFootnotes(answers.map((answer) => reduceCell(toInput(answer), chosen)));
     },
   };

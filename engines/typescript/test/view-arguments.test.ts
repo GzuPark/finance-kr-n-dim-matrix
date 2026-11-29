@@ -72,6 +72,23 @@ test('표는 칸이 틀려도 상황을 검사해 그 문제 뒤에 붙인다', 
   ]);
 });
 
+const ACCOUNT_PROBLEM = { code: 'invalid_argument', key: 'account', kind: undefined };
+const METRIC_PROBLEM = { code: 'invalid_argument', key: 'metric', kind: undefined };
+
+for (const missing of [null, undefined]) {
+  test(`표의 칸이 ${missing} 이면 계좌와 지표의 문제를 알린다`, () => {
+    const query = { date: cell.date, cells: [missing] } as unknown as TableQuery;
+
+    assert.deepStrictEqual(problemsOf(() => view.displayTable(query)), [ACCOUNT_PROBLEM, METRIC_PROBLEM]);
+  });
+
+  test(`표의 칸이 ${missing} 이고 상황도 틀리면 상황의 문제가 마지막이다`, () => {
+    const query = { date: cell.date, situation: 'non_annuity_withdrawal', cells: [missing] } as unknown as TableQuery;
+
+    assert.deepStrictEqual(problemsOf(() => view.displayTable(query)), [ACCOUNT_PROBLEM, METRIC_PROBLEM, SITUATION_PROBLEM]);
+  });
+}
+
 test('Matrix 가 아닌 가짜 원천으로도 만들 수 있다', () => {
   const fake: ViewSource = {
     taxonomy: { accounts: [], products: [], metrics: [], components: [{ id: 'income_tax', name: '가짜 소득세' }] },
