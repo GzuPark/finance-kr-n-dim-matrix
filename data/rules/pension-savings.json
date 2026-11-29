@@ -540,6 +540,7 @@
       "conditions": [
         "연금외수령"
       ],
+      "situation": "non_annuity_withdrawal",
       "effective_from": "2025-01-01",
       "effective_to": null,
       "date_basis": "payment_date",
@@ -672,6 +673,7 @@
         "연금소득 합계가 분리과세 기준금액 초과",
         "분리과세 선택"
       ],
+      "situation": "pension_over_threshold_separate",
       "effective_from": "2025-01-01",
       "effective_to": null,
       "date_basis": "payment_date",
