@@ -140,6 +140,41 @@
       }
     },
     {
+      "id": "first_ineligible_rule_in_listing_order_is_cited",
+      "description": "거래 불가 규칙이 여럿이면 나열 순서의 첫 규칙을 근거로 가리킨다. 파일에 먼저 적힌 규칙이 아니다",
+      "query": { "type": "cell", "date": "2026-01-01", "account": "sample_account_c", "product": "sample_product", "metric": "sample_fee" },
+      "expected": { "status": "ineligible", "entries": [], "eligibility_rule": "sample_eligibility_9a0b" }
+    },
+    {
+      "id": "pending_ineligible_rule_is_not_cited_first_when_pending_is_included",
+      "description": "정부안을 포함해도 현재 규칙이 먼저이므로, 규칙 ID가 앞서는 정부안이 거래 불가의 근거가 되지 않는다",
+      "query": { "type": "cell", "date": "2026-01-01", "account": "sample_account_c", "product": "sample_product", "metric": "sample_fee", "include_pending": true },
+      "expected": { "status": "ineligible", "entries": [], "eligibility_rule": "sample_eligibility_9a0b" }
+    },
+    {
+      "id": "passed_rule_is_hidden_by_default",
+      "description": "의결된 안도 정부안이므로 기본 조회에서 빠진다",
+      "query": { "type": "cell", "date": "2026-06-01", "account": "sample_account_b", "product": "kr_stock_kosdaq", "metric": "sample_fee" },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          { "rule_id": "sample_fee_9f0a", "component": "securities_transaction_tax", "state": "value", "value": { "type": "rate", "rate": "0.002", "base": "sale_proceeds" } }
+        ]
+      }
+    },
+    {
+      "id": "passed_rule_is_listed_after_the_current_rule",
+      "description": "같은 세목에서 의결된 안은 규칙 ID가 앞서도 현재 규칙보다 뒤에 나열한다",
+      "query": { "type": "cell", "date": "2026-06-01", "account": "sample_account_b", "product": "kr_stock_kosdaq", "metric": "sample_fee", "include_pending": true },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          { "rule_id": "sample_fee_9f0a", "component": "securities_transaction_tax", "state": "value", "value": { "type": "rate", "rate": "0.002", "base": "sale_proceeds" } },
+          { "rule_id": "sample_fee_0d9e", "component": "securities_transaction_tax", "state": "value", "value": { "type": "rate", "rate": "0.001", "base": "sale_proceeds" } }
+        ]
+      }
+    },
+    {
       "id": "rules_with_different_conditions_are_listed_together",
       "description": "조건이 다른 규칙은 하나를 고르지 않고 조건과 함께 모두 나열한다",
       "query": { "type": "cell", "date": "2026-01-01", "account": "sample_account_a", "product": "us_stock", "metric": "sample_fee" },
