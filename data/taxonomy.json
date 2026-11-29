@@ -159,11 +159,6 @@
       "scope": "account"
     },
     {
-      "id": "withdrawal_rule",
-      "name": "중도 인출",
-      "scope": "account"
-    },
-    {
       "id": "settlement_tax",
       "name": "정산·인출 세금",
       "scope": "account"
