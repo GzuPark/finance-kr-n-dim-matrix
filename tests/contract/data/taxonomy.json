@@ -469,6 +469,181 @@
       "kind": "stock",
       "listing": "kr",
       "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_base_a",
+      "name": "가상 상품 (기준 a)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_base_b",
+      "name": "가상 상품 (기준 b)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_base_c",
+      "name": "가상 상품 (기준 c)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_base_d",
+      "name": "가상 상품 (기준 d)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_base_e",
+      "name": "가상 상품 (기준 e)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_base_f",
+      "name": "가상 상품 (기준 f)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_base_g",
+      "name": "가상 상품 (기준 g)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_stk_c",
+      "name": "가상 상품 (얹힘 다)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_ot_d",
+      "name": "가상 상품 (다른 세액 다)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_ot_c",
+      "name": "가상 상품 (다른 세액 나)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_fl_a",
+      "name": "가상 상품 (외국 먼저 가)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_fl_b",
+      "name": "가상 상품 (외국 먼저 나)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_sit_g",
+      "name": "가상 상품 (상황 사)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_sit_h",
+      "name": "가상 상품 (상황 오)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_na_e",
+      "name": "가상 상품 (해당 없음 마)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_na_f",
+      "name": "가상 상품 (해당 없음 바)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_dup_b",
+      "name": "가상 상품 (중복 나)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_rnd_half_b",
+      "name": "가상 상품 (반올림 가)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_rnd_seven",
+      "name": "가상 상품 (반올림 나)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_rnd_stack",
+      "name": "가상 상품 (반올림 다)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_rng_d",
+      "name": "가상 상품 (범위 라)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_fo_c",
+      "name": "가상 상품 (외국만 다)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_fo_d",
+      "name": "가상 상품 (외국만 라)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_fo_e",
+      "name": "가상 상품 (외국만 마)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_p_unv_b",
+      "name": "가상 상품 (미검증 나)",
+      "kind": "stock",
+      "listing": "kr",
+      "note": "계약 테스트용"
     }
   ],
   "metrics": [
@@ -535,6 +710,10 @@
     {
       "id": "foreign_tax_credit",
       "name": "외국납부세액 차감"
+    },
+    {
+      "id": "brokerage_commission",
+      "name": "증권사 수수료"
     }
   ]
 }
