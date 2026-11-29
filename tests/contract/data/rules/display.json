@@ -5468,6 +5468,26 @@
       "review_status": "source_checked",
       "checked_at": "2026-11-28",
       "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_enrollment_80ab",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "metric": "enrollment_requirement",
+      "state": "no_enrollment_requirement",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "enrollment_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
     }
   ]
 }

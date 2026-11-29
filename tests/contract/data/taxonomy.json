@@ -708,6 +708,11 @@
       "name": "가상 칸의 값",
       "scope": "combination",
       "note": "계약 테스트용"
+    },
+    {
+      "id": "enrollment_requirement",
+      "name": "가입 요건",
+      "scope": "account"
     }
   ],
   "components": [

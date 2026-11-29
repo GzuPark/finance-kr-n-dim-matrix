@@ -1347,6 +1347,62 @@
         ],
         "footnotes": []
       }
+    },
+    {
+      "id": "enrollment_without_requirement",
+      "description": "가입 제한이 없는 상태는 값 없이 조회된다",
+      "query": {
+        "type": "cell",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "metric": "enrollment_requirement"
+      },
+      "expected": {
+        "status": "resolved",
+        "entries": [
+          {
+            "rule_id": "sample_enrollment_80ab",
+            "state": "no_enrollment_requirement"
+          }
+        ]
+      }
+    },
+    {
+      "id": "display_enrollment_without_requirement",
+      "description": "가입 제한이 없는 상태를 전용 문구로 보인다",
+      "query": {
+        "type": "display",
+        "date": "2026-06-01",
+        "account": "sample_account_e",
+        "metric": "enrollment_requirement"
+      },
+      "expected": {
+        "kind": "no_enrollment_requirement",
+        "text": "가입 제한 없음"
+      }
+    },
+    {
+      "id": "table_enrollment_without_requirement",
+      "description": "가입 제한이 없는 상태는 표에서도 각주 없이 보인다",
+      "query": {
+        "type": "display_table",
+        "date": "2026-06-01",
+        "cells": [
+          {
+            "account": "sample_account_e",
+            "metric": "enrollment_requirement"
+          }
+        ]
+      },
+      "expected": {
+        "cells": [
+          {
+            "kind": "no_enrollment_requirement",
+            "text": "가입 제한 없음"
+          }
+        ],
+        "footnotes": []
+      }
     }
   ]
 }
