@@ -1,0 +1,3620 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "sample_display_0f2a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_barred"
+      ],
+      "metric": "eligibility",
+      "state": "ineligible",
+      "event": "buy",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_1a3c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_barred_plan"
+      ],
+      "metric": "eligibility",
+      "state": "ineligible",
+      "event": "buy",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_0a1b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_barred_both"
+      ],
+      "metric": "eligibility",
+      "state": "ineligible",
+      "event": "buy",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_5c6d",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_barred_both"
+      ],
+      "metric": "eligibility",
+      "state": "ineligible",
+      "event": "buy",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_0b1d",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_el_allowed"
+      ],
+      "metric": "eligibility",
+      "state": "allowed",
+      "event": "buy",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_3e4a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_el_mixed"
+      ],
+      "metric": "eligibility",
+      "state": "allowed",
+      "event": "buy",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_2d3f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_el_mixed"
+      ],
+      "metric": "eligibility",
+      "state": "ineligible",
+      "event": "buy",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_7e8f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sit_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.002",
+        "base": "capital_gain"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_9c0d",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sit_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.05",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 인출 조건"
+      ],
+      "situation": "non_annuity_withdrawal",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_5b6c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sit_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.1",
+        "base": "withheld_income_tax"
+      },
+      "event": "sell",
+      "component": "local_income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_3a4b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sit_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.031",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_1a2b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sit_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.0165",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 초과 조건"
+      ],
+      "situation": "pension_over_threshold_separate",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_4d5e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sit_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.011",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "situation": "pension_over_threshold_separate",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_2b3c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sit_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.022",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_8b9c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sit_c"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.04",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 라"
+      ],
+      "situation": "non_annuity_withdrawal",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_6f7a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sit_c"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.0125",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 다"
+      ],
+      "situation": "pension_over_threshold_separate",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_2e3f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sit_d"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.0031",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "local_income_tax",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "situation": "pension_over_threshold_separate",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_0c1d",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sit_d"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.031",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_6c7d",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sit_e"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.013",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 초과 조건"
+      ],
+      "situation": "pension_over_threshold_separate",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_4a5b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sit_e"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.026",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_0a2c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sit_f"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.02",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_8e9f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sit_f"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.03",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "situation": "non_annuity_withdrawal",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_5b6e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_pend_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.002",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "local_income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_3f4a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_pend_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.02",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_1d2e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_pend_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.03",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_9f0a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_pend_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "text",
+        "text": "가상 요건 문장"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_7d8e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_pend_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.017",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_1b2c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_pend_c"
+      ],
+      "metric": "sample_display",
+      "state": "unknown",
+      "event": "sell",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_3d4e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_pend_d"
+      ],
+      "metric": "sample_display",
+      "state": "not_applicable",
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "passed",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_7b8c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_pend_e"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.02",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "proposed",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_5f6a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_pend_e"
+      ],
+      "metric": "sample_display",
+      "state": "unknown",
+      "event": "sell",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_1f2a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_unk_a"
+      ],
+      "metric": "sample_display",
+      "state": "unknown",
+      "event": "sell",
+      "component": "local_income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_9d0e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_unk_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.03",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_5d6e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_unk_b"
+      ],
+      "metric": "sample_display",
+      "state": "unknown",
+      "event": "sell",
+      "component": "local_income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_3b4c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_unk_b"
+      ],
+      "metric": "sample_display",
+      "state": "unknown",
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_9b0c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_na_a"
+      ],
+      "metric": "sample_display",
+      "state": "not_applicable",
+      "event": "sell",
+      "component": "local_income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_7f8a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_na_a"
+      ],
+      "metric": "sample_display",
+      "state": "not_applicable",
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_3e4b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_na_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.0215",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "foreign_withholding_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_1d2f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_na_b"
+      ],
+      "metric": "sample_display",
+      "state": "not_applicable",
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_9d0f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_na_c"
+      ],
+      "metric": "sample_display",
+      "state": "not_applicable",
+      "event": "sell",
+      "component": "local_income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_7c8e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_na_c"
+      ],
+      "metric": "sample_display",
+      "state": "not_applicable",
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_5b6d",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_na_c"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.04",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_3f4b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_na_d"
+      ],
+      "metric": "sample_display",
+      "state": "not_applicable",
+      "event": "sell",
+      "component": "foreign_tax_credit",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_1e2a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_na_d"
+      ],
+      "metric": "sample_display",
+      "state": "not_applicable",
+      "event": "sell",
+      "component": "foreign_withholding_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_7b8d",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sum_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.007",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "local_income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_5a6c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_sum_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.031",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_1d2c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_stk_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.1",
+        "base": "withheld_income_tax"
+      },
+      "event": "sell",
+      "component": "local_income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_9c0e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_stk_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.0275",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_9b0d",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rng_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.004",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "local_income_tax",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_7a8e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rng_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.006",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "local_income_tax",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_5f6c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rng_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.03",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_3e4c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rng_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.02",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_1c2f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rng_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.2",
+        "base": "withheld_income_tax"
+      },
+      "event": "sell",
+      "component": "local_income_tax",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_9a1b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rng_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.1",
+        "base": "withheld_income_tax"
+      },
+      "event": "sell",
+      "component": "local_income_tax",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_7f9a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rng_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.03",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_5e8b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rng_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.02",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_3d6e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rng_c"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.0200004",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_1b4f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rng_c"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.02",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_3c5d",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_pri_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.031",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_1a3b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_pri_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.012",
+        "base": "capital_gain"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_7c8f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_ret_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.055",
+        "base": "taxable_withdrawal"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_0a1c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_ret_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.7",
+        "base": "retirement_income_tax"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_6b8c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_stk_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.05",
+        "base": "income_tax_credit"
+      },
+      "event": "sell",
+      "component": "local_income_tax",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_4f6a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_stk_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.1",
+        "base": "withheld_income_tax"
+      },
+      "event": "sell",
+      "component": "local_income_tax",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_2d4e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_stk_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.031",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_5c7e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_bes_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 5000000,
+        "currency": "KRW"
+      },
+      "event": "sell",
+      "component": "basic_deduction",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_4e8a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_bes_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "duration",
+        "years": 3
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_3b5d",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_bes_a"
+      ],
+      "metric": "sample_display",
+      "state": "exempt",
+      "event": "sell",
+      "component": "local_income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_8d0e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_bes_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.031",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_2d6f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_bes_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "text",
+        "text": "가상 요건 문장"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_1a4c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_bes_a"
+      ],
+      "metric": "sample_display",
+      "state": "deferred",
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_8b1c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_for_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.0215",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "foreign_withholding_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_6a9b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_for_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.031",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_2e4f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_for_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.45",
+        "base": "foreign_tax_paid"
+      },
+      "event": "sell",
+      "component": "foreign_tax_credit",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_0d3e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_for_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.031",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_4a7c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rnd_half_float"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.020005",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_6b9d",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rnd_half"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.001235",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_8c1e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rnd_carry"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.999995",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_0d5f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rnd_zero_small"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.000004",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_2e7a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rnd_zero"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_4f9b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rnd_trailing"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.125",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_8b3e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rnd_sum"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.010004",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "local_income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_6a1d",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_rnd_sum"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.010004",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_2d7b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_st_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 2000000,
+        "currency": "KRW"
+      },
+      "event": "sell",
+      "component": "basic_deduction",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_0c5a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_st_a"
+      ],
+      "metric": "sample_display",
+      "state": "exempt",
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_6f1d",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_st_b"
+      ],
+      "metric": "sample_display",
+      "state": "exempt",
+      "event": "sell",
+      "component": "local_income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_4e9c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_st_b"
+      ],
+      "metric": "sample_display",
+      "state": "deferred",
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_2c7a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_st_c"
+      ],
+      "metric": "sample_display",
+      "state": "exempt",
+      "event": "sell",
+      "component": "local_income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_0b5f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_st_c"
+      ],
+      "metric": "sample_display",
+      "state": "exempt",
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_8a3e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_st_c"
+      ],
+      "metric": "sample_display",
+      "state": "exempt",
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_9a0c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_st_d"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.0215",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "foreign_withholding_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_8f9b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_st_d"
+      ],
+      "metric": "sample_display",
+      "state": "exempt",
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_a3d4",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_am_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 5000000,
+        "currency": "KRW"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 라"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_a6a7",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_am_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 12340000,
+        "currency": "KRW"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 사"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_a0a1",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_am_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 0,
+        "currency": "KRW"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_a5f6",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_am_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 1234567,
+        "currency": "KRW"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 바"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_a2c3",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_am_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 150000000,
+        "currency": "KRW"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 다"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_a4e5",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_am_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 1000000000,
+        "currency": "KRW"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 마"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_a1b2",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_am_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "amount",
+        "amount": 300000000,
+        "currency": "KRW"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_b9c0",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_dur_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "duration",
+        "years": 3
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_b8b9",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_dur_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "duration",
+        "years": 5
+      },
+      "event": "sell",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_1e2f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_txt_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "text",
+        "text": "가상 요건 문장 이"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_0d1e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_txt_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "text",
+        "text": "가상 요건 문장 일"
+      },
+      "event": "sell",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_2f3a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_ot_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.1",
+        "base": "withheld_income_tax"
+      },
+      "event": "sell",
+      "component": "local_income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_4b5d",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_ot_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.1",
+        "base": "withheld_income_tax"
+      },
+      "event": "sell",
+      "component": "local_income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_3a4c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_ot_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.7",
+        "base": "retirement_income_tax"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_6d7f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_fo_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.45",
+        "base": "foreign_tax_paid"
+      },
+      "event": "sell",
+      "component": "foreign_tax_credit",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_5c6e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_fo_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.0215",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "foreign_withholding_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_7e8a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_fo_b"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "text",
+        "text": "가상 요건 문장"
+      },
+      "event": "sell",
+      "component": "foreign_withholding_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_d5a6",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_fn_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.012",
+        "base": "capital_gain"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 다",
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_4f5b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_fn_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.031",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_8d9f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_dup_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.012",
+        "base": "capital_gain"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 가, 가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_c7c8",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_dup_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.012",
+        "base": "capital_gain"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "conditions": [
+        "가상 조건 가",
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_6b7d",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_dup_a"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.031",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_9e0a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_unv"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.03",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "unverified",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_0f1b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_plain"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.02",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_5e6a",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_tbl_y"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.0215",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "foreign_withholding_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_4d5f",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_tbl_y"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "text",
+        "text": "가상 요건 문장"
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 가"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_3c4e",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_tbl_y"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.012",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_7a8c",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_tbl_z"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "duration",
+        "years": 3
+      },
+      "event": "sell",
+      "conditions": [
+        "가상 조건 나"
+      ],
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    },
+    {
+      "id": "sample_display_6f7b",
+      "accounts": [
+        "sample_account_e"
+      ],
+      "products": [
+        "sample_p_tbl_z"
+      ],
+      "metric": "sample_display",
+      "state": "value",
+      "value": {
+        "type": "rate",
+        "rate": "0.05",
+        "base": "dividend"
+      },
+      "event": "sell",
+      "component": "income_tax",
+      "effective_from": "2026-01-01",
+      "effective_to": null,
+      "date_basis": "settlement_date",
+      "legal_status": "notice",
+      "sources": [
+        {
+          "id": "sample_notice"
+        }
+      ],
+      "review_status": "source_checked",
+      "checked_at": "2026-11-28",
+      "note": "계약 테스트용 가상 규칙"
+    }
+  ]
+}
