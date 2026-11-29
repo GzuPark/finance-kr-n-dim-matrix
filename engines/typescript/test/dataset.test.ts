@@ -348,3 +348,13 @@ test('규칙 파일을 넘기는 순서가 달라도 문제 목록이 같다', a
     { input: 'rules', label: 'c.json' },
   ]);
 });
+
+test('문제 없이는 DataError 를 만들 수 없다', () => {
+  const problem: DataProblem = { code: 'malformed_file', origin: { input: 'sources' }, message: 'x' };
+
+  // @ts-expect-error problems is a non-empty tuple
+  const empty = new DataError([]);
+
+  assert.deepEqual(new DataError([problem]).problems, [problem]);
+  assert.ok(empty instanceof DataError);
+});
