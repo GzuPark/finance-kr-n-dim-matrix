@@ -85,24 +85,151 @@ export type Dataset = {
   readonly rules: ReadonlyMap<string, Rule>;
 };
 
-type Item = { readonly id: string };
+/** Where a problem came from: the taxonomy, the sources, or a rule file by the caller's label. */
+export type Origin =
+  | { readonly input: 'taxonomy' }
+  | { readonly input: 'sources' }
+  | { readonly input: 'rules'; readonly label: string };
 
-const byId = <T extends Item>(items: readonly T[]): Map<string, T> => new Map(items.map((item) => [item.id, item]));
+export type ItemKind = 'account' | 'product' | 'metric' | 'component' | 'source' | 'rule';
+
+export type DataProblem = { readonly message: string } & (
+  | { readonly code: 'unsupported_version'; readonly origin: Origin; readonly found: unknown }
+  | {
+      readonly code: 'malformed_file';
+      readonly origin: Origin;
+      /** The list that is missing or not an array. Absent when the whole file is not an object. */
+      readonly key?: string;
+    }
+  | {
+      readonly code: 'duplicate_id';
+      readonly kind: ItemKind;
+      readonly id: string;
+      /** Every place that holds the ID, in the order found. Two or more. */
+      readonly origins: readonly Origin[];
+    }
+  | {
+      readonly code: 'unknown_component';
+      readonly origin: Origin;
+      readonly rule: string;
+      readonly component: string;
+    }
+);
+
+/** Thrown by `createDataset`. Carries every problem found, and never none. */
+export class DataError extends Error {
+  readonly problems: readonly DataProblem[];
+
+  constructor(problems: readonly DataProblem[]) {
+    super(problems.map((problem) => problem.message).join('\n'));
+    this.name = 'DataError';
+    this.problems = problems;
+  }
+}
+
+type Entry<T> = { readonly item: T; readonly origin: Origin };
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const where = (origin: Origin): string => (origin.input === 'rules' ? `rules file ${origin.label}` : origin.input);
+
+/**
+ * Accepts a file only when its version is supported and every list the merge reads is an array.
+ * A rejected file contributes nothing further, so later steps never see a malformed shape.
+ */
+function gate<K extends string>(
+  file: unknown,
+  origin: Origin,
+  keys: readonly K[],
+  problems: DataProblem[],
+): Record<K, readonly unknown[]> | undefined {
+  if (!isObject(file)) {
+    problems.push({ code: 'malformed_file', origin, message: `${where(origin)}: not a JSON object` });
+    return undefined;
+  }
+  if (file['schema_version'] !== 1) {
+    const found = file['schema_version'];
+    problems.push({
+      code: 'unsupported_version',
+      origin,
+      found,
+      message: `${where(origin)}: schema_version is ${JSON.stringify(found)}, only 1 is supported`,
+    });
+    return undefined;
+  }
+  const lists = {} as Record<K, readonly unknown[]>;
+  let usable = true;
+  for (const key of keys) {
+    const list = file[key];
+    if (Array.isArray(list)) {
+      lists[key] = list;
+    } else {
+      usable = false;
+      problems.push({ code: 'malformed_file', origin, key, message: `${where(origin)}: ${key} is missing or not an array` });
+    }
+  }
+  return usable ? lists : undefined;
+}
+
+function indexById<T extends { readonly id: string }>(
+  kind: ItemKind,
+  entries: readonly Entry<T>[],
+  problems: DataProblem[],
+): Map<string, T> {
+  const index = new Map<string, T>();
+  const holders = new Map<string, Origin[]>();
+  for (const { item, origin } of entries) {
+    index.set(item.id, item);
+    const seen = holders.get(item.id);
+    if (seen) seen.push(origin);
+    else holders.set(item.id, [origin]);
+  }
+  for (const [id, origins] of holders) {
+    if (origins.length < 2) continue;
+    problems.push({
+      code: 'duplicate_id',
+      kind,
+      id,
+      origins,
+      message: `${kind} ${id}: defined ${origins.length} times, in ${origins.map(where).join(', ')}`,
+    });
+  }
+  return index;
+}
+
+const entriesOf = <T>(list: readonly unknown[], origin: Origin): Entry<T>[] =>
+  list.map((item) => ({ item: item as T, origin }));
 
 /**
  * Merges files that already passed the schemas and `tools/check-dataset.mjs`.
+ * Throws a `DataError` only when it cannot build or order the dataset without guessing.
  */
 export function createDataset(input: DatasetInput): Dataset {
-  const taxonomy = input.taxonomy as Record<string, readonly any[]>;
-  const sources = input.sources as { sources: readonly Source[] };
-  const rules = Object.values(input.rules).flatMap((file) => (file as { rules: readonly Rule[] }).rules);
-  rules.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return {
-    accounts: byId(taxonomy.accounts as Account[]),
-    products: byId(taxonomy.products as Product[]),
-    metrics: byId(taxonomy.metrics as Metric[]),
-    components: byId(taxonomy.components as Member[]),
-    sources: byId(sources.sources),
-    rules: byId(rules),
-  };
+  const problems: DataProblem[] = [];
+  const taxonomyOrigin: Origin = { input: 'taxonomy' };
+  const sourcesOrigin: Origin = { input: 'sources' };
+
+  const taxonomy = gate(input.taxonomy, taxonomyOrigin, ['accounts', 'products', 'metrics', 'components'], problems);
+  const sourcesFile = gate(input.sources, sourcesOrigin, ['sources'], problems);
+  const ruleEntries: Entry<Rule>[] = [];
+  for (const [label, file] of Object.entries(input.rules)) {
+    const origin: Origin = { input: 'rules', label };
+    const lists = gate(file, origin, ['rules'], problems);
+    if (lists) ruleEntries.push(...entriesOf<Rule>(lists.rules, origin));
+  }
+  ruleEntries.sort((a, b) => (a.item.id < b.item.id ? -1 : a.item.id > b.item.id ? 1 : 0));
+
+  const empty = new Map<never, never>();
+  const accounts = taxonomy ? indexById('account', entriesOf<Account>(taxonomy.accounts, taxonomyOrigin), problems) : empty;
+  const products = taxonomy ? indexById('product', entriesOf<Product>(taxonomy.products, taxonomyOrigin), problems) : empty;
+  const metrics = taxonomy ? indexById('metric', entriesOf<Metric>(taxonomy.metrics, taxonomyOrigin), problems) : empty;
+  const components = taxonomy
+    ? indexById('component', entriesOf<Member>(taxonomy.components, taxonomyOrigin), problems)
+    : empty;
+  const sources = sourcesFile ? indexById('source', entriesOf<Source>(sourcesFile.sources, sourcesOrigin), problems) : empty;
+  const rules = indexById('rule', ruleEntries, problems);
+
+  if (problems.length > 0) throw new DataError(problems);
+  return { accounts, products, metrics, components, sources, rules } as Dataset;
 }
