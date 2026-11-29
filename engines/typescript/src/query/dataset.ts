@@ -221,7 +221,8 @@ export function createDataset(input: DatasetInput): Dataset {
   const taxonomy = gate(input.taxonomy, taxonomyOrigin, ['accounts', 'products', 'metrics', 'components'], problems);
   const sourcesFile = gate(input.sources, sourcesOrigin, ['sources'], problems);
   const ruleEntries: Entry<Rule>[] = [];
-  for (const [label, file] of Object.entries(input.rules)) {
+  for (const label of Object.keys(input.rules).sort()) {
+    const file = input.rules[label];
     const origin: Origin = { input: 'rules', label };
     const lists = gate(file, origin, ['rules'], problems);
     if (lists) for (const entry of entriesOf<Rule>(lists.rules, origin)) ruleEntries.push(entry);

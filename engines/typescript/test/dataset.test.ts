@@ -199,8 +199,8 @@ test('규칙 ID 가 두 파일에 있으면 그 파일을 모두 이름으로 �
   assert.equal(problems.length, 6);
   const first = problems.find((problem) => problem.id === 'kospi_stt_8c89');
   assert.deepEqual(first?.origins, [
-    { input: 'rules', label: 'transaction-tax.json' },
     { input: 'rules', label: 'copy.json' },
+    { input: 'rules', label: 'transaction-tax.json' },
   ]);
 });
 
@@ -310,4 +310,21 @@ test('규칙이 아주 많은 파일 하나도 합칠 수 있다', async () => {
   const dataset = createDataset(withRules(input, { 'big.json': { schema_version: 1, rules } }));
 
   assert.equal(dataset.rules.size, 130_000);
+});
+
+test('규칙 파일을 넘기는 순서가 달라도 문제 목록이 같다', async () => {
+  const input = await readContractInput();
+  const file = input.rules['transaction-tax.json'];
+  const forward = { 'a.json': file, 'b.json': file, 'c.json': file };
+  const backward = { 'c.json': file, 'b.json': file, 'a.json': file };
+
+  const first = problemsOf(withRules(input, forward));
+  const second = problemsOf(withRules(input, backward));
+
+  assert.deepEqual(second, first);
+  assert.deepEqual(dupOf(first)[0]?.origins, [
+    { input: 'rules', label: 'a.json' },
+    { input: 'rules', label: 'b.json' },
+    { input: 'rules', label: 'c.json' },
+  ]);
 });
