@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createMatrix, QueryError } from '../src/index.ts';
-import type { DatasetInput, GridQuery } from '../src/index.ts';
+import type { DatasetInput, DiffGridQuery, GridQuery } from '../src/index.ts';
 import { rule } from './support/small-input.ts';
 
-export function gridInput(): DatasetInput {
+function gridInput(): DatasetInput {
   return {
     taxonomy: {
       schema_version: 1,
@@ -120,5 +120,59 @@ for (const slice of [
 ]) {
   test(`grid validates slices even when accounts are empty ${JSON.stringify(slice)}`, () => {
     assert.throws(() => createMatrix(gridInput()).grid({ date, accounts: [], slice } as GridQuery), QueryError);
+  });
+}
+
+test('diffGrid defaults to the union of accounts active at either endpoint', () => {
+  const result = createMatrix(gridInput()).diffGrid({ from: date, to: '2026-01-01' });
+  assert.deepEqual(result.accounts, ['a', 'b', 'd']);
+  assert.equal(result.combination.length, 12);
+  assert.deepEqual(result.combination[0]?.result, {
+    from_status: 'resolved', to_status: 'unknown',
+    changes: [{ kind: 'removed', from: { rule_id: 'active', state: 'value', value: { type: 'rate', rate: '0.001', base: 'sale_proceeds' } } }],
+  });
+  assert.deepEqual(result.combination[8]?.result, {
+    from_status: 'unknown', to_status: 'resolved',
+    changes: [{ kind: 'added', to: { rule_id: 'future', state: 'value', value: { type: 'rate', rate: '0.001', base: 'sale_proceeds' } } }],
+  });
+  assert.deepEqual(result.account.map(({ account, metric }) => [account, metric]), [['a', 'limit'], ['b', 'limit'], ['d', 'limit']]);
+});
+
+test('diffGrid explicit account selection overrides both endpoint defaults', () => {
+  const matrix = createMatrix(gridInput());
+  assert.deepEqual(matrix.diffGrid({ from: date, to: date, accounts: ['d', 'c', 'd'] }).accounts, ['c', 'd']);
+  assert.deepEqual(matrix.diffGrid({ from: date, to: date, accounts: [] }), { accounts: [], combination: [], account: [] });
+  assert.deepEqual(matrix.diffGrid({ from: date, to: date, include_pending: true }).accounts, ['a', 'b']);
+});
+
+test('diffGrid uses the same slices as grid', () => {
+  const matrix = createMatrix(gridInput());
+  for (const slice of [{ axis: 'account', id: 'b' }, { axis: 'product', id: 'q' }, { axis: 'metric', id: 'fee' }, { axis: 'metric', id: 'limit' }] as const) {
+    const before = matrix.grid({ date, accounts: ['a', 'b', 'c'], slice });
+    const after = matrix.diffGrid({ from: date, to: date, accounts: ['a', 'b', 'c'], slice });
+    assert.deepEqual(after.accounts, before.accounts);
+    assert.deepEqual(after.combination.map(({ result: _result, ...coordinate }) => coordinate), before.combination.map(({ result: _result, ...coordinate }) => coordinate));
+    assert.deepEqual(after.account.map(({ result: _result, ...coordinate }) => coordinate), before.account.map(({ result: _result, ...coordinate }) => coordinate));
+  }
+});
+
+test('diffGrid returns independent nested changes', () => {
+  const matrix = createMatrix(gridInput());
+  const query = { from: date, to: '2026-01-01' };
+  const first = matrix.diffGrid(query);
+  const copied = JSON.parse(JSON.stringify(first));
+  Reflect.set(first.accounts, 0, 'changed');
+  const change = first.combination[0]?.result.changes[0];
+  if (change?.kind === 'removed' && change.from.state === 'value') Reflect.set(change.from.value, 'rate', '9');
+  assert.deepEqual(matrix.diffGrid(query), copied);
+});
+
+for (const invalid of [
+  { from: '2025-02-30' }, { to: 'yesterday' }, { accounts: [undefined] }, { accounts: ['missing'] },
+  { accounts: new Array<string>(1) }, { slice: { axis: 'metric', id: 'missing' } },
+  { slice: { axis: 'invalid', id: 'a' } }, { include_pending: 1 }, { include_unverified: 'yes' },
+]) {
+  test(`diffGrid validates empty grids ${JSON.stringify(invalid)}`, () => {
+    assert.throws(() => createMatrix(gridInput()).diffGrid({ from: date, to: date, accounts: [], ...invalid } as DiffGridQuery), QueryError);
   });
 }
