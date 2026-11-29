@@ -195,10 +195,9 @@ test('문제 없이는 QueryError 를 만들 수 없다', () => {
   const problem: QueryProblem = { code: 'product_required', metric: 'sell_transaction_tax', message: 'x' };
 
   // @ts-expect-error
-  const empty = new QueryError([]);
+  new QueryError([]);
 
   assert.deepEqual(new QueryError([problem]).problems, [problem]);
-  assert.ok(empty instanceof QueryError);
 });
 
 test('쓸 수 없는 데이터는 QueryError 가 아니라 DataError 로 알린다', async () => {
