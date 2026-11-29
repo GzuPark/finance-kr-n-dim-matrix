@@ -6,6 +6,7 @@ export type {
   Change,
   DataProblem,
   DatasetInput,
+  DiffGridQuery,
   DiffQuery,
   DiffResult,
   Entry,

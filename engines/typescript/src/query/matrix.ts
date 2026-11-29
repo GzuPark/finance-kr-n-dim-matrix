@@ -1,7 +1,7 @@
-import { grid } from './grid.ts';
+import { diffGrid, grid } from './grid.ts';
 import type { GridResult } from './grid.ts';
-import { parseCellQuery, parseDiffQuery, parseGridQuery, QueryError, unknownId } from './arguments.ts';
-import type { CellQuery, DiffQuery, GridQuery, QueryItemKind } from './arguments.ts';
+import { parseCellQuery, parseDiffQuery, parseGridQuery, parseDiffGridQuery, QueryError, unknownId } from './arguments.ts';
+import type { CellQuery, DiffQuery, DiffGridQuery, GridQuery, QueryItemKind } from './arguments.ts';
 import { resolveCell, toCellResult } from './cell.ts';
 import type { CellResult } from './cell.ts';
 import { diffCell } from './diff.ts';
@@ -28,6 +28,7 @@ export type Matrix = {
   /** QUERY.md "칸 조회". Throws `QueryError` for arguments the caller can fix. */
   cell(query: CellQuery): CellResult;
   grid(query: GridQuery): GridResult<CellResult>;
+  diffGrid(query: DiffGridQuery): GridResult<DiffResult>;
   /** QUERY.md "두 날짜 비교". Throws `QueryError` for arguments the caller can fix. */
   diff(query: DiffQuery): DiffResult;
   /** The full recorded rule behind an entry's `rule_id`. Throws `QueryError` for an ID that does not exist. */
@@ -56,6 +57,7 @@ export function createMatrix(input: DatasetInput): Matrix {
       });
     },
     cell: (query) => toCellResult(resolveCell(parseCellQuery(dataset, query), source)),
+    diffGrid: (query) => diffGrid(parseDiffGridQuery(dataset, query), dataset, source),
     grid: (query) => grid(parseGridQuery(dataset, query), dataset, source),
     diff: (query) => diffCell(parseDiffQuery(dataset, query), source),
     rule: (id) => jsonCopy(find('rule', dataset.rules, id)),

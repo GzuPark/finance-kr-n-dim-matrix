@@ -30,6 +30,8 @@ export type GridQuery = Pick<CellQuery, 'date' | 'include_pending' | 'include_un
   readonly slice?: GridSlice;
 };
 
+export type DiffGridQuery = Omit<GridQuery, 'date'> & Pick<DiffQuery, 'from' | 'to'>;
+
 type QueryKey = keyof CellQuery | keyof DiffQuery | keyof GridQuery;
 
 export type QueryItemKind = 'account' | 'product' | 'metric' | 'rule' | 'source';
@@ -204,13 +206,15 @@ export function parseDiffQuery(lookups: Lookups, query: RawQuery): { readonly fr
   return from && to && cell ? { from: { ...cell, date: from }, to: { ...cell, date: to } } : failWith(problems);
 }
 
-export type ValidGrid = {
-  readonly date: Day;
+type GridSelection = {
   readonly slice: GridSlice | undefined;
   readonly accounts: readonly Account[] | undefined;
   readonly includePending: boolean;
   readonly includeUnverified: boolean;
 };
+
+export type ValidGrid = GridSelection & { readonly date: Day };
+export type ValidDiffGrid = GridSelection & { readonly from: Day; readonly to: Day };
 
 function readSlice(lookups: Lookups, given: unknown, problems: QueryProblem[]): GridSlice | undefined {
   if (given === undefined) return undefined;
@@ -226,9 +230,7 @@ function readSlice(lookups: Lookups, given: unknown, problems: QueryProblem[]): 
   return undefined;
 }
 
-export function parseGridQuery(lookups: Lookups, query: RawQuery): ValidGrid {
-  const problems: QueryProblem[] = [];
-  const date = readDay(query, 'date', problems);
+function readGridSelection(lookups: Lookups, query: RawQuery, problems: QueryProblem[]): GridSelection | undefined {
   const includePending = optional(query, 'include_pending', 'boolean', isBoolean, problems);
   const includeUnverified = optional(query, 'include_unverified', 'boolean', isBoolean, problems);
   const slice = readSlice(lookups, query.slice, problems);
@@ -245,6 +247,21 @@ export function parseGridQuery(lookups: Lookups, query: RawQuery): ValidGrid {
       accounts = [...lookups.accounts.values()].filter((account) => selected.has(account.id));
     }
   }
-  if (problems.length || !date || !includePending.ok || !includeUnverified.ok) return failWith(problems);
-  return { date, accounts, slice, includePending: includePending.value ?? false, includeUnverified: includeUnverified.value ?? false };
+  if (!includePending.ok || !includeUnverified.ok) return undefined;
+  return { accounts, slice, includePending: includePending.value ?? false, includeUnverified: includeUnverified.value ?? false };
+}
+
+export function parseGridQuery(lookups: Lookups, query: RawQuery): ValidGrid {
+  const problems: QueryProblem[] = [];
+  const date = readDay(query, 'date', problems);
+  const selection = readGridSelection(lookups, query, problems);
+  return !problems.length && date && selection ? { ...selection, date } : failWith(problems);
+}
+
+export function parseDiffGridQuery(lookups: Lookups, query: RawQuery): ValidDiffGrid {
+  const problems: QueryProblem[] = [];
+  const from = readDay(query, 'from', problems);
+  const to = readDay(query, 'to', problems);
+  const selection = readGridSelection(lookups, query, problems);
+  return !problems.length && from && to && selection ? { ...selection, from, to } : failWith(problems);
 }
