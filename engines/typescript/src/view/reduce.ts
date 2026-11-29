@@ -15,7 +15,7 @@ type Shown = { readonly kind: Exclude<DisplayKind, 'blank'>; readonly text: stri
 /** What a cell shows and which entries its footnotes name, in listing order. */
 type Outcome = { readonly shown: Shown; readonly footnoted: readonly Live[] };
 
-const BLANK: CellDisplay = { kind: 'blank', text: '' };
+const blank = (): CellDisplay => ({ kind: 'blank', text: '' });
 const NOT_APPLICABLE: Shown = { kind: 'not_applicable', text: NOT_APPLICABLE_TEXT };
 const ONE = parseDecimal('1');
 const NONE: Range = { low: ZERO, high: ZERO };
@@ -154,9 +154,9 @@ function present(outcome: Outcome, pending: boolean): CellDisplay {
 
 /** CELL_VALUE.md "계산 순서". The one value a cell shows, and its footnotes. */
 export function reduceCell(cell: CellInput, situation: SelectableSituation | undefined): CellDisplay {
-  if (cell.status === 'unknown') return BLANK;
+  if (cell.status === 'unknown') return blank();
   if (cell.status === 'ineligible') return present({ shown: { kind: 'ineligible', text: STATE_WORDS.ineligible }, footnoted: [] }, cell.pending);
   const { items, pending } = preferCurrent(inChosenSituation(cell.items, situation));
   const known = replaceDefaults(items).filter(isKnown);
-  return known.length === 0 ? BLANK : present(settle(known), pending);
+  return known.length === 0 ? blank() : present(settle(known), pending);
 }
