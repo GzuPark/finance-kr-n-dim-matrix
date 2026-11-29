@@ -69,6 +69,8 @@ function spellingProblem(text) {
   if (text !== text.normalize('NFC')) return 'is not in NFC';
   if (text !== text.trim()) return 'has whitespace at the start or the end';
   if (/\s/.test(text.replaceAll(/(?<! ) (?! )/g, ''))) return 'has whitespace other than single spaces';
+  const invisible = text.match(/[\p{Cc}\p{Cf}ᅟᅠ⠀ㅤ]/u);
+  if (invisible) return `has an invisible character U+${invisible[0].codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`;
   return null;
 }
 

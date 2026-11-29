@@ -357,6 +357,32 @@ describe('spelling', () => {
     assert.deepEqual(found(dataset([clean])), []);
   });
 
+  test('a condition with a zero-width space is reported', () => {
+    assert.deepEqual(found(withCondition('국내​상장 주식')), ['unnormalized_text']);
+  });
+
+  test('a condition with a soft hyphen is reported', () => {
+    assert.deepEqual(found(withCondition('국내 상장­주식')), ['unnormalized_text']);
+  });
+
+  test('a condition with a Hangul filler is reported', () => {
+    assert.deepEqual(found(withCondition('국내 상장 주식ㅤ')), ['unnormalized_text']);
+  });
+
+  test('a text value with a zero-width joiner is reported', () => {
+    assert.deepEqual(found(withText('연 1회‍ 가입')), ['unnormalized_text']);
+  });
+
+  test('Korean text with digits and punctuation is not reported', () => {
+    const clean = rule({ conditions: ['보유 비율 5% 이상, (대주주)', '국내·해외 주식'], value: { type: 'text', text: '연 1회 가입' } });
+    assert.deepEqual(found(dataset([clean])), []);
+  });
+
+  test('the message names an invisible character by its code point', () => {
+    const [problem] = checkDataset(withCondition('국내​상장 주식'));
+    assert.equal(problem.message, 'conditions[0] "국내​상장 주식" has an invisible character U+200B');
+  });
+
   test('the message names the field and what is wrong', () => {
     const [condition] = checkDataset(dataset([rule({ conditions: ['거주자', '국내 상장 주식 '] })]));
     assert.equal(condition.message, 'conditions[1] "국내 상장 주식 " has whitespace at the start or the end');
