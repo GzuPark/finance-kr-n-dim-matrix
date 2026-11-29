@@ -244,6 +244,14 @@ describe('rule state and value', () => {
     rejects('rules', rulesWith({ value: { type: 'amount', amount: 1.5, currency: 'KRW' } }));
   });
 
+  test('an amount of zero is accepted', () => {
+    accepts('rules', rulesWith({ value: { type: 'amount', amount: 0, currency: 'KRW' } }));
+  });
+
+  test('a negative amount is rejected', () => {
+    rejects('rules', rulesWith({ value: { type: 'amount', amount: -1, currency: 'KRW' } }));
+  });
+
   test('a period in whole years is accepted', () => {
     accepts('rules', rulesWith({ value: { type: 'duration', years: 3 } }));
   });
@@ -312,6 +320,17 @@ describe('rule situation', () => {
 
   test('a situation without conditions is rejected', () => {
     rejects('rules', rulesWith({ situation: 'non_annuity_withdrawal' }));
+  });
+
+  test('a situation on a rule whose state is not "value" is rejected', () => {
+    const document = rulesWithout('value');
+    Object.assign(document.rules[0], { state: 'exempt', situation: 'pension_over_threshold_separate', conditions });
+    rejects('rules', document);
+  });
+
+  test('a situation on a rule whose value is not a rate is rejected', () => {
+    const value = { type: 'amount', amount: 20000000, currency: 'KRW' };
+    rejects('rules', rulesWith({ value, situation: 'pension_over_threshold_separate', conditions }));
   });
 
   test('a situation on an eligibility rule is rejected', () => {
