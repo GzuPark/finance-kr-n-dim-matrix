@@ -11,6 +11,7 @@ export type {
   Entry,
   GridQuery,
   GridResult,
+  GridSlice,
   IsoDate,
   ItemKind,
   Matrix,

@@ -1,5 +1,5 @@
 export { QueryError } from './arguments.ts';
-export type { CellQuery, DiffQuery, GridQuery, QueryItemKind, QueryProblem } from './arguments.ts';
+export type { CellQuery, DiffQuery, GridQuery, GridSlice, QueryItemKind, QueryProblem } from './arguments.ts';
 export type { CellResult, Entry } from './cell.ts';
 export type { Change, DiffResult, Side } from './diff.ts';
 export { DataError } from './dataset.ts';
