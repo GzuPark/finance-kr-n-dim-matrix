@@ -462,6 +462,15 @@ const cellResult = {
   entries: [{ rule_id: 'sample_fee_c3d4', state: 'value', value: { type: 'rate', rate: '0.001', base: 'sale_proceeds' } }],
 };
 
+const fixedTexts = {
+  ineligible: '불가',
+  not_applicable: '\u2014',
+  exempt: '비과세',
+  deferred: '과세이연',
+  allowed: '가능',
+  requirement: '요건 있음',
+};
+
 const displayQuery = { ...cellQuery, type: 'display' };
 const displayResult = { kind: 'rate', text: '0.1%' };
 
@@ -513,8 +522,28 @@ describe('cell value case', () => {
   });
 
   test('every kind of display result is accepted', () => {
-    const kinds = ['ineligible', 'not_applicable', 'exempt', 'deferred', 'allowed', 'rate', 'amount', 'duration', 'requirement'];
-    for (const kind of kinds) accepts('cases', casesWith(displayQuery, { kind, text: '가상' }));
+    for (const [kind, text] of Object.entries(fixedTexts)) accepts('cases', casesWith(displayQuery, { kind, text }));
+    for (const kind of ['rate', 'amount', 'duration']) accepts('cases', casesWith(displayQuery, { kind, text: '가상' }));
+  });
+
+  test('a display result of a fixed-text kind with another text is rejected', () => {
+    for (const kind of Object.keys(fixedTexts)) rejects('cases', casesWith(displayQuery, { kind, text: '가상' }));
+  });
+
+  test('a display result with the footnote listed twice is rejected', () => {
+    rejects('cases', casesWith(displayQuery, { ...displayResult, footnotes: ['가상 각주', '가상 각주'] }));
+  });
+
+  test('a pending display result without footnotes is rejected', () => {
+    rejects('cases', casesWith(displayQuery, { ...displayResult, pending: true }));
+  });
+
+  test('a pending display result whose first footnote is not the proposal notice is rejected', () => {
+    rejects('cases', casesWith(displayQuery, { ...displayResult, pending: true, footnotes: ['가상 각주', '시행되지 않은 안'] }));
+  });
+
+  test('a pending display result with the proposal notice first and another footnote after it is accepted', () => {
+    accepts('cases', casesWith(displayQuery, { ...displayResult, pending: true, footnotes: ['시행되지 않은 안', '가상 각주'] }));
   });
 
   test('a display result of an unknown kind is rejected', () => {
@@ -620,6 +649,21 @@ describe('cell value table case', () => {
   test('an empty mark list is rejected, a cell without footnotes leaves the key out', () => {
     const cells = [{ kind: 'rate', text: '0.1%', marks: [] }, tableResult.cells[1]];
     rejects('cases', casesWith(tableQuery, { ...tableResult, cells }));
+  });
+
+  test('every kind of table cell is accepted with its text', () => {
+    for (const [kind, text] of Object.entries(fixedTexts)) accepts('cases', casesWith(tableQuery, { ...tableResult, cells: [{ kind, text }, tableResult.cells[1]] }));
+    for (const kind of ['rate', 'amount', 'duration']) accepts('cases', casesWith(tableQuery, { ...tableResult, cells: [{ kind, text: '가상' }, tableResult.cells[1]] }));
+  });
+
+  test('a table cell of a fixed-text kind with another text is rejected', () => {
+    for (const kind of Object.keys(fixedTexts)) {
+      rejects('cases', casesWith(tableQuery, { ...tableResult, cells: [{ kind, text: '가상' }, tableResult.cells[1]] }));
+    }
+  });
+
+  test('a table result listing one footnote sentence twice is rejected', () => {
+    rejects('cases', casesWith(tableQuery, { ...tableResult, footnotes: ['가상 각주', '가상 각주'] }));
   });
 
   test('a pending table cell is accepted', () => {
