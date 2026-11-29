@@ -66,7 +66,7 @@ Only `src/index.ts` exists. The module directories under `src/` do not exist yet
 - Put new code in the module whose responsibility matches. Do not add a module directory that is not in the table.
 - The table in `engines/typescript/test/support/boundaries.ts` is the source of truth. To add a module or change a rule, change that file, this table, and `docs/architecture/TYPESCRIPT_ENGINE.md` together.
 - Only `.ts` files live under `src/`, and the only file directly under `src/` is `index.ts`. Every other file is in a module folder from the table.
-- Source code under `src/` does not import Node APIs, files outside `src/`, or the public entry file from inside a module. `tsconfig.src.json` has no Node types, so `require`, `process`, `Buffer`, and `node:` imports fail the type check.
+- Source code under `src/` does not import Node APIs, files outside `src/`, or the public entry file from inside a module. `tsconfig.json` has no Node types, so `require`, `process`, `Buffer`, and `node:` imports fail the type check.
 - A dynamic `import()` needs a literal path. The tests read imports with `oxc-parser` and cannot resolve a path that the code builds.
 - `query` and `view` do not use the DOM. Test them without a canvas.
 - Node runs the `.ts` files directly. Use only syntax that Node can erase: no `enum`, no `namespace`, no parameter properties. Write the `.ts` extension in relative imports.
