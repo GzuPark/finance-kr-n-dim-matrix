@@ -22,14 +22,18 @@ export type DiffQuery = Omit<CellQuery, 'date'> & {
   readonly to: string;
 };
 
+type DateKey = 'date' | 'from' | 'to';
+type QueryKey = keyof CellQuery | keyof DiffQuery;
+
 export type QueryItemKind = 'account' | 'product' | 'metric' | 'rule' | 'source';
 
 /** One mistake in the arguments of a query. */
 export type QueryProblem = { readonly message: string } & (
-  | { readonly code: 'invalid_date'; readonly date: string }
+  /** `key` says which date it is. `date` is the value that was given. */
+  | { readonly code: 'invalid_date'; readonly key: DateKey; readonly date: string }
   | { readonly code: 'unknown_id'; readonly kind: QueryItemKind; readonly id: string }
   /** The value of a key has the wrong type, which a caller who ignores the types can pass. */
-  | { readonly code: 'invalid_argument'; readonly key: keyof CellQuery; readonly expected: 'string' | 'boolean' }
+  | { readonly code: 'invalid_argument'; readonly key: QueryKey; readonly expected: 'string' | 'boolean' }
   /** An account-scope metric was asked with a product. */
   | { readonly code: 'product_not_allowed'; readonly metric: string; readonly product: string }
   /** A combination-scope metric was asked without a product. */
@@ -60,8 +64,8 @@ export type Day = string & { readonly [dayBrand]: true };
 type AccountMetric = Extract<Metric, { readonly scope: 'account' }>;
 type CombinationMetric = Extract<Metric, { readonly scope: 'combination' }>;
 
-export type ValidCell = {
-  readonly date: Day;
+/** A cell without its date. A diff has two dates and one of these. */
+type Shared = {
   readonly account: Account;
   readonly includePending: boolean;
   readonly includeUnverified: boolean;
@@ -69,6 +73,8 @@ export type ValidCell = {
   | { readonly metric: AccountMetric; readonly product?: never }
   | { readonly metric: CombinationMetric; readonly product: Product }
 );
+
+export type ValidCell = Shared & { readonly date: Day };
 
 const DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -86,25 +92,32 @@ function parseDay(date: string): Day | undefined {
   return month >= 1 && month <= 12 && day >= 1 && day <= daysIn(year, month) ? (date as Day) : undefined;
 }
 
-/** What `parseCellQuery` accepts. The types say what a caller should pass, and nothing here is trusted. */
-type RawQuery = { readonly [K in keyof CellQuery]: unknown };
+/** What the parsers accept. The types say what a caller should pass, and nothing here is trusted. */
+type RawQuery = Readonly<Partial<Record<QueryKey, unknown>>>;
 
 type Read<T> = { readonly ok: true; readonly value: T } | { readonly ok: false };
 
 const isString = (value: unknown): value is string => typeof value === 'string';
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 
-function required<T>(raw: RawQuery, key: keyof CellQuery, expected: 'string' | 'boolean', guard: (value: unknown) => value is T, problems: QueryProblem[]): Read<T> {
+function required<T>(raw: RawQuery, key: QueryKey, expected: 'string' | 'boolean', guard: (value: unknown) => value is T, problems: QueryProblem[]): Read<T> {
   const value = raw[key];
   if (guard(value)) return { ok: true, value };
   problems.push({ code: 'invalid_argument', key, expected, message: `${key} must be a ${expected}` });
   return { ok: false };
 }
 
-function optional<T>(raw: RawQuery, key: keyof CellQuery, expected: 'string' | 'boolean', guard: (value: unknown) => value is T, problems: QueryProblem[]): Read<T | undefined> {
+function optional<T>(raw: RawQuery, key: QueryKey, expected: 'string' | 'boolean', guard: (value: unknown) => value is T, problems: QueryProblem[]): Read<T | undefined> {
   return raw[key] === undefined ? { ok: true, value: undefined } : required(raw, key, expected, guard, problems);
 }
 
+function readDay(raw: RawQuery, key: DateKey, problems: QueryProblem[]): Day | undefined {
+  const given = required(raw, key, 'string', isString, problems);
+  if (!given.ok) return undefined;
+  const day = parseDay(given.value);
+  if (!day) problems.push({ code: 'invalid_date', key, date: given.value, message: `${key} ${JSON.stringify(given.value)} is not a calendar day in YYYY-MM-DD` });
+  return day;
+}
 function parseMetric(lookups: Pick<Dataset, 'metrics'>, id: Read<string>, problems: QueryProblem[]): Metric | undefined {
   if (!id.ok) return undefined;
   const metric = lookups.metrics.get(id.value);
@@ -148,16 +161,8 @@ function parseScope(
   return { metric, product };
 }
 
-/** Throws a `QueryError` with every problem found, in the order date, account, metric, product, then the two flags. */
-export function parseCellQuery(lookups: Pick<Dataset, 'accounts' | 'products' | 'metrics'>, query: RawQuery): ValidCell {
-  const problems: QueryProblem[] = [];
-
-  const rawDate = required(query, 'date', 'string', isString, problems);
-  const date = rawDate.ok ? parseDay(rawDate.value) : undefined;
-  if (rawDate.ok && !date) {
-    problems.push({ code: 'invalid_date', date: rawDate.value, message: `${JSON.stringify(rawDate.value)} is not a calendar day in YYYY-MM-DD` });
-  }
-
+/** Everything a query says besides its dates, in the order account, metric, product, then the two flags. */
+function readShared(lookups: Pick<Dataset, 'accounts' | 'products' | 'metrics'>, query: RawQuery, problems: QueryProblem[]): Shared | undefined {
   const rawAccount = required(query, 'account', 'string', isString, problems);
   const account = rawAccount.ok ? lookups.accounts.get(rawAccount.value) : undefined;
   if (rawAccount.ok && !account) problems.push(unknownId('account', rawAccount.value));
@@ -167,10 +172,31 @@ export function parseCellQuery(lookups: Pick<Dataset, 'accounts' | 'products' | 
   const includePending = optional(query, 'include_pending', 'boolean', isBoolean, problems);
   const includeUnverified = optional(query, 'include_unverified', 'boolean', isBoolean, problems);
 
+  if (!account || !scope || !includePending.ok || !includeUnverified.ok) return undefined;
+  return { ...scope, account, includePending: includePending.value ?? false, includeUnverified: includeUnverified.value ?? false };
+}
+
+function failWith(problems: readonly QueryProblem[]): never {
   const [first, ...rest] = problems;
   if (first) throw new QueryError([first, ...rest]);
-  if (!date || !account || !scope || !includePending.ok || !includeUnverified.ok) {
-    throw new Error('a part of the query is missing without a problem');
-  }
-  return { ...scope, date, account, includePending: includePending.value ?? false, includeUnverified: includeUnverified.value ?? false };
+  throw new Error('a part of the query is missing without a problem');
+}
+
+type Lookups = Pick<Dataset, 'accounts' | 'products' | 'metrics'>;
+
+/** Throws a `QueryError` with every problem found, in the order date, account, metric, product, then the two flags. */
+export function parseCellQuery(lookups: Lookups, query: RawQuery): ValidCell {
+  const problems: QueryProblem[] = [];
+  const date = readDay(query, 'date', problems);
+  const shared = readShared(lookups, query, problems);
+  return date && shared ? { ...shared, date } : failWith(problems);
+}
+
+/** Throws a `QueryError` with every problem found, in the order from, to, account, metric, product, then the two flags. */
+export function parseDiffQuery(lookups: Lookups, query: RawQuery): { readonly from: ValidCell; readonly to: ValidCell } {
+  const problems: QueryProblem[] = [];
+  const from = readDay(query, 'from', problems);
+  const to = readDay(query, 'to', problems);
+  const shared = readShared(lookups, query, problems);
+  return from && to && shared ? { from: { ...shared, date: from }, to: { ...shared, date: to } } : failWith(problems);
 }
