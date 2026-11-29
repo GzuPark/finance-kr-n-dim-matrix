@@ -195,6 +195,18 @@ describe('rule state and value', () => {
     accepts('rules', rulesWith({ value: { type: 'rate', rate: '0', base: 'sale_proceeds' } }));
   });
 
+  test('a rate with a trailing zero in its fraction is rejected', () => {
+    for (const rate of ['0.10', '1.0', '0.0', '0.0050']) {
+      rejects('rules', rulesWith({ value: { type: 'rate', rate, base: 'sale_proceeds' } }));
+    }
+  });
+
+  test('a rate whose fraction ends in a nonzero digit is accepted', () => {
+    for (const rate of ['1', '0.1', '0.0005', '0.101']) {
+      accepts('rules', rulesWith({ value: { type: 'rate', rate, base: 'sale_proceeds' } }));
+    }
+  });
+
   test('every base that tax rules multiply a rate by is accepted', () => {
     const bases = [
       'sale_proceeds',
