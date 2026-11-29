@@ -59,6 +59,7 @@ function toItemValue(entry: Entry): ItemValue {
       return { type: 'not_applicable' };
     case 'exempt':
     case 'deferred':
+    case 'unlimited':
     case 'allowed':
     case 'ineligible':
       return { type: 'state', state: entry.state };

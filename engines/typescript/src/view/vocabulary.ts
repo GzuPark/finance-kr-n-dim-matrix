@@ -28,11 +28,12 @@ export const BASES: Readonly<Record<RateBase, { readonly role: BaseRole; readonl
 export const FOREIGN_COMPONENTS: ReadonlySet<string> = new Set(['foreign_withholding_tax', 'foreign_tax_credit']);
 
 /** A state a cell can show for entries that carry a state and no value. */
-export type ShownState = 'exempt' | 'deferred' | 'allowed' | 'ineligible';
+export type ShownState = 'exempt' | 'deferred' | 'unlimited' | 'allowed' | 'ineligible';
 
 export const STATE_WORDS: Readonly<Record<ShownState, string>> = {
   exempt: '비과세',
   deferred: '과세이연',
+  unlimited: '한도 없음',
   allowed: '가능',
   ineligible: '불가',
 };

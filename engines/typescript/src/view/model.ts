@@ -34,6 +34,7 @@ export type DisplayKind =
   | 'not_applicable'
   | 'exempt'
   | 'deferred'
+  | 'unlimited'
   | 'allowed'
   | 'rate'
   | 'amount'
