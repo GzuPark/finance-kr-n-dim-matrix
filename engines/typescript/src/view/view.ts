@@ -30,6 +30,9 @@ export type View = {
   displayTable(query: TableQuery): DisplayTable;
 };
 
+/** The fields of a table query that every cell query shares. */
+const SHARED_KEYS = ['date', 'include_pending', 'include_unverified'] as const;
+
 /** What one entry holds, as the reduction reads it. */
 function toItemValue(entry: Entry): ItemValue {
   switch (entry.state) {
@@ -121,7 +124,9 @@ export function createView(source: ViewSource): View {
       const [answer, chosen] = readInSituation(situation, () => source.cell(cell));
       return reduceCell(toInput(answer), chosen);
     },
-    displayTable({ cells, situation, ...shared }) {
+    displayTable(table) {
+      const { cells, situation } = table;
+      const shared = Object.fromEntries(SHARED_KEYS.flatMap((key) => (table[key] === undefined ? [] : [[key, table[key]]]))) as Pick<CellQuery, (typeof SHARED_KEYS)[number]>;
       const [answers, chosen] = readInSituation(situation, () => cells.map((cell) => source.cell({ ...shared, account: cell?.account, ...(cell?.product !== undefined && { product: cell.product }), metric: cell?.metric })));
       return numberFootnotes(answers.map((answer) => reduceCell(toInput(answer), chosen)));
     },
