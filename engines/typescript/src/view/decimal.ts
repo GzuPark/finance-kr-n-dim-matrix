@@ -1,6 +1,8 @@
 /** A non-negative decimal held exactly as `units` times 10 to the power of minus `scale`. */
 export type Decimal = { readonly units: bigint; readonly scale: number };
 
+export const ZERO: Decimal = { units: 0n, scale: 0 };
+
 const pow10 = (exponent: number): bigint => 10n ** BigInt(exponent);
 
 /** Reads a rate as `schemas/rules.schema.json` writes it: digits, and at most a fraction. */
