@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { LEGAL_STATUSES, REVIEW_STATUSES, RULE_STATES, SITUATIONS } from '../src/query/rule.ts';
+import { LEGAL_STATUSES, RATE_BASES, REVIEW_STATUSES, RULE_STATES, SITUATIONS } from '../src/query/rule.ts';
 import { readSchema } from './support/schemas.ts';
 
 type Json = Record<string, unknown>;
-type RuleSchema = { $defs: { rule: { properties: Record<string, { enum: string[] }>; allOf: { then?: Json; else?: Json }[] } } };
+type RuleSchema = { $defs: { rate: { properties: { base: { enum: string[] } } }; rule: { properties: Record<string, { enum: string[] }>; allOf: { then?: Json; else?: Json }[] } } };
 
 const ruleSchema = async () => ((await readSchema('rules')) as RuleSchema).$defs.rule;
 
@@ -41,4 +41,10 @@ test('엔진이 아는 상황이 스키마의 상황과 같다', async () => {
   const rule = await ruleSchema();
 
   assert.deepEqual(new Set(SITUATIONS), new Set(rule.properties['situation']?.enum));
+});
+
+test('엔진이 아는 비율의 기준이 스키마의 기준과 같다', async () => {
+  const schema = (await readSchema('rules')) as RuleSchema;
+
+  assert.deepEqual(new Set(RATE_BASES), new Set(schema.$defs.rate.properties.base.enum));
 });
