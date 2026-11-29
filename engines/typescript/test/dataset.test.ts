@@ -242,6 +242,16 @@ test('분류에 없는 세목을 쓴 규칙은 unknown_component 로 알린다',
   ]);
 });
 
+test('세목이 문자열이 아닌 규칙도 unknown_component 로 알린다', async () => {
+  const input = await readContractInput();
+  const file = JSON.parse('{"schema_version":1,"rules":[{"id":"r1","component":{"toString":null}}]}');
+
+  const problems = problemsOf(withRules(input, { 'odd.json': file }));
+
+  assert.equal(problems.length, 1);
+  assert.equal(problems[0]?.code, 'unknown_component');
+});
+
 test('여러 파일의 문제를 DataError 하나에 모두 담는다', async () => {
   const input = await readContractInput();
   const rules = {
