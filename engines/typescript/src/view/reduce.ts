@@ -25,11 +25,11 @@ const isLive = (item: Known): item is Live => item.value.type !== 'not_applicabl
 const isForeign = (item: Item): boolean => item.component !== undefined && FOREIGN_COMPONENTS.has(item.component.id);
 const isRate = (item: Live): item is RateItem => item.value.type === 'rate';
 
-/** Step 2. */
+/** CELL_VALUE.md 계산 순서 2. Drops the entries of a situation that was not chosen. */
 const inChosenSituation = (items: readonly Item[], situation: SelectableSituation | undefined): Item[] =>
   items.filter((item) => item.situation === undefined || item.situation === situation);
 
-/** Step 3. Entries in force hide the proposed ones. A cell of proposed entries only is pending. */
+/** CELL_VALUE.md 계산 순서 3. Entries in force hide the proposed ones. A cell of proposed entries only is pending. */
 function preferCurrent(items: readonly Item[]): { readonly items: readonly Item[]; readonly pending: boolean } {
   const current = items.filter((item) => !item.pending);
   return current.length > 0 ? { items: current, pending: false } : { items, pending: items.length > 0 };
@@ -37,7 +37,7 @@ function preferCurrent(items: readonly Item[]): { readonly items: readonly Item[
 
 const rateBase = (item: Item) => (item.value.type === 'rate' ? item.value.base : undefined);
 
-/** Step 4. */
+/** CELL_VALUE.md 계산 순서 4. A chosen situation replaces the default entries of the same component and base. */
 function replaceDefaults(items: readonly Item[]): Item[] {
   const chosen = items.filter((item) => item.situation !== undefined);
   const replaces = (other: Item, item: Item) =>
@@ -69,7 +69,7 @@ function rangeOf(rates: readonly RateItem[]): Range {
   return [...perComponent.values()].reduce((sum, range) => ({ low: add(sum.low, range.low), high: add(sum.high, range.high) }), NONE);
 }
 
-/** Step 7. Undefined when no domestic entry is a rate on an amount. */
+/** CELL_VALUE.md 계산 순서 7. Undefined when no domestic entry is a rate on an amount. */
 function sumRates(alive: readonly Live[], domestic: readonly Live[]): Outcome | undefined {
   const rates = domestic.filter(isRate);
   const primary = onFirstBase(withRole(rates, 'amount'));
@@ -122,14 +122,14 @@ const pickRate = (items: readonly Live[]): Pick | undefined => {
   return first === undefined ? undefined : { shown: { kind: 'rate', text: percentText(first.value.rate) }, counted: [first], footnoteShown: true };
 };
 
-/** Step 8. States come before amounts, durations and sentences, and those before a rate that cannot be summed. */
+/** CELL_VALUE.md 계산 순서 8. States come before amounts, durations and sentences, and those before a rate that cannot be summed. */
 function showFirst(items: readonly Live[]): Pick {
   const pick = pickState(items) ?? pickValue(items) ?? pickRate(items);
   if (pick === undefined) throw new Error('a live entry is neither a state, a value, nor a rate');
   return pick;
 }
 
-/** Step 6 to 8. */
+/** CELL_VALUE.md 계산 순서 6 to 8. */
 function settle(known: readonly Known[]): Outcome {
   const domestic = known.filter((item) => !isForeign(item));
   if (domestic.length > 0 && domestic.every((item) => !isLive(item))) {
