@@ -358,6 +358,120 @@
           }
         ]
       }
+    },
+    {
+      "id": "diff_removed_entry_is_listed_before_an_added_entry_of_a_later_component",
+      "description": "세목 순서가 앞선 세목의 제거는 뒤 세목의 추가보다 먼저 나온다. 제거와 추가를 따로 모으지 않고 하나의 순서로 나열한다",
+      "query": { "type": "diff", "from": "2025-06-01", "to": "2026-06-01", "account": "sample_account_d", "product": "kr_stock_kospi", "metric": "sample_fee" },
+      "expected": {
+        "from_status": "resolved",
+        "to_status": "resolved",
+        "changes": [
+          {
+            "kind": "removed",
+            "component": "securities_transaction_tax",
+            "from": { "rule_id": "sample_fee_d5e6", "state": "value", "value": { "type": "rate", "rate": "0.001", "base": "sale_proceeds" } }
+          },
+          {
+            "kind": "added",
+            "component": "rural_special_tax",
+            "to": { "rule_id": "sample_fee_e7f8", "state": "value", "value": { "type": "rate", "rate": "0.002", "base": "sale_proceeds" } }
+          }
+        ]
+      }
+    },
+    {
+      "id": "diff_pairs_are_listed_by_their_later_rule",
+      "description": "짝은 뒤 날짜의 규칙 ID로 순서를 정한다. 앞 날짜의 규칙 ID 순서와 달라도 뒤 날짜의 순서를 따른다",
+      "query": { "type": "diff", "from": "2025-06-01", "to": "2026-06-01", "account": "sample_account_d", "product": "kr_stock_kosdaq", "metric": "sample_fee" },
+      "expected": {
+        "from_status": "resolved",
+        "to_status": "resolved",
+        "changes": [
+          {
+            "kind": "value_changed",
+            "conditions": ["온라인"],
+            "from": { "rule_id": "sample_fee_f1a1", "state": "value", "value": { "type": "rate", "rate": "0.001", "base": "sale_proceeds" } },
+            "to": { "rule_id": "sample_fee_b3b3", "state": "value", "value": { "type": "rate", "rate": "0.002", "base": "sale_proceeds" } }
+          },
+          {
+            "kind": "value_changed",
+            "conditions": ["오프라인"],
+            "from": { "rule_id": "sample_fee_a2a2", "state": "value", "value": { "type": "rate", "rate": "0.003", "base": "sale_proceeds" } },
+            "to": { "rule_id": "sample_fee_c4c4", "state": "value", "value": { "type": "rate", "rate": "0.004", "base": "sale_proceeds" } }
+          }
+        ]
+      }
+    },
+    {
+      "id": "diff_conditions_in_another_order_are_not_a_pair",
+      "description": "조건 문자열이 같아도 순서가 다르면 다른 조건이다. 짝짓지 않고 제거와 추가로 보고하며, 같은 세목 안에서는 규칙 ID 순서로 나열한다",
+      "query": { "type": "diff", "from": "2025-06-01", "to": "2026-06-01", "account": "sample_account_d", "product": "us_stock", "metric": "sample_fee" },
+      "expected": {
+        "from_status": "resolved",
+        "to_status": "resolved",
+        "changes": [
+          {
+            "kind": "removed",
+            "conditions": ["온라인", "신규"],
+            "from": { "rule_id": "sample_fee_a7b8", "state": "value", "value": { "type": "rate", "rate": "0.001", "base": "sale_proceeds" } }
+          },
+          {
+            "kind": "added",
+            "conditions": ["신규", "온라인"],
+            "to": { "rule_id": "sample_fee_c9d0", "state": "value", "value": { "type": "rate", "rate": "0.001", "base": "sale_proceeds" } }
+          }
+        ]
+      }
+    },
+    {
+      "id": "diff_cell_becoming_ineligible_removes_every_entry",
+      "description": "칸이 거래 불가로 바뀌면 상태가 달라지고, 앞 날짜의 건은 모두 제거로 나온다",
+      "query": { "type": "diff", "from": "2025-06-01", "to": "2026-06-01", "account": "sample_account_d", "product": "sample_product", "metric": "sample_fee" },
+      "expected": {
+        "from_status": "resolved",
+        "to_status": "ineligible",
+        "changes": [
+          {
+            "kind": "removed",
+            "from": { "rule_id": "sample_fee_f9a0", "state": "value", "value": { "type": "rate", "rate": "0.001", "base": "sale_proceeds" } }
+          }
+        ]
+      }
+    },
+    {
+      "id": "diff_cell_leaving_ineligibility_adds_every_entry",
+      "description": "거래 불가였던 칸에서 풀린 쪽의 건은 모두 추가로 나온다. 앞 날짜가 뒤 날짜보다 늦어도 잘못된 입력이 아니다",
+      "query": { "type": "diff", "from": "2026-06-01", "to": "2025-06-01", "account": "sample_account_d", "product": "sample_product", "metric": "sample_fee" },
+      "expected": {
+        "from_status": "ineligible",
+        "to_status": "resolved",
+        "changes": [
+          {
+            "kind": "added",
+            "to": { "rule_id": "sample_fee_f9a0", "state": "value", "value": { "type": "rate", "rate": "0.001", "base": "sale_proceeds" } }
+          }
+        ]
+      }
+    },
+    {
+      "id": "diff_passed_rule_is_not_paired_with_the_current_rule_that_replaces_it",
+      "description": "의결된 안은 정부안이므로 같은 세목과 조건의 현재 규칙과 짝짓지 않는다. 현재 규칙의 추가가 의결된 안의 제거보다 먼저 나온다",
+      "query": { "type": "diff", "from": "2025-06-01", "to": "2026-06-01", "account": "sample_account_d", "metric": "sample_limit", "include_pending": true },
+      "expected": {
+        "from_status": "resolved",
+        "to_status": "resolved",
+        "changes": [
+          {
+            "kind": "added",
+            "to": { "rule_id": "sample_limit_c5d6", "state": "value", "value": { "type": "amount", "amount": 3000000, "currency": "KRW" } }
+          },
+          {
+            "kind": "removed",
+            "from": { "rule_id": "sample_limit_a3b4", "state": "value", "value": { "type": "amount", "amount": 2000000, "currency": "KRW" } }
+          }
+        ]
+      }
     }
   ]
 }

@@ -8,8 +8,8 @@ import { readContractInput } from './support/datasets.ts';
 const matrix = createMatrix(await readContractInput());
 const cases = await readContractDiffCases();
 
-test('계약 사례에 두 날짜 비교가 열 건 있다', () => {
-  assert.equal(cases.length, 10);
+test('계약 사례에 두 날짜 비교가 열여섯 건 있다', () => {
+  assert.equal(cases.length, 16);
 });
 
 for (const { id, query, expected } of cases) {
