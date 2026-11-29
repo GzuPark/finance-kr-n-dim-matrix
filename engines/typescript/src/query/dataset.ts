@@ -72,7 +72,7 @@ export type Rule = RuleCommon & RuleOutcome;
  * Iteration order of each map is part of the contract:
  * - accounts, products, metrics, components: taxonomy order
  * - sources: file order
- * - rules: rule ID in lexicographic order, so the order of the rule files never shows
+ * - rules: rule files in label order, each in file order. A caller that needs another order sorts, as `compareForListing` does
  */
 export type Dataset = {
   readonly accounts: ReadonlyMap<string, Account>;
@@ -228,7 +228,6 @@ export function createDataset(input: DatasetInput): Dataset {
     const lists = acceptFile(file, origin, ['rules'], problems);
     if (lists) for (const entry of entriesOf<Rule>(lists.rules, origin)) ruleEntries.push(entry);
   }
-  ruleEntries.sort((a, b) => (a.item.id < b.item.id ? -1 : a.item.id > b.item.id ? 1 : 0));
 
   const accounts = indexById('account', entriesOf<Account>(taxonomy?.accounts ?? [], taxonomyOrigin), problems);
   const products = indexById('product', entriesOf<Product>(taxonomy?.products ?? [], taxonomyOrigin), problems);
