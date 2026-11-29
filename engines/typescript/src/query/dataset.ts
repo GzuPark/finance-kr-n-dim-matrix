@@ -31,7 +31,7 @@ export type Source = {
 };
 
 /** `YYYY-MM-DD`. */
-export type IsoDate = string;
+export type IsoDate = `${number}-${number}-${number}`;
 
 export type Value =
   | { readonly type: 'rate'; readonly rate: string; readonly base: string }
@@ -134,7 +134,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 const where = (origin: Origin): string => (origin.input === 'rules' ? `rules file ${origin.label}` : origin.input);
 
-function gate<K extends string>(
+function acceptFile<K extends string>(
   file: unknown,
   origin: Origin,
   keys: readonly K[],
@@ -219,25 +219,22 @@ export function createDataset(input: DatasetInput): Dataset {
   const taxonomyOrigin: Origin = { input: 'taxonomy' };
   const sourcesOrigin: Origin = { input: 'sources' };
 
-  const taxonomy = gate(input.taxonomy, taxonomyOrigin, ['accounts', 'products', 'metrics', 'components'], problems);
-  const sourcesFile = gate(input.sources, sourcesOrigin, ['sources'], problems);
+  const taxonomy = acceptFile(input.taxonomy, taxonomyOrigin, ['accounts', 'products', 'metrics', 'components'], problems);
+  const sourcesFile = acceptFile(input.sources, sourcesOrigin, ['sources'], problems);
   const ruleEntries: Entry<Rule>[] = [];
   for (const label of Object.keys(input.rules).sort()) {
     const file = input.rules[label];
     const origin: Origin = { input: 'rules', label };
-    const lists = gate(file, origin, ['rules'], problems);
+    const lists = acceptFile(file, origin, ['rules'], problems);
     if (lists) for (const entry of entriesOf<Rule>(lists.rules, origin)) ruleEntries.push(entry);
   }
   ruleEntries.sort((a, b) => (a.item.id < b.item.id ? -1 : a.item.id > b.item.id ? 1 : 0));
 
-  const empty = new Map<never, never>();
-  const accounts = taxonomy ? indexById('account', entriesOf<Account>(taxonomy.accounts, taxonomyOrigin), problems) : empty;
-  const products = taxonomy ? indexById('product', entriesOf<Product>(taxonomy.products, taxonomyOrigin), problems) : empty;
-  const metrics = taxonomy ? indexById('metric', entriesOf<Metric>(taxonomy.metrics, taxonomyOrigin), problems) : empty;
-  const components = taxonomy
-    ? indexById('component', entriesOf<Member>(taxonomy.components, taxonomyOrigin), problems)
-    : empty;
-  const sources = sourcesFile ? indexById('source', entriesOf<Source>(sourcesFile.sources, sourcesOrigin), problems) : empty;
+  const accounts = indexById('account', entriesOf<Account>(taxonomy?.accounts ?? [], taxonomyOrigin), problems);
+  const products = indexById('product', entriesOf<Product>(taxonomy?.products ?? [], taxonomyOrigin), problems);
+  const metrics = indexById('metric', entriesOf<Metric>(taxonomy?.metrics ?? [], taxonomyOrigin), problems);
+  const components = indexById('component', entriesOf<Member>(taxonomy?.components ?? [], taxonomyOrigin), problems);
+  const sources = indexById('source', entriesOf<Source>(sourcesFile?.sources ?? [], sourcesOrigin), problems);
   const rules = indexById('rule', ruleEntries, problems);
 
   if (taxonomy) {
@@ -255,5 +252,5 @@ export function createDataset(input: DatasetInput): Dataset {
 
   const [first, ...rest] = problems;
   if (first) throw new DataError([first, ...rest]);
-  return { accounts, products, metrics, components, sources, rules } as Dataset;
+  return { accounts, products, metrics, components, sources, rules };
 }
