@@ -116,6 +116,33 @@ test('변화의 순서는 세목 순서를 따르고 제거와 추가를 가르�
   );
 });
 
+test('앞 세목의 제거는 뒤 세목의 추가보다 먼저 나온다', () => {
+  const matrix = matrixOf(
+    rule({ id: 'old', ...until2026, component: 'c1' }),
+    rule({ id: 'new', ...from2026, component: 'c2' }),
+  );
+
+  assert.deepStrictEqual(
+    matrix.diff(feeQuery).changes.map((change) => [change.kind, change.component]),
+    [
+      ['removed', 'c1'],
+      ['added', 'c2'],
+    ],
+  );
+});
+
+test('의결된 안은 같은 세목과 조건의 현재 규칙과 짝짓지 않는다', () => {
+  const matrix = matrixOf(
+    rule({ id: 'draft', ...until2026, legal_status: 'passed', value: rate('0.002') }),
+    rule({ id: 'law', ...from2026 }),
+  );
+
+  assert.deepStrictEqual(matrix.diff({ ...feeQuery, include_pending: true }).changes, [
+    { kind: 'added', to: { rule_id: 'law', state: 'value', value: rate('0.001') } },
+    { kind: 'removed', from: { rule_id: 'draft', state: 'value', value: rate('0.002') } },
+  ]);
+});
+
 test('짝의 순서는 뒤 날짜의 규칙으로 정한다', () => {
   const matrix = matrixOf(
     rule({ id: 'b1', ...until2026, conditions: ['x'] }),
