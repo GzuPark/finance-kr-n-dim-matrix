@@ -1,5 +1,6 @@
 import { posix } from 'node:path';
 
+import { parseSource } from './parse.ts';
 import type { SourceFile } from './sources.ts';
 
 type Boundary = { modules: readonly string[]; packages: readonly string[] };
@@ -12,12 +13,6 @@ const BOUNDARIES: Record<string, Boundary> = {
 };
 
 export type Violation = { file: string; specifier: string; reason: string };
-
-const IMPORT = /\b(?:import|export)\b[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]|\bimport\s*\(?\s*['"]([^'"]+)['"]/g;
-
-function specifiersOf(text: string): string[] {
-  return [...text.matchAll(IMPORT)].map((match) => match[1] ?? match[2] ?? '');
-}
 
 function moduleOf(path: string): string | undefined {
   return path.includes('/') ? path.split('/')[0] : undefined;
@@ -55,9 +50,16 @@ export function findViolations(files: readonly SourceFile[]): Violation[] {
     if (from !== undefined && !(from in BOUNDARIES)) {
       return [{ file: file.path, specifier: from, reason: '모듈 표에 없는 폴더' }];
     }
-    return specifiersOf(file.text).flatMap((specifier) => {
+    const { specifiers, opaqueDynamicImports } = parseSource(file);
+    const opaque = Array.from({ length: opaqueDynamicImports }, () => ({
+      file: file.path,
+      specifier: '동적 import',
+      reason: '경로를 글자로 알 수 없는 import',
+    }));
+    const found = specifiers.flatMap((specifier) => {
       const reason = reasonFor(file.path, specifier);
       return reason === undefined ? [] : [{ file: file.path, specifier, reason }];
     });
+    return [...found, ...opaque];
   });
 }

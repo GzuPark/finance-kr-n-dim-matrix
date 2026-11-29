@@ -7,6 +7,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "oxc-parser": "^0.160.0",
     "typescript": "^7.0.2"
   }
 }
