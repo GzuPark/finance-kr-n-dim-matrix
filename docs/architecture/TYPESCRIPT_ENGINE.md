@@ -216,7 +216,7 @@ if (result.status === 'resolved') for (const entry of result.entries) matrix.rul
 
 | `code` | 경우 |
 |---|---|
-| `invalid_date` | `date`, `from`, `to`가 실제 달력에 있는 `YYYY-MM-DD`가 아님. 윤년을 따짐. `key`가 어느 날짜인지 알림 |
+| `invalid_date` | `date`, `from`, `to`가 실제 달력에 있는 `YYYY-MM-DD`가 아님. 윤년을 따짐. `key`가 어느 날짜인지 알림. #48 전에는 `key`가 없었습니다. `diff`와 모양을 맞추려고 `cell`의 날짜 오류에도 `key: 'date'`가 생겼고, `message`가 `date`를 앞에 적게 바뀌었습니다 |
 | `unknown_id` | 없는 ID. `kind`가 `account`, `product`, `metric`, `rule`, `source` 가운데 하나이고 `id`를 적음 |
 | `product_not_allowed` | 계좌 단위 항목에 `product`를 줌 |
 | `product_required` | 조합 단위 항목에 `product`를 주지 않음 |
@@ -239,12 +239,12 @@ const changes = matrix.diff({ from: '2025-12-31', to: '2026-01-01', account: 'ge
 - 받은 결과는 복사본입니다. 바꿔도 `Matrix`와 다음 답이 바뀌지 않습니다.
 - `from`이 `to`보다 늦거나 같아도 던지지 않고 답합니다.
 - 인자의 잘못은 `cell`과 같은 `QueryError`로 알립니다. `from`과 `to`는 `date`와 같이 검사합니다.
-- 코드는 `src/query/diff.ts`에 있습니다. 두 날짜에 `resolveCell`을 한 번씩 부른 뒤 규칙을 짝짓습니다. 규칙 선택, 정부안 판정, 나열 순서는 다시 구현하지 않고 `cell.ts`의 것을 씁니다. 짝은 세목, 조건, 정부안 여부로 짓고, 값은 내용으로 비교하므로 객체의 키 순서는 보지 않습니다.
+- 코드는 `src/query/diff.ts`에 있습니다. 두 날짜에 `resolveCell`을 한 번씩 부른 뒤 규칙을 짝짓습니다. 규칙 선택, 정부안 판정, 나열 순서는 다시 구현하지 않고 `cell.ts`의 것을 씁니다. 짝은 세목, 조건, 정부안 여부로 짓고, 값은 내용으로 비교하므로 객체의 키 순서는 보지 않습니다. 비율의 글자는 비교하기 전에 바꾸지 않습니다. 같은 세율은 늘 같은 글자로 적도록 스키마가 막기 때문입니다([RECORDING.md](../data/RECORDING.md)).
 
 ### 모양을 정한 이유
 
-- **파일마다 아는 것이 하나입니다.** `arguments.ts`는 부르는 쪽이 적을 수 있는 것, `cell.ts`는 QUERY.md의 칸 조회, `rule.ts`는 어휘, `dataset.ts`는 파일 합치기, `matrix.ts`는 이들을 잇는 일을 맡습니다. QUERY.md가 바뀌면 `cell.ts`만 고칩니다.
-- **인자는 검사한 뒤에야 선택으로 넘어갑니다.** `parseCellQuery`가 `CellQuery`를 `ValidCell`로 바꿉니다. `ValidCell`에서는 항목의 단위와 상품의 있고 없음이 타입으로 맞아 있어서 `cell.ts`에는 "계좌 단위 항목에 상품이 있는 경우"를 다루는 갈래가 없습니다. 날짜는 `Day`라는 이름표를 단 문자열이고 `parseCellQuery`만 만듭니다. 그래서 저장된 날짜와 문자열로 비교해도 맞습니다.
+- **파일마다 아는 것이 하나입니다.** `arguments.ts`는 부르는 쪽이 적을 수 있는 것, `cell.ts`는 QUERY.md의 칸 조회, `rule.ts`는 어휘, `dataset.ts`는 파일 합치기, `matrix.ts`는 이들을 잇는 일을 맡습니다. QUERY.md의 칸 조회가 바뀌면 `cell.ts`를, 두 날짜 비교가 바뀌면 `diff.ts`를 고칩니다. 비교는 칸 조회를 바꾸지 않고 `cell.ts`의 함수를 그대로 씁니다.
+- **인자는 검사한 뒤에야 선택으로 넘어갑니다.** `parseCellQuery`가 `CellQuery`를 `ValidCell`로 바꿉니다. `ValidCell`에서는 항목의 단위와 상품의 있고 없음이 타입으로 맞아 있어서 `cell.ts`에는 "계좌 단위 항목에 상품이 있는 경우"를 다루는 갈래가 없습니다. 날짜는 `Day`라는 이름표를 단 문자열이고 `parseCellQuery`와 `parseDiffQuery`만 만듭니다. 그래서 저장된 날짜와 문자열로 비교해도 맞습니다.
 - **넣어 주는 것은 값입니다.** `resolveCell(cell, { rules, componentOrder })`는 저장소를 모르고 규칙 목록과 세목 순서만 받습니다. `parseCellQuery`는 `Dataset` 전체가 아니라 읽는 조회 셋만 받습니다. 둘 다 손으로 만든 값으로 테스트하고, 뒤따르는 이슈가 더 좁은 규칙 목록을 넘겨도 `cell.ts`를 고치지 않습니다. `Matrix`를 받는 곳(뒤따를 `engine`)은 테스트에서 가짜 `Matrix`를 넣을 수 있습니다. `Matrix`가 객체 타입이기 때문입니다.
 - **뒤따르는 이슈가 붙는 방법.** 두 날짜 비교(#48)는 `Matrix`의 멤버로 붙었고 단면(#49)도 그렇게 붙습니다. 둘 다 `resolveCell`과 `compareForListing`을 다시 씁니다. 칸 조회는 고치지 않습니다. 나열 순서와 정부안 판정이 `query` 안에만 있으므로, 부르는 쪽이 두 규칙을 다시 구현할 일이 없어야 합니다. 새 멤버가 그 일을 맡습니다.
 - **일부러 추상화하지 않은 것.**
