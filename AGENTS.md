@@ -61,11 +61,13 @@ The engine has four modules under `engines/typescript/src/` and one public entry
 | `engine/` | Holds the state, connects the three modules, and provides the API and the events | `query`, `view`, `renderer` | nothing |
 | `index.ts` | Exports the public API again | all modules | nothing |
 
+Each module has an `index.ts` that is its only door. Another module, and `src/index.ts`, import a module only through that module's `index.ts`. Files inside one module import each other freely.
+
 Only `src/query/` and `src/index.ts` exist so far. Create each other module directory in the issue that first needs it.
 
 - Put new code in the module whose responsibility matches. Do not add a module directory that is not in the table.
 - The table in `engines/typescript/test/support/boundaries.ts` is the source of truth. To add a module or change a rule, change that file, this table, and `docs/architecture/TYPESCRIPT_ENGINE.md` together.
-- The engine receives data as parsed JSON through `createDataset` and throws one `DataError` that lists every problem. It does not read files or check the schemas. See `docs/architecture/TYPESCRIPT_ENGINE.md`.
+- The engine receives data as parsed JSON through `createMatrix` and throws one `DataError` that lists every problem. Callers then ask the `Matrix` (`cell`, `rule`, `source`, `taxonomy`). The stored form is not public, and a mistake in a query's arguments throws a `QueryError`. The engine does not read files or check the schemas. See `docs/architecture/TYPESCRIPT_ENGINE.md`.
 - Only `.ts` files live under `src/`, and the only file directly under `src/` is `index.ts`. Every other file is in a module folder from the table.
 - Source code under `src/` does not import Node APIs, files outside `src/`, or the public entry file from inside a module. `tsconfig.json` has no Node types, so `require`, `process`, `Buffer`, and `node:` imports fail the type check.
 - A dynamic `import()` needs a literal path. The tests read imports with `oxc-parser` and cannot resolve a path that the code builds.
