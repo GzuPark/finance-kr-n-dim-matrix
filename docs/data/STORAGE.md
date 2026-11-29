@@ -105,4 +105,4 @@ data/
 
 - 항목의 이름, 타입, 값의 표현. 이슈 #22
 - 검증 도구. 이슈 #24
-- 엔진이 `data/`를 가져가는 방법. 각 엔진 이슈
+- Rust 엔진이 `data/`를 받는 방법. 이슈 #4. TypeScript 엔진은 부르는 쪽이 읽어 넘기는 방식으로 정했습니다([TYPESCRIPT_ENGINE.md](../architecture/TYPESCRIPT_ENGINE.md)).
