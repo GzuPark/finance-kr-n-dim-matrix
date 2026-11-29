@@ -18,6 +18,11 @@
       "id": "sample_account_b",
       "name": "가상 계좌 B",
       "note": "계약 테스트용"
+    },
+    {
+      "id": "sample_account_c",
+      "name": "가상 계좌 C",
+      "note": "계약 테스트용"
     }
   ],
   "products": [
