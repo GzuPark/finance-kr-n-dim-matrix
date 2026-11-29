@@ -257,7 +257,7 @@
       "state": "value",
       "value": {
         "type": "rate",
-        "rate": "0.1",
+        "rate": "0.08",
         "base": "withheld_income_tax"
       },
       "event": "sell",
@@ -1341,7 +1341,7 @@
       "state": "value",
       "value": {
         "type": "rate",
-        "rate": "0.1",
+        "rate": "0.08",
         "base": "withheld_income_tax"
       },
       "event": "sell",
@@ -1566,7 +1566,7 @@
       "state": "value",
       "value": {
         "type": "rate",
-        "rate": "0.1",
+        "rate": "0.08",
         "base": "withheld_income_tax"
       },
       "event": "sell",
@@ -1830,7 +1830,7 @@
       "state": "value",
       "value": {
         "type": "rate",
-        "rate": "0.7",
+        "rate": "0.35",
         "base": "retirement_income_tax"
       },
       "event": "sell",
@@ -1896,7 +1896,7 @@
       "state": "value",
       "value": {
         "type": "rate",
-        "rate": "0.1",
+        "rate": "0.08",
         "base": "withheld_income_tax"
       },
       "event": "sell",
@@ -1989,7 +1989,7 @@
       "state": "value",
       "value": {
         "type": "duration",
-        "years": 3
+        "years": 4
       },
       "event": "sell",
       "conditions": [
@@ -2494,7 +2494,7 @@
       "state": "value",
       "value": {
         "type": "amount",
-        "amount": 2000000,
+        "amount": 2200000,
         "currency": "KRW"
       },
       "event": "sell",
@@ -2959,7 +2959,7 @@
       "state": "value",
       "value": {
         "type": "duration",
-        "years": 3
+        "years": 4
       },
       "event": "sell",
       "conditions": [
@@ -2990,7 +2990,7 @@
       "state": "value",
       "value": {
         "type": "duration",
-        "years": 5
+        "years": 6
       },
       "event": "sell",
       "effective_from": "2026-01-01",
@@ -3077,7 +3077,7 @@
       "state": "value",
       "value": {
         "type": "rate",
-        "rate": "0.1",
+        "rate": "0.08",
         "base": "withheld_income_tax"
       },
       "event": "sell",
@@ -3107,7 +3107,7 @@
       "state": "value",
       "value": {
         "type": "rate",
-        "rate": "0.1",
+        "rate": "0.08",
         "base": "withheld_income_tax"
       },
       "event": "sell",
@@ -3137,7 +3137,7 @@
       "state": "value",
       "value": {
         "type": "rate",
-        "rate": "0.7",
+        "rate": "0.35",
         "base": "retirement_income_tax"
       },
       "event": "sell",
@@ -3567,7 +3567,7 @@
       "state": "value",
       "value": {
         "type": "duration",
-        "years": 3
+        "years": 4
       },
       "event": "sell",
       "conditions": [
