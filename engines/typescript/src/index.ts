@@ -1,1 +1,27 @@
-export * from './query/index.ts';
+export { createMatrix, DataError, QueryError } from './query/index.ts';
+export type {
+  Account,
+  CellQuery,
+  CellResult,
+  Change,
+  DataProblem,
+  DatasetInput,
+  DiffQuery,
+  DiffResult,
+  Entry,
+  IsoDate,
+  ItemKind,
+  Matrix,
+  Member,
+  Metric,
+  Origin,
+  Product,
+  QueryItemKind,
+  QueryProblem,
+  Rule,
+  RuleOutcome,
+  Side,
+  Source,
+  Taxonomy,
+  Value,
+} from './query/index.ts';

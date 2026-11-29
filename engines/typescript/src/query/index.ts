@@ -20,3 +20,5 @@ export type {
 } from './dataset.ts';
 export { createMatrix } from './matrix.ts';
 export type { Matrix, Taxonomy } from './matrix.ts';
+export { isPending } from './rule.ts';
+export type { LegalStatus, RateBase, RuleState, Situation } from './rule.ts';
