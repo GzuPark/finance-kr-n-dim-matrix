@@ -16,5 +16,6 @@ export type {
 } from './query/dataset.ts';
 export { createMatrix } from './query/matrix.ts';
 export type { Matrix } from './query/matrix.ts';
-export type { CellQuery } from './query/arguments.ts';
+export { QueryError } from './query/arguments.ts';
+export type { CellQuery, QueryItemKind, QueryProblem } from './query/arguments.ts';
 export type { CellResult, Entry } from './query/cell.ts';
