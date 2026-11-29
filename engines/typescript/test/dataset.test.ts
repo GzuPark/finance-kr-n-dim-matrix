@@ -162,3 +162,94 @@ test('합칠 때 읽는 목록이 없거나 배열이 아니면 malformed_file �
     assert.equal((problems[0] as { key: string }).key, 'products');
   }
 });
+
+const dupOf = (problems: readonly DataProblem[]) =>
+  problems.filter((problem): problem is Extract<DataProblem, { code: 'duplicate_id' }> => problem.code === 'duplicate_id');
+
+test('분류 체계 목록 안에서 ID 가 겹치면 duplicate_id 로 알린다', async () => {
+  const input = await readContractInput();
+  const taxonomy = input.taxonomy as { accounts: { id: string }[] };
+
+  const problems = problemsOf({ ...input, taxonomy: { ...taxonomy, accounts: [...taxonomy.accounts, taxonomy.accounts[0]] } });
+
+  assert.deepEqual(
+    dupOf(problems).map(({ kind, id, origins }) => ({ kind, id, origins })),
+    [{ kind: 'account', id: 'general', origins: [{ input: 'taxonomy' }, { input: 'taxonomy' }] }],
+  );
+});
+
+test('출처 목록 안에서 ID 가 겹치면 duplicate_id 로 알린다', async () => {
+  const input = await readContractInput();
+  const sources = input.sources as { sources: { id: string }[] };
+
+  const problems = problemsOf({ ...input, sources: { ...sources, sources: [...sources.sources, sources.sources[1]] } });
+
+  assert.deepEqual(
+    dupOf(problems).map(({ kind, id }) => ({ kind, id })),
+    [{ kind: 'source', id: 'stt_decree_2025_12' }],
+  );
+});
+
+test('규칙 ID 가 두 파일에 있으면 그 파일을 모두 이름으로 알린다', async () => {
+  const input = await readContractInput();
+  const rules = { ...input.rules, 'copy.json': input.rules['transaction-tax.json'] };
+
+  const problems = dupOf(problemsOf(withRules(input, rules)));
+
+  assert.equal(problems.length, 6);
+  const first = problems.find((problem) => problem.id === 'kospi_stt_8c89');
+  assert.deepEqual(first?.origins, [
+    { input: 'rules', label: 'transaction-tax.json' },
+    { input: 'rules', label: 'copy.json' },
+  ]);
+});
+
+test('분류 체계에 없는 세목을 쓴 규칙은 unknown_component 로 알린다', async () => {
+  const input = await readContractInput();
+  const file = input.rules['transaction-tax.json'] as { rules: { id: string; component?: string }[] };
+  const changed = { ...file, rules: file.rules.map((rule) => (rule.id === 'kospi_stt_8c89' ? { ...rule, component: 'no_such_component' } : rule)) };
+
+  const problems = problemsOf(withRules(input, { ...input.rules, 'transaction-tax.json': changed }));
+
+  assert.deepEqual(problems, [
+    {
+      code: 'unknown_component',
+      origin: { input: 'rules', label: 'transaction-tax.json' },
+      rule: 'kospi_stt_8c89',
+      component: 'no_such_component',
+      message: problems[0]?.message,
+    },
+  ]);
+});
+
+test('여러 파일의 문제를 DataError 하나에 모두 담는다', async () => {
+  const input = await readContractInput();
+  const rules = {
+    ...input.rules,
+    'sample.json': { ...(input.rules['sample.json'] as object), schema_version: 2 },
+    'copy.json': input.rules['transaction-tax.json'],
+  };
+
+  const problems = problemsOf({ ...input, sources: null, rules });
+
+  const codes = new Set(problems.map((problem) => problem.code));
+  assert.deepEqual(codes, new Set(['malformed_file', 'unsupported_version', 'duplicate_id']));
+});
+
+test('걸러진 파일 때문에 다른 문제가 따라 생기지 않는다', async () => {
+  const input = await readContractInput();
+
+  const withoutTaxonomy = problemsOf({ ...input, taxonomy: null });
+  const withoutRuleFile = problemsOf(
+    withRules(input, { ...input.rules, 'sample.json': { schema_version: 1 }, 'copy.json': input.rules['transaction-tax.json'] }),
+  );
+
+  assert.deepEqual(
+    withoutTaxonomy.map((problem) => problem.code),
+    ['malformed_file'],
+  );
+  assert.deepEqual(
+    withoutRuleFile.map((problem) => `${problem.code}`).sort(),
+    ['duplicate_id', 'duplicate_id', 'duplicate_id', 'duplicate_id', 'duplicate_id', 'duplicate_id', 'malformed_file'],
+  );
+});
