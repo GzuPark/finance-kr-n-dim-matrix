@@ -2,7 +2,7 @@ use matrix_query::{CellQuery, CellResult, Decimal, Matrix, QueryError};
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
 use crate::footnote::sentence;
-use crate::item::{Item, ItemValue, Live, ShownState};
+use crate::item::{Base, Item, ItemValue, Live, ShownState};
 use crate::situation::Situation;
 use crate::text::{amount_text, duration_text, percent_range_text};
 
@@ -176,8 +176,7 @@ pub fn cell_value(
 }
 
 /// CELL_VALUE.md 계산 순서 6 and 8, for a cell with known entries,
-/// `pending` when they are all proposals. `None` for a cell that steps 7 and
-/// 8-3 answer (#107).
+/// `pending` when they are all proposals.
 fn settle(items: &[Item<'_>], pending: bool) -> Option<CellValue> {
     let alive: Vec<(&Item<'_>, &Live<'_>)> = items
         .iter()
@@ -200,11 +199,19 @@ fn settle(items: &[Item<'_>], pending: bool) -> Option<CellValue> {
             pending,
         )));
     }
-    let sums_rates = alive.iter().any(|(item, value)| {
-        !item.is_foreign() && matches!(value, Live::Rate { base, .. } if base.multiplies_amount())
-    });
-    if sums_rates {
-        return None;
+    let rates = rates(&alive);
+    let primary = first_base(&rates, Base::multiplies_amount);
+    if !primary.is_empty() {
+        let used = |value: &Live<'_>| primary.iter().any(|rate| std::ptr::eq(rate.live, value));
+        let footnoted = alive
+            .iter()
+            .filter(|(_, value)| !used(value))
+            .map(|(item, value)| sentence(item, value))
+            .collect();
+        // Data that `Matrix::new` accepts never overflows; a blank beats a wrong number.
+        return Some(range(&primary).map_or(CellValue::Blank, |(low, high)| {
+            CellValue::Shown(Shown::new(Kind::Rate { low, high }, footnoted, pending))
+        }));
     }
     let foreign_only = alive.iter().all(|(item, _)| item.is_foreign());
     let candidates: Vec<&Live<'_>> = alive
@@ -229,6 +236,70 @@ fn settle(items: &[Item<'_>], pending: bool) -> Option<CellValue> {
         footnoted,
         pending,
     )))
+}
+
+/// A domestic live rate, CELL_VALUE.md 계산 순서 7.
+struct Rate<'a, 'm> {
+    component: Option<&'m str>,
+    rate: Decimal,
+    base: Base,
+    live: &'a Live<'m>,
+}
+
+fn rates<'a, 'm>(alive: &[(&'a Item<'m>, &'a Live<'m>)]) -> Vec<Rate<'a, 'm>> {
+    alive
+        .iter()
+        .filter(|(item, _)| !item.is_foreign())
+        .filter_map(|(item, live)| match live {
+            Live::Rate { rate, base } => Some(Rate {
+                component: item.component_id(),
+                rate: *rate,
+                base: *base,
+                live,
+            }),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The rates whose base is the base of the first rate `on` picks.
+fn first_base<'r, 'a, 'm>(
+    rates: &'r [Rate<'a, 'm>],
+    on: fn(Base) -> bool,
+) -> Vec<&'r Rate<'a, 'm>> {
+    let mut picked = rates.iter().filter(|rate| on(rate.base));
+    let Some(first) = picked.next() else {
+        return Vec::new();
+    };
+    std::iter::once(first)
+        .chain(picked.filter(|rate| rate.base == first.base))
+        .collect()
+}
+
+/// CELL_VALUE.md 계산 순서 7, 더하기: per component the smallest and the
+/// largest rate, each added up. `None` when empty or past `u128`.
+fn range(rates: &[&Rate<'_, '_>]) -> Option<(Decimal, Decimal)> {
+    let mut components: Vec<(Option<&str>, Decimal, Decimal)> = Vec::new();
+    for rate in rates {
+        match components
+            .iter_mut()
+            .find(|(component, _, _)| *component == rate.component)
+        {
+            Some((_, low, high)) => {
+                *low = (*low).min(rate.rate);
+                *high = (*high).max(rate.rate);
+            }
+            None => components.push((rate.component, rate.rate, rate.rate)),
+        }
+    }
+    let mut sum: Option<(Decimal, Decimal)> = None;
+    for (_, low, high) in components {
+        sum = Some(match sum {
+            None => (low, high),
+            Some((sum_low, sum_high)) => (sum_low.checked_add(low)?, sum_high.checked_add(high)?),
+        });
+    }
+    sum
 }
 
 /// CELL_VALUE.md 계산 순서 8: the first state, else the first amount,

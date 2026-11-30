@@ -84,3 +84,101 @@ fn a_foreign_only_rate_on_an_amount_is_shown_and_footnoted() {
         })
     );
 }
+
+#[test]
+fn a_rate_on_an_amount_is_shown_without_footnotes() {
+    let entries = vec![rate("0.154", "dividend", None, &[])];
+
+    assert_eq!(
+        cell(entries).unwrap(),
+        json!({ "kind": "rate", "text": "15.4%" })
+    );
+}
+
+#[test]
+fn rates_of_different_components_are_added() {
+    let entries = vec![
+        rate("0.14", "dividend", Some("income_tax"), &[]),
+        rate("0.014", "dividend", Some("local_income_tax"), &[]),
+    ];
+
+    assert_eq!(
+        cell(entries).unwrap(),
+        json!({ "kind": "rate", "text": "15.4%" })
+    );
+}
+
+#[test]
+fn rates_of_one_component_make_a_range_from_the_smallest_to_the_largest() {
+    let entries = vec![
+        rate("0.45", "capital_gain", Some("income_tax"), &["조건 다"]),
+        rate("0.06", "capital_gain", Some("income_tax"), &["조건 가"]),
+        rate("0.24", "capital_gain", Some("income_tax"), &["조건 나"]),
+        rate(
+            "0.006",
+            "capital_gain",
+            Some("local_income_tax"),
+            &["조건 가"],
+        ),
+        rate(
+            "0.045",
+            "capital_gain",
+            Some("local_income_tax"),
+            &["조건 다"],
+        ),
+    ];
+
+    assert_eq!(
+        cell(entries).unwrap(),
+        json!({ "kind": "rate", "text": "6.6~49.5%" })
+    );
+}
+
+#[test]
+fn a_rate_on_another_amount_base_than_the_first_is_footnoted() {
+    let entries = vec![
+        rate("0.0023", "sale_proceeds", None, &[]),
+        rate("0.15", "trade_amount", Some("income_tax"), &[]),
+    ];
+
+    assert_eq!(
+        cell(entries).unwrap(),
+        json!({
+            "kind": "rate",
+            "text": "0.23%",
+            "footnotes": ["소득세 거래대금의 15%"]
+        })
+    );
+}
+
+#[test]
+fn every_live_entry_not_summed_is_footnoted_in_listing_order() {
+    let entries = vec![
+        rate("0.154", "dividend", None, &[]),
+        json!({
+            "component": "income_tax",
+            "state": "value",
+            "value": { "type": "amount", "amount": 2_000_000, "currency": "KRW" }
+        }),
+        rate(
+            "0.2",
+            "retirement_income_tax",
+            Some("local_income_tax"),
+            &[],
+        ),
+        rate("0.15", "dividend", Some("foreign_withholding_tax"), &[]),
+    ];
+
+    assert_eq!(
+        cell(entries).unwrap(),
+        json!({
+            "kind": "rate",
+            "text": "15.4%",
+            "footnotes": [
+                "소득세 200만원",
+                "지방소득세 이연된 퇴직소득세의 20%",
+                "외국 원천징수세 배당금의 15%"
+            ]
+        })
+    );
+}
