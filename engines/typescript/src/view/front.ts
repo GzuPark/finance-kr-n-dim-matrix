@@ -1,4 +1,4 @@
-import type { CellDisplay, CubeAxisName, CubeCell, CubeFocus, Point } from './model.ts';
+import type { CellDisplay, CubeAxisName, CubeCell, CubeFocus, CubeHeader, Point } from './model.ts';
 import { numberFootnotes } from './table.ts';
 
 type Facing = { readonly toward: Point; readonly up: Point };
@@ -52,4 +52,47 @@ export function label(cells: readonly CubeCell[], displays: readonly CellDisplay
     if (entry === undefined || entry.text === '') return cell;
     return { ...cell, label: { text: entry.text, ...(entry.kind !== 'blank' && entry.marks !== undefined && { marks: entry.marks }) } };
   });
+}
+
+/** The other two axes of a slice: the members that run down the viewer's left, and the members that run across the top. */
+const LINES: Record<CubeAxisName, { readonly rows: CubeAxisName; readonly columns: CubeAxisName }> = {
+  account: { rows: 'product', columns: 'metric' },
+  product: { rows: 'metric', columns: 'account' },
+  metric: { rows: 'product', columns: 'account' },
+};
+
+const COORDINATE: Record<CubeAxisName, 0 | 1 | 2> = { account: 0, product: 1, metric: 2 };
+
+const negate = (vector: Point): Point => [-vector[0] || 0, -vector[1] || 0, -vector[2] || 0];
+
+/** The names of the rows and columns of the slice, one unit outside its cells. `slice` is never empty. */
+export function headersOn(axis: CubeAxisName, slice: readonly CubeCell[], names: Readonly<Record<CubeAxisName, ReadonlyMap<string, string>>>): CubeHeader[] {
+  const { rows, columns } = LINES[axis];
+  const facing = FACING[axis];
+  const points = slice.map((cell) => cell.at);
+  /** Of the slice's cells that name `own`, the members in order, each at its own coordinate and one unit past the cells toward `away`. */
+  const along = (own: CubeAxisName, among: readonly CubeCell[], away: Point): CubeHeader[] => {
+    const side = away.findIndex((part) => part !== 0);
+    const outside = (reach(points, away)[1] + 1) * (away[side] ?? 0);
+    const firsts = new Map<string, CubeCell>();
+    for (const cell of among) {
+      const id = cell[own];
+      if (id !== undefined && !firsts.has(id)) firsts.set(id, cell);
+    }
+    return [...firsts].map(([id, cell]) => ({
+      axis: own,
+      id,
+      text: names[own].get(id) ?? id,
+      at: cell.at.map((value, index) => (index === side ? outside : index === COORDINATE[own] ? value : (slice[0]?.at[index] ?? value))) as unknown as Point,
+      away,
+    }));
+  };
+  const left = cross(facing.toward, facing.up);
+  // The plate of an account slice stands apart below the cube, so its columns are named below it.
+  const onPlate = (cell: CubeCell) => axis === 'account' && cell.product === undefined;
+  return [
+    ...along(rows, slice, left),
+    ...along(columns, slice.filter((cell) => !onPlate(cell)), facing.up),
+    ...along(columns, slice.filter(onPlate), negate(facing.up)),
+  ];
 }
