@@ -20,6 +20,9 @@ export type HoverSource = {
 export type Hover = {
   /** Lights the block under the pointer and tells the listener. Draws only when the block changed. */
   update(pointerMoved: boolean): void;
+  /** Puts out the lit block and tells the listener there is none, but keeps where the pointer is, so `update` can find the block under it again. */
+  hide(): void;
+  /** Like `hide`, and forgets the pointer too. */
   clear(): void;
   onHover(listener: (hit: Hit | undefined) => void): void;
   /** Stops listening to the canvas and lets go of the listener. */
@@ -54,13 +57,16 @@ export function createHover(canvas: HTMLCanvasElement, camera: PerspectiveCamera
     if (notice === 'hit' && cell !== undefined) listener?.({ cell, x: pointer.x, y: pointer.y });
     else if (notice === 'none') listener?.(undefined);
   };
-  const clear = (): void => {
-    pointer = undefined;
+  const hide = (): void => {
     if (hovered === undefined) return;
     hovered = undefined;
     source.highlight()?.light(undefined, undefined);
     listener?.(undefined);
     source.render();
+  };
+  const clear = (): void => {
+    pointer = undefined;
+    hide();
   };
   const onPointerMove = (event: PointerEvent) => {
     if (event.pointerType === 'touch' || event.buttons !== 0) return clear();
@@ -73,6 +79,7 @@ export function createHover(canvas: HTMLCanvasElement, camera: PerspectiveCamera
   canvas.addEventListener('pointerdown', clear);
   return {
     update,
+    hide,
     clear,
     onHover: (next) => {
       listener = next;

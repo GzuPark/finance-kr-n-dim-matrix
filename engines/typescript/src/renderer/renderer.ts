@@ -214,6 +214,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     front?.setOpacity(1);
     syncSpin();
     render();
+    hover.update(false);
   }
 
   function step(now: number): void {
@@ -273,7 +274,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     renderer: {
       show: (next) => {
         if (disposed) return;
-        hover.clear();
+        hover.hide();
         const now = performance.now();
         const before: Frame | undefined = motion !== undefined ? frameAt(motion, now) : model === undefined ? undefined : { cells: settled, pose: poseOf(controls.target, camera.position) };
         if (drawn !== undefined) disposeTree(drawn);
@@ -321,6 +322,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
         pendingLimits = target.limits;
         aim = next.placement;
         framedAt = sized ? camera.aspect : undefined;
+        hover.hide();
         if (reducedMotion()) return settle(to);
         textFollows = false;
         moveTo(to, from, now);
