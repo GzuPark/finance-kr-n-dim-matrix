@@ -1,7 +1,7 @@
 import { createEngine, createMatrix, QueryError } from '../src/index.ts';
 // The one non-public import. The example (#55) will need a public way to get these colours.
-import { TONE_COLOR } from '../src/renderer/palette.ts';
-import type { CubeAxisName, CubeHover, CubeTone, CubeView, Slice, SliceTable } from '../src/index.ts';
+import { THEME_COLORS, TONE_COLOR } from '../src/renderer/palette.ts';
+import type { ChangedCell, CubeAxisName, CubeHover, CubeTone, CubeView, Slice, SliceTable } from '../src/index.ts';
 
 const TONE_NAME: Record<CubeTone, string> = {
   value: '값 있음',
@@ -36,9 +36,9 @@ function engineOn(date: string | null) {
     return createEngine(matrix, { date });
   } catch (error) {
     if (!(error instanceof QueryError)) throw error;
-    const note = element('note');
-    note.textContent = `?date=${date} 는 올바른 날짜가 아니어서 오늘로 봅니다`;
-    note.hidden = false;
+    const bar = element('note');
+    bar.textContent = `?date=${date} 는 올바른 날짜가 아니어서 오늘로 봅니다`;
+    bar.hidden = false;
     return createEngine(matrix, { date: todayLocal() });
   }
 }
@@ -53,12 +53,14 @@ element('legend').innerHTML = [
     const hex = TONE_COLOR[tone as CubeTone].toString(16).padStart(6, '0');
     return `<span><span class="swatch" style="background:#${hex}"></span>${name}</span>`;
   }),
+  '<span><span class="swatch ring"></span>비교 기준일과 달라짐</span>',
 ].join(' ');
 
 const theme = params.get('theme') === 'light' ? 'light' : 'dark';
 const background = params.get('background') === 'transparent' ? 'transparent' : 'filled';
 document.documentElement.dataset.theme = theme;
 document.documentElement.dataset.background = background;
+document.documentElement.style.setProperty('--changed', THEME_COLORS[theme].changed);
 
 const result = engine.attach(canvas, { theme, background });
 if (!result.ok) element('message').classList.add('shown');
@@ -116,6 +118,62 @@ const memberBox = element<HTMLSelectElement>('member');
 const frontBox = element<HTMLInputElement>('front');
 const lockBox = element<HTMLInputElement>('front-locked');
 const tables = element('tables');
+const changesBox = element('changes');
+const dateBox = element<HTMLInputElement>('date');
+const compareBox = element<HTMLInputElement>('compare');
+const pendingBox = element<HTMLInputElement>('pending');
+const note = element('note');
+
+/** Shows `text` in the bar's one-line note, or hides it. */
+function say(text: string | undefined): void {
+  note.textContent = text ?? '';
+  note.hidden = text === undefined;
+}
+
+/** Runs `change`, and keeps the previous state with a note when the engine rejects the date. */
+function attempt(change: () => void, what: string): void {
+  try {
+    change();
+    say(undefined);
+  } catch (error) {
+    if (!(error instanceof QueryError)) throw error;
+    say(`${what} 이 올바른 날짜가 아니어서 그대로 둡니다`);
+  }
+  syncDates();
+}
+
+function syncDates(): void {
+  const { date, compareDate, includePending } = engine.state;
+  dateBox.value = date;
+  compareBox.value = compareDate ?? '';
+  pendingBox.checked = includePending;
+  element<HTMLButtonElement>('compare-clear').disabled = compareDate === undefined;
+}
+
+const nameOf = (list: readonly { id: string; name: string }[]) => new Map(list.map(({ id, name }) => [id, name]));
+const accountNames = nameOf(matrix.taxonomy.accounts);
+const productNames = nameOf(matrix.taxonomy.products);
+const metricNames = nameOf(matrix.taxonomy.metrics);
+
+function showChanges(): void {
+  const { compareDate } = engine.state;
+  changesBox.hidden = compareDate === undefined;
+  if (compareDate === undefined) return changesBox.replaceChildren();
+  const list: readonly ChangedCell[] = engine.changes();
+  const count = document.createElement('p');
+  count.textContent = `달라진 칸 ${list.length}개`;
+  const items = document.createElement('ul');
+  for (const { account, product, metric } of list) {
+    const parts = [accountNames.get(account) ?? account, ...(product === undefined ? [] : [productNames.get(product) ?? product]), metricNames.get(metric) ?? metric];
+    items.append(Object.assign(document.createElement('li'), { textContent: parts.join(' / ') }));
+  }
+  changesBox.replaceChildren(count, items);
+}
+
+dateBox.addEventListener('change', () => attempt(() => engine.setDate(dateBox.value), '조회일'));
+compareBox.addEventListener('change', () => attempt(() => engine.setCompareDate(compareBox.value === '' ? undefined : compareBox.value), '비교 기준일'));
+element('compare-clear').addEventListener('click', () => attempt(() => engine.setCompareDate(undefined), '비교 기준일'));
+pendingBox.addEventListener('change', () => engine.setIncludePending(pendingBox.checked));
 
 axisBox.append(new Option('전체', ''), ...(Object.entries(AXIS_NAME) as [CubeAxisName, string][]).map(([axis, name]) => new Option(name, axis)));
 
@@ -135,11 +193,12 @@ function tableOf(title: string, table: SliceTable, footnote: (marks: readonly nu
   table.rows.forEach(({ name }, row) => {
     const line = grid.insertRow();
     line.append(Object.assign(document.createElement('th'), { textContent: name }));
-    for (const cell of table.cells[row] ?? []) {
+    (table.cells[row] ?? []).forEach((cell, column) => {
       const entry = line.insertCell();
       entry.textContent = cell.text;
+      entry.classList.toggle('changed', table.changed?.[row]?.[column] === true);
       if (cell.kind !== 'blank' && cell.marks !== undefined) entry.append(Object.assign(document.createElement('sup'), { textContent: footnote(cell.marks) }));
-    }
+    });
   });
   box.append(heading, grid);
   return box;
@@ -195,10 +254,20 @@ memberBox.addEventListener('change', () => request(chosen()));
 frontBox.addEventListener('change', () => request(chosen()));
 lockBox.addEventListener('change', () => engine.setFrontLocked(lockBox.checked));
 element('back').addEventListener('click', () => engine.back());
-engine.subscribe(syncView);
+engine.subscribe(() => {
+  syncView();
+  syncDates();
+  showChanges();
+});
+
+const startCompare = params.get('compare');
+if (startCompare !== null) attempt(() => engine.setCompareDate(startCompare), '?compare');
+if (params.get('pending') === '1') engine.setIncludePending(true);
 
 const wanted = { mode: params.get('view'), axis: params.get('axis'), id: params.get('id') };
 if ((wanted.mode === 'slice' || wanted.mode === 'front') && (wanted.axis === 'account' || wanted.axis === 'product' || wanted.axis === 'metric') && wanted.id !== null) {
   request({ mode: wanted.mode, axis: wanted.axis, id: wanted.id });
 }
 syncView();
+syncDates();
+showChanges();

@@ -24,22 +24,34 @@
       #message.shown { display: flex; }
       #foot { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }
       #view { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-      #tables { padding: 8px 12px; border-top: 1px solid var(--line); max-height: 30vh; overflow: auto; }
+      #side { border-top: 1px solid var(--line); max-height: 40vh; overflow: auto; }
+      #tables { padding: 8px 12px; }
+      #changes { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+      #changes p { margin: 0 0 4px; font-weight: 600; }
+      #changes ul { margin: 0; padding-left: 18px; max-height: 18vh; overflow: auto; }
       @media (min-width: 1100px) {
         html, body { height: 100%; }
         #main { flex-direction: row; }
         #stage { flex: 1 1 0; min-width: 0; }
-        #tables { flex: 0 0 min(440px, 36vw); max-height: none; border-top: 0; border-left: 1px solid var(--line); }
+        #side { flex: 0 0 min(440px, 36vw); max-height: none; border-top: 0; border-left: 1px solid var(--line); }
       }
       #tables h2 { font-size: 13px; margin: 6px 0 4px; }
       #tables table { border-collapse: collapse; margin-bottom: 8px; }
       #tables th, #tables td { border: 1px solid var(--line); padding: 2px 8px; text-align: left; white-space: nowrap; }
       #tables ol { margin: 4px 0; padding-left: 22px; }
+      #tables td.changed { outline: 2px solid var(--changed); outline-offset: -2px; }
+      .swatch.ring { background: none !important; border: 2px solid var(--changed); box-sizing: border-box; }
       .swatch { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; }
     </style>
   </head>
   <body>
     <div id="bar">
+      <span id="dates">
+        <label>조회일 <input type="date" id="date" /></label>
+        <label>비교 기준일 <input type="date" id="compare" /></label>
+        <button type="button" id="compare-clear">지우기</button>
+        <label><input type="checkbox" id="pending" /> 정부안 포함</label>
+      </span>
       <span id="accounts"></span>
       <label><input type="checkbox" id="rotate" /> 자동 회전</label>
       <button type="button" id="reset">시점 초기화</button>
@@ -58,7 +70,10 @@
         <dl id="tip" role="tooltip"></dl>
         <div id="message">3D 를 쓸 수 없는 환경입니다. WebGL2 를 지원하는 브라우저에서 열어 주세요.</div>
       </div>
-      <div id="tables" hidden></div>
+      <div id="side">
+        <div id="changes" hidden></div>
+        <div id="tables" hidden></div>
+      </div>
     </div>
     <div id="foot">
       <span id="legend"></span>
