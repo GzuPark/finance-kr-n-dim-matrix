@@ -32,6 +32,7 @@ fn rules_of_the_account_product_and_metric_answer_the_cell() {
         support::rule(
             "match",
             json!({
+                "metric": "sell_transaction_tax",
                 "products": ["kr_stock_kospi"],
                 "component": "securities_transaction_tax",
                 "conditions": ["증권시장에서 거래"],
@@ -41,9 +42,9 @@ fn rules_of_the_account_product_and_metric_answer_the_cell() {
         ),
         support::rule(
             "other_account",
-            json!({"accounts": ["isa"], "products": ["kr_stock_kospi"]}),
+            json!({"accounts": ["isa"], "metric": "sell_transaction_tax", "products": ["kr_stock_kospi"]}),
         ),
-        support::rule("other_product", json!({"products": ["kr_stock_kosdaq"]})),
+        support::rule("other_product", json!({"metric": "sell_transaction_tax", "products": ["kr_stock_kosdaq"]})),
         support::rule(
             "other_metric",
             json!({"metric": "eligibility", "products": ["kr_stock_kospi"]}),
@@ -70,7 +71,7 @@ fn rules_of_the_account_product_and_metric_answer_the_cell() {
         })
     );
     assert_eq!(
-        answer(&matrix, &query("general", None, "sell_transaction_tax")).unwrap(),
+        answer(&matrix, &query("general", None, "sample_limit")).unwrap(),
         json!({"status": "resolved", "entries": [{"rule_id": "account_level", "state": "exempt"}]})
     );
 }
@@ -86,7 +87,7 @@ fn a_rule_applies_from_its_start_date_up_to_but_not_on_its_end_date() {
     .unwrap();
 
     assert_eq!(
-        answer(&matrix, &query("general", None, "sell_transaction_tax")).unwrap(),
+        answer(&matrix, &query("general", None, "sample_limit")).unwrap(),
         json!({
             "status": "resolved",
             "entries": [
@@ -107,7 +108,7 @@ fn proposed_and_passed_rules_count_only_when_pending_rules_are_included() {
     ])
     .unwrap();
     let ids = |include_pending: bool| -> Vec<String> {
-        let mut cell = query("general", None, "sell_transaction_tax");
+        let mut cell = query("general", None, "sample_limit");
         cell.include_pending = include_pending;
         rule_ids(&answer(&matrix, &cell).unwrap())
     };
@@ -129,7 +130,7 @@ fn unverified_rules_count_only_when_unverified_rules_are_included() {
     ])
     .unwrap();
     let ids = |include_unverified: bool| -> Vec<String> {
-        let mut cell = query("general", None, "sell_transaction_tax");
+        let mut cell = query("general", None, "sample_limit");
         cell.include_unverified = include_unverified;
         rule_ids(&answer(&matrix, &cell).unwrap())
     };
@@ -153,7 +154,10 @@ fn an_ineligible_product_answers_every_other_metric_with_its_eligibility_rule() 
     let matrix = matrix(&[
         eligibility("b_no", "ineligible"),
         eligibility("a_no", "ineligible"),
-        support::rule("tax", json!({"products": ["kr_stock_kospi"]})),
+        support::rule(
+            "tax",
+            json!({"metric": "sell_transaction_tax", "products": ["kr_stock_kospi"]}),
+        ),
     ])
     .unwrap();
 
@@ -176,7 +180,10 @@ fn a_pending_ineligible_rule_makes_the_cell_ineligible_only_when_pending_rules_a
     let matrix = matrix(&[
         eligibility("current_yes", "allowed"),
         proposed,
-        support::rule("tax", json!({"products": ["kr_stock_kospi"]})),
+        support::rule(
+            "tax",
+            json!({"metric": "sell_transaction_tax", "products": ["kr_stock_kospi"]}),
+        ),
     ])
     .unwrap();
     let ask = |include_pending: bool| {
@@ -196,13 +203,19 @@ fn a_pending_ineligible_rule_makes_the_cell_ineligible_only_when_pending_rules_a
 fn eligibility_is_skipped_for_eligibility_itself_for_allowed_and_without_a_product() {
     let matrix = matrix(&[
         eligibility("no", "ineligible"),
-        support::rule("tax", json!({"products": ["kr_stock_kospi"]})),
+        support::rule(
+            "tax",
+            json!({"metric": "sell_transaction_tax", "products": ["kr_stock_kospi"]}),
+        ),
         support::rule("account_tax", json!({})),
     ])
     .unwrap();
     let allowed = self::matrix(&[
         eligibility("yes", "allowed"),
-        support::rule("tax", json!({"products": ["kr_stock_kospi"]})),
+        support::rule(
+            "tax",
+            json!({"metric": "sell_transaction_tax", "products": ["kr_stock_kospi"]}),
+        ),
     ])
     .unwrap();
 
@@ -216,7 +229,7 @@ fn eligibility_is_skipped_for_eligibility_itself_for_allowed_and_without_a_produ
         ["tax"]
     );
     assert_eq!(
-        rule_ids(&answer(&matrix, &query("general", None, "sell_transaction_tax")).unwrap()),
+        rule_ids(&answer(&matrix, &query("general", None, "sample_limit")).unwrap()),
         ["account_tax"]
     );
 }
@@ -234,7 +247,7 @@ fn entries_list_by_component_order_then_current_before_pending_then_rule_id() {
         support::rule("c_none", json!({})),
     ])
     .unwrap();
-    let mut cell = query("general", None, "sell_transaction_tax");
+    let mut cell = query("general", None, "sample_limit");
     cell.include_pending = true;
 
     assert_eq!(
@@ -289,7 +302,7 @@ fn an_entry_can_be_read_without_serializing_it() {
     )])
     .unwrap();
 
-    let result = matrix.cell(&query("general", None, "sell_transaction_tax"));
+    let result = matrix.cell(&query("general", None, "sample_limit"));
     let entries = match &result {
         CellResult::Resolved { entries } => entries.as_slice(),
         _ => &[],
@@ -314,7 +327,7 @@ fn a_cell_without_rules_is_unknown() {
     let matrix = matrix(&[support::rule("elsewhere", json!({"accounts": ["isa"]}))]).unwrap();
 
     assert_eq!(
-        answer(&matrix, &query("general", None, "sell_transaction_tax")).unwrap(),
+        answer(&matrix, &query("general", None, "sample_limit")).unwrap(),
         json!({"status": "unknown", "entries": []})
     );
 }
