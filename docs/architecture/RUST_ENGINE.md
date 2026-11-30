@@ -76,7 +76,7 @@ flowchart LR
 - 모듈의 이름은 그 모듈이 아는 개념입니다(`cell`, `diff`, `footnote`, `decimal`). 실행 순서의 이름(`load`, `transform`)으로 나누지 않습니다. 같은 규칙을 지키는 코드가 여러 단계에 흩어지기 때문입니다.
 - 모듈이 커져 하위 개념이 생기면 디렉터리(`cube/`)로 바꾸고 하위 모듈도 비공개로 둡니다.
 - 동작을 확인하는 테스트는 `crates/<crate>/tests/`에 두고 공개 API만 씁니다. 비공개 함수의 테스트(`#[cfg(test)]`)는 그 함수가 문서가 정한 규칙 하나일 때만 둡니다. 예: 축이 만나는 꼭짓점 고르기
-- 모든 crate에 `#![forbid(unsafe_code)]`를 둡니다.
+- `unsafe` 코드는 workspace의 lint(`unsafe_code = "forbid"`)가 모든 crate에서 금합니다.
 
 ## 포트와 DI
 
@@ -284,11 +284,23 @@ engine.dispose();
 | toolchain | `engines/rust/rust-toolchain.toml`이 안정 버전 하나를 정확히 고정. `rustfmt`, `clippy`, `wasm32-unknown-unknown`을 함께 적음. 올리는 것은 따로 PR |
 | edition | 2024. workspace에 한 번 적음 |
 | 형식 | `rustfmt` 기본값. `cargo fmt --check`가 `pnpm test`에 듦 |
-| lint | workspace의 `[workspace.lints]`에 모아 모든 crate가 따름. `clippy::all`과 위 "panic"의 lint. `pnpm test`는 경고를 실패로 셈(`-D warnings`) |
-| 부동소수 | `matrix-query`와 `matrix-view`에 `clippy::float_arithmetic`을 금함 |
+| lint | workspace의 `[workspace.lints]`에 모으고 crate마다 `[lints] workspace = true`로 따름. `clippy::all`과 위 "panic"의 lint. `pnpm test`는 경고를 실패로 셈(`-D warnings`) |
+| 테스트의 lint | `engines/rust/clippy.toml`이 `#[test]` 안의 `unwrap`, `expect`, 색인을 허용. 테스트 도구 함수는 `#[test]` 밖이라 허용되지 않으므로 `Result`를 돌려주고 테스트가 `unwrap`함 |
+| 부동소수 | `matrix-query`와 `matrix-view`의 `lib.rs`에 `#![deny(clippy::float_arithmetic)]`. `[lints] workspace = true`와 crate만의 lint를 `Cargo.toml`에 함께 적을 수 없어 소스에 둠 |
 | 테스트 | 아래 표 |
 
-고정할 버전, `pnpm test`에 잇는 명령, CI의 설치 방법은 #95에서 정합니다. wasm을 묶는 도구(wasm-pack 또는 wasm-bindgen CLI)와 `wasm-opt`는 #115와 #116에서 정합니다.
+### 명령
+
+| 하는 일 | 명령 |
+|---|---|
+| 전체 검사 | 루트에서 `pnpm test`. 데이터 검사, pnpm 패키지, Rust 검사의 차례 |
+| Rust 엔진만 검사 | 루트에서 `pnpm run test:rust`. `engines/rust`에서 `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`를 차례로 실행 |
+
+- 명령은 `engines/rust` 안에서 실행합니다. rustup은 지금 디렉터리에서 `rust-toolchain.toml`을 찾으므로, 루트에서 `--manifest-path`로 부르면 고정한 버전을 쓰지 않습니다.
+- `rust-toolchain.toml`의 버전이 없으면 `engines/rust`에서 `rustup toolchain install`이 그 버전을 설치합니다. CI도 같은 명령을 쓰고, `Swatinem/rust-cache`로 `engines/rust`의 빌드 결과를 캐시합니다.
+- `--locked`는 `Cargo.lock`과 `Cargo.toml`이 어긋나면 실패합니다. `Cargo.lock`은 커밋합니다.
+
+wasm을 묶는 도구(wasm-pack 또는 wasm-bindgen CLI)와 `wasm-opt`는 #115와 #116에서 정합니다.
 
 ### 소수
 
@@ -363,7 +375,6 @@ engine.dispose();
 - API의 이름과 인자. 각 기능 이슈
 - 패키지의 형태, 이름, 배포 방법, wasm을 묶는 도구, `--weak-refs`, 조회만 쓰는 빌드를 함께 낼지. 이슈 #115
 - 렌더러로 무엇을 쓸지와 `matrix-render` 안의 구조. 이슈 #124
-- 고정할 toolchain 버전과 `pnpm test`, CI에 잇는 방법. 이슈 #95
 - 구조 규칙 검사의 위치와 방법. 이슈 #96
 - 비율 자릿수의 한도. 이슈 #104
 - 금액을 JS에 숫자로 내보내는 방법, 오류를 가리는 방법, `null`을 없는 값으로 볼지. 이슈 #116
