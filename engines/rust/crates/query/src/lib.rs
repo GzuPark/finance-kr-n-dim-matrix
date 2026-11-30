@@ -5,6 +5,7 @@ mod dataset;
 mod day;
 mod diff;
 mod error;
+mod grid;
 mod rule;
 mod taxonomy;
 
@@ -12,4 +13,5 @@ pub use cell::{CellQuery, CellResult, Entry};
 pub use dataset::{DatasetText, Matrix};
 pub use diff::{DiffQuery, DiffResult};
 pub use error::{DataError, DataProblem, DateKey, IdKind, Place, QueryError, QueryProblem};
+pub use grid::{GridQuery, GridResult, GridSlice};
 pub use taxonomy::{Member, Metric, Scope, Taxonomy};

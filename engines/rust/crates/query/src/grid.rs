@@ -1,0 +1,114 @@
+use serde::Serialize;
+
+use crate::cell::{CellResult, Target, ValidCell, resolve, select};
+use crate::day::Day;
+use crate::error::{DateKey, QueryError};
+use crate::rule::Rule;
+use crate::taxonomy::{Member, Scope, Taxonomy};
+
+/// Many cells of one date, with the keys of the TypeScript engine's `grid`.
+pub struct GridQuery<'a> {
+    pub date: &'a str,
+    /// The accounts to include. `None` selects the default accounts.
+    pub accounts: Option<&'a [&'a str]>,
+    /// The axis to fix. `None` asks the full grid.
+    pub slice: Option<GridSlice<'a>>,
+    pub include_pending: bool,
+    pub include_unverified: bool,
+}
+
+/// One axis fixed at one ID.
+pub enum GridSlice<'a> {
+    Account(&'a str),
+    Product(&'a str),
+    Metric(&'a str),
+}
+
+/// The selected accounts and their cells, in taxonomy order. Metrics asked
+/// per account have no product, so they are listed apart.
+#[derive(Debug, Serialize)]
+pub struct GridResult {
+    accounts: Vec<String>,
+    combination: Vec<CombinationCell>,
+    account: Vec<AccountCell>,
+}
+
+#[derive(Debug, Serialize)]
+struct CombinationCell {
+    account: String,
+    product: String,
+    metric: String,
+    result: CellResult,
+}
+
+#[derive(Debug, Serialize)]
+struct AccountCell {
+    account: String,
+    metric: String,
+    result: CellResult,
+}
+
+pub(crate) fn grid(
+    taxonomy: &Taxonomy,
+    rules: &[Rule],
+    query: &GridQuery<'_>,
+) -> Result<GridResult, QueryError> {
+    let mut problems = Vec::new();
+    let date = Day::check(DateKey::Date, query.date, &mut problems);
+    let Some(date) = date else {
+        return Err(QueryError::new(problems));
+    };
+    let accounts: Vec<&Member> = taxonomy
+        .accounts()
+        .iter()
+        .filter(|account| {
+            query
+                .accounts
+                .is_none_or(|given| given.contains(&account.id()))
+        })
+        .collect();
+    let ask = |target| {
+        resolve(select(
+            rules,
+            &ValidCell::on(
+                date,
+                target,
+                query.include_pending,
+                query.include_unverified,
+            ),
+        ))
+    };
+    let mut combination = Vec::new();
+    let mut account_cells = Vec::new();
+    for account in &accounts {
+        for product in taxonomy.products() {
+            for metric in taxonomy.metrics() {
+                if metric.scope() == Scope::Combination {
+                    combination.push(CombinationCell {
+                        account: account.id().to_owned(),
+                        product: product.id().to_owned(),
+                        metric: metric.id().to_owned(),
+                        result: ask(Target::of(account, Some(product), metric)),
+                    });
+                }
+            }
+        }
+        for metric in taxonomy.metrics() {
+            if metric.scope() == Scope::Account {
+                account_cells.push(AccountCell {
+                    account: account.id().to_owned(),
+                    metric: metric.id().to_owned(),
+                    result: ask(Target::of(account, None, metric)),
+                });
+            }
+        }
+    }
+    Ok(GridResult {
+        accounts: accounts
+            .iter()
+            .map(|account| account.id().to_owned())
+            .collect(),
+        combination,
+        account: account_cells,
+    })
+}
