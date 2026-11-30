@@ -22,14 +22,14 @@ export const TONE_INK: Record<CubeTone, string> = {
 export type Appearance = {
   /** Sets the label colour and the colours of a filled background. Default `'dark'`. */
   readonly theme?: 'dark' | 'light';
-  /** `'transparent'` lets the page behind the canvas show through. Default `'filled'`. */
+  /** `'transparent'` lets the page behind the canvas show through. Default `'transparent'`, so the host supplies the backdrop and the theme has to suit it. `'filled'` paints the theme's own backdrop. */
   readonly background?: 'filled' | 'transparent';
 };
 
 export type Theme = NonNullable<Appearance['theme']>;
 
 export function appearanceOf(appearance: Appearance | undefined): Required<Appearance> {
-  return { theme: appearance?.theme ?? 'dark', background: appearance?.background ?? 'filled' };
+  return { theme: appearance?.theme ?? 'dark', background: appearance?.background ?? 'transparent' };
 }
 
 /** A new theme has to fill every field before the code compiles. */

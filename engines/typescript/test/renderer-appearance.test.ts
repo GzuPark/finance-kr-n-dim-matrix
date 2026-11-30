@@ -10,18 +10,18 @@ const lightness = (css: string): number => {
   return (0.2126 * r! + 0.7152 * g! + 0.0722 * b!) / 255;
 };
 
-test('아무것도 고르지 않으면 어두운 테마에 채운 배경이다', () => {
-  assert.deepEqual(appearanceOf(undefined), { theme: 'dark', background: 'filled' });
-  assert.deepEqual(appearanceOf({}), { theme: 'dark', background: 'filled' });
+test('아무것도 고르지 않으면 어두운 테마에 투명한 배경이다', () => {
+  assert.deepEqual(appearanceOf(undefined), { theme: 'dark', background: 'transparent' });
+  assert.deepEqual(appearanceOf({}), { theme: 'dark', background: 'transparent' });
 });
 
 test('고른 것만 바뀌고 나머지는 기본을 쓴다', () => {
-  assert.deepEqual(appearanceOf({ theme: 'light' }), { theme: 'light', background: 'filled' });
-  assert.deepEqual(appearanceOf({ background: 'transparent' }), { theme: 'dark', background: 'transparent' });
+  assert.deepEqual(appearanceOf({ theme: 'light' }), { theme: 'light', background: 'transparent' });
+  assert.deepEqual(appearanceOf({ background: 'filled' }), { theme: 'dark', background: 'filled' });
 });
 
 test('두 가지를 모두 고르면 그대로 쓴다', () => {
-  const chosen: Appearance = { theme: 'light', background: 'transparent' };
+  const chosen: Appearance = { theme: 'light', background: 'filled' };
   assert.deepEqual(appearanceOf(chosen), chosen);
 });
 

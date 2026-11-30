@@ -355,7 +355,7 @@ view.displayTable({ date: '2026-01-01', cells: [{ account: 'general', product: '
 
 ```ts
 const engine = createEngine(matrix, { date: '2026-01-01' });
-const attached = engine.attach(canvas, { theme: 'light', background: 'transparent' });
+const attached = engine.attach(canvas, { theme: 'light', background: 'filled' });
 if (!attached.ok) showTableOnly(attached.reason);
 engine.setAccounts(['general', 'irp']);
 engine.setAutoRotate(true);
@@ -394,7 +394,7 @@ engine.dispose();
 - `onHover`와 `onPick`이 모델의 칸(`CubeCell`)이 아니라 좌표만 알리는 것은, 선택만 다른 모델을 받으면 렌더러가 칸을 다시 놓지 않아 그 칸 객체의 `selected`가 앞 모델의 값으로 남기 때문입니다.
 - 칸을 고르는 누름은 canvas의 `pointerdown`, `pointermove`, `pointerup`으로 가려냅니다(`pick.ts`). 누른 자리에서 정한 거리보다 덜 움직이고 같은 포인터가 뗐을 때만 누름입니다. 거리는 마우스와 펜이 `CLICK_SLOP`(5 CSS 픽셀), 손가락이 `TOUCH_SLOP`(10 CSS 픽셀)입니다. 손가락은 마우스만큼 가만히 있지 못하기 때문입니다. 기본 포인터의 주 버튼만 세고, 둘째 손가락이 닿거나 움직임이 넘으면 끌기이므로 돌리거나 확대한 것은 고르는 일이 되지 않습니다. 정면에서 회전을 잠가 카메라가 돌지 않아도 같은 규칙입니다. 판단은 눌린 자리와 뗀 자리와 포인터의 번호와 종류만 보는 순수 함수(`isClick`)이고, 맞힌 블록을 찾는 일은 가리킴과 같은 `Raycaster`와 같은 단단한 블록입니다. 그래서 흐려진 블록도, 흐려진 블록 뒤에 비치는 블록도 고르지 않습니다. 흐려진 블록 위를 누르면 앞에 단단한 블록이 없는 한 아무 일도 없고(선택이 그대로입니다), 아무 블록도 없는 곳을 누르면 `onPick`은 `undefined`로 알립니다. 블록이 움직이는 중에 시작한 누름은 알리지 않습니다. 누르는 순간 `OrbitControls`가 움직임을 끝내고 뗄 때는 블록이 멈춰 있어도 그렇습니다. 그래서 누름이 움직임 중에 시작했는지는 `pointerdown`에서 정하고(`createClick`의 `busy`), 렌더러는 `OrbitControls`가 그 누름으로 움직임을 끝냈는지도 함께 답합니다. 두 듣기의 순서에 기대지 않으려는 것입니다. `Renderer.onPick(listener)`가 하나뿐인 듣는 쪽을 정하고 칸을 `CellRef`로 알리며, `dispose`가 듣는 쪽과 canvas의 듣기를 모두 풉니다.
 - 빛은 `RoomEnvironment`를 `PMREMGenerator`로 구운 환경광, 따뜻한 주광, 뒤쪽의 차가운 윤곽광, 약한 주변광, 카메라를 따라다니며 보는 쪽을 비추는 정면광입니다. 주광과 윤곽광은 자리가 고정되어 있어, 왼쪽에서 마주 보는 계좌 단면처럼 두 빛이 닿지 않는 면은 정면광이 없으면 어둡습니다. 톤매핑은 ACES Filmic입니다. 환경 텍스처는 렌더러를 풀 때 함께 풉니다. 구운 뒤의 방은 `disposeTree`로 풉니다. `RoomEnvironment.dispose`는 방의 `InstancedMesh`가 쓰는 버퍼를 남기기 때문입니다.
-- 모습(`Appearance`)은 테마와 배경 둘입니다. 테마는 `dark`(기본)와 `light`이고 글자색과 채운 배경의 색을 정합니다. 배경은 `filled`(기본)와 `transparent`입니다. 테마별 색은 `palette.ts`의 표 하나에 있고 테마를 더하면 모든 칸을 채우기 전에는 컴파일되지 않습니다. 블록의 색은 테마와 상관없이 표 하나를 씁니다.
+- 모습(`Appearance`)은 테마와 배경 둘입니다. 테마는 `dark`(기본)와 `light`이고 글자색과 채운 배경의 색을 정합니다. 배경은 `transparent`(기본)와 `filled`입니다. 채운 배경을 기본으로 두었으나(#51) 쓰고 나서 투명을 기본으로 바꿨습니다(#90). 투명이면 canvas 뒤의 페이지가 배경이므로 바탕을 까는 것은 쓰는 쪽이고, 테마는 그 바탕에 맞게 골라야 합니다. 어두운 바탕에는 `dark`, 밝은 바탕에는 `light`입니다. 테마별 색은 `palette.ts`의 표 하나에 있고 테마를 더하면 모든 칸을 채우기 전에는 컴파일되지 않습니다. 블록의 색은 테마와 상관없이 표 하나를 씁니다.
 - 채운 배경은 세로로 변하는 바탕과 큐브 뒤의 옅은 빛을 `CanvasTexture` 하나에 한 번 그린 것(`background.ts`)이고, 렌더러를 풀 때 함께 풉니다. `transparent`는 알파가 있는 컨텍스트에 투명으로 지우고 `scene.background`를 두지 않아 canvas 뒤의 페이지가 비칩니다. 환경광은 그대로 둡니다.
 - 회전, 확대, 터치는 Three.js의 `OrbitControls`가 맡습니다.
 - 멈춰 있으면 다시 그리지 않습니다. 모델이 바뀔 때, 시점이 바뀔 때, 크기가 바뀔 때만 그립니다. 움직이는 중이거나 자동 회전을 켠 동안에만 `requestAnimationFrame`의 반복이 돌고 프레임마다 그립니다. 자동 회전은 화면의 재생 빈도와 상관없이 같은 빠르기로 돌도록 `requestAnimationFrame`의 시각으로 잰 프레임 사이의 초를 `OrbitControls.update`에 넘깁니다. 켠 뒤 첫 프레임은 돌지 않고, 탭이 숨었다 돌아온 것 같은 긴 공백은 한 프레임에 0.1초까지만 셉니다(`spin.ts`).
@@ -430,7 +430,7 @@ engine.dispose();
 | `resetCamera()` | 시작 시점으로 되돌림. 붙이지 않았으면 아무 일도 없음 |
 | `subscribe(listener)` | 상태가 바뀔 때마다 새 상태로 부름. 멈추는 함수를 돌려줌 |
 | `subscribeHover(listener)` | 포인터가 가리킨 칸을 `CubeHover`로 알림. 블록 위에서 움직일 때마다 부르고 블록을 떠나거나 엔진을 풀거나 다시 붙이면 `undefined`로 부름. 멈추는 함수를 돌려줌 |
-| `attach(canvas, appearance?)` | 그리기를 붙임. `appearance`는 `{ theme?, background? }`. 실패는 `{ ok: false, reason }` 값이고 엔진의 나머지는 그대로 쓸 수 있음 |
+| `attach(canvas, appearance?)` | 그리기를 붙임. `appearance`는 `{ theme?, background? }`이고 기본은 `{ theme: 'dark', background: 'transparent' }`. 실패는 `{ ok: false, reason }` 값이고 엔진의 나머지는 그대로 쓸 수 있음 |
 | `dispose()` | 그리기에 쓴 자원을 풂. 여러 번 불러도 같음 |
 
 - `back`이 어디로 가는지는 `src/engine/view-state.ts`의 `stepBack` 하나가 보기의 모드마다 정하는 표(switch)이고, 보기는 값 하나이므로 정면을 나오면 같은 축과 `id`의 단면이 됩니다.
@@ -444,7 +444,7 @@ engine.dispose();
 
 ### 확인 페이지
 
-`pnpm --filter matrix-engine-typescript check`가 Vite로 `check/`를 띄웁니다. 루트의 `data/`를 읽어 엔진에 넘기고, 계좌 체크박스, 자동 회전, 시점 초기화, 색의 범례를 둡니다. 계좌 체크박스 옆에 보기를 고르는 칸을 둡니다. 축(전체, 계좌, 상품, 항목)을 고르는 select, 그 축에서 큐브에 든 자리를 고르는 select, "정면 보기" 체크박스, "정면에서 회전 고정" 체크박스(기본으로 켜짐, `engine.setFrontLocked`), "되돌리기" 버튼입니다. 자리의 이름은 분류에서 읽고, 자리는 `engine.cube.sliceable`에 있는 것만 나오므로 전체 보기에서도 계좌 단위 항목을 고를 수 있습니다. 칸들은 `engine.setView`와 `engine.back`을 부르고, `engine.subscribe`로 상태를 따라가므로 되돌리기나 계좌 변경으로 보기가 바뀌어도 맞습니다. 단면을 고르면 canvas 아래에 `engine.slice()`의 값을 조합 항목과 계좌 단위 항목의 HTML 표와 각주로 보입니다. 칸 위의 글자를 표와 눈으로 맞춰 보려는 것입니다. 블록을 누르면 `engine.select`로 고르고 빈 곳을 누르면 지웁니다. canvas 아래 한 줄에 고른 칸의 계좌, 상품(있으면), 항목의 이름과 값을 보이고 고른 칸이 없으면 없다고 적습니다. 단면의 표에서 칸을 누르면 그 좌표(행, 열, 단면의 축)로 `engine.select`를 부르고, 고른 칸의 표 칸에 테두리를 둡니다(색은 3D의 선택과 같은 `palette.ts`의 값). 엔진이 거절하는 칸(흐린 칸)은 아무 일도 하지 않습니다. 둘 다 `engine.subscribe`로 상태의 `selection`을 따라가므로 3D에서 고르든 표에서 고르든 맞습니다. `?view=slice|front&axis=account|product|metric&id=...`로 처음 보기를 정할 수 있고, 큐브에 없는 보기면 무시하고 전체를 봅니다. 블록을 가리키면 포인터 가까이에 계좌, 상품(판의 칸에는 없음), 항목의 이름과 값(`text`가 비면 값 줄은 없음)을 보이는 말풍선이 뜨고, 가리키는 것이 없거나 끄는 동안에는 숨습니다. 말풍선은 HTML이고 canvas 영역 밖으로 나가지 않으며 테마를 따릅니다. 페이지는 색의 범례를 위한 `palette.ts`를 빼면 `../src/index.ts`에서만 가져옵니다. `?date=YYYY-MM-DD`로 조회일을 정하고 기본은 오늘입니다. 엔진이 받지 않는 날짜(`2026-02-31` 같은)면 오늘로 보고, 날짜가 올바르지 않았다고 막대에 한 줄로 알립니다. `?theme=light|dark`와 `?background=transparent|filled`로 모습을 고르고 기본은 어두운 테마와 채운 배경입니다. 페이지 자신의 색도 테마를 따릅니다. 투명 배경일 때는 비치는 것이 보이도록 큐브를 담은 영역에 줄무늬를 깝니다. 개발할 때 쓰는 페이지이고 예제가 아닙니다.
+`pnpm --filter matrix-engine-typescript check`가 Vite로 `check/`를 띄웁니다. 루트의 `data/`를 읽어 엔진에 넘기고, 계좌 체크박스, 자동 회전, 시점 초기화, 색의 범례를 둡니다. 계좌 체크박스 옆에 보기를 고르는 칸을 둡니다. 축(전체, 계좌, 상품, 항목)을 고르는 select, 그 축에서 큐브에 든 자리를 고르는 select, "정면 보기" 체크박스, "정면에서 회전 고정" 체크박스(기본으로 켜짐, `engine.setFrontLocked`), "되돌리기" 버튼입니다. 자리의 이름은 분류에서 읽고, 자리는 `engine.cube.sliceable`에 있는 것만 나오므로 전체 보기에서도 계좌 단위 항목을 고를 수 있습니다. 칸들은 `engine.setView`와 `engine.back`을 부르고, `engine.subscribe`로 상태를 따라가므로 되돌리기나 계좌 변경으로 보기가 바뀌어도 맞습니다. 단면을 고르면 canvas 아래에 `engine.slice()`의 값을 조합 항목과 계좌 단위 항목의 HTML 표와 각주로 보입니다. 칸 위의 글자를 표와 눈으로 맞춰 보려는 것입니다. 블록을 누르면 `engine.select`로 고르고 빈 곳을 누르면 지웁니다. canvas 아래 한 줄에 고른 칸의 계좌, 상품(있으면), 항목의 이름과 값을 보이고 고른 칸이 없으면 없다고 적습니다. 단면의 표에서 칸을 누르면 그 좌표(행, 열, 단면의 축)로 `engine.select`를 부르고, 고른 칸의 표 칸에 테두리를 둡니다(색은 3D의 선택과 같은 `palette.ts`의 값). 엔진이 거절하는 칸(흐린 칸)은 아무 일도 하지 않습니다. 둘 다 `engine.subscribe`로 상태의 `selection`을 따라가므로 3D에서 고르든 표에서 고르든 맞습니다. `?view=slice|front&axis=account|product|metric&id=...`로 처음 보기를 정할 수 있고, 큐브에 없는 보기면 무시하고 전체를 봅니다. 블록을 가리키면 포인터 가까이에 계좌, 상품(판의 칸에는 없음), 항목의 이름과 값(`text`가 비면 값 줄은 없음)을 보이는 말풍선이 뜨고, 가리키는 것이 없거나 끄는 동안에는 숨습니다. 말풍선은 HTML이고 canvas 영역 밖으로 나가지 않으며 테마를 따릅니다. 페이지는 색의 범례를 위한 `palette.ts`를 빼면 `../src/index.ts`에서만 가져옵니다. `?date=YYYY-MM-DD`로 조회일을 정하고 기본은 오늘입니다. 엔진이 받지 않는 날짜(`2026-02-31` 같은)면 오늘로 보고, 날짜가 올바르지 않았다고 막대에 한 줄로 알립니다. `?theme=light|dark`와 `?background=transparent|filled`로 모습을 고르고 기본은 어두운 테마와 투명한 배경입니다. 페이지 자신의 색도 테마를 따르고, 큐브를 담은 영역에는 테마에 맞는 단색 바탕(어두운 테마는 짙은 남색 계열, 밝은 테마는 흰색에 가까운 색)을 깝니다. 그래서 인자가 없어도 읽을 수 있습니다. `?backdrop=stripes`는 투명이 정말 비치는지 보려고 그 영역에 줄무늬를 까는 개발용 인자입니다. 개발할 때 쓰는 페이지이고 예제가 아닙니다.
 
 `check/host.html`은 확인 페이지가 만들지 않는 호스트의 조건을 눈으로 확인하는 페이지입니다. CSS 크기가 없는 canvas, 숨긴 채 붙였다가 보이는 canvas, 가리키는 동안 풀거나 다시 붙이는 canvas를 두고, 살아 있는 WebGL 객체의 수를 보입니다. `../src/index.ts`에서만 가져옵니다.
 
