@@ -1,7 +1,7 @@
 import { createEngine, createMatrix, QueryError } from '../src/index.ts';
 // The one non-public import. The example (#55) will need a public way to get these colours.
 import { TONE_COLOR } from '../src/renderer/palette.ts';
-import type { CubeHover, CubeTone } from '../src/index.ts';
+import type { CubeHover, CubeTone, CubeView, Slice, SliceTable } from '../src/index.ts';
 
 const TONE_NAME: Record<CubeTone, string> = {
   value: '값 있음',
@@ -109,3 +109,95 @@ function showHover(hover: CubeHover | undefined): void {
 }
 
 engine.subscribeHover(showHover);
+
+type CubeAxisName = 'account' | 'product' | 'metric';
+const AXIS_NAME: Record<CubeAxisName, string> = { account: '계좌', product: '상품', metric: '항목' };
+const axisBox = element<HTMLSelectElement>('axis');
+const memberBox = element<HTMLSelectElement>('member');
+const frontBox = element<HTMLInputElement>('front');
+const tables = element('tables');
+
+axisBox.append(new Option('전체', ''), ...(Object.entries(AXIS_NAME) as [CubeAxisName, string][]).map(([axis, name]) => new Option(name, axis)));
+
+/** The members of the axis that are in the cube now, named from the taxonomy. */
+function membersOf(axis: CubeAxisName): { id: string; name: string }[] {
+  const names = new Map(matrix.taxonomy[`${axis}s` as 'accounts' | 'products' | 'metrics'].map(({ id, name }) => [id, name]));
+  const ids = axis === 'account' ? engine.state.accounts : [...new Set(engine.cube.cells.flatMap((cell) => (cell[axis] === undefined ? [] : [cell[axis]])))];
+  return ids.map((id) => ({ id, name: names.get(id) ?? id }));
+}
+
+function tableOf(title: string, table: SliceTable, footnote: (marks: readonly number[]) => string): HTMLElement {
+  const box = document.createElement('div');
+  const heading = document.createElement('h2');
+  heading.textContent = title;
+  const grid = document.createElement('table');
+  const head = grid.insertRow();
+  head.append(document.createElement('th'), ...table.columns.map(({ name }) => Object.assign(document.createElement('th'), { textContent: name })));
+  table.rows.forEach(({ name }, row) => {
+    const line = grid.insertRow();
+    line.append(Object.assign(document.createElement('th'), { textContent: name }));
+    for (const cell of table.cells[row] ?? []) {
+      const entry = line.insertCell();
+      entry.textContent = cell.text;
+      if (cell.kind !== 'blank' && cell.marks !== undefined) entry.append(Object.assign(document.createElement('sup'), { textContent: footnote(cell.marks) }));
+    }
+  });
+  box.append(heading, grid);
+  return box;
+}
+
+function showSlice(slice: Slice | undefined): void {
+  tables.hidden = slice === undefined;
+  if (slice === undefined) return tables.replaceChildren();
+  const mark = (marks: readonly number[]) => marks.join(',');
+  const notes = document.createElement('ol');
+  for (const text of slice.footnotes) notes.append(Object.assign(document.createElement('li'), { textContent: text }));
+  tables.replaceChildren(
+    ...(slice.combination === undefined ? [] : [tableOf('조합 항목', slice.combination, mark)]),
+    ...(slice.account === undefined ? [] : [tableOf('계좌 단위 항목', slice.account, mark)]),
+    notes,
+  );
+}
+
+function syncView(): void {
+  const { view } = engine.state;
+  axisBox.value = view.mode === 'full' ? '' : view.axis;
+  memberBox.replaceChildren(...(view.mode === 'full' ? [] : membersOf(view.axis).map(({ id, name }) => new Option(name, id))));
+  memberBox.disabled = view.mode === 'full';
+  if (view.mode !== 'full') memberBox.value = view.id;
+  frontBox.disabled = view.mode === 'full';
+  frontBox.checked = view.mode === 'front';
+  element<HTMLButtonElement>('back').disabled = view.mode === 'full';
+  showSlice(engine.slice());
+}
+
+function request(view: CubeView): void {
+  try {
+    engine.setView(view);
+  } catch (error) {
+    if (!(error instanceof QueryError)) throw error;
+  }
+  syncView();
+}
+
+const chosen = (): CubeView => {
+  const axis = axisBox.value as CubeAxisName | '';
+  if (axis === '') return { mode: 'full' };
+  const id = memberBox.value || membersOf(axis)[0]?.id;
+  return id === undefined ? { mode: 'full' } : { mode: frontBox.checked ? 'front' : 'slice', axis, id };
+};
+
+axisBox.addEventListener('change', () => {
+  memberBox.replaceChildren(...(axisBox.value === '' ? [] : membersOf(axisBox.value as CubeAxisName).map(({ id, name }) => new Option(name, id))));
+  request(chosen());
+});
+memberBox.addEventListener('change', () => request(chosen()));
+frontBox.addEventListener('change', () => request(chosen()));
+element('back').addEventListener('click', () => engine.back());
+engine.subscribe(syncView);
+
+const wanted = { mode: params.get('view'), axis: params.get('axis'), id: params.get('id') };
+if ((wanted.mode === 'slice' || wanted.mode === 'front') && (wanted.axis === 'account' || wanted.axis === 'product' || wanted.axis === 'metric') && wanted.id !== null) {
+  request({ mode: wanted.mode, axis: wanted.axis, id: wanted.id });
+}
+syncView();
