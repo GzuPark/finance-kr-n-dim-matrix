@@ -61,3 +61,16 @@ fn a_sum_or_product_too_large_to_hold_is_none_instead_of_wrapping() {
     assert_eq!(max.checked_mul(read("2")), None);
     assert_eq!(read("1").checked_add(tiny), None);
 }
+
+#[test]
+fn zero_held_with_many_places_equals_zero() {
+    let read = |text: &str| Decimal::parse(text).unwrap();
+    let tiny = read(&format!("0.{}1", "0".repeat(39)));
+    let zero_with_80_places = read("0")
+        .checked_mul(tiny)
+        .and_then(|zero| zero.checked_mul(tiny))
+        .unwrap();
+
+    assert_eq!(zero_with_80_places, read("0"));
+    assert_ne!(zero_with_80_places, read("1"));
+}
