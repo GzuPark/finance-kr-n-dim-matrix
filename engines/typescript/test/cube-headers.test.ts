@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { createView } from '../src/index.ts';
 import type { CubeHeader, CubeModel, Point } from '../src/index.ts';
-import { DATE, fakeSource, RATE, UNKNOWN, valued } from './support/cube-source.ts';
+import { DATE, fakeSource, RATE, stated, UNKNOWN, valued } from './support/cube-source.ts';
 import type { Axes } from './support/cube-source.ts';
 
 /** Three accounts and products, four cube metrics and two plate metrics. right = 1, top = 1, front = 1.5, plate row at y = -3. */
@@ -118,4 +118,33 @@ test('판의 항목이 없으면 계좌의 단면에 아래 이름이 없다', (
   const plain = createView(fakeSource({ ...AXES, plate: [] }, () => valued(RATE)));
 
   assert.ok(front('account', 'a', plain).headers.every((header) => header.away.join() !== '0,-1,0'));
+});
+
+const plateNames = (cube: CubeModel) => cube.headers.filter((header) => header.axis === 'metric' && header.away.join() === '0,-1,0').map((header) => header.id);
+const cubeNames = (cube: CubeModel) => cube.headers.filter((header) => header.away.join() !== '0,-1,0').map((header) => `${header.axis}/${header.id}`);
+
+test('계좌 단면의 아랫줄에서 값이 비어 글자가 없는 칸에는 이름도 없다', () => {
+  const source = createView(fakeSource(AXES, (account, _p, metric) => (account === 'a' && metric === 'fee' ? UNKNOWN : valued(RATE))));
+
+  assert.deepStrictEqual(plateNames(front('account', 'a', source)), ['cap']);
+  assert.deepStrictEqual(plateNames(front('account', 'b', source)), ['fee', 'cap']);
+});
+
+test('계좌 단면의 아랫줄이 모두 비면 아래 이름이 하나도 없고 위쪽 이름은 그대로이다', () => {
+  const source = createView(fakeSource(AXES, (account, _p, metric) => (account === 'a' && (metric === 'fee' || metric === 'cap') ? UNKNOWN : valued(RATE))));
+
+  assert.deepStrictEqual(plateNames(front('account', 'a', source)), []);
+  assert.deepStrictEqual(cubeNames(front('account', 'a', source)), cubeNames(front('account', 'b', source)));
+});
+
+test('아랫줄 칸이 줄표로 보이면 이름이 남는다', () => {
+  const source = createView(fakeSource(AXES, (account, _p, metric) => (account === 'a' && metric === 'fee' ? stated('not_applicable') : valued(RATE))));
+
+  assert.deepStrictEqual(plateNames(front('account', 'a', source)), ['fee', 'cap']);
+});
+
+test('계좌 단위 항목의 단면에는 칸이 비어도 모든 계좌의 이름이 있다', () => {
+  const source = createView(fakeSource(AXES, (account, _p, metric) => (account === 'a' && metric === 'cap' ? UNKNOWN : valued(RATE))));
+
+  assert.deepStrictEqual(front('metric', 'cap', source).headers.filter((header) => header.axis === 'account').map((header) => header.id), ['a', 'b', 'c']);
 });
