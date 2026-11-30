@@ -105,21 +105,10 @@ export type CubeCell = {
   readonly label?: { readonly text: string; readonly marks?: readonly number[] };
 } & ({ readonly shape: 'block'; readonly tone: CubeTone } | { readonly shape: 'empty' });
 
-/** One edge an axis title may sit on. */
-export type AxisEdge = {
-  /** The line runs from the first member's row to the last member's row, parallel to the axis, outside the cells. */
-  readonly from: Point;
-  readonly to: Point;
-  /** Unit vector along another axis, pointing away from the cells. The title sits on this side of the line. */
-  readonly away: Point;
-};
-
 export type CubeAxis = {
   readonly axis: CubeAxisName;
   /** The title, a fixed word. */
   readonly text: string;
-  /** Most preferred first. Never empty. */
-  readonly edges: readonly [AxisEdge, ...AxisEdge[]];
 };
 
 /** The box the frame is drawn on: the bounds of the drawn blocks in the base layout, with a margin. */

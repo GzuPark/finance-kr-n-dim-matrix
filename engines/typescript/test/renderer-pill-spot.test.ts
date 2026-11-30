@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { outwardOf, placePill } from '../src/renderer/pill-spot.ts';
-import type { ScreenBox } from '../src/renderer/title.ts';
+import { boxesOverlap, boxOf, boxTouchesDisc, outwardOf, pillAnchor, placePill } from '../src/renderer/pill-spot.ts';
+import type { ScreenBox } from '../src/renderer/pill-spot.ts';
 import type { ScreenPoint } from '../src/renderer/overlap.ts';
 
 const SIZE = { width: 2, height: 0.6 };
@@ -101,4 +101,44 @@ test('막대가 화면에서 점처럼 보이면 틀의 가운데에서 멀어�
 
 test('점처럼 보이는 막대가 틀의 가운데와도 겹치면 방향이 없다', () => {
   assert.equal(outwardOf([0, 0], [0.1, 0], [0.1, 0], 0.5), undefined);
+});
+
+test('거의 가로로 뻗는 쪽에는 가까운 가로 끝을 자리에 두고 세로로 가운데를 맞춘다', () => {
+  assert.deepEqual(pillAnchor([1, 0.2]), [0, 0.5]);
+  assert.deepEqual(pillAnchor([-1, -0.2]), [1, 0.5]);
+});
+
+test('거의 세로로 뻗는 쪽에는 가까운 세로 끝을 자리에 두고 가로로 가운데를 맞춘다', () => {
+  assert.deepEqual(pillAnchor([0.2, 1]), [0.5, 0]);
+  assert.deepEqual(pillAnchor([-0.2, -1]), [0.5, 1]);
+});
+
+test('비스듬히 뻗는 쪽에는 가까운 모서리를 자리에 둔다', () => {
+  assert.deepEqual(pillAnchor([1, 1]), [0, 0]);
+  assert.deepEqual(pillAnchor([-1, 0.8]), [1, 0]);
+  assert.deepEqual(pillAnchor([1, -1]), [0, 1]);
+});
+
+test('상자는 자리에서 앵커의 반대쪽으로 자란다', () => {
+  const size = { width: 2, height: 0.5 };
+
+  assert.deepEqual(boxOf([1, 1], [0, 0.5], size), { minX: 1, minY: 0.75, maxX: 3, maxY: 1.25 });
+  assert.deepEqual(boxOf([1, 1], [0.5, 1], size), { minX: 0, minY: 0.5, maxX: 2, maxY: 1 });
+});
+
+test('두 상자는 여백 안쪽으로 가까우면 겹치고 그 너머는 겹치지 않는다', () => {
+  const a = { minX: 0, minY: 0, maxX: 2, maxY: 1 };
+
+  assert.equal(boxesOverlap(a, { minX: 2.1, minY: 0, maxX: 4, maxY: 1 }, 0.2), true);
+  assert.equal(boxesOverlap(a, { minX: 2.3, minY: 0, maxX: 4, maxY: 1 }, 0.2), false);
+  assert.equal(boxesOverlap(a, { minX: 0.5, minY: 0.5, maxX: 1, maxY: 2 }, 0), true);
+});
+
+test('상자는 반지름 안에 든 블록의 중심과 닿고 그 너머는 닿지 않는다', () => {
+  const box = { minX: 0, minY: 0, maxX: 2, maxY: 1 };
+
+  assert.equal(boxTouchesDisc(box, { center: [1, 0.5], radius: 0.1 }), true);
+  assert.equal(boxTouchesDisc(box, { center: [2.4, 0.5], radius: 0.5 }), true);
+  assert.equal(boxTouchesDisc(box, { center: [2.6, 0.5], radius: 0.5 }), false);
+  assert.equal(boxTouchesDisc(box, { center: [2.5, 1.5], radius: 0.5 }), false);
 });

@@ -31,7 +31,6 @@ export type {
 } from './query/index.ts';
 export { createView } from './view/index.ts';
 export type {
-  AxisEdge,
   CellDisplay,
   CellRef,
   CubeAxis,
