@@ -29,6 +29,10 @@ impl Files {
         }
         Ok(rules)
     }
+
+    pub fn recorded_sources(&self) -> Result<Vec<Value>, String> {
+        list(&parse("sources", &self.sources)?, "sources", "sources")
+    }
 }
 
 pub fn files(dir: &str) -> Result<Files, String> {
