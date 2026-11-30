@@ -174,3 +174,105 @@ pub enum SliceRef { Account(AccountId), Product(ProductId), Metric(MetricId) }
 | 엔진의 상태, 조회 결과, 화면 모델 | `matrix-engine`의 `Engine` | `commit` |
 | GPU 자원, 카메라, 움직임, 포인터 | `matrix-render`의 `Scene` 구현 | 그 구현 |
 | JS의 듣는 쪽 | `matrix-wasm`의 `Engine` | 알림 받기와 멈추기 |
+
+## JS와 맞닿는 경계
+
+JS를 아는 것은 `matrix-wasm`뿐입니다. 밖에서 들어온 값의 모양은 여기서 검사하고, 안쪽 crate는 타입이 정해진 값만 받습니다.
+
+```ts
+await init();
+const matrix = new Matrix({ taxonomy, sources, rules: { 'isa.json': isaText } }); // 파일의 글자
+const cell = matrix.cell({ date: '2026-01-01', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' });
+
+const engine = new Engine(matrix, { date: '2026-01-01' });
+const stop = engine.subscribe((state) => render(state));
+const attached = engine.attach(canvas);
+if (!attached.ok) showTableOnly(attached.reason);
+engine.dispose();
+```
+
+이름과 인자는 각 기능 이슈에서 테스트와 함께 정합니다. 위는 모양만 보입니다.
+
+### 받는 데이터
+
+`new Matrix({ taxonomy, sources, rules })`는 파일의 글자를 받습니다. `rules`는 이름을 키로 하는 객체이고 값은 규칙 파일 하나의 글자입니다.
+
+- 쓰는 쪽은 `fetch(...).text()`로 글자를 이미 가지고 있습니다. 글자를 받으면 Rust의 JSON 파서 하나가 읽고, 네이티브 테스트도 같은 파서로 같은 글자를 읽습니다.
+- 글자는 받을 때 복사되므로, 넘긴 뒤 JS에서 값을 바꿔도 엔진이 바뀌지 않습니다. 이를 위한 코드가 따로 필요 없습니다.
+- 금액 같은 정수를 JS의 숫자를 거치지 않고 읽습니다.
+- 객체로 받는 것과 글자로 받는 것은 실제 데이터 전체에서 모두 1ms 안팎이었습니다(아래 "확인한 사실"). 빠르기로는 고를 이유가 없어 위의 이유로 정했습니다.
+- TypeScript 엔진은 `JSON.parse`한 값을 받습니다. 두 엔진의 공개 API는 같을 필요가 없습니다. 같아야 하는 것은 결과입니다.
+
+엔진은 스키마 검사를 다시 하지 않습니다. 다만 Rust는 받은 글자를 타입이 있는 값으로 읽으므로, TypeScript 엔진의 `DataError` 네 가지(#98)에 아래가 더해집니다.
+
+| `code` | 경우 | 더한 이유 |
+|---|---|---|
+| `invalid_json` | 글자가 JSON이 아님 | 글자를 받기 때문 |
+| `malformed_file` | TypeScript 엔진의 경우에 더해, 항목이 규칙의 타입으로 읽히지 않음. 엔진이 모르는 상태 이름 포함 | 안쪽에서 타입을 믿으려면 읽을 때 걸러야 함 |
+| `unsupported_rate` | 비율이 엔진이 정확히 계산할 수 있는 자릿수를 넘음 | 아래 "소수" |
+
+모든 문제를 한 번에 알린다는 규칙은 그대로입니다. 그래서 규칙 파일을 serde의 `Deserialize`로 한 번에 읽지 않고, JSON 값으로 읽은 뒤 항목마다 확인합니다. 경우를 어디까지 나눌지는 #98에서 테스트와 함께 정합니다.
+
+### 질의
+
+질의와 명령은 JS 객체 하나로 받습니다. 인자를 `&str`, `bool` 같은 Rust 값으로 하나씩 받지 않습니다.
+
+- wasm-bindgen은 `&str` 인자에 문자열이 아닌 값이 와도 막지 않습니다. 숫자를 넘기면 `RuntimeError: memory access out of bounds`가 났습니다(아래 "확인한 사실"). TypeScript는 타입으로 막지만 JS에서 부르는 쪽은 막지 못합니다.
+- 객체를 `serde-wasm-bindgen`으로 읽으면 타입이 틀린 값은 읽기 오류가 되고, 그것을 `QueryError`의 `invalid_argument`로 바꿉니다.
+
+검사는 두 단계이고 단계마다 맡는 곳이 하나입니다.
+
+1. **모양.** `matrix-wasm`이 객체인지, 키의 값이 맞는 타입인지 봅니다. 문제가 있으면 모두 모아 `invalid_argument`로 알리고 2단계는 하지 않습니다. 이 잘못은 Rust에서 부를 때는 생기지 않으므로 JS의 경계에 둡니다.
+2. **뜻.** 타입이 정해진 질의를 받은 안쪽 crate가 없는 ID, 날짜, 상품의 유무 같은 잘못을 알립니다(#100).
+
+문제를 담는 순서는 TypeScript 엔진과 다릅니다. 모양의 문제가 먼저 오고 뜻의 문제는 모양이 맞을 때만 옵니다. QUERY.md가 오류의 모양을 엔진마다 정하게 했습니다.
+
+### 돌려주는 값
+
+- 결과의 타입은 안쪽 crate에 있고 `serde::Serialize`를 구현합니다. serde의 속성(`#[serde(tag = "status")]`, 없는 키는 쓰지 않음)으로 계약 사례의 키와 모양을 그대로 만듭니다.
+- `matrix-wasm`은 그 값을 `serde-wasm-bindgen`의 JSON 호환 모드로 JS 객체로 바꿉니다. 네이티브 계약 테스트는 같은 `Serialize`를 `serde_json`으로 씁니다. 그래서 네이티브 계약 테스트가 통과하면 JS에서의 모양도 맞습니다. JS 테스트는 옮기는 길을 확인합니다.
+- 바인딩에 결과 타입의 사본(DTO)을 두지 않습니다. 사본은 손으로 맞춰야 하는 목록이 됩니다.
+- 돌려주는 값은 부를 때마다 새 JS 객체입니다. 바꿔도 엔진에 닿지 않습니다.
+
+### TypeScript 타입
+
+- 손으로 쓰지 않고 Rust 타입에서 만듭니다. 안쪽 crate가 `ts` feature에서만 `ts_rs::TS`를 derive합니다. `ts-rs`는 브라우저 crate에 의존하지 않으므로 안쪽 crate의 규칙이 그대로입니다.
+- 만든 선언을 `matrix-wasm`의 파일 하나로 저장하고 커밋합니다. 같은 테스트가 커밋된 파일이 지금 만든 선언과 다르면 실패합니다.
+- `matrix-wasm`이 그 파일을 `typescript_custom_section`으로 패키지의 `.d.ts`에 넣고, 메서드에는 `unchecked_param_type`과 `unchecked_return_type`으로 그 타입의 이름을 붙입니다. 공개 `.d.ts`에 `any`가 없습니다.
+- 클래스와 메서드의 목록은 wasm-bindgen이 Rust의 `impl`에서 만듭니다. API의 목록은 Rust 코드 하나입니다.
+- `ts-rs`는 `u64`를 `bigint`로 적습니다. 금액은 JS에서 숫자로 나가야 하므로 타입과 값의 범위를 #116에서 정합니다.
+
+### 오류
+
+| 종류 | 언제 | JS에서 보이는 모양 |
+|---|---|---|
+| 쓸 수 없는 데이터 | `new Matrix(...)`가 합치거나 순서를 정할 수 없음 | 던지는 `Error`. `name`이 `DataError`, `problems`가 문제의 목록 |
+| 부르는 쪽이 고칠 수 있는 잘못 | 틀린 모양, 날짜, 없는 ID, 고를 수 없는 칸, 큐브에 없는 단면, 없앤 뒤의 호출(`code`가 `disposed`) | 던지는 `Error`. `name`이 `QueryError`, `problems`가 문제의 목록 |
+| 환경 | 3D를 쓸 수 없음 | `attach`가 `{ ok: false, reason }`을 돌려줌. 던지지 않음 |
+| 엔진의 결함 | panic | `WebAssembly.RuntimeError`. 약속에 들지 않음 |
+
+- 두 오류는 진짜 `Error`입니다. `instanceof Error`가 참이고 `stack`이 있습니다. wasm-bindgen이 내보인 Rust 구조체를 던지면 `instanceof`로 종류를 가릴 수 있지만 `Error`가 아니고 `stack`도 없었습니다(아래 "확인한 사실"). 오류를 `Error`로만 다루는 프레임워크와 로그 도구가 많아 `name`으로 가리는 쪽을 택했습니다.
+- 두 오류의 TypeScript 타입은 선언 파일에 `Error`를 넓힌 인터페이스로 적습니다. 가리는 방법(`name` 비교 또는 가리는 함수)은 #116에서 정합니다.
+- 3D를 쓸 수 없는 경우를 던지지 않는 이유는 TypeScript 엔진과 같습니다. 쓰는 쪽이 표만 보이는 화면으로 넘어가야 하므로 흐름을 끊지 않습니다.
+
+### panic
+
+- 테스트가 아닌 코드에서는 모든 crate가 panic하지 않습니다. JS에서 닿는 입력에는 모두 오류를 돌려주는 길이 있습니다. 틀린 글자, 틀린 타입, 없는 ID, 다시 들어오는 호출, 없앤 뒤의 호출, 붙이지 않은 엔진이 여기에 듭니다.
+- workspace의 clippy 설정이 `unwrap_used`, `expect_used`, `panic`, `indexing_slicing`, `unreachable`, `todo`, `unimplemented`를 금합니다. 테스트에서는 `unwrap`, `expect`, 색인을 허용합니다.
+- 그래도 panic이 나면 wasm이 멈추고 JS에는 `RuntimeError: unreachable`이 보입니다. 그 뒤로 그 객체는 쓸 수 없습니다. panic 뒤에 같은 객체의 `free()`가 "빌린 값"이라며 실패했습니다(아래 "확인한 사실"). 복구하려 하지 않고, 쓰는 쪽은 엔진을 새로 만들어야 한다고 문서에 적습니다.
+- 개발 빌드에서만 panic의 메시지를 콘솔에 보이게 합니다. 배포 빌드에는 넣지 않습니다.
+
+### 만들고 없애기
+
+- 순서는 `init()` → `new Matrix(...)` → `new Engine(matrix, { date })` → `attach(canvas)`(몇 번이든) → `dispose()`입니다. `init()` 말고는 모두 동기입니다.
+- `Engine`은 `Matrix`를 `Rc`로 함께 가집니다. JS에서 `Matrix`를 먼저 없애도 엔진은 그대로 씁니다.
+- `dispose()`는 여러 번 불러도 같습니다. 엔진과 붙은 `Scene`, 듣는 쪽, 계산해 둔 값을 버리고, 그 뒤의 호출은 `QueryError`(`disposed`)입니다. `Scene`의 `Drop`이 GPU 자원과 canvas의 이벤트 처리를 풉니다.
+- canvas의 이벤트 처리와 `Scene`이 엔진을 부르는 길은 `Weak`로 엔진을 가리킵니다. 서로를 붙잡아 풀리지 않는 고리를 만들지 않습니다.
+- wasm-bindgen이 만드는 `free()`와 `[Symbol.dispose]()`는 그대로 남습니다. 쓰는 쪽에 알리는 길은 `dispose()` 하나입니다. `dispose()`를 부르지 않은 객체를 JS의 가비지 수집이 풀게 할지(wasm-bindgen의 `--weak-refs`)는 빌드를 정하는 #115에서 정합니다.
+
+### 조회만 쓰는 빌드
+
+`matrix-wasm`에 기본으로 켜진 feature `cube`를 둡니다. `cube`가 `matrix-engine`, `matrix-render`, `web-sys`와 `Engine` 클래스를 켭니다. 끄고 빌드하면 `Matrix`와 오류만 있는 wasm이 나옵니다. 3D 없이 표만 보이는 쪽이 렌더러를 받지 않게 하려는 것입니다.
+
+- `cube`는 엔진의 바인딩을 처음 만드는 #117에서 생깁니다. 그때부터 `pnpm test`가 두 빌드를 모두 빌드하고 테스트합니다.
+- 두 빌드를 모두 패키지에 넣을지는 #115에서 정합니다. 렌더러가 정해지는(#124) 전에는 두 빌드의 크기 차이를 잴 수 없습니다.
