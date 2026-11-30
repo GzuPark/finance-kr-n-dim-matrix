@@ -56,23 +56,42 @@ struct Strings(Vec<String>);
 
 impl Strings {
     fn tokens(&mut self, tokens: TokenStream) {
+        let mut after_hash = false;
         for tree in tokens {
-            match tree {
-                TokenTree::Group(group) => self.tokens(group.stream()),
+            match &tree {
+                TokenTree::Group(group) => {
+                    if !(after_hash && is_doc_attribute(group)) {
+                        self.tokens(group.stream());
+                    }
+                }
                 TokenTree::Literal(literal) => {
-                    if let syn::Lit::Str(text) = syn::Lit::new(literal) {
+                    if let syn::Lit::Str(text) = syn::Lit::new(literal.clone()) {
                         self.0.push(text.value());
                     }
                 }
                 TokenTree::Ident(_) | TokenTree::Punct(_) => {}
             }
+            after_hash = matches!(&tree, TokenTree::Punct(punct) if punct.as_char() == '#')
+                || (after_hash
+                    && matches!(&tree, TokenTree::Punct(punct) if punct.as_char() == '!'));
         }
     }
+}
+
+fn is_doc_attribute(group: &proc_macro2::Group) -> bool {
+    group.delimiter() == proc_macro2::Delimiter::Bracket
+        && matches!(group.stream().into_iter().next(), Some(TokenTree::Ident(ident)) if ident == "doc")
 }
 
 impl Visit<'_> for Strings {
     fn visit_lit_str(&mut self, text: &syn::LitStr) {
         self.0.push(text.value());
+    }
+
+    fn visit_attribute(&mut self, attribute: &syn::Attribute) {
+        if !attribute.path().is_ident("doc") {
+            syn::visit::visit_attribute(self, attribute);
+        }
     }
 
     fn visit_macro(&mut self, mac: &syn::Macro) {
