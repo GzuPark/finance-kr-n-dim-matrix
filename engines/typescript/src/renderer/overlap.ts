@@ -69,3 +69,26 @@ export function overlapsAny(segment: readonly [ScreenPoint, ScreenPoint], halfTh
   }
   return false;
 }
+
+function distanceToSegment(px: number, py: number, [[ax, ay], [bx, by]]: readonly [ScreenPoint, ScreenPoint]): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lengthSquared = dx * dx + dy * dy;
+  const along = lengthSquared === 0 ? 0 : Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / lengthSquared));
+  return Math.hypot(px - ax - along * dx, py - ay - along * dy);
+}
+
+const turn = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number) => Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
+
+/**
+ * Whether two segments, each thickened by its half thickness, touch. The gap between them is zero when they
+ * cross and otherwise the shortest distance from an end of one to the other.
+ */
+export function segmentsOverlap(first: readonly [ScreenPoint, ScreenPoint], firstHalf: number, second: readonly [ScreenPoint, ScreenPoint], secondHalf: number): boolean {
+  const [[ax, ay], [bx, by]] = first;
+  const [[cx, cy], [dx, dy]] = second;
+  const crossing = turn(ax, ay, bx, by, cx, cy) * turn(ax, ay, bx, by, dx, dy) < 0 && turn(cx, cy, dx, dy, ax, ay) * turn(cx, cy, dx, dy, bx, by) < 0;
+  if (crossing) return true;
+  const gap = Math.min(distanceToSegment(ax, ay, second), distanceToSegment(bx, by, second), distanceToSegment(cx, cy, first), distanceToSegment(dx, dy, first));
+  return gap <= firstHalf + secondHalf;
+}
