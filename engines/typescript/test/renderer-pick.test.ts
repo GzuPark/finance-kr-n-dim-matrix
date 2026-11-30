@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { CLICK_SLOP, isClick } from '../src/renderer/pick.ts';
+import { CLICK_SLOP, createClick, isClick } from '../src/renderer/pick.ts';
 
 const at = (x: number, y: number, pointerId = 1) => ({ pointerId, x, y });
 
@@ -27,4 +27,39 @@ test('가로세로로 나뉜 거리가 아니라 대각선 거리로 잰다', ()
 
 test('다른 포인터가 뗐으면 누름이 아니다', () => {
   assert.equal(isClick(at(10, 20, 1), at(10, 20, 2)), false);
+});
+
+type PointerInit = { readonly pointerId?: number; readonly isPrimary?: boolean; readonly button?: number; readonly pointerType?: string; readonly x?: number; readonly y?: number };
+
+/** A canvas at the page's top-left that only dispatches events, and what `createClick` told. */
+function fakeCanvas() {
+  const target = new EventTarget();
+  const canvas = Object.assign(target, { getBoundingClientRect: () => ({ left: 0, top: 0 }) }) as unknown as HTMLCanvasElement;
+  const fire = (type: string, { pointerId = 1, isPrimary = true, button = 0, pointerType = 'mouse', x = 10, y = 20 }: PointerInit = {}) =>
+    target.dispatchEvent(Object.assign(new Event(type), { pointerId, isPrimary, button, pointerType, clientX: x, clientY: y }));
+  return { canvas, fire };
+}
+
+test('움직이는 중에 시작한 누름은 움직임이 뗄 때 끝났어도 알리지 않는다', () => {
+  const { canvas, fire } = fakeCanvas();
+  let moving = true;
+  const heard: unknown[] = [];
+  createClick(canvas, () => moving, (x, y) => heard.push([x, y]));
+
+  fire('pointerdown');
+  moving = false;
+  fire('pointerup');
+
+  assert.deepEqual(heard, []);
+});
+
+test('제자리에서 눌렀다 떼면 뗀 자리를 canvas 기준으로 알린다', () => {
+  const { canvas, fire } = fakeCanvas();
+  const heard: unknown[] = [];
+  createClick(canvas, () => false, (x, y) => heard.push([x, y]));
+
+  fire('pointerdown', { x: 10, y: 20 });
+  fire('pointerup', { x: 11, y: 21 });
+
+  assert.deepEqual(heard, [[11, 21]]);
 });
