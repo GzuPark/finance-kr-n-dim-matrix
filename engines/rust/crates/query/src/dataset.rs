@@ -19,28 +19,49 @@ pub struct DataError {
 
 pub struct Matrix {
     rules: BTreeMap<String, Value>,
+    sources: BTreeMap<String, Value>,
 }
 
 impl Matrix {
     pub fn new(input: &DatasetText<'_>) -> Result<Matrix, DataError> {
         let mut rules = BTreeMap::new();
         for (name, text) in &input.rules {
-            for rule in records(name, text, "rules")? {
-                let id = rule
-                    .get("id")
-                    .and_then(Value::as_str)
-                    .ok_or_else(|| error(name, "a rule has no string id"))?
-                    .to_owned();
-                rules.insert(id, rule);
-            }
+            index(name, records(name, text, "rules")?, &mut rules)?;
         }
-        Ok(Matrix { rules })
+        let mut sources = BTreeMap::new();
+        index(
+            "sources",
+            records("sources", input.sources, "sources")?,
+            &mut sources,
+        )?;
+        Ok(Matrix { rules, sources })
     }
 
     /// The rule with this ID, as recorded in its file.
     pub fn rule(&self, id: &str) -> Option<&Value> {
         self.rules.get(id)
     }
+
+    /// The source with this ID, as recorded in the sources file.
+    pub fn source(&self, id: &str) -> Option<&Value> {
+        self.sources.get(id)
+    }
+}
+
+fn index(
+    name: &str,
+    items: Vec<Value>,
+    by_id: &mut BTreeMap<String, Value>,
+) -> Result<(), DataError> {
+    for item in items {
+        let id = item
+            .get("id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| error(name, "an item has no string id"))?
+            .to_owned();
+        by_id.insert(id, item);
+    }
+    Ok(())
 }
 
 fn records(name: &str, text: &str, key: &str) -> Result<Vec<Value>, DataError> {
