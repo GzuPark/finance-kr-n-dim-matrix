@@ -4,7 +4,7 @@ import { CELL_EDGE } from './cells.ts';
 
 /** How far a lit block moves towards white. */
 const LIGHTEN = 0.5;
-const OUTLINE_EDGE = CELL_EDGE * 1.08;
+const OUTLINE_EDGE = CELL_EDGE * 1.12;
 
 export type Highlight = {
   /** Hangs in the scene next to the blocks. Hidden until a block is lit. */

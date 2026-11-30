@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { Color } from 'three';
+import { Box3, Color, Vector3 } from 'three';
+import type { Object3D } from 'three';
 
 import { cellKey, placedOf } from '../src/renderer/cells.ts';
 import { THEME_COLORS, TONE_COLOR } from '../src/renderer/palette.ts';
+import { createHighlight } from '../src/renderer/highlight.ts';
 import { begin, frameAt } from '../src/renderer/motion.ts';
 import { createSelection, onlySelectionDiffers } from '../src/renderer/selection.ts';
 import type { CubeCell, CubeModel } from '../src/view/index.ts';
@@ -120,4 +122,14 @@ test('칸의 자리나 보기가 다르면 선택만 다른 것이 아니다', (
   assert.equal(onlySelectionDiffers(before, model([cell([0, 1, 0], { selected: true })])), false);
   assert.equal(onlySelectionDiffers(before, { ...before, view: { mode: 'slice', axis: 'account', id: 'a' } }), false);
   assert.equal(onlySelectionDiffers(before, model([cell([0, 0, 0]), cell([1, 0, 0])])), false);
+});
+
+const edgeOf = (lines: Object3D): number => new Box3().setFromObject(lines).getSize(new Vector3()).x;
+
+test('선택의 상자는 어느 것도 가리킴의 윤곽선과 크기가 같지 않아 같은 블록에서도 둘이 겹치지 않는다', () => {
+  const hover = edgeOf(createHighlight('#ffffff').outline);
+  const boxes = createSelection('#ff0000').outline.children.map(edgeOf);
+
+  assert.ok(boxes.length > 0);
+  for (const box of boxes) assert.ok(Math.abs(box - hover) > 0.005, `${box} 와 ${hover}`);
 });
