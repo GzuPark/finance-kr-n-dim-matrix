@@ -14,16 +14,16 @@ export type Click = {
 
 /**
  * Tells `listener` where a press of the primary pointer ended. A second finger or a move past `CLICK_SLOP` while
- * it is down makes it a drag, and a drag tells nothing.
+ * it is down makes it a drag, and a drag tells nothing. Neither does a press that went down while `busy`.
  */
-export function createClick(canvas: HTMLCanvasElement, listener: (x: number, y: number) => void): Click {
+export function createClick(canvas: HTMLCanvasElement, busy: () => boolean, listener: (x: number, y: number) => void): Click {
   let down: Press | undefined;
   const placeOf = (event: PointerEvent): Press => {
     const box = canvas.getBoundingClientRect();
     return { pointerId: event.pointerId, x: event.clientX - box.left, y: event.clientY - box.top };
   };
   const onDown = (event: PointerEvent) => {
-    down = event.isPrimary && event.button === 0 ? placeOf(event) : undefined;
+    down = event.isPrimary && event.button === 0 && !busy() ? placeOf(event) : undefined;
   };
   const onMove = (event: PointerEvent) => {
     if (down !== undefined && !isClick(down, placeOf(event))) down = undefined;

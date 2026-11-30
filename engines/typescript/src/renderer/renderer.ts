@@ -41,8 +41,8 @@ export type Renderer = {
   onHover(listener: (hit: Hit | undefined) => void): void;
   /**
    * The one listener told what a press on the canvas landed on: the solid block under it, or `undefined` for empty
-   * space. A press that moved, so that it turned or zoomed the cube, is not a pick, and neither is a press while
-   * the blocks are moving. A dimmed block is not picked, as in `onHover`, and a press on one tells nothing.
+   * space. A press that moved, so that it turned or zoomed the cube, is not a pick, and neither is a press that
+   * began while the blocks were moving. A dimmed block is not picked, as in `onHover`, and a press on one tells nothing.
    */
   onPick(listener: (cell: CubeCell | undefined) => void): void;
   /** Back to the starting viewpoint. */
@@ -132,19 +132,31 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     render,
   });
   let pickListener: ((cell: CubeCell | undefined) => void) | undefined;
-  const click = createClick(canvas, (x, y) => {
-    if (motion !== undefined) return;
-    const cell = hover.cellAt(x, y);
-    // A dimmed block is not pickable and is not empty space either, so a press on it leaves the pick as it is.
-    if (cell !== undefined || !hover.ghostAt(x, y)) pickListener?.(cell);
-  });
+  /**
+   * The press of the controls ended a movement. The controls hear `pointerdown` before or after the click does,
+   * so the click asks this as well as whether a movement is running, and either way it hears that one was.
+   */
+  let cutShort = false;
+  const click = createClick(
+    canvas,
+    () => motion !== undefined || cutShort,
+    (x, y) => {
+      if (motion !== undefined) return;
+      const cell = hover.cellAt(x, y);
+      // A dimmed block is not pickable and is not empty space either, so a press on it leaves the pick as it is.
+      if (cell !== undefined || !hover.ghostAt(x, y)) pickListener?.(cell);
+    },
+  );
   let interacting = false;
   controls.addEventListener('start', () => {
     interacting = true;
-    if (motion !== undefined) settle(motion.to);
+    if (motion === undefined) return;
+    cutShort = true;
+    settle(motion.to);
   });
   controls.addEventListener('end', () => {
     interacting = false;
+    cutShort = false;
   });
   controls.addEventListener('change', () => {
     if (applying) return;
