@@ -57,3 +57,38 @@ fn every_source_is_read_by_its_id_as_recorded() {
         }
     }
 }
+
+#[test]
+fn the_order_of_rule_files_does_not_change_the_result() {
+    for dir in DATASETS {
+        let files = support::files(dir).unwrap();
+        let matrix = Matrix::new(&files.input()).unwrap();
+
+        let mut reversed = files.input();
+        reversed.rules.reverse();
+        let mut rotated = files.input();
+        rotated.rules.rotate_left(1);
+
+        for input in [reversed, rotated] {
+            let other = Matrix::new(&input).unwrap();
+            for rule in files.recorded_rules().unwrap() {
+                let id = rule.get("id").and_then(|id| id.as_str()).unwrap();
+                assert_eq!(other.rule(id), matrix.rule(id), "{dir} {id}");
+            }
+            assert_eq!(axis_ids(&other), axis_ids(&matrix), "{dir}");
+        }
+    }
+}
+
+fn axis_ids(matrix: &Matrix) -> Vec<String> {
+    let taxonomy = matrix.taxonomy();
+    [
+        taxonomy.accounts(),
+        taxonomy.products(),
+        taxonomy.metrics(),
+        taxonomy.components(),
+    ]
+    .iter()
+    .flat_map(|members| members.iter().map(|member| member.id().to_owned()))
+    .collect()
+}
