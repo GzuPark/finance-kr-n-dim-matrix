@@ -24,9 +24,12 @@ export type CubeInput = {
   readonly names: Readonly<Record<CubeAxisName, ReadonlyMap<string, string>>>;
 };
 
-/** The slots of the metrics that some rule answers, and those metrics in the order they first appear. */
-export function keepRuled<Slot extends Pick<CubeSlot, 'metric' | 'unknown'>>(slots: readonly Slot[]): { readonly kept: readonly Slot[]; readonly metrics: readonly string[] } {
-  const answered = new Set(slots.filter((slot) => !slot.unknown).map((slot) => slot.metric));
+/**
+ * The slots of the metrics that some rule answers or a change shows, and those metrics in the order they first appear.
+ * A rule that existed at the comparison date and is gone now leaves unknown cells that are changed, and the metric stays.
+ */
+export function keepRuled<Slot extends Pick<CubeSlot, 'metric' | 'unknown' | 'changed'>>(slots: readonly Slot[]): { readonly kept: readonly Slot[]; readonly metrics: readonly string[] } {
+  const answered = new Set(slots.filter((slot) => !slot.unknown || slot.changed).map((slot) => slot.metric));
   const kept = slots.filter((slot) => answered.has(slot.metric));
   return { kept, metrics: [...new Set(kept.map((slot) => slot.metric))] };
 }

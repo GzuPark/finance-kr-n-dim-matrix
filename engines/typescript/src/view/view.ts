@@ -35,7 +35,7 @@ export type CubeQuery = Pick<GridQuery, 'date' | 'accounts' | 'include_pending'>
 };
 
 /** The values of one slice of the cube, read for the same grid as `CubeQuery` and in a situation. */
-export type SliceQuery = Pick<CubeQuery, 'date' | 'accounts' | 'include_pending'> & {
+export type SliceQuery = Pick<CubeQuery, 'date' | 'accounts' | 'include_pending' | 'compare'> & {
   readonly axis: CubeAxisName;
   readonly id: string;
   /** Absent means the default assumption. */
@@ -212,11 +212,12 @@ export function createView(source: ViewSource): View {
       const [answers, chosen] = readInSituation(situation, () => cells.map((cell) => source.cell({ ...shared, account: cell?.account, ...(cell?.product !== undefined && { product: cell.product }), metric: cell?.metric })));
       return numberFootnotes(answers.map((answer) => reduceCell(toInput(answer), chosen)));
     },
-    slice({ situation, axis, id, date, accounts, include_pending }) {
+    slice({ situation, axis, id, date, accounts, include_pending, compare }) {
       const [{ grid, plan }, chosen] = readInSituation(situation, () => {
-        const [read, shown] = readBoth(() => readGrid({ date, accounts, include_pending }), () => readSlicing({ mode: 'slice', axis, id }));
-        const combination = keepRuled(read.combination.map(({ metric, result }) => ({ metric, unknown: result.status === 'unknown' }))).metrics;
-        const plate = keepRuled(read.account.map(({ metric, result }) => ({ metric, unknown: result.status === 'unknown' }))).metrics;
+        const [{ grid: read, changed }, shown] = readBoth(() => readCompared({ date, accounts, include_pending, compare }), () => readSlicing({ mode: 'slice', axis, id }));
+        const slot = (cell: Coordinate & { result: CellResult }) => ({ metric: cell.metric, unknown: cell.result.status === 'unknown', changed: changed?.has(coordinateKey(cell)) ?? false });
+        const combination = keepRuled(read.combination.map(slot)).metrics;
+        const plate = keepRuled(read.account.map(slot)).metrics;
         const products = source.taxonomy.products.map((product) => product.id);
         return { grid: read, plan: planSlice(shown.axis, shown.id, { accounts: read.accounts, products, combination, plate }) };
       });

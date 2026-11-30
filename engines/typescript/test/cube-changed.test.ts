@@ -67,6 +67,27 @@ test('비교 기준일을 주어도 칸의 나머지 모양은 그대로이다',
   assert.deepStrictEqual(compared, plain);
 });
 
+const GONE: Axes = { accounts: ['a'], products: ['p'], combination: ['m', 'gone'], plate: ['fee', 'idle'] };
+const answer = (_account: string, _product: string | undefined, metric: string) => (metric === 'gone' || metric === 'idle' ? UNKNOWN : valued(RATE));
+
+test('규칙이 없는 항목도 달라진 칸이 있으면 큐브에 남는다', () => {
+  const comparison = { changed: (_account: string, _product: string | undefined, metric: string) => metric === 'gone' || metric === 'idle' };
+  const cube = createView(fakeSource(GONE, answer, [], comparison)).cube({ date: DATE, compare: COMPARE });
+
+  assert.deepStrictEqual(cube.sliceable, { account: ['a'], product: ['p'], metric: ['m', 'gone', 'fee', 'idle'] });
+  assert.deepStrictEqual(changedKeys(cube.cells), ['a/p/gone']);
+  assert.deepStrictEqual(
+    createView(fakeSource(GONE, answer, [], comparison)).cube({ date: DATE, compare: COMPARE, view: { mode: 'slice', axis: 'account', id: 'a' } }).cells.filter((cell) => !cell.dimmed && cell.changed).map(keyOf),
+    ['a/p/gone', 'a/-/idle'],
+  );
+});
+
+test('규칙이 없고 달라진 칸도 없는 항목은 비교 기준일이 있어도 빠진다', () => {
+  const cube = createView(fakeSource(GONE, answer, [], { changed: () => false })).cube({ date: DATE, compare: COMPARE });
+
+  assert.deepStrictEqual(cube.sliceable.metric, ['m', 'fee']);
+});
+
 const contractInput = await readContractInput();
 const contract = createView(createMatrix(contractInput));
 const BOUNDARY = { compare: '2025-12-31', date: '2026-01-01', accounts: ['general', 'isa_brokerage', 'sample_account_a'] };
@@ -90,6 +111,14 @@ test('큐브에 넣지 않은 계좌의 칸은 달라졌어도 표시되지 않�
 
 test('계약 데이터에서 같은 날을 비교하면 달라진 칸이 없다', () => {
   assert.deepStrictEqual(changedKeys(contract.cube({ ...BOUNDARY, compare: BOUNDARY.date }).cells), []);
+});
+
+test('계약 데이터에서 날짜가 지나며 없어진 계좌 단위 규칙의 항목은 달라진 칸으로 큐브에 남는다', () => {
+  const when = { date: '2026-06-01', compare: '2025-06-01', accounts: ['sample_account_a'] };
+
+  assert.ok(!contract.cube({ date: when.date, accounts: when.accounts }).sliceable.metric.includes('sample_limit'));
+  const cube = contract.cube({ ...when, view: { mode: 'slice', axis: 'metric', id: 'sample_limit' } });
+  assert.deepStrictEqual(cube.cells.filter((cell) => !cell.dimmed).map((cell) => [keyOf(cell), cell.changed, cell.shape]), [['sample_account_a/-/sample_limit', true, 'empty']]);
 });
 
 const problemsOf = (run: () => unknown) => {
@@ -119,4 +148,14 @@ test('계좌와 비교 기준일과 보기가 함께 틀리면 이 차례로 한
     ['invalid_date', 'from'],
     ['invalid_argument', 'view'],
   ]);
+});
+
+test('단면의 표도 달라진 칸이 있는 항목은 규칙이 없어도 담고 없는 항목은 뺀다', () => {
+  const comparison = { changed: (_account: string, _product: string | undefined, metric: string) => metric === 'gone' };
+  const view = createView(fakeSource(GONE, answer, [], comparison));
+
+  const slice = view.slice({ date: DATE, compare: COMPARE, axis: 'account', id: 'a' });
+
+  assert.deepStrictEqual(slice.combination?.columns.map((column) => column.id), ['m', 'gone']);
+  assert.deepStrictEqual(slice.account?.columns.map((column) => column.id), ['fee']);
 });
