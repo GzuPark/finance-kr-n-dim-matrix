@@ -60,6 +60,7 @@ fn targets(rule: &Rule, query: &CellQuery<'_>) -> bool {
         && product
         && in_period(rule, query.date)
         && (query.include_pending || !rule.pending)
+        && (query.include_unverified || !rule.unverified)
 }
 
 /// The start date is in the period and the end date is not.
