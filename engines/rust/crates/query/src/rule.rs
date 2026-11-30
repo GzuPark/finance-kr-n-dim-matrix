@@ -30,7 +30,12 @@ impl Rule {
     pub(crate) fn read(recorded: Value) -> Option<Rule> {
         let state = text(&recorded, "state")?;
         let outcome = if state == "value" {
-            Outcome::Value(recorded.get("value")?.clone())
+            Outcome::Value(
+                recorded
+                    .get("value")
+                    .filter(|value| !value.is_null())?
+                    .clone(),
+            )
         } else {
             Outcome::State(state)
         };
