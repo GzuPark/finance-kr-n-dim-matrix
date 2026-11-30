@@ -158,6 +158,8 @@ export type SliceTable = {
   readonly rows: readonly SliceMember[];
   readonly columns: readonly SliceMember[];
   readonly cells: readonly (readonly DisplayTableCell[])[];
+  /** The same shape as `cells`. Present exactly when the query has a comparison date. */
+  readonly changed?: readonly (readonly boolean[])[];
 };
 
 /** The values of one slice of the cube, for a table that needs no 3D. */

@@ -224,18 +224,18 @@ export function createView(source: ViewSource): View {
       return numberFootnotes(answers.map((answer) => reduceCell(toInput(answer), chosen)));
     },
     slice({ situation, axis, id, date, accounts, include_pending, compare }) {
-      const [{ grid, plan }, chosen] = readInSituation(situation, () => {
+      const [{ grid, plan, changed }, chosen] = readInSituation(situation, () => {
         const [{ grid: read, diff }, shown] = readBoth(() => readCompared({ date, accounts, include_pending, compare }), () => readSlicing({ mode: 'slice', axis, id }));
         const changed = changedIn(diff);
         const slot = (cell: Coordinate & { result: CellResult }) => ({ metric: cell.metric, unknown: cell.result.status === 'unknown', changed: changed?.has(coordinateKey(cell)) ?? false });
         const combination = keepRuled(read.combination.map(slot)).metrics;
         const plate = keepRuled(read.account.map(slot)).metrics;
         const products = source.taxonomy.products.map((product) => product.id);
-        return { grid: read, plan: planSlice(shown.axis, shown.id, { accounts: read.accounts, products, combination, plate }) };
+        return { grid: read, changed, plan: planSlice(shown.axis, shown.id, { accounts: read.accounts, products, combination, plate }) };
       });
       const results = new Map([...grid.combination, ...grid.account].map(({ result, ...at }) => [coordinateKey(at), result]));
       const display = (at: Coordinate): CellDisplay => reduceCell(toInput(results.get(coordinateKey(at))!), chosen);
-      return fillSlice(plan, display, memberNames);
+      return fillSlice(plan, display, memberNames, changed && ((at) => changed.has(coordinateKey(at))));
     },
     changes(query) {
       const { diff } = readCompared(query);

@@ -72,8 +72,13 @@ export function readingOrder(plan: SlicePlan): Coordinate[] {
   return plan.tables.flatMap((one) => one.rows.flatMap((row) => one.columns.map((column) => one.at(row, column))));
 }
 
-/** Reads each cell of the plan once, numbers the footnotes as one table, and names the rows and columns. */
-export function fillSlice(plan: SlicePlan, display: (at: Coordinate) => CellDisplay, names: Readonly<Record<CubeAxisName, ReadonlyMap<string, string>>>): Slice {
+/** Reads each cell of the plan once, numbers the footnotes as one table, and names the rows and columns. With `changed` every table says which of its cells changed. */
+export function fillSlice(
+  plan: SlicePlan,
+  display: (at: Coordinate) => CellDisplay,
+  names: Readonly<Record<CubeAxisName, ReadonlyMap<string, string>>>,
+  changed?: (at: Coordinate) => boolean,
+): Slice {
   const grids = plan.tables.map((one) => one.rows.map((row) => one.columns.map((column) => display(one.at(row, column)))));
   const numbered = numberFootnotes(grids.flat(2));
   let next = 0;
@@ -86,6 +91,7 @@ export function fillSlice(plan: SlicePlan, display: (at: Coordinate) => CellDisp
       rows: one.rows.map(member(one.rowAxis)),
       columns: one.columns.map(member(one.columnAxis)),
       cells: (grids[index] ?? []).map((row) => row.map(() => numbered.cells[next++]!)),
+      ...(changed && { changed: one.rows.map((row) => one.columns.map((column) => changed(one.at(row, column)))) }),
     },
   ]);
   return { axis: plan.axis, id: plan.id, ...Object.fromEntries(tables), footnotes: numbered.footnotes };
