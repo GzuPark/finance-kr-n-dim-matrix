@@ -134,25 +134,24 @@ impl Shown {
 }
 
 /// The one value of a cell and its footnotes, CELL_VALUE.md "계산 순서".
-/// `None` for a cell that shows a rate, which steps 7 and 8-3 (#107)
-/// answer. A query the document calls 잘못된 입력 is a
-/// `QueryError`; an unselectable situation cannot reach here.
+/// A query the document calls 잘못된 입력 is a `QueryError`; an unselectable
+/// situation cannot reach here.
 pub fn cell_value(
     matrix: &Matrix,
     query: &CellQuery<'_>,
     situation: Option<Situation>,
-) -> Result<Option<CellValue>, QueryError> {
+) -> Result<CellValue, QueryError> {
     Ok(match matrix.cell(query)? {
-        CellResult::Unknown { .. } => Some(CellValue::Blank),
+        CellResult::Unknown { .. } => CellValue::Blank,
         CellResult::Ineligible {
             eligibility_rule, ..
         } => {
             let pending = matrix.pending(&eligibility_rule).unwrap_or(false);
-            Some(CellValue::Shown(Shown::new(
+            CellValue::Shown(Shown::new(
                 Kind::State(ShownState::Ineligible),
                 Vec::new(),
                 pending,
-            )))
+            ))
         }
         CellResult::Resolved { entries } => {
             let mut items: Vec<Item<'_>> = entries
@@ -167,7 +166,7 @@ pub fn cell_value(
             replace_defaults(&mut items);
             items.retain(|item| !matches!(item.value, ItemValue::Unknown));
             if items.is_empty() {
-                Some(CellValue::Blank)
+                CellValue::Blank
             } else {
                 settle(&items, pending)
             }
@@ -177,7 +176,7 @@ pub fn cell_value(
 
 /// CELL_VALUE.md 계산 순서 6 and 8, for a cell with known entries,
 /// `pending` when they are all proposals.
-fn settle(items: &[Item<'_>], pending: bool) -> Option<CellValue> {
+fn settle(items: &[Item<'_>], pending: bool) -> CellValue {
     let alive: Vec<(&Item<'_>, &Live<'_>)> = items
         .iter()
         .filter_map(|item| match &item.value {
@@ -188,17 +187,16 @@ fn settle(items: &[Item<'_>], pending: bool) -> Option<CellValue> {
     let mut domestic = items.iter().filter(|item| !item.is_foreign()).peekable();
     let all_domestic_not_applicable = domestic.peek().is_some()
         && domestic.all(|item| matches!(item.value, ItemValue::NotApplicable));
-    if all_domestic_not_applicable || alive.is_empty() {
-        let footnoted = alive
-            .iter()
-            .map(|(item, value)| sentence(item, value))
-            .collect();
-        return Some(CellValue::Shown(Shown::new(
-            Kind::NotApplicable,
-            footnoted,
-            pending,
-        )));
-    }
+    let first_alive = match alive.first() {
+        Some(first) if !all_domestic_not_applicable => *first,
+        _ => {
+            let footnoted = alive
+                .iter()
+                .map(|(item, value)| sentence(item, value))
+                .collect();
+            return CellValue::Shown(Shown::new(Kind::NotApplicable, footnoted, pending));
+        }
+    };
     let rates = rates(&alive);
     let primary = first_base(&rates, BaseRole::Amount);
     if !primary.is_empty() {
@@ -215,19 +213,19 @@ fn settle(items: &[Item<'_>], pending: bool) -> Option<CellValue> {
             .map(|(item, value)| sentence(item, value))
             .collect();
         // Data that `Matrix::new` accepts never overflows; a blank beats a wrong number.
-        return Some(
-            stack(&primary, &stacked).map_or(CellValue::Blank, |(low, high)| {
-                CellValue::Shown(Shown::new(Kind::Rate { low, high }, footnoted, pending))
-            }),
-        );
+        return stack(&primary, &stacked).map_or(CellValue::Blank, |(low, high)| {
+            CellValue::Shown(Shown::new(Kind::Rate { low, high }, footnoted, pending))
+        });
     }
-    let foreign_only = alive.iter().all(|(item, _)| item.is_foreign());
+    let first_domestic = alive.iter().find(|(item, _)| !item.is_foreign());
+    let foreign_only = first_domestic.is_none();
+    let first = first_domestic.map_or(first_alive.1, |(_, value)| *value);
     let candidates: Vec<&Live<'_>> = alive
         .iter()
         .filter(|(item, _)| foreign_only || !item.is_foreign())
         .map(|(_, value)| *value)
         .collect();
-    let shown = choose(&candidates)?;
+    let shown = choose(first, &candidates);
     // CELL_VALUE.md 8-3: only the footnote tells what a rate is of.
     let footnotes_shown = matches!(shown, Live::Rate { .. });
     let counted = |item: &Item<'_>, value: &Live<'_>| match (shown, value) {
@@ -239,11 +237,7 @@ fn settle(items: &[Item<'_>], pending: bool) -> Option<CellValue> {
         .filter(|(item, value)| foreign_only || footnotes_shown || !counted(item, value))
         .map(|(item, value)| sentence(item, value))
         .collect();
-    Some(CellValue::Shown(Shown::new(
-        Kind::of(shown),
-        footnoted,
-        pending,
-    )))
+    CellValue::Shown(Shown::new(Kind::of(shown), footnoted, pending))
 }
 
 /// A domestic live rate, CELL_VALUE.md 계산 순서 7.
@@ -323,13 +317,14 @@ fn range(rates: &[&Rate<'_, '_>]) -> Option<(Decimal, Decimal)> {
 }
 
 /// CELL_VALUE.md 계산 순서 8: the first state, else the first amount,
-/// duration, or sentence, else the first rate. `None` only when empty.
-fn choose<'a, 'm>(candidates: &[&'a Live<'m>]) -> Option<&'a Live<'m>> {
-    let first =
+/// duration, or sentence, else `first`, the first candidate, which is then a
+/// rate.
+fn choose<'a, 'm>(first: &'a Live<'m>, candidates: &[&'a Live<'m>]) -> &'a Live<'m> {
+    let find =
         |wanted: fn(&Live<'_>) -> bool| candidates.iter().copied().find(|value| wanted(value));
-    first(|value| matches!(value, Live::State(_)))
-        .or_else(|| first(|value| !matches!(value, Live::Rate { .. })))
-        .or_else(|| first(|_| true))
+    find(|value| matches!(value, Live::State(_)))
+        .or_else(|| find(|value| !matches!(value, Live::Rate { .. })))
+        .unwrap_or(first)
 }
 
 /// CELL_VALUE.md 계산 순서 4. Each situation entry removes the default

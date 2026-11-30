@@ -197,7 +197,7 @@ fn a_caller_reads_what_a_cell_shows_without_serializing_it() {
         "barred_a001",
         json!({ "metric": "eligibility", "state": "ineligible", "legal_status": "proposed" }),
     );
-    let value = support::value_of(&[barred], None).unwrap().unwrap();
+    let value = support::value_of(&[barred], None).unwrap();
 
     assert_eq!(
         (
@@ -217,7 +217,7 @@ fn a_caller_reads_what_a_cell_shows_without_serializing_it() {
 
 #[test]
 fn a_blank_cell_reads_as_blank_without_footnotes_or_pending() {
-    let value = support::value_of(&[], None).unwrap().unwrap();
+    let value = support::value_of(&[], None).unwrap();
 
     assert_eq!(
         (
