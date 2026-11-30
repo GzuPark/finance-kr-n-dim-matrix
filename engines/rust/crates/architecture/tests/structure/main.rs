@@ -71,6 +71,25 @@ fn a_string_with_a_data_path_is_a_violation() {
 }
 
 #[test]
+fn a_data_path_in_a_doc_comment_is_not_a_violation() {
+    let source = r#"
+        //! Reads files the caller loaded from data/rules/.
+        /// Loads rules from ../data/rules/isa.json.
+        #[doc = "../data/taxonomy.json"]
+        pub fn load() {}
+
+        macro_rules! documented {
+            () => {
+                /// Built from ../data/sources.json.
+                pub fn sources() {}
+            };
+        }
+    "#;
+
+    assert_eq!(sources::data_paths(source).unwrap(), Vec::<String>::new());
+}
+
+#[test]
 fn a_data_path_inside_a_macro_is_a_violation() {
     let source = r#"const TAXONOMY: &str = include_str!("../data/taxonomy.json");"#;
 
