@@ -9,6 +9,9 @@ export type PillSpot = {
   readonly box: ScreenBox;
 };
 
+/** World height of a pill, seen at the distance of the cube's middle. The text fills a little over half of it. */
+export const PILL_HEIGHT = 0.6;
+
 /** How many tries the push is split into. */
 const PUSH_STEPS = 8;
 
