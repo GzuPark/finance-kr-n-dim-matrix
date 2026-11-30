@@ -5,12 +5,12 @@ import { THEME_COLORS } from './palette.ts';
 import type { Theme } from './palette.ts';
 import { FONT_FAMILY } from './text-canvas.ts';
 
-/** The badge is drawn this many times larger than the sizes below, so its text stays sharp when enlarged. */
+/** The text is drawn this many times larger than the sizes below, so its text stays sharp when enlarged. */
 const SCALE = 3;
 const HEIGHT = 64;
 const FONT_SIZE = 37;
-const PADDING = 28;
-const BORDER = 1.4;
+/** Room around the letters, so their edges are not cut off at the texture's edge. */
+const PADDING = 6;
 
 export type Pill = {
   readonly sprite: Sprite;
@@ -18,9 +18,9 @@ export type Pill = {
   readonly width: number;
 };
 
-/** A rounded badge of `text` on a semi-transparent fill with a thin border, which turns to face the camera. */
+/** The title `text` alone, with no badge behind it, which turns to face the camera. */
 export function buildPill(text: string, theme: Theme): Pill {
-  const { label, axes } = THEME_COLORS[theme];
+  const { label } = THEME_COLORS[theme];
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
   if (context !== null) {
@@ -29,13 +29,6 @@ export function buildPill(text: string, theme: Theme): Pill {
     canvas.width = width * SCALE;
     canvas.height = HEIGHT * SCALE;
     context.scale(SCALE, SCALE);
-    context.beginPath();
-    context.roundRect(BORDER, BORDER, width - BORDER * 2, HEIGHT - BORDER * 2, HEIGHT / 2);
-    context.fillStyle = axes.pill.fill;
-    context.fill();
-    context.lineWidth = BORDER;
-    context.strokeStyle = axes.pill.border;
-    context.stroke();
     context.font = `600 ${FONT_SIZE}px ${FONT_FAMILY}`;
     context.fillStyle = label;
     context.textBaseline = 'middle';
