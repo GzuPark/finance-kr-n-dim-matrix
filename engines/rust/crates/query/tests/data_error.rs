@@ -570,3 +570,16 @@ fn an_account_or_product_listed_twice_counts_its_rate_once() {
 
     assert_eq!(problems_of(&input), vec![]);
 }
+
+#[test]
+fn a_rule_id_in_two_files_counts_its_rate_once() {
+    let files = support::files("tests/contract/data").unwrap();
+    let mut input = files.input();
+    let rules = support::rules_file(&[fee_rule("x", &["sample_product"], "600")]);
+    input.rules = vec![("a.json", &rules), ("b.json", &rules)];
+
+    assert_eq!(
+        problems_of(&input),
+        vec![duplicate(IdKind::Rule, "x", &["a.json", "b.json"])]
+    );
+}

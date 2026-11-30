@@ -270,10 +270,15 @@ fn unsupported_rates(rule_lists: &[(&str, Vec<Rule>)]) -> Vec<DataProblem> {
 
 /// Cells whose rates, from every rule that could answer them whatever the
 /// date or flags, add up past the limit. Rates already unsupported on their
-/// own are left out.
+/// own are left out, and a rule ID repeated across files counts once, since
+/// `DuplicateId` already reports it.
 fn unsupported_rate_sums(rule_lists: &[(&str, Vec<Rule>)]) -> Vec<DataProblem> {
     let mut sums: BTreeMap<(&str, Option<&str>, &str), RateSum> = BTreeMap::new();
+    let mut counted = BTreeSet::new();
     for rule in rule_lists.iter().flat_map(|(_, rules)| rules) {
+        if !counted.insert(rule.id.as_str()) {
+            continue;
+        }
         let Some(rate) = rule.rate_text().and_then(Decimal::rate) else {
             continue;
         };
