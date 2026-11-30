@@ -126,3 +126,18 @@ fn a_product_for_an_account_scope_metric_is_not_allowed() {
         }]
     );
 }
+
+#[test]
+fn a_combination_scope_metric_without_a_product_requires_one() {
+    let matrix = matrix().unwrap();
+
+    assert_eq!(
+        problems(
+            &matrix,
+            &query("2026-01-01", "general", None, "sell_transaction_tax")
+        ),
+        vec![QueryProblem::ProductRequired {
+            metric: "sell_transaction_tax".to_owned(),
+        }]
+    );
+}
