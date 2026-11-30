@@ -9,3 +9,4 @@ workspace = true
 
 [dependencies]
 matrix-query = { path = "../query" }
+serde_json = { version = "1.0.154", default-features = false, features = ["std"] }
