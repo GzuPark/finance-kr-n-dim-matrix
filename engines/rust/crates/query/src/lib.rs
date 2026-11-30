@@ -2,11 +2,12 @@
 
 mod cell;
 mod dataset;
+mod day;
 mod error;
 mod rule;
 mod taxonomy;
 
 pub use cell::{CellQuery, CellResult, Entry};
 pub use dataset::{DatasetText, Matrix};
-pub use error::{DataError, DataProblem, IdKind, Place};
+pub use error::{DataError, DataProblem, IdKind, Place, QueryError, QueryProblem};
 pub use taxonomy::{Member, Taxonomy};

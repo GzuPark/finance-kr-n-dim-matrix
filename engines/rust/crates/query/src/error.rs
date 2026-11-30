@@ -126,3 +126,27 @@ impl fmt::Display for IdKind {
         })
     }
 }
+
+/// A query the caller can fix. Holds every problem found, never none.
+#[derive(Debug)]
+pub struct QueryError {
+    problems: Vec<QueryProblem>,
+}
+
+impl QueryError {
+    /// Called only after a check pushed at least one problem.
+    pub(crate) fn new(problems: Vec<QueryProblem>) -> QueryError {
+        QueryError { problems }
+    }
+
+    pub fn problems(&self) -> &[QueryProblem] {
+        &self.problems
+    }
+}
+
+/// One mistake in a query, with the input it is about.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QueryProblem {
+    /// `date` is not a real calendar day written `YYYY-MM-DD`.
+    InvalidDate { date: String },
+}

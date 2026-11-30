@@ -1,6 +1,8 @@
 use serde::Serialize;
 use serde_json::Value;
 
+use crate::day::Day;
+use crate::error::{QueryError, QueryProblem};
 use crate::rule::{Outcome, Rule};
 
 /// One cell to look up, with the keys of `docs/data/QUERY.md`.
@@ -11,6 +13,40 @@ pub struct CellQuery<'a> {
     pub metric: &'a str,
     pub include_pending: bool,
     pub include_unverified: bool,
+}
+
+/// A query whose inputs passed the checks of `docs/data/QUERY.md`
+/// "잘못된 입력". Only `ValidCell::parse` makes one.
+pub(crate) struct ValidCell<'a> {
+    date: Day<'a>,
+    account: &'a str,
+    product: Option<&'a str>,
+    metric: &'a str,
+    include_pending: bool,
+    include_unverified: bool,
+}
+
+impl<'a> ValidCell<'a> {
+    pub(crate) fn parse(query: &CellQuery<'a>) -> Result<ValidCell<'a>, QueryError> {
+        let mut problems = Vec::new();
+        let date = Day::parse(query.date);
+        if date.is_none() {
+            problems.push(QueryProblem::InvalidDate {
+                date: query.date.to_owned(),
+            });
+        }
+        let Some(date) = date else {
+            return Err(QueryError::new(problems));
+        };
+        Ok(ValidCell {
+            date,
+            account: query.account,
+            product: query.product,
+            metric: query.metric,
+            include_pending: query.include_pending,
+            include_unverified: query.include_unverified,
+        })
+    }
 }
 
 /// The answer for one cell. Only `resolved` has entries.
@@ -71,7 +107,7 @@ impl Entry {
 
 pub(crate) fn resolve<'a>(
     rules: impl Iterator<Item = &'a Rule> + Clone,
-    query: &CellQuery<'_>,
+    query: &ValidCell<'_>,
 ) -> CellResult {
     if query.product.is_some() && query.metric != ELIGIBILITY {
         let ineligible = rules
@@ -97,7 +133,7 @@ pub(crate) fn resolve<'a>(
 }
 
 /// Whether `rule` is selected for the query's cell, asked about `metric`.
-fn targets(rule: &Rule, query: &CellQuery<'_>, metric: &str) -> bool {
+fn targets(rule: &Rule, query: &ValidCell<'_>, metric: &str) -> bool {
     let product = match (query.product, &rule.products) {
         (None, None) => true,
         (Some(product), Some(products)) => products.iter().any(|item| item == product),
@@ -112,7 +148,8 @@ fn targets(rule: &Rule, query: &CellQuery<'_>, metric: &str) -> bool {
 }
 
 /// The start date is in the period and the end date is not.
-fn in_period(rule: &Rule, date: &str) -> bool {
+fn in_period(rule: &Rule, date: Day<'_>) -> bool {
+    let date = date.as_str();
     rule.effective_from.as_str() <= date
         && rule.effective_to.as_deref().is_none_or(|end| date < end)
 }

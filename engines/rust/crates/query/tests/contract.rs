@@ -29,7 +29,7 @@ fn every_cell_case_matches_its_expected_result() {
             include_pending: flag(query, "include_pending"),
             include_unverified: flag(query, "include_unverified"),
         };
-        let actual = serde_json::to_value(matrix.cell(&cell)).unwrap();
+        let actual = serde_json::to_value(matrix.cell(&cell).unwrap()).unwrap();
         let expected = case.get("expected").unwrap();
         if &actual != expected {
             mismatches.push(format!("{id}\n  expected {expected}\n  actual   {actual}"));
