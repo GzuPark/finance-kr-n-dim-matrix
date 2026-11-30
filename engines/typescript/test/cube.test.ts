@@ -205,3 +205,47 @@ test('불가나 해당 없음뿐인 항목은 규칙이 있는 것이므로 빠�
 
   assert.deepStrictEqual(cube.cells.map((cell) => cell.shape), ['frame']);
 });
+
+const PLATED: Axes = { ...SMALL, plate: ['fee', 'cap'] };
+
+test('계좌 단위 항목은 상품 없이 큐브 아래 판에 계좌와 같은 가로 자리로 놓인다', () => {
+  const cube = cubeOf(PLATED, () => valued(RATE));
+  const plate = cube.cells.filter((cell) => cell.product === undefined);
+  const lowest = Math.min(...cube.cells.filter((cell) => cell.product !== undefined).map((cell) => cell.at[1]));
+
+  assert.deepStrictEqual(plate.map(({ account, metric, at: [x, , z] }) => [account, metric, x, z]), [
+    ['a', 'fee', -0.5, 0.5],
+    ['a', 'cap', -0.5, -0.5],
+    ['b', 'fee', 0.5, 0.5],
+    ['b', 'cap', 0.5, -0.5],
+  ]);
+  assert.ok(plate.every((cell) => cell.at[1] === plate[0]?.at[1]), '판의 칸은 한 높이에 놓인다');
+  assert.ok((plate[0]?.at[1] ?? 0) <= lowest - 2, '큐브 바로 아래에 빈 줄 하나를 두고 놓인다');
+});
+
+test('조합 칸이 먼저, 판의 칸이 나중에 나온다', () => {
+  const cube = cubeOf(PLATED, () => valued(RATE));
+
+  assert.deepStrictEqual(cube.cells.map((cell) => cell.product === undefined), [...Array(8).fill(false), ...Array(4).fill(true)]);
+});
+
+test('판의 칸에도 같은 모양과 색을 쓴다', () => {
+  const cube = cubeOf({ ...ONE, plate: ['fee'] }, (_a, product) => (product === undefined ? stated('exempt') : valued(RATE)));
+
+  assert.deepStrictEqual(cube.cells.at(-1), { account: 'a', metric: 'fee', at: [0, -2, 0], shape: 'block', tone: 'exempt' });
+});
+
+test('모든 칸이 규칙 없음인 계좌 단위 항목도 큐브에서 빠진다', () => {
+  const cube = cubeOf(PLATED, (_a, product, metric) => (product === undefined && metric === 'fee' ? UNKNOWN : valued(RATE)));
+
+  assert.deepStrictEqual(cube.cells.filter((cell) => cell.product === undefined).map((cell) => [cell.metric, cell.at[2]]), [
+    ['cap', 0],
+    ['cap', 0],
+  ]);
+});
+
+test('판의 높이는 조합 항목이 빠져도 상품의 수로 정해진다', () => {
+  const cube = cubeOf({ ...ONE, products: ['p', 'q', 'r'], combination: ['m', 'gone'], plate: ['fee'] }, (_a, _p, metric) => (metric === 'gone' ? UNKNOWN : valued(RATE)));
+
+  assert.deepStrictEqual(cube.cells.at(-1)?.at, [0, -3, 0]);
+});

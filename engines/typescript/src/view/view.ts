@@ -140,11 +140,16 @@ export function createView(source: ViewSource): View {
     },
     cube({ date, accounts, include_pending }) {
       const grid = source.grid({ date, ...(accounts !== undefined && { accounts }), ...(include_pending !== undefined && { include_pending }) });
-      const slot = ({ result, ...at }: { account: string; product?: string; metric: string; result: CellResult }) => ({ ...at, display: reduceCell(toInput(result), undefined), unknown: result.status === 'unknown' });
+      const slot = ({ result, ...at }: { account: string; product?: string; metric: string; result: CellResult }) => ({
+        ...at,
+        display: reduceCell(toInput(result), undefined),
+        unknown: result.status === 'unknown',
+      });
       return layoutCube({
         accounts: grid.accounts,
         products: source.taxonomy.products.map(({ id }) => id),
         combination: grid.combination.map(slot),
+        plate: grid.account.map(slot),
       });
     },
   };
