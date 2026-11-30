@@ -131,3 +131,39 @@ test('단면에서 정면으로 가는 중에는 흐린 블록이 옅음에서 �
   assert.equal(blocks.faint.count, 1);
   assert.ok(alphaOf(blocks.faint, 0) > 0.01 && alphaOf(blocks.faint, 0) < FAINT_OPACITY - 0.01);
 });
+
+test('값이 없던 칸에 값이 생기면 메시를 다시 만들지 않고 그 칸이 블록으로 그려진다', () => {
+  const before = [empty([0, 0, 0]), block([1, 0, 0], 'value')];
+  const blocks = createBlocks(before);
+  blocks.place(placedOf(before, 'full'));
+  const { solid, faint } = blocks;
+  assert.equal(solid.count, 1);
+
+  const after = [{ ...block([0, 0, 0], 'exempt'), metric: 'm0,0,0' }, block([1, 0, 0], 'value')];
+  blocks.update(after);
+  const picked = blocks.place(placedOf(after, 'full'));
+
+  assert.equal(blocks.solid, solid);
+  assert.equal(blocks.faint, faint);
+  assert.equal(picked.length, 2);
+  const color = new Color();
+  blocks.solid.getColorAt(0, color);
+  assert.equal(color.getHex(), TONE_COLOR.exempt);
+});
+
+test('블록이던 칸이 비면 그 칸은 더 그려지지 않는다', () => {
+  const before = [block([0, 0, 0], 'value'), block([1, 0, 0], 'value')];
+  const blocks = createBlocks(before);
+  blocks.update([empty([0, 0, 0]), before[1]!]);
+  const picked = blocks.place(placedOf([empty([0, 0, 0]), before[1]!], 'full'));
+
+  assert.equal(picked.length, 1);
+  assert.equal(blocks.solid.count, 1);
+});
+
+test('빈칸만 있던 메시에 값이 생기면 그릴 것이 붙는다', () => {
+  const blocks = createBlocks([empty([0, 0, 0])]);
+  assert.equal(blocks.group.children.length, 0);
+  blocks.update([block([0, 0, 0], 'value')]);
+  assert.equal(blocks.group.children.length, 2);
+});

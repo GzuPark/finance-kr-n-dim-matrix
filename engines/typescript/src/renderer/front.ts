@@ -1,8 +1,8 @@
 import { Group, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, CanvasTexture, Quaternion, SRGBColorSpace, Vector3 } from 'three';
 
-import type { CubeFocus, CubeHeader, CubeModel, Point } from '../view/index.ts';
+import type { CubeCell, CubeFocus, CubeHeader, CubeModel, Point } from '../view/index.ts';
 import type { ViewBox } from './camera.ts';
-import { CELL_EDGE } from './cells.ts';
+import { CELL_EDGE, cellKey } from './cells.ts';
 import { fitLabel, MARK_SCALE } from './fit-text.ts';
 import { layoutHeaders } from './header-layout.ts';
 import type { HeaderBox } from './header-layout.ts';
@@ -27,6 +27,8 @@ export type Front = {
   readonly around: ViewBox | undefined;
   /** 0 hides the text and 1 shows it. */
   setOpacity(opacity: number): void;
+  /** Makes the text of each of `cells` again, or takes it away from one that has none now. The names stay. */
+  relabel(cells: readonly CubeCell[]): void;
 };
 
 function textureOf(canvas: HTMLCanvasElement): CanvasTexture {
@@ -105,7 +107,9 @@ export function buildFront(model: CubeModel, color: string): Front | undefined {
   const { focus } = model;
   if (model.view.mode !== 'front' || focus === undefined) return undefined;
   const group = new Group();
-  const materials: MeshBasicMaterial[] = [];
+  const materials = new Set<MeshBasicMaterial>();
+  const labels = new Map<string, Mesh>();
+  let opacity = 0;
   const rotation = facing(focus);
   const toward = new Vector3(...focus.toward);
   const across = new Vector3().crossVectors(new Vector3(...focus.up), toward);
@@ -118,13 +122,27 @@ export function buildFront(model: CubeModel, color: string): Front | undefined {
     group.add(mesh);
   };
   const face = new PlaneGeometry(CELL_EDGE, CELL_EDGE);
-  for (const cell of model.cells) {
-    if (cell.label === undefined) continue;
+  const addLabel = (cell: CubeCell): void => {
+    if (cell.label === undefined) return;
     const ink = cell.shape === 'block' ? TONE_INK[cell.tone] : color;
     const material = textMaterial(labelTexture(cell.label.text, cell.label.marks?.join(','), ink));
-    materials.push(material);
-    place(new Mesh(face, material), new Vector3(...cell.at));
-  }
+    material.opacity = opacity;
+    materials.add(material);
+    const mesh = new Mesh(face, material);
+    labels.set(cellKey(cell), mesh);
+    place(mesh, new Vector3(...cell.at));
+  };
+  const removeLabel = (cell: CubeCell): void => {
+    const mesh = labels.get(cellKey(cell));
+    if (mesh === undefined) return;
+    const material = mesh.material as MeshBasicMaterial;
+    material.map?.dispose();
+    material.dispose();
+    materials.delete(material);
+    labels.delete(cellKey(cell));
+    group.remove(mesh);
+  };
+  model.cells.forEach(addLabel);
   const view = (point: Point): [number, number] => {
     const offset = new Vector3(...point).sub(center);
     return [offset.dot(across), offset.dot(up)];
@@ -139,7 +157,7 @@ export function buildFront(model: CubeModel, color: string): Front | undefined {
     const layout = items[index];
     if (layout === undefined) return;
     const material = textMaterial(texture);
-    materials.push(material);
+    materials.add(material);
     const geometry = new PlaneGeometry(width, height).translate(-(layout.anchor[0] - 0.5) * width, -(layout.anchor[1] - 0.5) * height, 0);
     const origin = center.clone().addScaledVector(across, layout.origin[0]).addScaledVector(up, layout.origin[1]);
     place(new Mesh(geometry, material), origin, layout.angle);
@@ -147,8 +165,15 @@ export function buildFront(model: CubeModel, color: string): Front | undefined {
   return {
     group,
     around: bounds,
-    setOpacity(opacity) {
+    setOpacity(next) {
+      opacity = next;
       for (const material of materials) material.opacity = opacity;
+    },
+    relabel(cells) {
+      for (const cell of cells) {
+        removeLabel(cell);
+        addLabel(cell);
+      }
     },
   };
 }

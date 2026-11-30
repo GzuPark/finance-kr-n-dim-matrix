@@ -79,6 +79,8 @@ export type Axes = {
    * The arrow always shows. A title that has no clear spot on its edge is hidden. Call before every render.
    */
   face(camera: PerspectiveCamera): void;
+  /** Takes new block centres, as `buildAxes` does, and keeps the titles and arrows it made. */
+  setBlocks(blocks: readonly Point[], solid?: readonly Point[]): void;
 };
 
 type Built = { readonly axis: CubeAxis; readonly arrow: Group; readonly sprite: Sprite; readonly width: number; previous: number | undefined };
@@ -92,7 +94,9 @@ const up = new Vector3();
  * `color` is the theme's text colour. `solid` are the blocks among them that are not faint, which an arrow stays
  * off first when it cannot stay off all.
  */
-export function buildAxes(axes: readonly CubeAxis[], blocks: readonly Point[], color: string, solid: readonly Point[] = blocks): Axes {
+export function buildAxes(axes: readonly CubeAxis[], initialBlocks: readonly Point[], color: string, initialSolid: readonly Point[] = initialBlocks): Axes {
+  let blocks = initialBlocks;
+  let solid = initialSolid;
   const group = new Group();
   const pool: DiscPool = [];
   const solidPool: DiscPool = [];
@@ -109,6 +113,10 @@ export function buildAxes(axes: readonly CubeAxis[], blocks: readonly Point[], c
       const reach = TITLE_GAP + (away[1] === 0 ? width : TITLE_HEIGHT);
       return [from, to, [(from[0] + to[0]) / 2 + away[0] * reach, (from[1] + to[1]) / 2 + away[1] * reach, (from[2] + to[2]) / 2 + away[2] * reach] satisfies Point];
     }),
+    setBlocks(next, nextSolid = next) {
+      blocks = next;
+      solid = nextSolid;
+    },
     face(camera) {
       camera.updateMatrixWorld();
       camera.matrixWorld.extractBasis(right, up, back);

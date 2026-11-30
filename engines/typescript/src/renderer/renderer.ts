@@ -15,6 +15,7 @@ import type { Front } from './front.ts';
 import { createFrameLoop } from './frame-loop.ts';
 import { createHighlight } from './highlight.ts';
 import { createHover } from './hover.ts';
+import { changedLooks } from './looks.ts';
 import { createMarks } from './marks.ts';
 import type { Marks } from './marks.ts';
 import type { Highlight } from './highlight.ts';
@@ -267,6 +268,38 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   observer.observe(canvas);
   resize();
 
+  /**
+   * Takes `next` into the drawing that stands when it has the same cells at the same places, and says whether it did.
+   * Only the cells whose look differs are touched, nothing is made again, and the camera stays where it is.
+   */
+  function redraw(next: CubeModel): boolean {
+    if (model === undefined || blocks === undefined || motion !== undefined) return false;
+    const looks = changedLooks(model, next);
+    if (looks.layout === 'differs') return false;
+    if (looks.cells.length === 0) {
+      model = next;
+      return true;
+    }
+    if (looks.blocks) hover.hide();
+    blocks.update(next.cells);
+    front?.relabel(looks.cells.map((index) => next.cells[index]!));
+    if (looks.blocks) {
+      const shown = blockCells(next.cells);
+      axes?.setBlocks(shown.map(({ at }) => at), shown.filter(({ dimmed }) => !dimmed).map(({ at }) => at));
+    }
+    model = next;
+    const to: Frame = { cells: placedOf(next.cells, next.view.mode), pose: poseOf(controls.target, camera.position) };
+    const appears = to.cells.size !== settled.size || [...to.cells.keys()].some((key) => !settled.has(key));
+    if (!appears || reducedMotion()) {
+      settle(to);
+      return true;
+    }
+    pendingLimits = aim === undefined ? undefined : poseFor(aim).limits;
+    textFollows = false;
+    moveTo(to, { cells: settled, pose: to.pose }, performance.now());
+    return true;
+  }
+
   function resetCamera(): void {
     if (motion !== undefined) settle(motion.to);
     const next = afterReset(intent);
@@ -279,7 +312,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     ok: true,
     renderer: {
       show: (next) => {
-        if (disposed) return;
+        if (disposed || redraw(next)) return;
         hover.hide();
         const now = performance.now();
         const before: Frame | undefined = motion !== undefined ? frameAt(motion, now) : model === undefined ? undefined : { cells: settled, pose: poseOf(controls.target, camera.position) };
