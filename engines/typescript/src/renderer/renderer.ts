@@ -21,6 +21,7 @@ import type { CameraPose, Frame, Movement } from './motion.ts';
 import { THEME_COLORS, appearanceOf } from './palette.ts';
 import type { Appearance } from './palette.ts';
 import { mayRotate } from './rotation.ts';
+import { createSelection, onlySelectionDiffers } from './selection.ts';
 import { addHeadlight, buildScene, EXPOSURE, getWebGL2, pinUnstyledSize } from './scene.ts';
 
 /** The block under the pointer, and where the pointer is in CSS pixels from the canvas's top-left. */
@@ -78,6 +79,8 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   const scene = buildScene(gl, appearance);
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 1000);
   addHeadlight(scene, camera);
+  const selection = createSelection(THEME_COLORS[appearance.theme].selected);
+  scene.add(selection.outline);
   let model: CubeModel | undefined;
   let drawn: Group | undefined;
   let axes: Axes | undefined;
@@ -207,6 +210,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   function settle(to: Frame): void {
     motion = undefined;
     settled = to.cells;
+    selection.follow(to.cells);
     blockOf = blocks?.place(to.cells) ?? [];
     if (pendingLimits !== undefined) limitZoom(pendingLimits.radius, pendingLimits.distance);
     pendingLimits = undefined;
@@ -222,6 +226,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     if (finished(motion, now)) return settle(motion.to);
     const current = frameAt(motion, now);
     blocks?.place(current.cells);
+    selection.follow(current.cells);
     applyPose(current.pose);
     front?.setOpacity(textFollows ? textOpacity((now - motion.start) / motion.duration) : 1);
     render();
@@ -269,11 +274,21 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     render();
   }
 
+  /** Only the selected cell differs, so nothing is placed again and the camera and the hover stay as they are. */
+  const reselect = (next: CubeModel): void => {
+    model = next;
+    selection.select(next.cells.find((cell) => cell.selected));
+    settled = placedOf(next.cells, next.view.mode);
+    selection.follow(motion === undefined ? settled : frameAt(motion, performance.now()).cells);
+    render();
+  };
+
   return {
     ok: true,
     renderer: {
       show: (next) => {
         if (disposed) return;
+        if (model !== undefined && onlySelectionDiffers(model, next)) return reselect(next);
         hover.hide();
         const now = performance.now();
         const before: Frame | undefined = motion !== undefined ? frameAt(motion, now) : model === undefined ? undefined : { cells: settled, pose: poseOf(controls.target, camera.position) };
@@ -290,6 +305,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
         extent = [...cellExtent(next.cells), ...axes.extent];
         const drawnPose = before === undefined ? undefined : { at: before.pose, heading: motion?.to.pose };
         model = next;
+        selection.select(next.cells.find((cell) => cell.selected));
         syncRotate();
         const chosen = afterShow(intent, { mode: next.view.mode, key: boundsKey(extent), drawn: drawnPose });
         intent = chosen.state;
@@ -339,6 +355,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
         controls.dispose();
         observer.disconnect();
         if (drawn !== undefined) disposeTree(drawn);
+        disposeTree(selection.outline);
         scene.environment?.dispose();
         if (scene.background instanceof Texture) scene.background.dispose();
         gl.dispose();
