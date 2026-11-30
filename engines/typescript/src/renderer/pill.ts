@@ -5,7 +5,7 @@ import { THEME_COLORS } from './palette.ts';
 import type { Theme } from './palette.ts';
 import { FONT_FAMILY } from './text-canvas.ts';
 
-/** Canvas pixels per unit below, which is a pixel of the badge at one-to-one size. */
+/** The badge is drawn this many times larger than the sizes below, so its text stays sharp when enlarged. */
 const SCALE = 3;
 const HEIGHT = 64;
 const FONT_SIZE = 37;
