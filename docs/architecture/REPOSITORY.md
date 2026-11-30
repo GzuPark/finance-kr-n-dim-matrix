@@ -39,7 +39,7 @@ docs/           문서
 | 패키지 | 맡는 일 | 만드는 이슈 |
 |---|---|---|
 | `engines/typescript` | 데이터 읽기, 조회, 3D 그리기, 상태를 바꾸는 API | #45 |
-| `engines/rust` | 위와 같은 일을 Rust로 구현 | #4 |
+| `engines/rust` | 위와 같은 일을 Rust로 구현 | #95 |
 | `examples/typescript` | 조작 UI와 HTML 표. TypeScript 엔진을 사용 | #55 |
 | `examples/rust` | 조작 UI와 HTML 표. Rust 엔진을 사용 | #56 |
 | 루트 | 데이터 검사, 스키마, 두 엔진이 맞춰야 할 기대 결과 | 이미 있음 |
