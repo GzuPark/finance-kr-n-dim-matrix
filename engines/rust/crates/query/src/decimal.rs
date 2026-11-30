@@ -1,8 +1,11 @@
 use std::ops::{Add, Mul};
 
-/// The most places after the point a rate may have. With the sum limit of a
-/// cell it keeps every step of CELL_VALUE.md within `u128`.
+/// The most places after the point a rate may have.
 const MAX_RATE_SCALE: u32 = 15;
+
+/// The most the rates of one cell may add up to, in whole units. With
+/// `MAX_RATE_SCALE` it keeps every step of CELL_VALUE.md within `u128`.
+const MAX_CELL_RATE_SUM: u128 = 1000;
 
 /// A non-negative decimal held exactly as `units` times 10 to the power of
 /// minus `scale`.
@@ -58,6 +61,25 @@ impl Decimal {
     /// The units when held with `scale` places, which is at least `self.scale`.
     fn at(self, scale: u32) -> u128 {
         self.units * 10u128.pow(scale - self.scale)
+    }
+}
+
+/// The rates of one cell added up, only to tell whether they stay within
+/// `MAX_CELL_RATE_SUM`. Each rate must come from `Decimal::rate`.
+#[derive(Default)]
+pub(crate) struct RateSum(u128);
+
+impl RateSum {
+    /// Saturates instead of overflowing, since any sum past `u128` is past the limit too.
+    pub(crate) fn include(&mut self, rate: Decimal) {
+        let units = rate
+            .units
+            .saturating_mul(10u128.pow(MAX_RATE_SCALE.saturating_sub(rate.scale)));
+        self.0 = self.0.saturating_add(units);
+    }
+
+    pub(crate) fn within_limit(&self) -> bool {
+        self.0 <= MAX_CELL_RATE_SUM * 10u128.pow(MAX_RATE_SCALE)
     }
 }
 

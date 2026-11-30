@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Map, Value};
 
 use crate::cell::{CellQuery, CellResult, ValidCell, has_own_rule, resolve, select};
-use crate::decimal::Decimal;
+use crate::decimal::{Decimal, RateSum};
 use crate::diff::{self, DiffQuery, DiffResult};
 use crate::error::{DataError, DataProblem, IdKind, Place, QueryError};
 use crate::grid::{self, GridQuery, GridResult, RuledMetricsQuery};
@@ -73,6 +73,7 @@ impl Matrix {
             problems.extend(unknown_components(taxonomy.components(), &rule_lists));
         }
         problems.extend(unsupported_rates(&rule_lists));
+        problems.extend(unsupported_rate_sums(&rule_lists));
         let (Some(taxonomy), Some(source_list), true) =
             (taxonomy, source_list, problems.is_empty())
         else {
@@ -264,6 +265,42 @@ fn unsupported_rates(rule_lists: &[(&str, Vec<Rule>)]) -> Vec<DataProblem> {
             input: name.to_owned(),
             rule: rule.id.clone(),
         })
+        .collect()
+}
+
+/// Cells whose rates, from every rule that could answer them whatever the
+/// date or flags, add up past the limit. Rates already unsupported on their
+/// own are left out.
+fn unsupported_rate_sums(rule_lists: &[(&str, Vec<Rule>)]) -> Vec<DataProblem> {
+    let mut sums: BTreeMap<(&str, Option<&str>, &str), RateSum> = BTreeMap::new();
+    for rule in rule_lists.iter().flat_map(|(_, rules)| rules) {
+        let Some(rate) = rule.rate_text().and_then(Decimal::rate) else {
+            continue;
+        };
+        let products: Vec<Option<&str>> = match &rule.products {
+            Some(products) => products
+                .iter()
+                .map(|product| Some(product.as_str()))
+                .collect(),
+            None => vec![None],
+        };
+        for account in &rule.accounts {
+            for product in &products {
+                sums.entry((account, *product, &rule.metric))
+                    .or_default()
+                    .include(rate);
+            }
+        }
+    }
+    sums.into_iter()
+        .filter(|(_, sum)| !sum.within_limit())
+        .map(
+            |((account, product, metric), _)| DataProblem::UnsupportedRateSum {
+                account: account.to_owned(),
+                product: product.map(str::to_owned),
+                metric: metric.to_owned(),
+            },
+        )
         .collect()
 }
 
