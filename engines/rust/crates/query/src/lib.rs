@@ -5,5 +5,5 @@ mod error;
 mod taxonomy;
 
 pub use dataset::{DatasetText, Matrix};
-pub use error::{DataError, DataProblem};
+pub use error::{DataError, DataProblem, Place};
 pub use taxonomy::{Member, Taxonomy};

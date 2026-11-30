@@ -1,6 +1,78 @@
 mod support;
 
-use matrix_query::{DataProblem, DatasetText, Matrix};
+use matrix_query::{DataProblem, DatasetText, Matrix, Place};
+
+fn malformed(input: &str, place: Place) -> DataProblem {
+    DataProblem::MalformedFile {
+        input: input.to_owned(),
+        place,
+    }
+}
+
+fn item(key: &str, index: usize) -> Place {
+    Place::Item {
+        key: key.to_owned(),
+        index,
+    }
+}
+
+#[test]
+fn a_file_that_is_not_an_object_is_malformed() {
+    let files = support::files("tests/contract/data").unwrap();
+    let mut input = files.input();
+    input.rules = vec![("list.json", "[]")];
+
+    assert_eq!(
+        problems_of(&input),
+        vec![malformed("list.json", Place::File)]
+    );
+}
+
+#[test]
+fn a_missing_or_non_array_list_is_malformed_by_key() {
+    let files = support::files("tests/contract/data").unwrap();
+    let mut input = files.input();
+    input.taxonomy = r#"{"schema_version": 1, "accounts": [], "products": {}, "metrics": []}"#;
+
+    assert_eq!(
+        problems_of(&input),
+        vec![
+            malformed(
+                "taxonomy",
+                Place::List {
+                    key: "products".to_owned()
+                }
+            ),
+            malformed(
+                "taxonomy",
+                Place::List {
+                    key: "components".to_owned()
+                }
+            ),
+        ]
+    );
+}
+
+#[test]
+fn only_the_first_unreadable_item_of_each_list_is_reported() {
+    let files = support::files("tests/contract/data").unwrap();
+    let mut input = files.input();
+    input.taxonomy = r#"{
+        "schema_version": 1,
+        "accounts": [{"id": "a", "name": "A"}, {"id": 7, "name": "B"}, "c"],
+        "products": [{"id": "p"}],
+        "metrics": [],
+        "components": []
+    }"#;
+
+    assert_eq!(
+        problems_of(&input),
+        vec![
+            malformed("taxonomy", item("accounts", 1)),
+            malformed("taxonomy", item("products", 0)),
+        ]
+    );
+}
 
 fn problems_of(input: &DatasetText<'_>) -> Vec<DataProblem> {
     Matrix::new(input)

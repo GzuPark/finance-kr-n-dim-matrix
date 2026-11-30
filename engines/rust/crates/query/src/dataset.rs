@@ -3,7 +3,7 @@ use std::collections::btree_map::Entry;
 
 use serde_json::Value;
 
-use crate::error::{DataError, DataProblem};
+use crate::error::{DataError, DataProblem, Place};
 use crate::taxonomy::Taxonomy;
 
 /// The files the caller read, as text. `rules` pairs a name the caller chose
@@ -20,25 +20,23 @@ pub struct Matrix {
     sources: BTreeMap<String, Value>,
 }
 
+const TAXONOMY_LISTS: [&str; 4] = ["accounts", "products", "metrics", "components"];
+
 impl Matrix {
     pub fn new(input: &DatasetText<'_>) -> Result<Matrix, DataError> {
         let mut rules = BTreeMap::new();
         for (name, text) in &input.rules {
-            let [items] = read_lists(name, text, ["rules"])?;
+            let [items] = read_lists(name, text, ["rules"], &["id"]).map_err(DataError::new)?;
             index(name, items, &mut rules)?;
         }
         let mut sources = BTreeMap::new();
-        let [items] = read_lists("sources", input.sources, ["sources"])?;
+        let [items] =
+            read_lists("sources", input.sources, ["sources"], &["id"]).map_err(DataError::new)?;
         index("sources", items, &mut sources)?;
-        let lists = read_lists(
-            "taxonomy",
-            input.taxonomy,
-            ["accounts", "products", "metrics", "components"],
-        )?;
-        let taxonomy = Taxonomy::from_lists(lists)
-            .ok_or_else(|| error("taxonomy", "a member has no string id or name"))?;
+        let lists = read_lists("taxonomy", input.taxonomy, TAXONOMY_LISTS, &["id", "name"])
+            .map_err(DataError::new)?;
         Ok(Matrix {
-            taxonomy,
+            taxonomy: Taxonomy::from_lists(lists),
             rules,
             sources,
         })
@@ -59,6 +57,7 @@ impl Matrix {
     }
 }
 
+/// Indexes items whose string `id` was already checked.
 fn index(
     name: &str,
     items: Vec<Value>,
@@ -68,50 +67,76 @@ fn index(
         let id = item
             .get("id")
             .and_then(Value::as_str)
-            .ok_or_else(|| error(name, "an item has no string id"))?
+            .unwrap_or_default()
             .to_owned();
         match by_id.entry(id) {
             Entry::Vacant(slot) => {
                 slot.insert(item);
             }
             Entry::Occupied(slot) => {
-                return Err(error(name, &format!("duplicate id {}", slot.key())));
+                return Err(DataError::new(vec![DataProblem::Unreadable {
+                    input: name.to_owned(),
+                    message: format!("duplicate id {}", slot.key()),
+                }]));
             }
         }
     }
     Ok(())
 }
 
-/// Reads one file and takes out the lists under `keys`.
+/// Reads one file and takes out the lists under `keys`. Every item of a list
+/// must be an object with a string value for each of `fields`.
 fn read_lists<const N: usize>(
     input: &str,
     text: &str,
     keys: [&str; N],
-) -> Result<[Vec<Value>; N], DataError> {
-    let mut file: Value = serde_json::from_str(text).map_err(|parse| {
-        DataError::new(vec![DataProblem::InvalidJson {
+    fields: &[&str],
+) -> Result<[Vec<Value>; N], Vec<DataProblem>> {
+    let malformed = |place| DataProblem::MalformedFile {
+        input: input.to_owned(),
+        place,
+    };
+    let file: Value = serde_json::from_str(text).map_err(|parse| {
+        vec![DataProblem::InvalidJson {
             input: input.to_owned(),
             message: parse.to_string(),
-        }])
+        }]
     })?;
+    let Value::Object(mut file) = file else {
+        return Err(vec![malformed(Place::File)]);
+    };
     if file.get("schema_version") != Some(&Value::from(1)) {
-        return Err(DataError::new(vec![DataProblem::UnsupportedVersion {
+        return Err(vec![DataProblem::UnsupportedVersion {
             input: input.to_owned(),
-        }]));
+        }]);
     }
-    let lists = keys.map(|key| match file.get_mut(key).map(Value::take) {
-        Some(Value::Array(items)) => Some(items),
-        _ => None,
+    let mut problems = Vec::new();
+    let lists = keys.map(|key| match file.remove(key) {
+        Some(Value::Array(items)) => {
+            if let Some(index) = items.iter().position(|item| !readable(item, fields)) {
+                problems.push(malformed(Place::Item {
+                    key: key.to_owned(),
+                    index,
+                }));
+            }
+            items
+        }
+        _ => {
+            problems.push(malformed(Place::List {
+                key: key.to_owned(),
+            }));
+            Vec::new()
+        }
     });
-    if let Some((key, _)) = keys.iter().zip(&lists).find(|(_, list)| list.is_none()) {
-        return Err(error(input, &format!("no {key} list")));
+    if problems.is_empty() {
+        Ok(lists)
+    } else {
+        Err(problems)
     }
-    Ok(lists.map(Option::unwrap_or_default))
 }
 
-fn error(input: &str, message: &str) -> DataError {
-    DataError::new(vec![DataProblem::Unreadable {
-        input: input.to_owned(),
-        message: message.to_owned(),
-    }])
+fn readable(item: &Value, fields: &[&str]) -> bool {
+    fields
+        .iter()
+        .all(|field| item.get(field).is_some_and(Value::is_string))
 }
