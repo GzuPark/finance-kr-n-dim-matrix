@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use serde::Serialize;
 
 use crate::cell::{CellResult, Target, ValidCell, find, in_period, resolve, select};
@@ -134,9 +136,9 @@ pub(crate) fn grid(
     if let Some(slice) = &query.slice {
         check_slice(taxonomy, slice, &mut problems);
     }
-    let given = query.accounts.unwrap_or_default();
-    for (index, id) in given.iter().enumerate() {
-        if !given.iter().take(index).any(|earlier| earlier == id) {
+    let mut given = BTreeSet::new();
+    for &id in query.accounts.unwrap_or_default() {
+        if given.insert(id) {
             find(
                 taxonomy.accounts(),
                 Member::id,
@@ -153,7 +155,7 @@ pub(crate) fn grid(
         .accounts()
         .iter()
         .filter(|account| match query.accounts {
-            Some(given) => given.contains(&account.id()),
+            Some(_) => given.contains(account.id()),
             None => in_effect(rules, account.id(), date),
         })
         .filter(|account| keeps(query, Axis::Account, account.id()))
