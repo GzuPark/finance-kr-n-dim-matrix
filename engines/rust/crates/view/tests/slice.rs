@@ -1,0 +1,75 @@
+mod support;
+
+use matrix_query::{GridSlice, Matrix};
+use matrix_view::{SliceQuery, slice};
+use serde_json::{Value, json};
+use support::rule;
+
+/// `general` and `pension` with a `tax` of `stock` and `bond`, a `limit` of
+/// `general` only, and no rule for `fee` or `eligibility`.
+fn matrix() -> Result<Matrix, String> {
+    let rate = |rate: &str| json!({ "state": "value", "value": { "type": "rate", "rate": rate, "base": "dividend" } });
+    let on = |id: &str, account: &str, product: &str, mut fields: Value| {
+        if let Some(fields) = fields.as_object_mut() {
+            fields.insert("accounts".to_owned(), json!([account]));
+            fields.insert("products".to_owned(), json!([product]));
+        }
+        rule(id, fields)
+    };
+    let mut limit = rule(
+        "limit_a001",
+        json!({
+            "metric": "limit",
+            "state": "value",
+            "value": { "type": "amount", "amount": 20_000_000, "currency": "KRW" }
+        }),
+    );
+    if let Some(limit) = limit.as_object_mut() {
+        limit.remove("products");
+    }
+    support::matrix(&[
+        on("tax_a001", "general", "stock", rate("0.1")),
+        on("tax_a002", "general", "bond", rate("0.2")),
+        on("tax_a003", "pension", "stock", json!({ "state": "exempt" })),
+        on(
+            "tax_a004",
+            "pension",
+            "bond",
+            json!({ "state": "deferred" }),
+        ),
+        limit,
+    ])
+}
+
+const ACCOUNTS: [&str; 2] = ["general", "pension"];
+
+fn query(slice: GridSlice<'_>) -> SliceQuery<'_> {
+    SliceQuery {
+        date: "2026-01-01",
+        accounts: Some(&ACCOUNTS),
+        slice,
+        situation: None,
+        include_pending: false,
+    }
+}
+
+#[test]
+fn a_product_slice_has_a_row_per_ruled_metric_and_a_column_per_account() {
+    let shown = slice(&matrix().unwrap(), &query(GridSlice::Product("stock"))).unwrap();
+
+    assert_eq!(
+        serde_json::to_value(shown).unwrap(),
+        json!({
+            "axis": "product",
+            "id": "stock",
+            "combination": {
+                "rowAxis": "metric",
+                "columnAxis": "account",
+                "rows": [{ "id": "tax", "name": "세금" }],
+                "columns": [{ "id": "general", "name": "일반" }, { "id": "pension", "name": "연금" }],
+                "cells": [[{ "kind": "rate", "text": "10%" }, { "kind": "exempt", "text": "비과세" }]]
+            },
+            "footnotes": []
+        })
+    );
+}

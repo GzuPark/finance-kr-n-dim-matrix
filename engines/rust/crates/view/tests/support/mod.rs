@@ -6,7 +6,10 @@ use serde_json::{Value, json};
 
 const TAXONOMY: &str = r#"{
   "schema_version": 1,
-  "accounts": [{ "id": "general", "name": "일반" }],
+  "accounts": [
+    { "id": "general", "name": "일반" },
+    { "id": "pension", "name": "연금" }
+  ],
   "products": [
     { "id": "stock", "name": "주식" },
     { "id": "bond", "name": "채권" },
@@ -14,7 +17,9 @@ const TAXONOMY: &str = r#"{
   ],
   "metrics": [
     { "id": "eligibility", "name": "거래 가능 여부", "scope": "combination" },
-    { "id": "tax", "name": "세금", "scope": "combination" }
+    { "id": "tax", "name": "세금", "scope": "combination" },
+    { "id": "fee", "name": "수수료", "scope": "combination" },
+    { "id": "limit", "name": "한도", "scope": "account" }
   ],
   "components": [
     { "id": "income_tax", "name": "소득세" },
