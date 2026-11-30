@@ -1,9 +1,15 @@
 use crate::crates::{Metadata, Node, NodeDep, Package, Resolve};
 
-pub fn workspace(members: &[(&str, &[&str])]) -> Metadata {
+type Crates<'a> = &'a [(&'a str, &'a [&'a str])];
+
+pub fn workspace(members: Crates) -> Metadata {
+    graph(members, &[])
+}
+
+pub fn graph(members: Crates, externals: Crates) -> Metadata {
+    let all = || members.iter().chain(externals);
     Metadata {
-        packages: members
-            .iter()
+        packages: all()
             .map(|(name, _)| Package {
                 id: (*name).to_owned(),
                 name: (*name).to_owned(),
@@ -11,8 +17,7 @@ pub fn workspace(members: &[(&str, &[&str])]) -> Metadata {
             .collect(),
         workspace_members: members.iter().map(|(name, _)| (*name).to_owned()).collect(),
         resolve: Resolve {
-            nodes: members
-                .iter()
+            nodes: all()
                 .map(|(name, deps)| Node {
                     id: (*name).to_owned(),
                     deps: deps

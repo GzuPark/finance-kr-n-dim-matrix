@@ -36,3 +36,39 @@ fn a_dependency_the_table_does_not_allow_is_a_violation() {
         }]
     );
 }
+
+#[test]
+fn a_crate_that_must_not_know_the_browser_reaching_a_browser_crate_is_a_violation() {
+    let metadata = fake::graph(
+        &[
+            ("matrix-query", &["serde-wasm-bindgen"]),
+            ("matrix-view", &["matrix-query"]),
+            ("matrix-engine", &["matrix-view"]),
+            ("matrix-render", &["matrix-engine", "web-sys"]),
+        ],
+        &[
+            ("serde-wasm-bindgen", &["wasm-bindgen"]),
+            ("wasm-bindgen", &[]),
+            ("web-sys", &["js-sys"]),
+            ("js-sys", &["wasm-bindgen"]),
+        ],
+    );
+
+    assert_eq!(
+        crate_violations(&metadata),
+        vec![
+            Violation::BrowserDependency {
+                krate: "matrix-query".to_owned(),
+                browser: "wasm-bindgen".to_owned(),
+            },
+            Violation::BrowserDependency {
+                krate: "matrix-view".to_owned(),
+                browser: "wasm-bindgen".to_owned(),
+            },
+            Violation::BrowserDependency {
+                krate: "matrix-engine".to_owned(),
+                browser: "wasm-bindgen".to_owned(),
+            },
+        ]
+    );
+}
