@@ -24,7 +24,8 @@ function todayLocal(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-const requested = new URLSearchParams(location.search).get('date');
+const params = new URLSearchParams(location.search);
+const requested = params.get('date');
 const date = requested !== null && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : todayLocal();
 
 const matrix = createMatrix({ taxonomy: only(taxonomy), sources: only(sources), rules });
@@ -43,7 +44,12 @@ element('legend').innerHTML = [
   }),
 ].join(' ');
 
-const result = engine.attach(canvas);
+const theme = params.get('theme') === 'light' ? 'light' : 'dark';
+const background = params.get('background') === 'transparent' ? 'transparent' : 'filled';
+document.documentElement.dataset.theme = theme;
+document.documentElement.dataset.background = background;
+
+const result = engine.attach(canvas, { theme, background });
 if (!result.ok) element('message').classList.add('shown');
 
 const checked = new Set(engine.state.accounts);
