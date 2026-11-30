@@ -92,3 +92,71 @@ test('제자리에서 눌렀다 떼면 뗀 자리를 canvas 기준으로 알린�
 
   assert.deepEqual(heard, [[11, 21]]);
 });
+
+/** `createClick` on a fake canvas at rest, and the places it told. */
+function clickOn() {
+  const { canvas, fire } = fakeCanvas();
+  const heard: unknown[] = [];
+  const click = createClick(canvas, () => false, (x, y) => heard.push([x, y]));
+  return { fire, heard, click };
+}
+
+test('기본 포인터가 아닌 포인터의 누름은 알리지 않는다', () => {
+  const { fire, heard } = clickOn();
+
+  fire('pointerdown', { pointerId: 2, isPrimary: false });
+  fire('pointerup', { pointerId: 2, isPrimary: false });
+
+  assert.deepEqual(heard, []);
+});
+
+test('주 버튼이 아닌 버튼의 누름은 알리지 않는다', () => {
+  const { fire, heard } = clickOn();
+
+  fire('pointerdown', { button: 2 });
+  fire('pointerup', { button: 2 });
+
+  assert.deepEqual(heard, []);
+});
+
+test('누르는 동안 둘째 손가락이 닿으면 어느 손가락을 떼어도 알리지 않는다', () => {
+  const { fire, heard } = clickOn();
+
+  fire('pointerdown', { pointerId: 1, pointerType: 'touch' });
+  fire('pointerdown', { pointerId: 2, isPrimary: false, pointerType: 'touch' });
+  fire('pointerup', { pointerId: 2, isPrimary: false, pointerType: 'touch' });
+  fire('pointerup', { pointerId: 1, pointerType: 'touch' });
+
+  assert.deepEqual(heard, []);
+});
+
+test('누르는 동안 한계 넘게 움직였으면 제자리로 돌아와 떼도 알리지 않는다', () => {
+  const { fire, heard } = clickOn();
+
+  fire('pointerdown', { x: 0, y: 0 });
+  fire('pointermove', { x: CLICK_SLOP * 4, y: 0 });
+  fire('pointermove', { x: 0, y: 0 });
+  fire('pointerup', { x: 0, y: 0 });
+
+  assert.deepEqual(heard, []);
+});
+
+test('누르는 중에 포인터가 취소되면 떼도 알리지 않는다', () => {
+  const { fire, heard } = clickOn();
+
+  fire('pointerdown');
+  fire('pointercancel');
+  fire('pointerup');
+
+  assert.deepEqual(heard, []);
+});
+
+test('풀고 나면 canvas의 누름을 듣지 않는다', () => {
+  const { fire, heard, click } = clickOn();
+
+  click.dispose();
+  fire('pointerdown');
+  fire('pointerup');
+
+  assert.deepEqual(heard, []);
+});
