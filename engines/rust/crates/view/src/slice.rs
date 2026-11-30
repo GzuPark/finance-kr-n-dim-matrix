@@ -157,7 +157,14 @@ impl fmt::Display for SliceError {
     }
 }
 
-impl std::error::Error for SliceError {}
+impl std::error::Error for SliceError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            SliceError::Query(error) => Some(error),
+            SliceError::NotInCube { .. } => None,
+        }
+    }
+}
 
 /// The taxonomy name of a member of `axis`.
 fn name_of<'t>(taxonomy: &'t Taxonomy, axis: Axis, id: &str) -> Option<&'t str> {

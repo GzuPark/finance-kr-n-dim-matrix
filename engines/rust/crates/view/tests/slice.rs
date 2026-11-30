@@ -213,3 +213,20 @@ fn an_account_slice_keeps_the_metrics_another_account_put_in_has_rules_for() {
         })
     );
 }
+
+#[test]
+fn a_query_error_is_the_source_of_a_slice_error() {
+    let error = slice(&matrix().unwrap(), &query(GridSlice::Product("gold"))).unwrap_err();
+
+    assert_eq!(
+        std::error::Error::source(&error).map(ToString::to_string),
+        Some("product \"gold\" does not exist".to_owned())
+    );
+}
+
+#[test]
+fn a_slice_not_in_the_cube_has_no_source() {
+    let error = slice(&matrix().unwrap(), &query(GridSlice::Metric("fee"))).unwrap_err();
+
+    assert!(std::error::Error::source(&error).is_none());
+}
