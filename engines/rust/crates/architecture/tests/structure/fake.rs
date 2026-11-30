@@ -1,15 +1,28 @@
-use crate::crates::{Metadata, Package};
+use crate::crates::{Metadata, Node, NodeDep, Package, Resolve};
 
-pub fn workspace(members: &[&str]) -> Metadata {
-    let packages: Vec<Package> = members
-        .iter()
-        .map(|name| Package {
-            id: (*name).to_owned(),
-            name: (*name).to_owned(),
-        })
-        .collect();
+pub fn workspace(members: &[(&str, &[&str])]) -> Metadata {
     Metadata {
-        workspace_members: packages.iter().map(|package| package.id.clone()).collect(),
-        packages,
+        packages: members
+            .iter()
+            .map(|(name, _)| Package {
+                id: (*name).to_owned(),
+                name: (*name).to_owned(),
+            })
+            .collect(),
+        workspace_members: members.iter().map(|(name, _)| (*name).to_owned()).collect(),
+        resolve: Resolve {
+            nodes: members
+                .iter()
+                .map(|(name, deps)| Node {
+                    id: (*name).to_owned(),
+                    deps: deps
+                        .iter()
+                        .map(|dep| NodeDep {
+                            pkg: (*dep).to_owned(),
+                        })
+                        .collect(),
+                })
+                .collect(),
+        },
     }
 }
