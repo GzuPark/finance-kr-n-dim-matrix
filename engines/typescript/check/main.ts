@@ -1,7 +1,7 @@
-import { createEngine, createMatrix, QueryError } from '../src/index.ts';
+import { createEngine, createMatrix, createView, QueryError } from '../src/index.ts';
 // The one non-public import. The example (#55) will need a public way to get these colours.
-import { TONE_COLOR } from '../src/renderer/palette.ts';
-import type { CubeAxisName, CubeHover, CubeTone, CubeView, Slice, SliceTable } from '../src/index.ts';
+import { THEME_COLORS, TONE_COLOR } from '../src/renderer/palette.ts';
+import type { CellRef, CubeAxisName, CubeHover, CubeTone, CubeView, Slice, SliceTable } from '../src/index.ts';
 
 const TONE_NAME: Record<CubeTone, string> = {
   value: '값 있음',
@@ -59,6 +59,7 @@ const theme = params.get('theme') === 'light' ? 'light' : 'dark';
 const background = params.get('background') === 'transparent' ? 'transparent' : 'filled';
 document.documentElement.dataset.theme = theme;
 document.documentElement.dataset.background = background;
+document.documentElement.style.setProperty('--selected', THEME_COLORS[theme].selected);
 
 const result = engine.attach(canvas, { theme, background });
 if (!result.ok) element('message').classList.add('shown');
@@ -89,7 +90,12 @@ const TIP_OFFSET = 14;
 function showHover(hover: CubeHover | undefined): void {
   tip.classList.toggle('shown', hover !== undefined);
   if (hover === undefined) return;
-  const rows: readonly [string, string][] = [['계좌', hover.account.name], ...(hover.product === undefined ? [] : [['상품', hover.product.name] as [string, string]]), ['항목', hover.metric.name]];
+  const rows: readonly [string, string][] = [
+    ['계좌', hover.account.name],
+    ...(hover.product === undefined ? [] : [['상품', hover.product.name] as [string, string]]),
+    ['항목', hover.metric.name],
+    ...(hover.text === '' ? [] : [['값', hover.text] as [string, string]]),
+  ];
   tip.replaceChildren(
     ...rows.map(([title, name]) => {
       const row = document.createElement('div');
@@ -125,7 +131,34 @@ function membersOf(axis: CubeAxisName): { id: string; name: string }[] {
   return engine.cube.sliceable[axis].map((id) => ({ id, name: names.get(id) ?? id }));
 }
 
-function tableOf(title: string, table: SliceTable, footnote: (marks: readonly number[]) => string): HTMLElement {
+const values = createView(matrix);
+const names = {
+  account: new Map(matrix.taxonomy.accounts.map(({ id, name }) => [id, name])),
+  product: new Map(matrix.taxonomy.products.map(({ id, name }) => [id, name])),
+  metric: new Map(matrix.taxonomy.metrics.map(({ id, name }) => [id, name])),
+};
+const pickedBox = element('picked');
+
+function showPicked(): void {
+  const cell = engine.state.selection;
+  if (cell === undefined) {
+    pickedBox.textContent = '선택한 칸 없음';
+    return;
+  }
+  const { text } = values.display({ date: engine.state.date, account: cell.account, ...(cell.product !== undefined && { product: cell.product }), metric: cell.metric });
+  const parts = [names.account.get(cell.account) ?? cell.account, ...(cell.product === undefined ? [] : [names.product.get(cell.product) ?? cell.product]), names.metric.get(cell.metric) ?? cell.metric];
+  pickedBox.textContent = `선택한 칸: ${parts.join(' / ')}${text === '' ? '' : ` = ${text}`}`;
+}
+
+const sameRef = (a: CellRef | undefined, b: CellRef): boolean => a !== undefined && a.account === b.account && a.product === b.product && a.metric === b.metric;
+
+/** What a table cell stands for: its row, its column and the slice's own axis. The plate has no product. */
+function refOf(slice: Slice, table: SliceTable, row: number, column: number, plate: boolean): CellRef {
+  const at: Partial<Record<CubeAxisName, string>> = { [slice.axis]: slice.id, [table.rowAxis]: table.rows[row]?.id, [table.columnAxis]: table.columns[column]?.id };
+  return { account: at.account ?? '', ...(!plate && at.product !== undefined && { product: at.product }), metric: at.metric ?? '' };
+}
+
+function tableOf(title: string, slice: Slice, table: SliceTable, plate: boolean, footnote: (marks: readonly number[]) => string): HTMLElement {
   const box = document.createElement('div');
   const heading = document.createElement('h2');
   heading.textContent = title;
@@ -135,14 +168,26 @@ function tableOf(title: string, table: SliceTable, footnote: (marks: readonly nu
   table.rows.forEach(({ name }, row) => {
     const line = grid.insertRow();
     line.append(Object.assign(document.createElement('th'), { textContent: name }));
-    for (const cell of table.cells[row] ?? []) {
+    (table.cells[row] ?? []).forEach((cell, column) => {
       const entry = line.insertCell();
       entry.textContent = cell.text;
+      const ref = refOf(slice, table, row, column, plate);
+      entry.classList.toggle('picked', sameRef(engine.state.selection, ref));
+      entry.addEventListener('click', () => pick(ref));
       if (cell.kind !== 'blank' && cell.marks !== undefined) entry.append(Object.assign(document.createElement('sup'), { textContent: footnote(cell.marks) }));
-    }
+    });
   });
   box.append(heading, grid);
   return box;
+}
+
+/** The engine refuses a cell that is dimmed or not in the cube, and the page leaves the selection as it was. */
+function pick(ref: CellRef): void {
+  try {
+    engine.select(ref);
+  } catch (error) {
+    if (!(error instanceof QueryError)) throw error;
+  }
 }
 
 function showSlice(slice: Slice | undefined): void {
@@ -152,8 +197,8 @@ function showSlice(slice: Slice | undefined): void {
   const notes = document.createElement('ol');
   for (const text of slice.footnotes) notes.append(Object.assign(document.createElement('li'), { textContent: text }));
   tables.replaceChildren(
-    ...(slice.combination === undefined ? [] : [tableOf('조합 항목', slice.combination, mark)]),
-    ...(slice.account === undefined ? [] : [tableOf('계좌 단위 항목', slice.account, mark)]),
+    ...(slice.combination === undefined ? [] : [tableOf('조합 항목', slice, slice.combination, false, mark)]),
+    ...(slice.account === undefined ? [] : [tableOf('계좌 단위 항목', slice, slice.account, true, mark)]),
     notes,
   );
 }
@@ -169,6 +214,7 @@ function syncView(): void {
   lockBox.checked = engine.state.frontLocked;
   element<HTMLButtonElement>('back').disabled = view.mode === 'full';
   showSlice(engine.slice());
+  showPicked();
 }
 
 function request(view: CubeView): void {
