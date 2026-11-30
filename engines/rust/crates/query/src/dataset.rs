@@ -178,7 +178,7 @@ fn read_lists<const N: usize>(
     let Value::Object(mut file) = file else {
         return Err(vec![malformed(Place::File)]);
     };
-    if file.get("schema_version") != Some(&Value::from(1)) {
+    if !file.get("schema_version").is_some_and(is_one) {
         return Err(vec![DataProblem::UnsupportedVersion {
             input: input.to_owned(),
         }]);
@@ -206,6 +206,11 @@ fn read_lists<const N: usize>(
     } else {
         Err(problems)
     }
+}
+
+/// JSON has one kind of number, so `1.0` is the same version as `1`.
+fn is_one(version: &Value) -> bool {
+    version.as_f64() == Some(1.0)
 }
 
 fn readable(item: &Value, fields: &[&str]) -> bool {
