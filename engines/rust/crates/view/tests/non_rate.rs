@@ -195,3 +195,79 @@ fn an_amount_is_shown_before_a_rate_that_is_not_summed() {
         })
     );
 }
+
+fn foreign(mut fields: Value, component: &str) -> Value {
+    if let Some(fields) = fields.as_object_mut() {
+        fields.insert("component".to_owned(), json!(component));
+    }
+    fields
+}
+
+#[test]
+fn a_foreign_only_state_is_shown_and_every_entry_is_footnoted() {
+    let entries = vec![
+        foreign(
+            state("exempt", None, &["조건 가"]),
+            "foreign_withholding_tax",
+        ),
+        foreign(
+            state("exempt", None, &["조건 나"]),
+            "foreign_withholding_tax",
+        ),
+        foreign(rate("0.38", "foreign_tax_paid"), "foreign_tax_credit"),
+    ];
+
+    assert_eq!(
+        cell(entries).unwrap(),
+        json!({
+            "kind": "exempt",
+            "text": "비과세",
+            "footnotes": [
+                "외국 원천징수세 비과세 (조건 가)",
+                "외국 원천징수세 비과세 (조건 나)",
+                "외국납부세액 차감 외국에 낸 세액의 38%"
+            ]
+        })
+    );
+}
+
+#[test]
+fn a_foreign_only_amount_is_shown_before_a_rate_and_is_footnoted() {
+    let entries = vec![
+        foreign(rate("0.0185", "dividend"), "foreign_withholding_tax"),
+        foreign(amount(2_700_000, None), "foreign_withholding_tax"),
+    ];
+
+    assert_eq!(
+        cell(entries).unwrap(),
+        json!({
+            "kind": "amount",
+            "text": "270만원",
+            "footnotes": ["외국 원천징수세 배당금의 1.85%", "외국 원천징수세 270만원"]
+        })
+    );
+}
+
+#[test]
+fn a_foreign_only_sentence_shows_a_requirement_and_is_footnoted_as_written() {
+    let entries = vec![foreign(sentence("가상 요건"), "foreign_withholding_tax")];
+
+    assert_eq!(
+        cell(entries).unwrap(),
+        json!({
+            "kind": "requirement",
+            "text": "요건 있음",
+            "footnotes": ["외국 원천징수세 가상 요건"]
+        })
+    );
+}
+
+#[test]
+fn a_foreign_only_rate_is_left_to_the_rate_step() {
+    let entries = vec![foreign(
+        rate("0.0185", "dividend"),
+        "foreign_withholding_tax",
+    )];
+
+    assert_ne!(cell(entries).unwrap()["kind"], json!("not_applicable"));
+}
