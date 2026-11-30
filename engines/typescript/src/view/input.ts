@@ -1,3 +1,4 @@
+import type { CellResult } from '../query/index.ts';
 import type { CellDisplay, CubeAxisName } from './model.ts';
 
 /** One cell of the grid, already reduced to what it shows. */
@@ -6,8 +7,8 @@ export type CubeSlot = {
   readonly product?: string;
   readonly metric: string;
   readonly display: CellDisplay;
-  /** No rule answered the cell. Its display is blank, as is the display of a cell with entries that show nothing. */
-  readonly unknown: boolean;
+  /** A rule of the cell's own metric answered it. */
+  readonly ruled: boolean;
 };
 
 export type CubeInput = {
@@ -22,9 +23,15 @@ export type CubeInput = {
   readonly names: Readonly<Record<CubeAxisName, ReadonlyMap<string, string>>>;
 };
 
-/** The slots of the metrics that some rule answers, and those metrics in the order they first appear. */
-export function keepRuled<Slot extends Pick<CubeSlot, 'metric' | 'unknown'>>(slots: readonly Slot[]): { readonly kept: readonly Slot[]; readonly metrics: readonly string[] } {
-  const answered = new Set(slots.filter((slot) => !slot.unknown).map((slot) => slot.metric));
+/**
+ * Whether a rule of the cell's own metric answered it. An `ineligible` result does not count: the query gives it only to
+ * the other metrics of an untradable combination, while the eligibility metric's own answer comes back `resolved`.
+ */
+export const isRuled = (result: CellResult): boolean => result.status === 'resolved';
+
+/** The slots of the metrics that some rule of their own answers, and those metrics in the order they first appear. */
+export function keepRuled<Slot extends Pick<CubeSlot, 'metric' | 'ruled'>>(slots: readonly Slot[]): { readonly kept: readonly Slot[]; readonly metrics: readonly string[] } {
+  const answered = new Set(slots.filter((slot) => slot.ruled).map((slot) => slot.metric));
   const kept = slots.filter((slot) => answered.has(slot.metric));
   return { kept, metrics: [...new Set(kept.map((slot) => slot.metric))] };
 }

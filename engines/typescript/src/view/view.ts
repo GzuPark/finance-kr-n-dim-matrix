@@ -4,7 +4,7 @@ import { parseDecimal } from './decimal.ts';
 import type { CellDisplay, CellInput, CellRef, CubeAxisName, CubeModel, CubeView, DisplayTable, Item, ItemValue, Slice } from './model.ts';
 import { layoutCube } from './cube.ts';
 import { readSlicing, readView } from './cube-view.ts';
-import { keepRuled } from './input.ts';
+import { isRuled, keepRuled } from './input.ts';
 import { markSelected } from './selection.ts';
 import { coordinateKey, fillSlice, planSlice } from './slice-table.ts';
 import type { Coordinate } from './slice-table.ts';
@@ -196,8 +196,8 @@ export function createView(source: ViewSource): View {
     slice({ situation, axis, id, date, accounts, include_pending }) {
       const [{ grid, plan }, chosen] = readInSituation(situation, () => {
         const [read, shown] = readBoth(() => readGrid({ date, accounts, include_pending }), () => readSlicing({ mode: 'slice', axis, id }));
-        const combination = keepRuled(read.combination.map(({ metric, result }) => ({ metric, unknown: result.status === 'unknown' }))).metrics;
-        const plate = keepRuled(read.account.map(({ metric, result }) => ({ metric, unknown: result.status === 'unknown' }))).metrics;
+        const combination = keepRuled(read.combination.map(({ metric, result }) => ({ metric, ruled: isRuled(result) }))).metrics;
+        const plate = keepRuled(read.account.map(({ metric, result }) => ({ metric, ruled: isRuled(result) }))).metrics;
         const products = source.taxonomy.products.map((product) => product.id);
         return { grid: read, plan: planSlice(shown.axis, shown.id, { accounts: read.accounts, products, combination, plate }) };
       });
@@ -210,7 +210,7 @@ export function createView(source: ViewSource): View {
       const slot = ({ result, ...at }: { account: string; product?: string; metric: string; result: CellResult }) => ({
         ...at,
         display: reduceCell(toInput(result), undefined),
-        unknown: result.status === 'unknown',
+        ruled: isRuled(result),
       });
       const model = layoutCube({
         accounts: grid.accounts,

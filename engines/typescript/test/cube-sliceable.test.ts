@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createMatrix, createView, QueryError } from '../src/index.ts';
-import { DATE, fakeSource, RATE, UNKNOWN, valued } from './support/cube-source.ts';
+import { DATE, fakeSource, INHERITED, RATE, UNKNOWN, valued } from './support/cube-source.ts';
 import type { Axes } from './support/cube-source.ts';
 import { readContractInput } from './support/datasets.ts';
 
@@ -41,6 +41,15 @@ test('계좌를 하나도 넣지 않으면 고를 수 있는 것이 없다', () 
 test('규칙이 하나도 없으면 고를 수 있는 것이 없다', () => {
   const none = createView(fakeSource(AXES, () => UNKNOWN));
   assert.deepStrictEqual(none.cube({ date: DATE }).sliceable, { account: [], product: [], metric: [] });
+});
+
+test('거래 불가를 물려받은 칸과 규칙 없는 칸뿐인 항목은 고를 수 없고 그 항목으로 자르면 unknown_id이다', () => {
+  const inherited = createView(fakeSource(AXES, (_a, product, metric) => (metric === 'gone' ? (product === 'p' ? INHERITED : UNKNOWN) : metric === 'idle' ? UNKNOWN : valued(RATE))));
+
+  assert.deepStrictEqual(inherited.cube({ date: DATE }).sliceable.metric, ['m', 'n', 'fee', 'cap']);
+  for (const mode of ['slice', 'front'] as const) {
+    assert.throws(() => inherited.cube({ date: DATE, view: { mode, axis: 'metric', id: 'gone' } }), (error) => error instanceof QueryError && error.problems.some((problem) => problem.code === 'unknown_id'));
+  }
 });
 
 test('고를 수 없다고 한 항목은 규칙이 없는 것이어도 unknown_id이다', () => {
