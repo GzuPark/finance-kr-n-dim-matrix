@@ -1,4 +1,5 @@
-import { CanvasTexture, Group, Sprite, SpriteMaterial, SRGBColorSpace } from 'three';
+import { CanvasTexture, Group, Sprite, SpriteMaterial, SRGBColorSpace, Vector3 } from 'three';
+import type { Camera } from 'three';
 
 import type { CubeLabel, Point } from '../view/index.ts';
 import { LABEL_COLOR } from './palette.ts';
@@ -11,19 +12,24 @@ const PADDING = 12;
 const FONT = `${FONT_SIZE}px "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif`;
 const SLANT = Math.PI / 4;
 
-/** Where on the sprite its position sits, so the text starts at `label.at` and grows along `label.away`. */
-export function anchorOf(away: Point): { readonly center: readonly [number, number]; readonly rotation: number } {
-  const [x, y, z] = away;
-  if (y !== 0) {
-    // Names stacked along y would collide side by side, so they lean away from one another.
-    return { center: [y > 0 ? 0 : 1, 0.5], rotation: SLANT };
-  }
-  return { center: [x + z >= 0 ? 0 : 1, 0.5], rotation: 0 };
+/** Names stacked along y would collide side by side, so they lean instead. */
+const isSlanted = (away: Point): boolean => away[1] !== 0;
+
+/** A point on the screen, in any unit with x to the right and y up. */
+export type ScreenPoint = readonly [number, number];
+
+/**
+ * Where on the sprite its position sits, so the text starts at `label.at` and grows away from the cube as the
+ * camera sees it. `at` and `tip` are `label.at` and `label.at + away` projected onto the screen.
+ */
+export function anchorOf(at: ScreenPoint, tip: ScreenPoint, slanted: boolean): { readonly center: readonly [number, number]; readonly rotation: number } {
+  if (slanted) return { center: [tip[1] >= at[1] ? 0 : 1, 0.5], rotation: SLANT };
+  return { center: [tip[0] >= at[0] ? 0 : 1, 0.5], rotation: 0 };
 }
 
 /** The two ends of the line a label of this width covers. */
 export function labelSpan(at: Point, away: Point, width: number): readonly [Point, Point] {
-  if (anchorOf(away).rotation !== 0) {
+  if (isSlanted(away)) {
     const lean = Math.sign(away[1]) * width * Math.SQRT1_2;
     return [at, [at[0] + lean, at[1] + lean, at[2]]];
   }
@@ -50,21 +56,40 @@ function spriteOf(label: CubeLabel): { readonly sprite: Sprite; readonly width: 
   texture.colorSpace = SRGBColorSpace;
   const sprite = new Sprite(new SpriteMaterial({ map: texture, transparent: true }));
   const width = (LABEL_HEIGHT * canvas.width) / canvas.height;
-  const { center, rotation } = anchorOf(label.away);
   sprite.scale.set(width, LABEL_HEIGHT, 1);
-  sprite.center.set(...center);
-  sprite.material.rotation = rotation;
   sprite.position.set(...label.at);
   return { sprite, width };
 }
 
+export type Labels = {
+  readonly group: Group;
+  readonly extent: readonly Point[];
+  /** Turns each text to grow away from the cube as `camera` sees it. Call before every render. */
+  face(camera: Camera): void;
+};
+
+const projected = (point: Point, camera: Camera): ScreenPoint => {
+  const { x, y } = new Vector3(...point).project(camera);
+  return [x, y];
+};
+
 /** One sprite per label, and the points the labels cover. */
-export function buildLabels(labels: readonly CubeLabel[]): { readonly group: Group; readonly extent: readonly Point[] } {
+export function buildLabels(labels: readonly CubeLabel[]): Labels {
   const group = new Group();
-  const extent = labels.flatMap((label) => {
-    const { sprite, width } = spriteOf(label);
-    group.add(sprite);
-    return labelSpan(label.at, label.away, width);
-  });
-  return { group, extent };
+  const built = labels.map((label) => ({ label, ...spriteOf(label) }));
+  for (const { sprite } of built) group.add(sprite);
+  return {
+    group,
+    extent: built.flatMap(({ label, width }) => labelSpan(label.at, label.away, width)),
+    face(camera) {
+      camera.updateMatrixWorld();
+      for (const { label, sprite } of built) {
+        const [x, y, z] = label.at;
+        const tip: Point = [x + label.away[0], y + label.away[1], z + label.away[2]];
+        const { center, rotation } = anchorOf(projected(label.at, camera), projected(tip, camera), isSlanted(label.away));
+        sprite.center.set(...center);
+        sprite.material.rotation = rotation;
+      }
+    },
+  };
 }
