@@ -1,7 +1,7 @@
 import { Color, Group, InstancedBufferAttribute, InstancedMesh, MeshPhysicalMaterial, Matrix4 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-import type { CubeCell, Point } from '../view/index.ts';
+import type { CubeCell, CubeView, Point } from '../view/index.ts';
 import type { Placed } from './motion.ts';
 import { TONE_COLOR } from './palette.ts';
 
@@ -10,6 +10,14 @@ export const CELL_EDGE = 0.8;
 
 /** How much of a block shows once it is faint. */
 export const FAINT_OPACITY = 0.12;
+
+/** `Placed.fade` of a block that is not drawn at all. Between `FAINT_FADE` and this, a block is fainter than faint. */
+export const GONE_FADE = 2;
+const FAINT_FADE = 1;
+
+/** How much of a block shows at `fade`: all of it at 0, `FAINT_OPACITY` at 1 and nothing at `GONE_FADE`. */
+export const opacityAt = (fade: number): number =>
+  fade <= FAINT_FADE ? 1 + (FAINT_OPACITY - 1) * Math.max(0, fade) : FAINT_OPACITY * Math.max(0, (GONE_FADE - fade) / (GONE_FADE - FAINT_FADE));
 
 const HALF = CELL_EDGE / 2;
 const BEVEL_RADIUS = 0.07;
@@ -43,9 +51,10 @@ export function blockCells(cells: readonly CubeCell[]): readonly BlockCell[] {
 /** What identifies a cell from one model to the next. */
 export const cellKey = ({ account, product, metric }: CubeCell): string => `${account}\u0000${product ?? ''}\u0000${metric}`;
 
-/** Where each block of the model stands and how faint it is. */
-export function placedOf(cells: readonly CubeCell[]): Map<string, Placed> {
-  return new Map(blockCells(cells).map((cell) => [cellKey(cell), { at: cell.at, fade: cell.dimmed ? 1 : 0 }]));
+/** Where each block of the model stands and how faint it is. The dimmed blocks stay faint behind a slice and go in the front view, where they would show through the labels. */
+export function placedOf(cells: readonly CubeCell[], mode: CubeView['mode']): Map<string, Placed> {
+  const dimmed = mode === 'front' ? GONE_FADE : FAINT_FADE;
+  return new Map(blockCells(cells).map((cell) => [cellKey(cell), { at: cell.at, fade: cell.dimmed ? dimmed : 0 }]));
 }
 
 export type Blocks = {
@@ -53,8 +62,8 @@ export type Blocks = {
   readonly solid: InstancedMesh;
   readonly faint: InstancedMesh;
   /**
-   * Draws every block where `placed` says. A block with no fade goes to the solid mesh, anything else to the
-   * faint one. Returns the blocks of the solid mesh in instance order, the ones a pointer can pick.
+   * Draws every block where `placed` says. A block with no fade goes to the solid mesh, one that has not gone to the
+   * faint one, and a gone block is not drawn. Returns the blocks of the solid mesh in instance order, the ones a pointer can pick.
    */
   place(placed: ReadonlyMap<string, Placed>): readonly BlockCell[];
 };
@@ -95,10 +104,10 @@ export function createBlocks(cells: readonly CubeCell[]): Blocks {
           solid.setMatrixAt(picked.length, matrix);
           solid.setColorAt(picked.length, color);
           picked.push(cell);
-        } else {
+        } else if (item.fade < GONE_FADE) {
           faint.setMatrixAt(faintCount, matrix);
           faint.setColorAt(faintCount, color);
-          alpha.setX(faintCount, 1 + (FAINT_OPACITY - 1) * Math.min(1, item.fade));
+          alpha.setX(faintCount, opacityAt(item.fade));
           faintCount += 1;
         }
       }

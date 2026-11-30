@@ -11,7 +11,7 @@ import type { CubeCell } from '../src/view/index.ts';
 const cell = (at: CubeCell['at']): CubeCell => ({ account: 'a', product: 'p', metric: `m${at.join()}`, at, dimmed: false, shape: 'block', tone: 'value' });
 const meshOf = (cells: readonly CubeCell[]): InstancedMesh => {
   const blocks = createBlocks(cells);
-  blocks.place(placedOf(cells));
+  blocks.place(placedOf(cells, 'slice'));
   return blocks.solid;
 };
 const colorOf = (mesh: InstancedMesh, index: number) => mesh.getColorAt(index, new Color()) ?? new Color();
