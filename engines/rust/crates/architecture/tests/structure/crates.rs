@@ -1,7 +1,9 @@
 use std::collections::{BTreeSet, HashMap};
+use std::path::Path;
 
 #[derive(serde::Deserialize)]
 pub struct Metadata {
+    pub workspace_root: String,
     pub packages: Vec<Package>,
     pub workspace_members: Vec<String>,
     pub resolve: Resolve,
@@ -11,6 +13,8 @@ pub struct Metadata {
 pub struct Package {
     pub id: String,
     pub name: String,
+    pub manifest_path: String,
+    pub source: Option<String>,
 }
 
 #[derive(serde::Deserialize)]
@@ -78,8 +82,18 @@ const TABLE: &[CrateRule] = &[
 #[derive(Debug, PartialEq)]
 pub enum Violation {
     UnlistedCrate(String),
-    ForbiddenDependency { from: String, to: String },
-    BrowserDependency { krate: String, browser: String },
+    ForbiddenDependency {
+        from: String,
+        to: String,
+    },
+    BrowserDependency {
+        krate: String,
+        browser: String,
+    },
+    OutsideWorkspace {
+        package: String,
+        manifest_path: String,
+    },
 }
 
 pub fn crate_violations(metadata: &Metadata) -> Vec<Violation> {
@@ -94,7 +108,16 @@ pub fn crate_violations(metadata: &Metadata) -> Vec<Violation> {
         .iter()
         .map(|node| (node.id.as_str(), node.deps.as_slice()))
         .collect();
-    let mut violations = Vec::new();
+    let mut violations: Vec<Violation> = metadata
+        .packages
+        .iter()
+        .filter(|package| package.source.is_none())
+        .filter(|package| !Path::new(&package.manifest_path).starts_with(&metadata.workspace_root))
+        .map(|package| Violation::OutsideWorkspace {
+            package: package.name.clone(),
+            manifest_path: package.manifest_path.clone(),
+        })
+        .collect();
     for member in &metadata.workspace_members {
         let name = names.get(member.as_str()).copied().unwrap_or(member);
         let Some(rule) = TABLE.iter().find(|rule| rule.name == name) else {
