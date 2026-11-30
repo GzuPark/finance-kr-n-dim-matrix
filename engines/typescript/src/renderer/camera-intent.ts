@@ -50,7 +50,7 @@ export function afterShow(state: CameraState, { mode, key, drawn }: Shown): { re
   if (now === undefined) return next(fitFrom(undefined), 'fitted', undefined);
   if (wasFront) {
     const back = state.returnTo;
-    if (back !== undefined && back.key === key) return next({ kind: 'pose', pose: back.pose }, 'fitted', undefined);
+    if (back !== undefined && back.key === key) return next({ kind: 'pose', pose: back.pose }, back.intent, undefined);
     return next(fitFrom((back?.pose ?? now).direction), 'fitted', undefined);
   }
   if (key !== state.key) return next(fitFrom(now.direction), 'fitted', undefined);
@@ -64,12 +64,15 @@ export const afterUserMove = (state: CameraState): CameraState => ({ ...state, i
 export const afterReset = (state: CameraState): { readonly state: CameraState; readonly placement: Placement } => ({ state: { ...state, intent: 'fitted' }, placement: fitFrom(undefined) });
 
 /**
- * What a new canvas shape does, given `framedAt`, the aspect the view was last framed for (see `reframe`). It
- * fits again, moves only the zoom limits, or does nothing.
+ * What a new canvas shape does to the camera at rest at `at`, given `framedAt`, the aspect the view was last
+ * framed for (see `reframe`). A fit is fitted again from where it is seen now, which is the direction it was
+ * fitted from unless auto-rotate turned it. A pose of the user's only moves the zoom limits.
  */
-export function afterResize(state: CameraState, framedAt: number | undefined, aspect: number): { readonly state: CameraState; readonly change: Placement | 'limits' | 'none' } {
+export function afterResize(state: CameraState, framedAt: number | undefined, aspect: number, at: CameraPose): { readonly state: CameraState; readonly change: Placement | 'limits' | 'none' } {
   const change = reframe(framedAt, aspect, state.intent === 'user');
-  if (change === 'fit' || (change === 'limits' && state.mode === 'front')) return { state: { ...state, intent: 'fitted' }, change: fitFrom(undefined) };
+  if (change === 'limits' && state.mode === 'front') return { state: { ...state, intent: 'fitted' }, change: fitFrom(undefined) };
+  // Before anything is shown the camera has no direction of its own yet.
+  if (change === 'fit') return { state, change: fitFrom(state.mode === undefined ? undefined : at.direction) };
   return { state, change };
 }
 
