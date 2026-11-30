@@ -7,11 +7,12 @@
     <style>
       :root { --page: #0a0d14; --text: #e8edf3; --line: #2a3340; --tip: #1b2433; --tip-text: #e8edf3; --tip-line: #46556b; }
       :root[data-theme="light"] { --page: #ffffff; --text: #1a2233; --line: #d5dce6; --tip: #ffffff; --tip-text: #1a2233; --tip-line: #9aa7ba; }
-      html, body { height: 100%; margin: 0; }
-      body { display: flex; flex-direction: column; font: 14px system-ui, sans-serif; background: var(--page); color: var(--text); }
+      html { height: 100%; }
+      body { min-height: 100%; margin: 0; display: flex; flex-direction: column; font: 14px system-ui, sans-serif; background: var(--page); color: var(--text); }
       #bar { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
       #bar label { white-space: nowrap; }
-      #stage { position: relative; flex: 1; min-height: 0; }
+      #main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+      #stage { position: relative; flex: 1 0 60vh; }
       :root[data-background="transparent"] #stage { background: repeating-linear-gradient(45deg, #f4a259 0 16px, #5b8e7d 16px 32px); }
       canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
       #tip { position: absolute; display: none; pointer-events: none; padding: 6px 10px; border: 1px solid var(--tip-line); border-radius: 6px; background: var(--tip); color: var(--tip-text); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); white-space: nowrap; }
@@ -23,7 +24,13 @@
       #message.shown { display: flex; }
       #foot { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }
       #view { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-      #tables { padding: 8px 12px; border-top: 1px solid var(--line); max-height: 34vh; overflow: auto; }
+      #tables { padding: 8px 12px; border-top: 1px solid var(--line); max-height: 30vh; overflow: auto; }
+      @media (min-width: 1100px) {
+        html, body { height: 100%; }
+        #main { flex-direction: row; }
+        #stage { flex: 1 1 0; min-width: 0; }
+        #tables { flex: 0 0 min(440px, 36vw); max-height: none; border-top: 0; border-left: 1px solid var(--line); }
+      }
       #tables h2 { font-size: 13px; margin: 6px 0 4px; }
       #tables table { border-collapse: collapse; margin-bottom: 8px; }
       #tables th, #tables td { border: 1px solid var(--line); padding: 2px 8px; text-align: left; white-space: nowrap; }
@@ -44,12 +51,14 @@
       </span>
       <span id="note" hidden></span>
     </div>
-    <div id="stage">
-      <canvas id="canvas"></canvas>
-      <dl id="tip" role="tooltip"></dl>
-      <div id="message">3D 를 쓸 수 없는 환경입니다. WebGL2 를 지원하는 브라우저에서 열어 주세요.</div>
+    <div id="main">
+      <div id="stage">
+        <canvas id="canvas"></canvas>
+        <dl id="tip" role="tooltip"></dl>
+        <div id="message">3D 를 쓸 수 없는 환경입니다. WebGL2 를 지원하는 브라우저에서 열어 주세요.</div>
+      </div>
+      <div id="tables" hidden></div>
     </div>
-    <div id="tables" hidden></div>
     <div id="foot">
       <span id="legend"></span>
       <span>연금소득이 기준금액 이하인 경우를 보입니다</span>
