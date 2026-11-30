@@ -106,6 +106,18 @@ fn a_source_id_listed_twice_is_an_error() {
     assert!(Matrix::new(&input).is_err());
 }
 
+#[test]
+fn a_data_error_is_a_standard_error_that_names_its_input() {
+    let files = support::files("tests/contract/data").unwrap();
+    let mut input = files.input();
+    input.rules = vec![("broken.json", "not json")];
+
+    let load = || -> Result<Matrix, Box<dyn std::error::Error>> { Ok(Matrix::new(&input)?) };
+
+    let message = load().err().unwrap().to_string();
+    assert!(message.starts_with("broken.json: "), "{message}");
+}
+
 fn axis_ids(matrix: &Matrix) -> Vec<String> {
     let taxonomy = matrix.taxonomy();
     [
