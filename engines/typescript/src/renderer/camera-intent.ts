@@ -39,7 +39,8 @@ const fitFrom = (direction: Point | undefined): Placement => ({ kind: 'fit', dir
  * returns there when the bounds are the same. Between whole and slice the direction stays.
  */
 export function afterShow(state: CameraState, { mode, key, drawn }: Shown): { readonly state: CameraState; readonly placement: Placement } {
-  const now = drawn?.at;
+  // The pose a movement in progress is going to counts, not the one it passes through, so a view changed twice stops nowhere in between.
+  const now = drawn === undefined ? undefined : (drawn.heading ?? drawn.at);
   const next = (placement: Placement, intent: Intent, returnTo: Return | undefined) => ({ state: { mode, key, intent, returnTo }, placement });
   const wasFront = state.mode === 'front';
   if (mode === 'front') {

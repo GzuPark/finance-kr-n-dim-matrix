@@ -68,3 +68,23 @@ test('정면에서 잠그면 사용자가 움직였을 때만 면을 다시 마�
   assert.deepEqual(afterLock(afterUserMove(front), true).placement, { kind: 'fit', direction: undefined });
   assert.equal(afterLock(afterUserMove(whole()), true).placement, undefined);
 });
+
+const HALFWAY = pose([0.3, 0.9, 0.3], 12);
+const moving = (at: CameraPose, heading: CameraPose): Drawn => ({ at, heading });
+
+test('움직이는 중에 범위가 같은 보기로 다시 바꾸면 움직임이 가던 시점으로 간다', () => {
+  const slice = afterShow(whole(), { mode: 'slice', key: SLICE, drawn: still(TURNED) }).state;
+
+  assert.deepEqual(afterShow(slice, { mode: 'slice', key: SLICE, drawn: moving(HALFWAY, TURNED) }).placement, { kind: 'pose', pose: TURNED });
+});
+
+test('움직이는 중에 정면에 들어가면 움직임이 가던 시점을 기억한다', () => {
+  const slice = afterShow(whole(), { mode: 'slice', key: SLICE, drawn: still(TURNED) }).state;
+  const front = afterShow(slice, { mode: 'front', key: FRONT, drawn: moving(HALFWAY, TURNED) }).state;
+
+  assert.deepEqual(afterShow(front, { mode: 'slice', key: SLICE, drawn: still(pose([1, 0, 0])) }).placement, { kind: 'pose', pose: TURNED });
+});
+
+test('움직이는 중에 범위가 바뀌면 움직임이 가던 방향으로 맞춘다', () => {
+  assert.deepEqual(afterShow(whole(), { mode: 'slice', key: SLICE, drawn: moving(HALFWAY, TURNED) }).placement, { kind: 'fit', direction: TURNED.direction });
+});
