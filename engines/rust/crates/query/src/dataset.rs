@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 
-use crate::cell::{CellQuery, CellResult, ValidCell, resolve};
+use crate::cell::{CellQuery, CellResult, ValidCell, resolve, select};
 use crate::diff::{self, DiffQuery, DiffResult};
 use crate::error::{DataError, DataProblem, IdKind, Place, QueryError};
 use crate::rule::Rule;
@@ -115,10 +115,10 @@ impl Matrix {
     /// The rules that apply to one cell, as `docs/data/QUERY.md` selects them.
     /// A query the document calls 잘못된 입력 is a `QueryError` instead.
     pub fn cell(&self, query: &CellQuery<'_>) -> Result<CellResult, QueryError> {
-        Ok(resolve(
-            self.rules.iter(),
+        Ok(resolve(select(
+            &self.rules,
             &ValidCell::parse(&self.taxonomy, query)?,
-        ))
+        )))
     }
 
     /// How one cell differs between two dates, as `docs/data/QUERY.md`
@@ -127,8 +127,8 @@ impl Matrix {
     pub fn diff(&self, query: &DiffQuery<'_>) -> Result<DiffResult, QueryError> {
         let (from, to) = diff::parse(&self.taxonomy, query)?;
         Ok(DiffResult::new(
-            &resolve(self.rules.iter(), &from),
-            &resolve(self.rules.iter(), &to),
+            select(&self.rules, &from),
+            select(&self.rules, &to),
         ))
     }
 }

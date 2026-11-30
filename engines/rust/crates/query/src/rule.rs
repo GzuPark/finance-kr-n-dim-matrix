@@ -25,6 +25,22 @@ pub(crate) enum Outcome {
     State(String),
 }
 
+impl Outcome {
+    pub(crate) fn state(&self) -> &str {
+        match self {
+            Outcome::Value(_) => "value",
+            Outcome::State(state) => state,
+        }
+    }
+
+    pub(crate) fn value(&self) -> Option<&Value> {
+        match self {
+            Outcome::Value(value) => Some(value),
+            Outcome::State(_) => None,
+        }
+    }
+}
+
 impl Rule {
     /// Reads a recorded rule, only if every field a query reads has its type.
     pub(crate) fn read(recorded: Value) -> Option<Rule> {

@@ -1,8 +1,10 @@
 use serde::Serialize;
+use serde_json::Value;
 
-use crate::cell::{CellResult, Target, ValidCell};
+use crate::cell::{Ranked, Selection, Target, ValidCell};
 use crate::day::Day;
 use crate::error::{DateKey, QueryError};
+use crate::rule::Rule;
 use crate::taxonomy::Taxonomy;
 
 /// One cell on two dates, with the keys of `docs/data/QUERY.md` "두 날짜 비교".
@@ -51,32 +53,137 @@ pub(crate) fn parse<'a>(
 pub struct DiffResult {
     from_status: Status,
     to_status: Status,
+    changes: Vec<Change>,
 }
 
 impl DiffResult {
-    pub(crate) fn new(from: &CellResult, to: &CellResult) -> DiffResult {
+    pub(crate) fn new(from: Selection<'_>, to: Selection<'_>) -> DiffResult {
         DiffResult {
-            from_status: Status::of(from),
-            to_status: Status::of(to),
+            from_status: Status::of(&from),
+            to_status: Status::of(&to),
+            changes: changes(rules(from), rules(to)),
         }
     }
 }
 
 /// The `status` of a cell result.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum Status {
+enum Status {
     Resolved,
     Unknown,
     Ineligible,
 }
 
 impl Status {
-    fn of(result: &CellResult) -> Status {
-        match result {
-            CellResult::Resolved { .. } => Status::Resolved,
-            CellResult::Unknown { .. } => Status::Unknown,
-            CellResult::Ineligible { .. } => Status::Ineligible,
+    fn of(selection: &Selection<'_>) -> Status {
+        match selection {
+            Selection::Rules(rules) if rules.is_empty() => Status::Unknown,
+            Selection::Rules(_) => Status::Resolved,
+            Selection::Ineligible(_) => Status::Ineligible,
         }
+    }
+}
+
+/// The entries of a cell: none unless it is resolved.
+fn rules(selection: Selection<'_>) -> Vec<Ranked<'_>> {
+    match selection {
+        Selection::Rules(rules) => rules,
+        Selection::Ineligible(_) => Vec::new(),
+    }
+}
+
+/// One pair that changed, with its component and conditions.
+#[derive(Debug, Serialize)]
+struct Change {
+    #[serde(flatten)]
+    kind: Kind,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    component: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    conditions: Option<Vec<String>>,
+}
+
+/// Each kind has exactly the sides it is about.
+#[derive(Debug, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum Kind {
+    Added { to: Side },
+    Removed { from: Side },
+    StateChanged { from: Side, to: Side },
+    ValueChanged { from: Side, to: Side },
+}
+
+/// One rule of a pair.
+#[derive(Debug, Serialize)]
+struct Side {
+    rule_id: String,
+    state: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    value: Option<Value>,
+}
+
+impl Side {
+    fn of(rule: &Rule) -> Side {
+        Side {
+            rule_id: rule.id.clone(),
+            state: rule.outcome.state().to_owned(),
+            value: rule.outcome.value().cloned(),
+        }
+    }
+}
+
+/// Pairs each `to` rule with an unpaired `from` rule of the same pair, and
+/// lists the changes by the `to` rule, or by the `from` rule when there is none.
+fn changes(from: Vec<Ranked<'_>>, to: Vec<Ranked<'_>>) -> Vec<Change> {
+    let mut unpaired = from;
+    let mut found: Vec<(usize, Change)> = Vec::new();
+    for (rank, after) in to {
+        let before = unpaired
+            .iter()
+            .position(|(_, before)| same_pair(before, after))
+            .map(|index| unpaired.remove(index).1);
+        let kind = match before {
+            None => Some(Kind::Added {
+                to: Side::of(after),
+            }),
+            Some(before) => changed(before, after),
+        };
+        found.extend(kind.map(|kind| (rank, change(kind, after))));
+    }
+    found.extend(unpaired.into_iter().map(|(rank, before)| {
+        let kind = Kind::Removed {
+            from: Side::of(before),
+        };
+        (rank, change(kind, before))
+    }));
+    found.sort_by_key(|(rank, _)| *rank);
+    found.into_iter().map(|(_, change)| change).collect()
+}
+
+/// The same component, the same conditions in the same order, and both
+/// current or both pending.
+fn same_pair(left: &Rule, right: &Rule) -> bool {
+    left.component == right.component
+        && left.conditions == right.conditions
+        && left.pending == right.pending
+}
+
+fn changed(before: &Rule, after: &Rule) -> Option<Kind> {
+    let (from, to) = (Side::of(before), Side::of(after));
+    if from.state != to.state {
+        Some(Kind::StateChanged { from, to })
+    } else if from.value != to.value {
+        Some(Kind::ValueChanged { from, to })
+    } else {
+        None
+    }
+}
+
+fn change(kind: Kind, rule: &Rule) -> Change {
+    Change {
+        kind,
+        component: rule.component.clone(),
+        conditions: rule.conditions.clone(),
     }
 }
