@@ -45,7 +45,13 @@ impl<'a> ValidCell<'a> {
             query.account,
             &mut problems,
         );
-        let (Some(date), Some(_)) = (date, account) else {
+        let metric = find(
+            taxonomy.metrics(),
+            IdKind::Metric,
+            query.metric,
+            &mut problems,
+        );
+        let (Some(date), Some(_), Some(_)) = (date, account, metric) else {
             return Err(QueryError::new(problems));
         };
         Ok(ValidCell {

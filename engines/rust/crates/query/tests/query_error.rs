@@ -92,3 +92,16 @@ fn an_account_the_data_lacks_is_an_unknown_id() {
         vec![unknown(IdKind::Account, "no_such_account")]
     );
 }
+
+#[test]
+fn a_metric_the_data_lacks_is_an_unknown_id() {
+    let matrix = matrix().unwrap();
+
+    assert_eq!(
+        problems(
+            &matrix,
+            &query("2026-01-01", "general", None, "no_such_metric")
+        ),
+        vec![unknown(IdKind::Metric, "no_such_metric")]
+    );
+}
