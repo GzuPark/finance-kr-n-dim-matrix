@@ -174,7 +174,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   const homeOf = (direction?: Point): { readonly pose: CameraPose; readonly radius: number } => {
     if (model?.view.mode === 'front' && model.focus !== undefined) {
       const view = frontView(model.focus, front?.around, aspect(), FOV);
-      return { pose: poseOf(view.target, view.position), radius: view.radius };
+      return { pose: poseOf(view.target, view.position, model.focus.up), radius: view.radius };
     }
     const view = startView(extent, aspect(), FOV, direction);
     return { pose: poseOf(view.target, view.position), radius: view.radius };

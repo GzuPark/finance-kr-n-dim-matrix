@@ -3,8 +3,13 @@ import type { Point } from '../view/index.ts';
 /** How long a change of view takes. */
 export const MOVEMENT_MS = 450;
 
-/** Where the camera stands: the point it looks at, the unit vector from that point to the camera, and how far away. */
-export type CameraPose = { readonly target: Point; readonly direction: Point; readonly distance: number };
+/**
+ * Where the camera stands: the point it looks at, the unit vector from that point to the camera, how far away,
+ * and the unit vector that is up on the screen. `up` is always the upright one that `OrbitControls` gives
+ * (`uprightOf`), and it matters only straight above or below the target, where the direction alone does not say
+ * which way the picture is turned.
+ */
+export type CameraPose = { readonly target: Point; readonly direction: Point; readonly distance: number; readonly up: Point };
 
 /** `Placed.fade` of a block that is not drawn at all. */
 export const GONE_FADE = 2;
@@ -35,30 +40,42 @@ export function finished({ start, duration }: Movement, now: number): boolean {
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const mixPoint = (a: Point, b: Point, t: number): Point => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 
-/** Along the great circle from unit vector `a` to `b`. Exactly opposite vectors turn through an arbitrary perpendicular. */
-function turn(a: Point, b: Point, t: number): Point {
-  const dot = Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
-  if (dot > 1 - 1e-9) return mixPoint(a, b, t);
-  if (dot < -1 + 1e-9) {
-    const side: Point = Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
-    const raw: Point = [a[1] * side[2] - a[2] * side[1], a[2] * side[0] - a[0] * side[2], a[0] * side[1] - a[1] * side[0]];
-    const length = Math.hypot(...raw);
-    const along = Math.cos(t * Math.PI);
-    const across = Math.sin(t * Math.PI) / length;
-    return [a[0] * along + raw[0] * across, a[1] * along + raw[1] * across, a[2] * along + raw[2] * across];
-  }
-  const angle = Math.acos(dot);
-  const from = Math.sin((1 - t) * angle) / Math.sin(angle);
-  const to = Math.sin(t * angle) / Math.sin(angle);
-  return [a[0] * from + b[0] * to, a[1] * from + b[1] * to, a[2] * from + b[2] * to];
+/** The angle down from `+y` and the angle about `+y` from `+z`, as `OrbitControls` measures them. */
+type Angles = { readonly polar: number; readonly azimuth: number };
+
+const directionOf = ({ polar, azimuth }: Angles): Point => [Math.sin(polar) * Math.sin(azimuth), Math.cos(polar), Math.sin(polar) * Math.cos(azimuth)];
+const upOf = ({ polar, azimuth }: Angles): Point => [-Math.cos(polar) * Math.sin(azimuth), Math.sin(polar), -Math.cos(polar) * Math.cos(azimuth)];
+
+/** Straight above or below the target the direction has no azimuth, so it is read from the screen's up. */
+function anglesOf({ direction, up }: CameraPose): Angles {
+  const [x, y, z] = direction;
+  const polar = Math.acos(Math.min(1, Math.max(-1, y)));
+  if (Math.hypot(x, z) > 1e-9) return { polar, azimuth: Math.atan2(x, z) };
+  const side = y > 0 ? -1 : 1;
+  return { polar, azimuth: Math.atan2(side * up[0], side * up[2]) };
 }
 
+/** The up on the screen of a camera seen from `direction` that `OrbitControls` keeps upright. Straight above, the back (`-z`) is up. */
+export function uprightOf(direction: Point): Point {
+  const [x, y, z] = direction;
+  const polar = Math.acos(Math.min(1, Math.max(-1, y)));
+  return upOf({ polar, azimuth: Math.hypot(x, z) > 1e-9 ? Math.atan2(x, z) : 0 });
+}
+
+/** The shorter way round from `a` to `b`. */
+const turnOf = (a: number, b: number): number => ((((b - a) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+
 /**
- * The camera is interpolated as its target, the direction it is seen from, and its distance, not as a position,
- * so a turn of the view keeps the distance instead of cutting through the cube.
+ * The camera is interpolated as its target, the angles it is seen from, and its distance, not as a position, so
+ * a turn of the view keeps the distance instead of cutting through the cube. The angles are those `OrbitControls`
+ * turns, so the picture stays upright on the way, and toward a pose straight above the azimuth turns all the way
+ * to the pose's own, so the picture does not snap round on the last frame.
  */
 function poseAt(from: CameraPose, to: CameraPose, t: number): CameraPose {
-  return { target: mixPoint(from.target, to.target, t), direction: turn(from.direction, to.direction, t), distance: mix(from.distance, to.distance, t) };
+  const a = anglesOf(from);
+  const b = anglesOf(to);
+  const angles = { polar: mix(a.polar, b.polar, t), azimuth: a.azimuth + turnOf(a.azimuth, b.azimuth) * t };
+  return { target: mixPoint(from.target, to.target, t), direction: directionOf(angles), distance: mix(from.distance, to.distance, t), up: upOf(angles) };
 }
 
 /**

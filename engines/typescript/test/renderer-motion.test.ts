@@ -4,12 +4,12 @@ import { test } from 'node:test';
 import { begin, ease, finished, frameAt, retarget } from '../src/renderer/motion.ts';
 import type { Frame } from '../src/renderer/motion.ts';
 
-const POSE = { target: [0, 0, 0], direction: [0, 0, 1], distance: 10 } as const;
+const POSE = { target: [0, 0, 0], direction: [0, 0, 1], distance: 10, up: [0, 1, 0] } as const;
 
 const frame = (cells: Record<string, { at: readonly [number, number, number]; fade: number }>, pose: Frame['pose'] = POSE): Frame => ({ cells: new Map(Object.entries(cells)), pose });
 
 const FROM = frame({ a: { at: [0, 0, 0], fade: 0 }, b: { at: [1, 0, 0], fade: 1 } });
-const TO = frame({ a: { at: [0, 0, 4], fade: 1 }, b: { at: [1, 0, 0], fade: 0 } }, { target: [2, 0, 0], direction: [0, 1, 0], distance: 20 });
+const TO = frame({ a: { at: [0, 0, 4], fade: 1 }, b: { at: [1, 0, 0], fade: 0 } }, { target: [2, 0, 0], direction: [0, 1, 0], distance: 20, up: [0, 0, -1] });
 const DURATION = 450;
 
 const near = (a: readonly number[], b: readonly number[]) => a.every((value, index) => Math.abs(value - (b[index] as number)) < 1e-9);
@@ -143,7 +143,7 @@ test('이미 끝난 움직임에서 다시 정하면 마지막 모습에서 시�
 });
 
 test('반대 방향으로 돌아도 시점이 한 점으로 모이지 않는다', () => {
-  const back = frame({}, { target: [0, 0, 0], direction: [0, 0, -1], distance: 10 });
+  const back = frame({}, { target: [0, 0, 0], direction: [0, 0, -1], distance: 10, up: [0, 1, 0] });
   const now = frameAt(begin(frame({}), back, 0, DURATION), DURATION / 2);
   const [x, y, z] = now.pose.direction;
   assert.ok(Math.abs(Math.hypot(x, y, z) - 1) < 1e-9);

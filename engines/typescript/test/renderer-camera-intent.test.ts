@@ -5,7 +5,7 @@ import { afterLock, afterReset, afterResize, afterShow, afterUserMove, START } f
 import type { CameraState, Drawn } from '../src/renderer/camera-intent.ts';
 import type { CameraPose } from '../src/renderer/motion.ts';
 
-const pose = (direction: CameraPose['direction'], distance = 10): CameraPose => ({ target: [0, 0, 0], direction, distance });
+const pose = (direction: CameraPose['direction'], distance = 10): CameraPose => ({ target: [0, 0, 0], direction, distance, up: [0, 1, 0] });
 const TURNED = pose([0.6, 0.8, 0]);
 const WHOLE = 'whole';
 const SLICE = 'slice';
