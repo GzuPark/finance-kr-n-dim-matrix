@@ -10,6 +10,4 @@ export const TONE_COLOR: Record<CubeTone, number> = {
 };
 
 export const BACKGROUND = 0x11151c;
-export const FRAME_COLOR = 0xffffff;
-export const FRAME_OPACITY = 0.18;
 export const LABEL_COLOR = '#e8edf3';
