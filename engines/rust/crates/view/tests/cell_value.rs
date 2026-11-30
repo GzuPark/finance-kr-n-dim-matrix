@@ -190,3 +190,42 @@ fn a_blank_cell_of_proposed_entries_only_is_not_pending() {
         json!({ "kind": "blank", "text": "" })
     );
 }
+
+#[test]
+fn a_caller_reads_what_a_cell_shows_without_serializing_it() {
+    let barred = rule(
+        "barred_a001",
+        json!({ "metric": "eligibility", "state": "ineligible", "legal_status": "proposed" }),
+    );
+    let value = support::value_of(&[barred], None).unwrap().unwrap();
+
+    assert_eq!(
+        (
+            value.kind(),
+            value.text(),
+            value.footnotes(),
+            value.pending()
+        ),
+        (
+            "ineligible",
+            "불가",
+            &["시행되지 않은 안".to_owned()][..],
+            true
+        )
+    );
+}
+
+#[test]
+fn a_blank_cell_reads_as_blank_without_footnotes_or_pending() {
+    let value = support::value_of(&[], None).unwrap().unwrap();
+
+    assert_eq!(
+        (
+            value.kind(),
+            value.text(),
+            value.footnotes(),
+            value.pending()
+        ),
+        ("blank", "", &[][..], false)
+    );
+}
