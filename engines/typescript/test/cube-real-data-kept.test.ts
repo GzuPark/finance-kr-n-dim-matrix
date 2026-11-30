@@ -10,16 +10,10 @@ const DATE = '2026-11-30';
 
 const grid = matrix.grid({ date: DATE });
 const cells = [...grid.combination, ...grid.account];
-const idle = new Set(
-  [...new Set(cells.map((cell) => cell.metric))].filter((metric) =>
-    cells.filter((cell) => cell.metric === metric).every((cell) => cell.result.status === 'unknown' || cell.result.status === 'ineligible'),
-  ),
-);
+/** The metrics no rule of their own answers on this day. As data is collected this may become empty. */
+const ownRule = ({ result, ...at }: (typeof cells)[number]) => result.status === 'resolved' || (result.status === 'ineligible' && matrix.ruled({ date: DATE, ...at }));
+const idle = new Set(cells.map((cell) => cell.metric).filter((metric) => !cells.some((cell) => cell.metric === metric && ownRule(cell))));
 const cube = view.cube({ date: DATE });
-
-test(`실제 데이터의 ${DATE} 격자에는 규칙 없는 칸과 거래 불가를 물려받은 칸뿐인 항목이 있다`, () => {
-  assert.ok(idle.size > 0);
-});
 
 test(`실제 데이터의 ${DATE} 큐브에는 규칙 없는 칸과 거래 불가를 물려받은 칸뿐인 항목의 칸이 없다`, () => {
   assert.deepStrictEqual([...new Set(cube.cells.map((cell) => cell.metric).filter((metric) => idle.has(metric)))], []);
