@@ -56,6 +56,9 @@ pub fn files(dir: &str) -> Result<Files, String> {
     let mut rules = Vec::new();
     for entry in std::fs::read_dir(root.join("rules")).map_err(|error| error.to_string())? {
         let path = entry.map_err(|error| error.to_string())?.path();
+        if !path.is_file() || path.extension().is_none_or(|extension| extension != "json") {
+            continue;
+        }
         let name = path
             .file_name()
             .and_then(|name| name.to_str())
