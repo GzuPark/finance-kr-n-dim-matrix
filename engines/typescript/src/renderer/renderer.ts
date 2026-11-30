@@ -1,14 +1,14 @@
-import { ACESFilmicToneMapping, AmbientLight, Color, DirectionalLight, Group, PerspectiveCamera, PMREMGenerator, Scene, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, AmbientLight, DirectionalLight, Group, PerspectiveCamera, PMREMGenerator, Scene, Texture, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import type { CubeModel, Point } from '../view/index.ts';
 import { boundsKey, startView } from './camera.ts';
+import { backgroundOf } from './background.ts';
 import { buildCells, cellExtent } from './cells.ts';
 import { disposeTree } from './dispose.ts';
 import { buildLabels } from './labels.ts';
 import type { Labels } from './labels.ts';
-import { BACKGROUND } from './palette.ts';
 
 export type Renderer = {
   /** Replaces what is drawn. */
@@ -42,7 +42,7 @@ const ENVIRONMENT_INTENSITY = 0.4;
 /** Reflections come from a studio room, so the glossy blocks have something to mirror. */
 function buildScene(gl: WebGLRenderer): Scene {
   const scene = new Scene();
-  scene.background = new Color(BACKGROUND);
+  scene.background = backgroundOf();
   const pmrem = new PMREMGenerator(gl);
   const room = new RoomEnvironment();
   scene.environment = pmrem.fromScene(room, 0.04).texture;
@@ -153,6 +153,7 @@ export function createRenderer(canvas: HTMLCanvasElement): RendererResult {
         observer.disconnect();
         if (drawn !== undefined) disposeTree(drawn);
         scene.environment?.dispose();
+        if (scene.background instanceof Texture) scene.background.dispose();
         gl.dispose();
       },
     },

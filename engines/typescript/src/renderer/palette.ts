@@ -10,4 +10,7 @@ export const TONE_COLOR: Record<CubeTone, number> = {
 };
 
 export const BACKGROUND = 0x11151c;
+export const BACKGROUND_TOP = '#16213a';
+export const BACKGROUND_BOTTOM = '#05070b';
+export const BACKGROUND_GLOW = 'rgba(70, 100, 190, 0.28)';
 export const LABEL_COLOR = '#e8edf3';
