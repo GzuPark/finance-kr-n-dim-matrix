@@ -139,11 +139,15 @@ fn unknown_components(components: &[Value], rule_lists: &[(&str, Vec<Value>)]) -
         .iter()
         .flat_map(|(name, rules)| rules.iter().map(move |rule| (*name, rule)))
         .filter_map(|(name, rule)| {
-            let component = rule.get("component").and_then(Value::as_str)?;
-            (!known.contains(component)).then(|| DataProblem::UnknownComponent {
+            let component = match rule.get("component")? {
+                Value::String(text) if known.contains(text.as_str()) => return None,
+                Value::String(text) => text.clone(),
+                other => other.to_string(),
+            };
+            Some(DataProblem::UnknownComponent {
                 input: name.to_owned(),
                 rule: id_of(rule).to_owned(),
-                component: component.to_owned(),
+                component,
             })
         })
         .collect()

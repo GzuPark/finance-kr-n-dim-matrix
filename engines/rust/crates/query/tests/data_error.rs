@@ -166,6 +166,32 @@ fn rule_files_sharing_a_name_report_problems_in_the_same_order_either_way() {
 }
 
 #[test]
+fn a_component_that_is_not_a_string_is_unknown() {
+    let files = support::files("tests/contract/data").unwrap();
+    let mut input = files.input();
+    input.rules = vec![(
+        "a.json",
+        r#"{"schema_version": 1, "rules": [{"id": "n", "component": 5}, {"id": "z", "component": null}]}"#,
+    )];
+
+    assert_eq!(
+        problems_of(&input),
+        vec![
+            DataProblem::UnknownComponent {
+                input: "a.json".to_owned(),
+                rule: "n".to_owned(),
+                component: "5".to_owned(),
+            },
+            DataProblem::UnknownComponent {
+                input: "a.json".to_owned(),
+                rule: "z".to_owned(),
+                component: "null".to_owned(),
+            },
+        ]
+    );
+}
+
+#[test]
 fn a_file_that_is_not_an_object_is_malformed() {
     let files = support::files("tests/contract/data").unwrap();
     let mut input = files.input();
