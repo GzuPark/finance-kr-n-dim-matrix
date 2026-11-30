@@ -11,6 +11,7 @@ import { backgroundOf } from './background.ts';
 import { blockCells, buildCells, cellExtent } from './cells.ts';
 import type { BlockCell } from './cells.ts';
 import { disposeTree } from './dispose.ts';
+import { frameSeconds } from './spin.ts';
 import { createHighlight } from './highlight.ts';
 import type { Highlight } from './highlight.ts';
 import { THEME_COLORS, appearanceOf } from './palette.ts';
@@ -179,13 +180,16 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     updateHover();
   });
   let frame: number | undefined;
-  const spin = () => {
-    controls.update();
+  let lastFrame: number | undefined;
+  const spin = (now: number) => {
+    controls.update(frameSeconds(lastFrame, now));
+    lastFrame = now;
     frame = requestAnimationFrame(spin);
   };
   const stopSpinning = () => {
     if (frame !== undefined) cancelAnimationFrame(frame);
     frame = undefined;
+    lastFrame = undefined;
   };
 
   let pinned = false;
