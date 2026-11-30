@@ -32,13 +32,11 @@ export function appearanceOf(appearance: Appearance | undefined): Required<Appea
   return { theme: appearance?.theme ?? 'dark', background: appearance?.background ?? 'transparent' };
 }
 
-/** How the frame, the three bars at its corner and the title pills look on one theme. The lines and the pill text take the theme's label colour. */
+/** How the frame and the three bars at its corner look on one theme. The lines and the titles take the theme's label colour. */
 export type AxesLook = {
   readonly frame: { readonly opacity: number };
   /** The bars fade from `near` at the corner to `far` at their end. */
   readonly bar: { readonly near: number; readonly far: number };
-  /** `fill` and `border` are CSS colours with their own opacity. */
-  readonly pill: { readonly fill: string; readonly border: string };
 };
 
 type ThemeColors = {
@@ -56,7 +54,6 @@ export const THEME_COLORS: Record<Theme, ThemeColors> = {
     axes: {
       frame: { opacity: 0.08 },
       bar: { near: 0.7, far: 0.35 },
-      pill: { fill: 'rgba(20, 28, 44, 0.62)', border: 'rgba(205, 220, 245, 0.32)' },
     },
     background: { flat: 0x11151c, top: '#16213a', bottom: '#05070b', glow: 'rgba(70, 100, 190, 0.28)', glowEdge: 'rgba(70, 100, 190, 0)' },
   },
@@ -66,7 +63,6 @@ export const THEME_COLORS: Record<Theme, ThemeColors> = {
     axes: {
       frame: { opacity: 0.1 },
       bar: { near: 0.55, far: 0.28 },
-      pill: { fill: 'rgba(255, 255, 255, 0.7)', border: 'rgba(40, 54, 84, 0.2)' },
     },
     background: { flat: 0xf3f6fa, top: '#ffffff', bottom: '#e6ebf3', glow: 'rgba(255, 255, 255, 0.9)', glowEdge: 'rgba(255, 255, 255, 0)' },
   },
