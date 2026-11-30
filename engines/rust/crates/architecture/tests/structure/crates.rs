@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 #[derive(serde::Deserialize)]
 pub struct Metadata {
@@ -32,24 +32,31 @@ pub struct NodeDep {
 struct CrateRule {
     name: &'static str,
     may_depend_on: &'static [&'static str],
+    knows_browser: bool,
 }
+
+const BROWSER_CRATES: &[&str] = &["wasm-bindgen", "web-sys", "js-sys"];
 
 const TABLE: &[CrateRule] = &[
     CrateRule {
         name: "matrix-query",
         may_depend_on: &[],
+        knows_browser: false,
     },
     CrateRule {
         name: "matrix-view",
         may_depend_on: &["matrix-query"],
+        knows_browser: false,
     },
     CrateRule {
         name: "matrix-engine",
         may_depend_on: &["matrix-query", "matrix-view"],
+        knows_browser: false,
     },
     CrateRule {
         name: "matrix-render",
         may_depend_on: &["matrix-view", "matrix-engine"],
+        knows_browser: true,
     },
     CrateRule {
         name: "matrix-wasm",
@@ -59,10 +66,12 @@ const TABLE: &[CrateRule] = &[
             "matrix-engine",
             "matrix-render",
         ],
+        knows_browser: true,
     },
     CrateRule {
         name: "matrix-architecture",
         may_depend_on: &[],
+        knows_browser: false,
     },
 ];
 
@@ -70,6 +79,7 @@ const TABLE: &[CrateRule] = &[
 pub enum Violation {
     UnlistedCrate(String),
     ForbiddenDependency { from: String, to: String },
+    BrowserDependency { krate: String, browser: String },
 }
 
 pub fn crate_violations(metadata: &Metadata) -> Vec<Violation> {
@@ -103,6 +113,31 @@ pub fn crate_violations(metadata: &Metadata) -> Vec<Violation> {
                 });
             }
         }
+        if !rule.knows_browser {
+            for browser in reachable(member, &deps)
+                .iter()
+                .filter_map(|id| names.get(id.as_str()).copied())
+                .filter(|dep_name| BROWSER_CRATES.contains(dep_name))
+            {
+                violations.push(Violation::BrowserDependency {
+                    krate: name.to_owned(),
+                    browser: browser.to_owned(),
+                });
+            }
+        }
     }
     violations
+}
+
+fn reachable(from: &str, deps: &HashMap<&str, &[NodeDep]>) -> BTreeSet<String> {
+    let mut seen = BTreeSet::new();
+    let mut stack = vec![from.to_owned()];
+    while let Some(id) = stack.pop() {
+        for dep in deps.get(id.as_str()).copied().unwrap_or_default() {
+            if seen.insert(dep.pkg.clone()) {
+                stack.push(dep.pkg.clone());
+            }
+        }
+    }
+    seen
 }
