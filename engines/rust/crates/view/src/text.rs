@@ -53,3 +53,35 @@ fn rounded(units: u128, places: u32) -> u128 {
     let rest = units % divisor;
     units / divisor + u128::from(rest >= divisor - rest)
 }
+
+/// The units an amount is written in, largest first. CELL_VALUE.md "금액".
+const AMOUNT_UNITS: [(u64, &str); 2] = [(100_000_000, "억원"), (10_000, "만원")];
+
+/// CELL_VALUE.md "금액".
+pub fn amount_text(amount: u64) -> String {
+    if amount == 0 {
+        return "0원".to_owned();
+    }
+    let (count, word) = AMOUNT_UNITS
+        .into_iter()
+        .find(|(size, _)| amount.is_multiple_of(*size))
+        .map_or((amount, "원"), |(size, word)| (amount / size, word));
+    format!("{}{word}", with_commas(count))
+}
+
+/// CELL_VALUE.md "기간".
+pub fn duration_text(years: u64) -> String {
+    format!("{years}년")
+}
+
+fn with_commas(count: u64) -> String {
+    let digits = count.to_string();
+    let mut text = String::new();
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && (digits.len() - index).is_multiple_of(3) {
+            text.push(',');
+        }
+        text.push(digit);
+    }
+    text
+}
