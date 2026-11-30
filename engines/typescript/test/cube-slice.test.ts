@@ -80,7 +80,7 @@ test('모델은 받은 보기를 그대로 담는다', () => {
   assert.deepStrictEqual(cubeOf({ mode: 'front', axis: 'account', id: 'a' }).view, { mode: 'front', axis: 'account', id: 'a' });
 });
 
-test('정면 보기에서는 축의 제목과 화살표가 없고 단면 보기에서는 그대로 있다', () => {
+test('정면 보기에서는 축의 제목과 선가 없고 단면 보기에서는 그대로 있다', () => {
   assert.deepStrictEqual(cubeOf({ mode: 'front', axis: 'account', id: 'a' }).axes, []);
   assert.deepStrictEqual(cubeOf({ mode: 'slice', axis: 'account', id: 'a' }).axes, full.axes);
 });

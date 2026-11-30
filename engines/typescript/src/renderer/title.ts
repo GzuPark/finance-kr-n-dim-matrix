@@ -15,7 +15,7 @@ export type TitleSpot = {
 /** The title is pushed this many gaps away at most before the spot is given up. */
 const MAX_PUSH = 3;
 const PUSH_STEPS = 16;
-/** Below this share of the direction lying across the arrow, the side the title belongs on is not clear. */
+/** Below this share of the direction lying across the line, the side the title belongs on is not clear. */
 const MIN_ACROSS = 0.2;
 
 /** A direction this much steeper than the other axis counts as along that axis, and anything between is a diagonal. */
@@ -62,19 +62,19 @@ export function boxTouchesDisc(box: ScreenBox, { center, radius }: Disc): boolea
 }
 
 /**
- * Where a title of `size` sits beside an arrow, on the side `away` points to. The title leaves from the middle of
- * the arrow across it, not along `away` itself, so it never slides along the arrow when the axis is foreshortened.
- * It starts `gap` off the arrow and moves further out until the box is `clearance` clear of the arrow and
- * `free` accepts it. `undefined` when no spot within reach does, when the arrow has no length, or `away` lies along the arrow so that no side is clear.
+ * Where a title of `size` sits beside a line, on the side `away` points to. The title leaves from the middle of
+ * the line across it, not along `away` itself, so it never slides along the line when the axis is foreshortened.
+ * It starts `gap` off the line and moves further out until the box is `clearance` clear of the line and
+ * `free` accepts it. `undefined` when no spot within reach does, when the line has no length, or `away` lies along the line so that no side is clear.
  */
 export function placeTitle(
-  arrow: readonly [ScreenPoint, ScreenPoint],
+  line: readonly [ScreenPoint, ScreenPoint],
   away: ScreenPoint,
   size: TitleSize,
   { gap, clearance }: { readonly gap: number; readonly clearance: number },
   free: (box: ScreenBox) => boolean = () => true,
 ): TitleSpot | undefined {
-  const [[ax, ay], [bx, by]] = arrow;
+  const [[ax, ay], [bx, by]] = line;
   const length = Math.hypot(bx - ax, by - ay);
   const awayLength = Math.hypot(away[0], away[1]);
   if (length === 0 || awayLength === 0) return undefined;
@@ -88,7 +88,7 @@ export function placeTitle(
     const distance = gap * (1 + ((MAX_PUSH - 1) * step) / PUSH_STEPS);
     const pivot: ScreenPoint = [middle[0] + side[0] * distance, middle[1] + side[1] * distance];
     const box = boxOf(pivot, center, size);
-    if (!boxTouchesSegment(box, arrow, clearance) && free(box)) return { center, pivot, box };
+    if (!boxTouchesSegment(box, line, clearance) && free(box)) return { center, pivot, box };
   }
   return undefined;
 }
