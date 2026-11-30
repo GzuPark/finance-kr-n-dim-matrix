@@ -4,7 +4,7 @@ import { focusOn, headersOn, label } from './front.ts';
 import { notInCube, pullOut, withSlice } from './slice.ts';
 import { planSlice, readingOrder, sliceableIn } from './slice-table.ts';
 import type { CubeInput, CubeSlot } from './input.ts';
-import type { AxisEdge, CellDisplay, CubeAxis, CubeCell, CubeModel, CubeTone, CubeView, DisplayKind, Point } from './model.ts';
+import type { AxisEdge, CellDisplay, CubeAxis, CubeCell, CubeFrame, CubeModel, CubeTone, CubeView, DisplayKind, Point } from './model.ts';
 import { AXIS_TITLES } from './vocabulary.ts';
 
 type Appearance = { readonly shape: 'block'; readonly tone: CubeTone } | { readonly shape: 'empty' };
@@ -33,6 +33,18 @@ function look(display: CellDisplay): Appearance {
 
 /** How far an axis line lies from the centre of the outermost block, in each direction it is offset in. */
 const AXIS_DISTANCE = 0.7;
+
+/** How far the frame lies from the centre of the outermost block, in every direction: half a block (0.4) and a hand of air, so no edge touches a face. */
+const FRAME_MARGIN = 0.6;
+
+/** The box around the blocks, which every cube of the same grid shares: it follows the blocks, not the grid, because the outer cells are often empty and a frame at their edge would float away from what is drawn. */
+function frameAround(blocks: readonly CubeCell[]): CubeFrame {
+  const reach = (axis: 0 | 1 | 2, pick: (...values: number[]) => number, margin: number) => pick(...blocks.map((cell) => cell.at[axis])) + margin;
+  return {
+    min: [reach(0, Math.min, -FRAME_MARGIN), reach(1, Math.min, -FRAME_MARGIN), reach(2, Math.min, -FRAME_MARGIN)],
+    max: [reach(0, Math.max, FRAME_MARGIN), reach(1, Math.max, FRAME_MARGIN), reach(2, Math.max, FRAME_MARGIN)],
+  };
+}
 
 const across = (index: number, count: number) => index - (count - 1) / 2;
 const down = (index: number, count: number) => (count - 1) / 2 - index;
@@ -76,13 +88,12 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
   const sliced = cells.filter((cell) => !cell.dimmed);
   const focus = view.mode === 'front' ? focusOn(view.axis, sliced) : undefined;
   const headers = view.mode === 'front' ? headersOn(view.axis, sliced, input.names) : [];
-  /** The lines follow the blocks, not the grid: the outer cells are often empty, and a line at their edge would float away from what is drawn. */
   const blocks = grid.filter((cell) => cell.shape === 'block');
-  const reach = (axis: 0 | 1 | 2, count: number): readonly [number, number] => {
+  const reach = (axis: 0 | 1 | 2): readonly [number, number] => {
     const centres = blocks.map((cell) => cell.at[axis]);
-    return centres.length === 0 ? [-(count - 1) / 2, (count - 1) / 2] : [Math.min(...centres), Math.max(...centres)];
+    return [Math.min(...centres), Math.max(...centres)];
   };
-  const [lengthX, lengthY, lengthZ] = [reach(0, n), reach(1, m), reach(2, p)];
+  const [lengthX, lengthY, lengthZ] = [reach(0), reach(1), reach(2)];
   const [[left, right], [bottom, top], [back, front]] = [lengthX, lengthY, lengthZ];
   const [up, toLeft, toRight]: readonly [Point, Point, Point] = [[0, 1, 0], [-1, 0, 0], [1, 0, 0]];
   /** A line along `axis` from the first block's row to the last, half a unit past each, at the other two coordinates of `at`. */
@@ -91,8 +102,9 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
     return direction === 1 ? { from: end(low - 0.5), to: end(high + 0.5), away } : { from: end(high + 0.5), to: end(low - 0.5), away };
   };
   const [outLeft, outRight, outTop] = [left - AXIS_DISTANCE, right + AXIS_DISTANCE, top + AXIS_DISTANCE];
+  const frame = view.mode === 'front' || blocks.length === 0 ? undefined : frameAround(blocks);
   const axes: CubeAxis[] = [];
-  if (p > 0) {
+  if (frame !== undefined) {
     axes.push({ axis: 'account', text: AXIS_TITLES.account, edges: [edge(0, lengthX, 1, [0, outTop, back], up), edge(0, lengthX, 1, [0, outTop, front], up)] });
     axes.push({
       axis: 'product',
@@ -115,5 +127,5 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
       ],
     });
   }
-  return { accounts: [...accounts], cells, axes: view.mode === 'front' ? [] : axes, view, sliceable, ...(focus && { focus }), headers };
+  return { accounts: [...accounts], cells, axes, ...(frame && { frame }), view, sliceable, ...(focus && { focus }), headers };
 }

@@ -374,14 +374,6 @@ test('축의 선은 빈칸이 아니라 블록의 가장자리에서 정한 거�
   ]);
 });
 
-test('블록이 하나도 없으면 축의 선은 칸 전체를 기준으로 놓인다', () => {
-  const cube = cubeOf(EDGES_OF_BLOCKS, () => stated('not_applicable'));
-
-  assert.deepStrictEqual(edgesOf(cube, 'account')[0], [[-2, 1.7, -1], [2, 1.7, -1]]);
-  assert.deepStrictEqual(edgesOf(cube, 'product')[0], [[-2.2, 1.5, 1], [-2.2, -1.5, 1]]);
-  assert.deepStrictEqual(edgesOf(cube, 'metric')[1], [[2.2, -1, -1.5], [2.2, -1, 1.5]]);
-});
-
 test('조각을 꺼내도 판의 칸이 있어도 축의 선은 전체 큐브의 블록을 따른다', () => {
   const whole = cubeOf(EDGES_OF_BLOCKS, blockOnlyInside).axes;
 
