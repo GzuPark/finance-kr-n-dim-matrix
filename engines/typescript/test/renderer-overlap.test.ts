@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { PerspectiveCamera } from 'three';
 
-import { overlapsAny, projectDiscs, textSegment, toScreen } from '../src/renderer/overlap.ts';
+import { overlapsAny, projectDiscs, segmentsOverlap, textSegment, toScreen } from '../src/renderer/overlap.ts';
 import type { Disc, DiscPool } from '../src/renderer/overlap.ts';
 
 const disc = (x: number, y: number, radius = 0.5): Disc => ({ center: [x, y], radius });
@@ -100,4 +100,35 @@ test('앞 칸이 줄어든 풀은 앞의 디스크만 본다', () => {
   const discs: Disc[] = [disc(2, 0), disc(2, 0)];
   assert.equal(overlapsAny(flat, 0.2, discs, 0), false);
   assert.equal(overlapsAny(flat, 0.2, discs, 1), true);
+});
+
+test('엇갈려 지나가는 두 글은 겹친다', () => {
+  assert.equal(segmentsOverlap(flat, 0.1, [[2, -1], [2, 1]], 0.1), true);
+});
+
+test('나란히 떨어진 두 글은 두께의 합보다 멀면 겹치지 않는다', () => {
+  assert.equal(segmentsOverlap(flat, 0.2, [[0, 1], [4, 1]], 0.2), false);
+});
+
+test('나란한 두 글은 두께의 합만큼 가까워지면 겹친다', () => {
+  assert.equal(segmentsOverlap(flat, 0.2, [[0, 0.39], [4, 0.39]], 0.2), true);
+  assert.equal(segmentsOverlap(flat, 0.2, [[0, 0.41], [4, 0.41]], 0.2), false);
+});
+
+test('끝과 끝이 이어진 두 글은 두께의 합만큼 벌어지면 겹치고 그 너머는 겹치지 않는다', () => {
+  assert.equal(segmentsOverlap(flat, 0.2, [[4.39, 0], [8, 0]], 0.2), true);
+  assert.equal(segmentsOverlap(flat, 0.2, [[4.41, 0], [8, 0]], 0.2), false);
+});
+
+test('한 글의 끝이 다른 글의 옆을 스치듯 비껴가면 겹치지 않는다', () => {
+  assert.equal(segmentsOverlap(flat, 0.1, [[4.5, 1], [6, 3]], 0.1), false);
+  assert.equal(segmentsOverlap(flat, 0.1, [[2, 0.3], [2, 3]], 0.1), false);
+  assert.equal(segmentsOverlap(flat, 0.1, [[2, 0.15], [2, 3]], 0.1), true);
+});
+
+test('길이가 없는 글은 한 점으로 다른 글과 겹침을 가린다', () => {
+  assert.equal(segmentsOverlap([[2, 0.3], [2, 0.3]], 0.2, flat, 0.2), true);
+  assert.equal(segmentsOverlap([[2, 1], [2, 1]], 0.2, flat, 0.2), false);
+  assert.equal(segmentsOverlap([[2, 1], [2, 1]], 0.2, [[3, 1], [3, 1]], 0.2), false);
+  assert.equal(segmentsOverlap([[2, 1], [2, 1]], 0.2, [[2.3, 1], [2.3, 1]], 0.2), true);
 });
