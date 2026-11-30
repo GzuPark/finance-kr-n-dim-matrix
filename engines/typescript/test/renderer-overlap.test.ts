@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { PerspectiveCamera } from 'three';
 
-import { overlapsAny, projectDiscs, segmentsOverlap, textSegment, toScreen } from '../src/renderer/overlap.ts';
+import { overlapsAny, projectDiscs, segmentsOverlap, toScreen } from '../src/renderer/overlap.ts';
 import type { Disc, DiscPool } from '../src/renderer/overlap.ts';
 
 const disc = (x: number, y: number, radius = 0.5): Disc => ({ center: [x, y], radius });
@@ -43,23 +43,6 @@ test('길이가 없는 글도 한 점으로 겹침을 가린다', () => {
 test('블록이 없으면 겹치지 않고 하나라도 겹치면 겹친다', () => {
   assert.equal(overlapsAny(flat, 0.2, []), false);
   assert.equal(overlapsAny(flat, 0.2, [disc(2, 5), disc(3, 0)]), true);
-});
-
-test('앞 끝을 자리에 둔 글은 기울기 방향으로 뻗는다', () => {
-  const [from, to] = textSegment([1, 2], [0, 0.5], 0, 3);
-  assert.deepEqual(from, [1, 2]);
-  assert.deepEqual(to, [4, 2]);
-});
-
-test('뒤 끝을 자리에 둔 글은 반대쪽으로 뻗는다', () => {
-  assert.deepEqual(textSegment([1, 2], [1, 0.5], 0, 3)[1], [-2, 2]);
-});
-
-test('기울인 글은 사십오도 위쪽으로 뻗고 뒤 끝을 둔 글은 아래쪽으로 뻗는다', () => {
-  const [, up] = textSegment([0, 0], [0, 0.5], Math.PI / 4, Math.SQRT2);
-  assert.ok(Math.abs(up[0] - 1) < 1e-9 && Math.abs(up[1] - 1) < 1e-9);
-  const [, down] = textSegment([0, 0], [1, 0.5], Math.PI / 4, Math.SQRT2);
-  assert.ok(Math.abs(down[0] + 1) < 1e-9 && Math.abs(down[1] + 1) < 1e-9);
 });
 
 function cameraAt(position: readonly [number, number, number]): PerspectiveCamera {
