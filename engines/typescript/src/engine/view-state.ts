@@ -1,4 +1,4 @@
-import type { CubeView } from '../view/index.ts';
+import type { CellRef, CubeView } from '../view/index.ts';
 
 /** Where `back` goes from each mode. Leaving the front shows the slice again, and leaving the slice shows the whole cube. */
 export function stepBack(view: CubeView): CubeView {
@@ -19,3 +19,5 @@ export function stepBack(view: CubeView): CubeView {
 export function sameView(a: CubeView, b: CubeView): boolean {
   return a.mode === b.mode && (a.mode === 'full' || b.mode === 'full' || (a.axis === b.axis && a.id === b.id));
 }
+
+export const sameCell = (a: CellRef, b: CellRef): boolean => a.account === b.account && a.product === b.product && a.metric === b.metric;

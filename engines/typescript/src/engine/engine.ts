@@ -1,11 +1,12 @@
+import { QueryError } from '../query/index.ts';
 import type { Matrix } from '../query/index.ts';
 import { createRenderer } from '../renderer/index.ts';
 import type { Appearance, Renderer } from '../renderer/index.ts';
 import { createView } from '../view/index.ts';
-import type { CubeModel, CubeView, SelectableSituation, Slice } from '../view/index.ts';
+import type { CellRef, CubeCell, CubeModel, CubeView, SelectableSituation, Slice } from '../view/index.ts';
 import { hoverNamer } from './hover.ts';
 import type { CubeHover } from './hover.ts';
-import { sameView, stepBack } from './view-state.ts';
+import { sameCell, sameView, stepBack } from './view-state.ts';
 
 export type EngineState = {
   readonly date: string;
@@ -16,7 +17,11 @@ export type EngineState = {
   readonly frontLocked: boolean;
   /** What part of the cube is looked at. */
   readonly view: CubeView;
+  /** The cell that is picked. Absent when none is. It is never a dimmed cell or one the cube lacks. */
+  readonly selection?: CellRef;
 };
+
+const refOf = ({ account, product, metric }: CubeCell): CellRef => ({ account, ...(product !== undefined && { product }), metric });
 
 export type AttachResult = { readonly ok: true } | { readonly ok: false; readonly reason: 'webgl_unavailable' };
 
@@ -33,6 +38,12 @@ export type Engine = {
   back(): void;
   /** The values of the slice that is looked at, or `undefined` for the whole cube. The state's date and accounts. */
   slice(options?: { readonly situation?: SelectableSituation }): Slice | undefined;
+  /**
+   * Picks a cell, or clears the pick with `undefined`. Picking the cell that is picked does nothing. Throws
+   * `QueryError` for a cell that cannot be picked in this view (the cube lacks it, or it is dimmed) and then changes
+   * nothing. A change of accounts or view that leaves the picked cell unpickable clears it in the same notification.
+   */
+  select(cell: CellRef | undefined): void;
   setAutoRotate(on: boolean): void;
   /** Locks or unlocks turning by drag in the front view. Locking again while the camera is turned away faces the slice again. */
   setFrontLocked(on: boolean): void;
@@ -76,15 +87,20 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
   const show = (next: CubeModel, changes: Partial<EngineState>): void => {
     cube = next;
     renderer?.show(cube);
-    change({ ...state, ...changes, view: next.view });
+    const { selection: _before, ...rest } = state;
+    const selected = next.cells.find((cell) => cell.selected);
+    change({ ...rest, ...changes, view: next.view, ...(selected !== undefined && { selection: refOf(selected) }) });
   };
 
   /** `whole` shown in `wanted`, or `undefined` when the cube no longer has that account, product or metric to slice. */
   const keeping = (whole: CubeModel, wanted: CubeView): CubeModel | undefined =>
-    wanted.mode !== 'full' && whole.sliceable[wanted.axis].includes(wanted.id) ? view.cube({ date, accounts: whole.accounts, view: wanted }) : undefined;
+    wanted.mode !== 'full' && whole.sliceable[wanted.axis].includes(wanted.id) ? view.cube({ date, accounts: whole.accounts, view: wanted, ...picked() }) : undefined;
+
+  /** The query field that keeps the picked cell in a new cube, which marks it only if the cell is still pickable there. */
+  const picked = () => (state.selection === undefined ? {} : { selection: state.selection });
 
   const setView = (wanted: CubeView): void => {
-    const next = view.cube({ date, accounts: state.accounts, view: wanted });
+    const next = view.cube({ date, accounts: state.accounts, view: wanted, ...picked() });
     if (sameView(next.view, state.view)) return;
     show(next, {});
   };
@@ -97,7 +113,7 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
       return cube;
     },
     setAccounts(accounts) {
-      const whole = view.cube({ date, accounts });
+      const whole = view.cube({ date, accounts, ...picked() });
       if (whole.accounts.join() === state.accounts.join()) return;
       show(keeping(whole, state.view) ?? whole, { accounts: whole.accounts });
     },
@@ -105,6 +121,15 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
     back() {
       const previous = stepBack(state.view);
       if (previous !== state.view) setView(previous);
+    },
+    select(cell) {
+      const next = view.cube({ date, accounts: state.accounts, view: state.view, ...(cell !== undefined && { selection: cell }) });
+      const selected = next.cells.find((candidate) => candidate.selected);
+      if (cell !== undefined && selected === undefined) {
+        throw new QueryError([{ code: 'invalid_argument', key: 'selection', expected: 'selection', message: 'selection must be a cell that is in the cube and not dimmed' }]);
+      }
+      const same = selected === undefined ? state.selection === undefined : state.selection !== undefined && sameCell(state.selection, selected);
+      if (!same) show(next, {});
     },
     slice(options) {
       const { view: shown } = state;
