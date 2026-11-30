@@ -2,9 +2,11 @@ import { CanvasTexture, Color, ConeGeometry, CylinderGeometry, Group, Mesh, Mesh
 import type { PerspectiveCamera } from 'three';
 
 import type { AxisEdge, CubeAxis, Point } from '../view/index.ts';
-import { toScreen } from './overlap.ts';
-import type { ScreenPoint } from './overlap.ts';
-import { placeTitle } from './title.ts';
+import { CELL_EDGE } from './cells.ts';
+import { projectDiscs } from './overlap.ts';
+import type { DiscPool } from './overlap.ts';
+import { chooseEdge, fitEdge } from './placement.ts';
+import type { Placed } from './placement.ts';
 
 /** World height of the title sprite. The text fills about seven tenths of it. */
 const TITLE_HEIGHT = 0.5;
@@ -19,6 +21,9 @@ const HEAD_LENGTH = 0.32;
 /** World distance from the arrow to the nearest edge of its title, and the least clear space around the arrow's head. */
 const TITLE_GAP = 0.18;
 const TITLE_CLEARANCE = 0.1;
+
+/** How far a block reaches from its centre on the screen, a little beyond the half diagonal of one face. */
+const BLOCK_REACH = CELL_EDGE * 0.75;
 
 const UP = new Vector3(0, 1, 0);
 
@@ -68,26 +73,29 @@ export type Axes = {
   readonly group: Group;
   /** The ends of every axis's first arrow and room for its title, which the start view fits. */
   readonly extent: readonly Point[];
-  /** Puts each arrow and title on an edge, as `camera` sees it. Call before every render. */
+  /**
+   * Puts each arrow and title on one edge, as `camera` sees it. An axis takes the edge where its arrow and its
+   * title both stay off the blocks and off the earlier axes, and keeps its edge until another scores higher.
+   * The arrow always shows. A title that has no clear spot on its edge is hidden. Call before every render.
+   */
   face(camera: PerspectiveCamera): void;
 };
 
-type Built = { readonly axis: CubeAxis; readonly arrow: Group; readonly sprite: Sprite; readonly width: number };
+type Built = { readonly axis: CubeAxis; readonly arrow: Group; readonly sprite: Sprite; readonly width: number; previous: number | undefined };
 
 const back = new Vector3();
 const right = new Vector3();
 const up = new Vector3();
-const middle: [number, number] = [0, 0];
-const outer: [number, number] = [0, 0];
 
-/** One arrow and one title per axis. `color` is the theme's text colour. */
-export function buildAxes(axes: readonly CubeAxis[], color: string): Axes {
+/** One arrow and one title per axis. `blocks` are the centres of the blocks a title or arrow must not cover, and `color` is the theme's text colour. */
+export function buildAxes(axes: readonly CubeAxis[], blocks: readonly Point[], color: string): Axes {
   const group = new Group();
+  const pool: DiscPool = [];
   const built: Built[] = axes.map((axis) => {
     const arrow = arrowOf(lengthOf(axis.edges[0]), color);
     const { sprite, width } = titleOf(axis.text, color);
     group.add(arrow, sprite);
-    return { axis, arrow, sprite, width };
+    return { axis, arrow, sprite, width, previous: undefined };
   });
   return {
     group,
@@ -99,24 +107,26 @@ export function buildAxes(axes: readonly CubeAxis[], color: string): Axes {
     face(camera) {
       camera.updateMatrixWorld();
       camera.matrixWorld.extractBasis(right, up, back);
-      for (const { axis, arrow, sprite, width } of built) {
-        const edge = axis.edges[0];
+      const count = projectDiscs(blocks, BLOCK_REACH, camera, pool);
+      const placed: Placed = { arrows: [], boxes: [] };
+      for (const item of built) {
+        const { axis, arrow, sprite, width } = item;
+        const sizes = { title: { width, height: TITLE_HEIGHT }, gap: TITLE_GAP, clearance: TITLE_CLEARANCE, arrowReach: HEAD_RADIUS };
+        const fits = axis.edges.map((edge) => fitEdge(edge, sizes, camera, pool, count, placed));
+        const chosen = chooseEdge(fits.map(({ score }) => score), item.previous);
+        item.previous = chosen;
+        const edge = axis.edges[chosen]!;
+        const fit = fits[chosen]!;
         lay(arrow, edge);
-        const point: Point = [(edge.from[0] + edge.to[0]) / 2, (edge.from[1] + edge.to[1]) / 2, (edge.from[2] + edge.to[2]) / 2];
-        const tip: Point = [point[0] + edge.away[0], point[1] + edge.away[1], point[2] + edge.away[2]];
-        const start: [number, number] = [0, 0];
-        const end: [number, number] = [0, 0];
-        const scale = toScreen(point, camera, middle);
-        sprite.visible = false;
-        if (scale === undefined || toScreen(tip, camera, outer) === undefined || toScreen(edge.from, camera, start) === undefined || toScreen(edge.to, camera, end) === undefined) continue;
-        const away: ScreenPoint = [outer[0] - middle[0], outer[1] - middle[1]];
-        const spot = placeTitle([start, end], away, { width: width * scale, height: TITLE_HEIGHT * scale }, { gap: TITLE_GAP * scale, clearance: (TITLE_CLEARANCE + HEAD_RADIUS) * scale });
-        if (spot === undefined) continue;
-        const dx = (spot.pivot[0] - middle[0]) / scale;
-        const dy = (spot.pivot[1] - middle[1]) / scale;
+        if (fit.segment !== undefined) placed.arrows.push({ segment: fit.segment, halfThickness: HEAD_RADIUS * fit.scale });
+        sprite.visible = fit.score === 2 && fit.spot !== undefined;
+        if (!sprite.visible || fit.spot === undefined) continue;
+        placed.boxes.push(fit.spot.box);
+        const dx = (fit.spot.pivot[0] - fit.middle[0]) / fit.scale;
+        const dy = (fit.spot.pivot[1] - fit.middle[1]) / fit.scale;
+        const point = [(edge.from[0] + edge.to[0]) / 2, (edge.from[1] + edge.to[1]) / 2, (edge.from[2] + edge.to[2]) / 2] as const;
         sprite.position.set(point[0] + right.x * dx + up.x * dy, point[1] + right.y * dx + up.y * dy, point[2] + right.z * dx + up.z * dy);
-        sprite.center.set(...spot.center);
-        sprite.visible = true;
+        sprite.center.set(...fit.spot.center);
       }
     },
   };
