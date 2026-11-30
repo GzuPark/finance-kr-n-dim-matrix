@@ -1,6 +1,8 @@
 mod support;
 
-use matrix_query::{CellQuery, DateKey, DiffQuery, IdKind, Matrix, QueryProblem};
+use matrix_query::{
+    CellQuery, DateKey, DiffQuery, GridQuery, GridSlice, IdKind, Matrix, QueryProblem,
+};
 
 fn matrix() -> Result<Matrix, String> {
     let files = support::files("tests/contract/data")?;
@@ -378,6 +380,78 @@ fn a_diff_error_names_the_key_of_each_invalid_date() {
         [
             r#"from "2025-02-30" is not a calendar day in YYYY-MM-DD"#,
             r#"to "2025-1-1" is not a calendar day in YYYY-MM-DD"#,
+        ]
+    );
+}
+
+fn grid_problems(
+    matrix: &Matrix,
+    date: &str,
+    accounts: Option<&[&str]>,
+    slice: Option<GridSlice<'_>>,
+) -> Vec<QueryProblem> {
+    let query = GridQuery {
+        date,
+        accounts,
+        slice,
+        include_pending: false,
+        include_unverified: false,
+    };
+    match matrix.grid(&query) {
+        Ok(_) => Vec::new(),
+        Err(error) => error.problems().to_vec(),
+    }
+}
+
+#[test]
+fn a_grid_reports_each_unknown_account_once_in_the_order_given() {
+    let matrix = matrix().unwrap();
+
+    assert_eq!(
+        grid_problems(
+            &matrix,
+            "2026-01-01",
+            Some(&["no_b", "general", "no_a", "no_b"]),
+            None
+        ),
+        vec![
+            unknown(IdKind::Account, "no_b"),
+            unknown(IdKind::Account, "no_a"),
+        ]
+    );
+}
+
+#[test]
+fn a_grid_slice_of_an_unknown_id_is_an_unknown_id_of_its_axis() {
+    let matrix = matrix().unwrap();
+
+    for (slice, kind) in [
+        (GridSlice::Account("no_such"), IdKind::Account),
+        (GridSlice::Product("no_such"), IdKind::Product),
+        (GridSlice::Metric("no_such"), IdKind::Metric),
+    ] {
+        assert_eq!(
+            grid_problems(&matrix, "2026-01-01", None, Some(slice)),
+            vec![unknown(kind, "no_such")]
+        );
+    }
+}
+
+#[test]
+fn a_grid_reports_every_problem_in_date_slice_accounts_order() {
+    let matrix = matrix().unwrap();
+
+    assert_eq!(
+        grid_problems(
+            &matrix,
+            "2025-02-30",
+            Some(&["no_such_account"]),
+            Some(GridSlice::Product("no_such_product"))
+        ),
+        vec![
+            invalid_date("2025-02-30"),
+            unknown(IdKind::Product, "no_such_product"),
+            unknown(IdKind::Account, "no_such_account"),
         ]
     );
 }
