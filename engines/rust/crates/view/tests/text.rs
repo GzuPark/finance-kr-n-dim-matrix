@@ -62,3 +62,16 @@ fn a_range_whose_rounded_ends_read_the_same_is_written_as_one_value() {
     assert_eq!(range("0.1234501", "0.1234549"), "12.345%");
     assert_eq!(range("0.3", "0.3"), "30%");
 }
+
+#[test]
+fn any_decimal_is_written_without_overflow() {
+    let read = |text: &str| Decimal::parse(text).unwrap();
+    let tiny = read(&format!("0.{}1", "0".repeat(21)));
+    let forty_four_places = tiny.checked_mul(tiny).unwrap();
+
+    assert_eq!(
+        percent_text(read(&u128::MAX.to_string())),
+        format!("{}00%", u128::MAX)
+    );
+    assert_eq!(percent_text(forty_four_places), "0%");
+}
