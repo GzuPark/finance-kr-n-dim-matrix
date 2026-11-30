@@ -3,7 +3,7 @@ import { Box3, MathUtils, Vector3 } from 'three';
 import type { Point } from '../view/index.ts';
 
 /** Seen from the front, a little to the right and above. */
-const VIEW_DIRECTION = new Vector3(0.7, 0.55, 1).normalize();
+const VIEW_DIRECTION = new Vector3(1, 1, 1.2).normalize();
 
 function boundsOf(points: readonly Point[]): Box3 {
   return new Box3().setFromPoints(points.map((point) => new Vector3(...point)));
