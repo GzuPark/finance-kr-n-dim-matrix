@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value};
 
-use crate::cell::{CellQuery, CellResult, ValidCell, resolve, select};
+use crate::cell::{CellQuery, CellResult, ValidCell, has_own_rule, resolve, select};
 use crate::diff::{self, DiffQuery, DiffResult};
 use crate::error::{DataError, DataProblem, IdKind, Place, QueryError};
 use crate::grid::{self, GridQuery, GridResult};
@@ -120,6 +120,16 @@ impl Matrix {
             &self.rules,
             &ValidCell::parse(&self.taxonomy, query)?,
         )))
+    }
+
+    /// Whether a rule of the queried metric applies to the cell, chosen as
+    /// `cell` chooses rules but counting one an ineligible combination hides.
+    /// A query the document calls 잘못된 입력 is a `QueryError` instead.
+    pub fn ruled(&self, query: &CellQuery<'_>) -> Result<bool, QueryError> {
+        Ok(has_own_rule(
+            &self.rules,
+            &ValidCell::parse(&self.taxonomy, query)?,
+        ))
     }
 
     /// Many cells of one date at once, each as `cell` answers it.
