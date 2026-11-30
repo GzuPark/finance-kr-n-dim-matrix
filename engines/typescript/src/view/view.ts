@@ -4,7 +4,7 @@ import { parseDecimal } from './decimal.ts';
 import type { CellDisplay, CellInput, CellRef, CubeAxisName, CubeModel, CubeView, DisplayTable, Item, ItemValue, Slice } from './model.ts';
 import { layoutCube } from './cube.ts';
 import { readSlicing, readView } from './cube-view.ts';
-import { isRuled, keepRuled } from './input.ts';
+import { keepRuled, ruledMetrics } from './input.ts';
 import { markSelected } from './selection.ts';
 import { coordinateKey, fillSlice, planSlice } from './slice-table.ts';
 import type { Coordinate } from './slice-table.ts';
@@ -14,7 +14,7 @@ import { SELECTABLE_SITUATIONS } from './vocabulary.ts';
 import type { SelectableSituation } from './vocabulary.ts';
 
 /** What a view reads. A `Matrix` satisfies it, and so does a fake in a test. */
-export type ViewSource = Pick<Matrix, 'cell' | 'grid' | 'rule' | 'taxonomy'>;
+export type ViewSource = Pick<Matrix, 'cell' | 'grid' | 'rule' | 'ruled' | 'taxonomy'>;
 
 /** A cell query and the situation the table is read in. */
 export type DisplayQuery = CellQuery & {
@@ -176,8 +176,15 @@ export function createView(source: ViewSource): View {
     return { status: 'resolved', items: [toItem(first), ...rest.map(toItem)] };
   };
 
-  const readGrid = ({ date, accounts, include_pending }: Pick<CubeQuery, 'date' | 'accounts' | 'include_pending'>) =>
-    source.grid({ date, ...(accounts !== undefined && { accounts }), ...(include_pending !== undefined && { include_pending }) });
+  /** The grid, and the metrics some rule of their own answers in it. */
+  const readGrid = ({ date, accounts, include_pending }: Pick<CubeQuery, 'date' | 'accounts' | 'include_pending'>) => {
+    const pending = include_pending !== undefined && { include_pending };
+    const grid = source.grid({ date, ...(accounts !== undefined && { accounts }), ...pending });
+    const ruled = ruledMetrics([...grid.combination, ...grid.account], ({ account, product, metric }) =>
+      source.ruled({ date, account, ...(product !== undefined && { product }), metric, ...pending }),
+    );
+    return { ...grid, ruled };
+  };
 
   return {
     get situations() {
@@ -196,8 +203,8 @@ export function createView(source: ViewSource): View {
     slice({ situation, axis, id, date, accounts, include_pending }) {
       const [{ grid, plan }, chosen] = readInSituation(situation, () => {
         const [read, shown] = readBoth(() => readGrid({ date, accounts, include_pending }), () => readSlicing({ mode: 'slice', axis, id }));
-        const combination = keepRuled(read.combination.map(({ metric, result }) => ({ metric, ruled: isRuled(result) }))).metrics;
-        const plate = keepRuled(read.account.map(({ metric, result }) => ({ metric, ruled: isRuled(result) }))).metrics;
+        const combination = keepRuled(read.combination.map(({ metric }) => ({ metric, ruled: read.ruled.has(metric) }))).metrics;
+        const plate = keepRuled(read.account.map(({ metric }) => ({ metric, ruled: read.ruled.has(metric) }))).metrics;
         const products = source.taxonomy.products.map((product) => product.id);
         return { grid: read, plan: planSlice(shown.axis, shown.id, { accounts: read.accounts, products, combination, plate }) };
       });
@@ -210,7 +217,7 @@ export function createView(source: ViewSource): View {
       const slot = ({ result, ...at }: { account: string; product?: string; metric: string; result: CellResult }) => ({
         ...at,
         display: reduceCell(toInput(result), undefined),
-        ruled: isRuled(result),
+        ruled: grid.ruled.has(at.metric),
       });
       const model = layoutCube({
         accounts: grid.accounts,

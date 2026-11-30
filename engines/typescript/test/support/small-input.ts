@@ -21,15 +21,17 @@ export function rule(fields: RuleFields): Record<string, unknown> {
 export const ineligible = (fields: RuleFields): Record<string, unknown> =>
   rule({ metric: 'eligibility', state: 'ineligible', value: undefined, ...fields });
 
-export function smallInput(rules: readonly Record<string, unknown>[]): DatasetInput {
+/** `more` adds products and metrics after the ones every small input has. */
+export function smallInput(rules: readonly Record<string, unknown>[], more: { products?: readonly object[]; metrics?: readonly object[] } = {}): DatasetInput {
   return {
     taxonomy: {
       schema_version: 1,
       accounts: [{ id: 'a', name: 'A' }],
-      products: [{ id: 'p', name: 'P', kind: 'stock', listing: 'kr' }],
+      products: [{ id: 'p', name: 'P', kind: 'stock', listing: 'kr' }, ...(more.products ?? [])],
       metrics: [
         { id: 'eligibility', name: 'E', scope: 'combination' },
         { id: 'fee', name: 'F', scope: 'combination' },
+        ...(more.metrics ?? []),
       ],
       components: [
         { id: 'c1', name: 'C1' },
