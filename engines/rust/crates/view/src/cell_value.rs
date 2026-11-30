@@ -45,6 +45,40 @@ impl Kind {
     }
 }
 
+impl CellValue {
+    /// The `kind` of CELL_VALUE.md "결과".
+    pub fn kind(&self) -> &'static str {
+        match self {
+            CellValue::Blank => "blank",
+            CellValue::Shown(shown) => shown.kind.id(),
+        }
+    }
+
+    /// The text the cell shows, empty when blank.
+    pub fn text(&self) -> &str {
+        match self {
+            CellValue::Blank => "",
+            CellValue::Shown(shown) => shown.kind.text(),
+        }
+    }
+
+    /// The footnote sentences in order, each once. Empty when blank.
+    pub fn footnotes(&self) -> &[String] {
+        match self {
+            CellValue::Blank => &[],
+            CellValue::Shown(shown) => &shown.footnotes,
+        }
+    }
+
+    /// Whether the value comes from a rule not in force yet. Never when blank.
+    pub fn pending(&self) -> bool {
+        match self {
+            CellValue::Blank => false,
+            CellValue::Shown(shown) => shown.pending,
+        }
+    }
+}
+
 impl Shown {
     /// `footnoted` in listing order, after the pending footnote if any.
     fn new(kind: Kind, footnoted: Vec<String>, pending: bool) -> Shown {
@@ -152,21 +186,13 @@ impl Serialize for CellValue {
     /// The keys of the contract cases. A key that does not apply is absent.
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let mut map = serializer.serialize_map(None)?;
-        match self {
-            CellValue::Blank => {
-                map.serialize_entry("kind", "blank")?;
-                map.serialize_entry("text", "")?;
-            }
-            CellValue::Shown(shown) => {
-                map.serialize_entry("kind", shown.kind.id())?;
-                map.serialize_entry("text", shown.kind.text())?;
-                if !shown.footnotes.is_empty() {
-                    map.serialize_entry("footnotes", &shown.footnotes)?;
-                }
-                if shown.pending {
-                    map.serialize_entry("pending", &true)?;
-                }
-            }
+        map.serialize_entry("kind", self.kind())?;
+        map.serialize_entry("text", self.text())?;
+        if !self.footnotes().is_empty() {
+            map.serialize_entry("footnotes", self.footnotes())?;
+        }
+        if self.pending() {
+            map.serialize_entry("pending", &true)?;
         }
         map.end()
     }

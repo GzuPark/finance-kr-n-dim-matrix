@@ -1,7 +1,7 @@
 #![allow(dead_code, reason = "each test file uses part of the shared helpers")]
 
 use matrix_query::{CellQuery, DatasetText, Matrix};
-use matrix_view::{Situation, cell_value};
+use matrix_view::{CellValue, Situation, cell_value};
 use serde_json::{Value, json};
 
 const TAXONOMY: &str = r#"{
@@ -55,6 +55,22 @@ pub fn shown_in(
     rules: &[Value],
     situation: Option<Situation>,
 ) -> Result<Value, String> {
+    serde_json::to_value(value_in(metric, rules, situation)?).map_err(|error| error.to_string())
+}
+
+/// The value of the `tax` cell, with pending rules included.
+pub fn value_of(
+    rules: &[Value],
+    situation: Option<Situation>,
+) -> Result<Option<CellValue>, String> {
+    value_in("tax", rules, situation)
+}
+
+fn value_in(
+    metric: &str,
+    rules: &[Value],
+    situation: Option<Situation>,
+) -> Result<Option<CellValue>, String> {
     let text = json!({ "schema_version": 1, "rules": rules }).to_string();
     let matrix = Matrix::new(&DatasetText {
         taxonomy: TAXONOMY,
@@ -70,8 +86,7 @@ pub fn shown_in(
         include_pending: true,
         include_unverified: false,
     };
-    let value = cell_value(&matrix, &query, situation).map_err(|error| error.to_string())?;
-    serde_json::to_value(value).map_err(|error| error.to_string())
+    cell_value(&matrix, &query, situation).map_err(|error| error.to_string())
 }
 
 pub struct Files {
