@@ -4,10 +4,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import type { CubeModel, Point } from '../view/index.ts';
 import { boundsKey, startView } from './camera.ts';
+import { buildAxes } from './axes.ts';
+import type { Axes } from './axes.ts';
 import { backgroundOf } from './background.ts';
 import { buildCells, cellExtent } from './cells.ts';
 import { disposeTree } from './dispose.ts';
-import { appearanceOf } from './palette.ts';
+import { THEME_COLORS, appearanceOf } from './palette.ts';
 import type { Appearance } from './palette.ts';
 
 export type Renderer = {
@@ -71,11 +73,13 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   const scene = buildScene(gl, appearance);
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 1000);
   let drawn: Group | undefined;
+  let axes: Axes | undefined;
   let extent: readonly Point[] = [];
   let fittedTo: string | undefined;
   let disposed = false;
 
   const render = () => {
+    axes?.face(camera);
     gl.render(scene, camera);
   };
 
@@ -126,9 +130,10 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
       show: (model) => {
         if (disposed) return;
         if (drawn !== undefined) disposeTree(drawn);
-        drawn = new Group().add(buildCells(model.cells));
+        axes = buildAxes(model.axes, THEME_COLORS[appearance.theme].label);
+        drawn = new Group().add(buildCells(model.cells), axes.group);
         scene.add(drawn);
-        extent = cellExtent(model.cells);
+        extent = [...cellExtent(model.cells), ...axes.extent];
         const key = boundsKey(extent);
         if (key !== fittedTo) {
           fittedTo = key;
