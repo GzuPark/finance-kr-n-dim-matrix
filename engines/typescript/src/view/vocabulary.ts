@@ -44,4 +44,4 @@ export const REQUIREMENT_TEXT = '요건 있음';
 export const PENDING_FOOTNOTE = '시행되지 않은 안';
 
 /** The fixed title of each axis of the cube. */
-export const AXIS_TITLES = { account: '계좌', product: '상품', metric: '항목', plateMetric: '계좌 단위 항목' } as const;
+export const AXIS_TITLES = { account: '계좌', product: '상품', metric: '항목' } as const;

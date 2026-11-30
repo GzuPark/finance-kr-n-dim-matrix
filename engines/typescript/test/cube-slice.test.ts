@@ -27,13 +27,13 @@ function pulled(cube: CubeModel) {
 const MODES = ['slice', 'front'] as const;
 
 for (const mode of MODES) {
-  test(`${mode}: 큐브 항목의 단면은 앞으로 빠지고 판은 모두 흐려진다`, () => {
+  test(`${mode}: 큐브 항목의 단면은 앞으로 빠지고 판은 없다`, () => {
     const out = pulled(cubeOf({ mode, axis: 'metric', id: 'n' }));
 
     assert.deepStrictEqual(out.map(key), ['a/p/n', 'a/q/n', 'a/r/n', 'b/p/n', 'b/q/n', 'b/r/n', 'c/p/n', 'c/q/n', 'c/r/n']);
     assert.ok(out.every((cell) => cell.at[2] === 3.5), '맨 앞 줄보다 두 칸 앞이다');
     assert.deepStrictEqual(out.map((cell) => [cell.at[0], cell.at[1]]), full.cells.filter((cell) => cell.metric === 'n').map((cell) => [cell.at[0], cell.at[1]]));
-    assert.ok(cubeOf({ mode, axis: 'metric', id: 'n' }).cells.filter((cell) => cell.product === undefined).every((cell) => cell.dimmed));
+    assert.ok(cubeOf({ mode, axis: 'metric', id: 'n' }).cells.every((cell) => cell.product !== undefined), '판의 칸이 없다');
   });
 
   test(`${mode}: 계좌 단위 항목의 단면은 판의 줄이 판의 앞으로 두 칸 빠진다`, () => {
@@ -41,7 +41,7 @@ for (const mode of MODES) {
     const out = pulled(cube);
 
     assert.deepStrictEqual(out.map(key), ['a/-/cap', 'b/-/cap', 'c/-/cap']);
-    assert.ok(out.every((cell) => cell.at[2] === 2.5 && cell.at[1] === home.get(key(cell))?.at[1]), '판 항목의 앞줄보다 두 칸 앞이고 높이는 그대로이다');
+    assert.ok(out.every((cell) => cell.at[2] === 2.5 && cell.at[1] === -3), '판 항목의 앞줄보다 두 칸 앞이고 높이는 판의 높이이다');
     assert.ok(cube.cells.filter((cell) => cell.product !== undefined).every((cell) => cell.dimmed));
   });
 
@@ -52,17 +52,17 @@ for (const mode of MODES) {
     assert.equal(out.length, 3 * 4 + 2);
     assert.ok(out.some((cell) => cell.product === undefined), '판의 칸이 따라온다');
     assert.ok(out.every((cell) => cell.at[0] === -3), '맨 왼쪽 계좌보다 두 칸 왼쪽이다');
-    for (const cell of out) assert.deepStrictEqual([cell.at[1], cell.at[2]], [home.get(key(cell))?.at[1], home.get(key(cell))?.at[2]]);
+    for (const cell of out.filter((candidate) => candidate.product !== undefined)) assert.deepStrictEqual([cell.at[1], cell.at[2]], [home.get(key(cell))?.at[1], home.get(key(cell))?.at[2]]);
   });
 
-  test(`${mode}: 상품의 단면은 위로 빠지고 판은 흐려진다`, () => {
+  test(`${mode}: 상품의 단면은 위로 빠지고 판은 없다`, () => {
     const cube = cubeOf({ mode, axis: 'product', id: 'q' });
     const out = pulled(cube);
 
     assert.deepStrictEqual(new Set(out.map((cell) => cell.product)), new Set(['q']));
     assert.equal(out.length, 3 * 4);
     assert.ok(out.every((cell) => cell.at[1] === 3), '맨 위 상품보다 두 칸 위이다');
-    assert.ok(cube.cells.filter((cell) => cell.product === undefined).every((cell) => cell.dimmed));
+    assert.ok(cube.cells.every((cell) => cell.product !== undefined), '판의 칸이 없다');
   });
 }
 
@@ -88,7 +88,9 @@ test('정면 보기에서는 축의 제목과 화살표가 없고 단면 보기�
 test('칸의 모양과 색은 보기와 상관없다', () => {
   const shown = cubeOf({ mode: 'slice', axis: 'account', id: 'a' });
 
-  assert.deepStrictEqual(shown.cells.map(({ account, product, metric, shape }) => [account, product, metric, shape]), full.cells.map(({ account, product, metric, shape }) => [account, product, metric, shape]));
+  const shapes = (cube: CubeModel) => cube.cells.filter((cell) => cell.product !== undefined).map(({ account, product, metric, shape }) => [account, product, metric, shape]);
+
+  assert.deepStrictEqual(shapes(shown), shapes(full));
 });
 
 test('넣은 계좌만 큐브에 있고 단면은 그 가운데 하나이다', () => {

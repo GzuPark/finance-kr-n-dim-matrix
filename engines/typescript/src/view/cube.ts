@@ -1,7 +1,7 @@
 import { fullView } from './cube-view.ts';
 import { keepRuled } from './input.ts';
 import { focusOn, headersOn, label } from './front.ts';
-import { notInCube, pullOut } from './slice.ts';
+import { notInCube, pullOut, withSlice } from './slice.ts';
 import { planSlice, readingOrder, sliceableIn } from './slice-table.ts';
 import type { CubeInput, CubeSlot } from './input.ts';
 import type { AxisEdge, CellDisplay, CubeAxis, CubeCell, CubeModel, CubeTone, CubeView, DisplayKind, Point } from './model.ts';
@@ -50,18 +50,18 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
     dimmed: false,
     ...look(slot.display),
   });
-  const slots = [...combination.kept, ...plate.kept];
-  const placed = [
-    ...combination.kept.map((slot) => cell(slot, down(products.indexOf(slot.product ?? ''), m), across(combination.metrics.indexOf(slot.metric), p))),
-    ...plate.kept.map((slot) => cell(slot, plateY, across(plate.metrics.indexOf(slot.metric), plate.metrics.length))),
-  ];
   const shape = { accounts, products, combination: combination.metrics, plate: plate.metrics };
   const sliceable = sliceableIn(shape);
   if (n === 0) {
     if (view.mode !== 'full') throw notInCube(view);
     return { accounts: [], cells: [], axes: [], view: fullView(), sliceable, headers: [] };
   }
-
+  const plateSlots = plate.kept.filter((slot) => withSlice(view, slot));
+  const slots = [...combination.kept, ...plateSlots];
+  const placed = [
+    ...combination.kept.map((slot) => cell(slot, down(products.indexOf(slot.product ?? ''), m), across(combination.metrics.indexOf(slot.metric), p))),
+    ...plateSlots.map((slot) => cell(slot, plateY, across(plate.metrics.indexOf(slot.metric), plate.metrics.length))),
+  ];
   const q = plate.metrics.length;
   const pulled = view.mode === 'full' ? placed : pullOut(placed, view, { right: (n - 1) / 2, top: (m - 1) / 2, front: (p - 1) / 2, plateFront: (q - 1) / 2 });
   const cells =
@@ -84,15 +84,10 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
     return { from: end(-1), to: end(1), away };
   };
   const axes: CubeAxis[] = [];
-  if (p > 0 || q > 0) {
-    /** Over the cube's back and front rows, or over the plate's when the cube has no rows. */
-    const [lid, rows] = p > 0 ? [top + 1, front] : [plateY + 1, (q - 1) / 2];
-    axes.push({ axis: 'account', plate: false, text: AXIS_TITLES.account, edges: [edge(0, n, 1, [0, lid, -rows], up), edge(0, n, 1, [0, lid, rows], up)] });
-  }
   if (p > 0) {
+    axes.push({ axis: 'account', text: AXIS_TITLES.account, edges: [edge(0, n, 1, [0, top + 1, back], up), edge(0, n, 1, [0, top + 1, front], up)] });
     axes.push({
       axis: 'product',
-      plate: false,
       text: AXIS_TITLES.product,
       edges: [
         edge(1, m, -1, [left, 0, front], toLeft),
@@ -103,13 +98,9 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
     });
     axes.push({
       axis: 'metric',
-      plate: false,
       text: AXIS_TITLES.metric,
       edges: [edge(2, p, 1, [left, top + 1, 0], toLeft), edge(2, p, 1, [right, bottom, 0], toRight), edge(2, p, 1, [right, top + 1, 0], toRight), edge(2, p, 1, [left, bottom, 0], toLeft)],
     });
-  }
-  if (q > 0) {
-    axes.push({ axis: 'metric', plate: true, text: AXIS_TITLES.plateMetric, edges: [edge(2, q, 1, [right, plateY, 0], toRight), edge(2, q, 1, [left, plateY, 0], toLeft)] });
   }
   return { accounts: [...accounts], cells, axes: view.mode === 'front' ? [] : axes, view, sliceable, ...(focus && { focus }), headers };
 }
