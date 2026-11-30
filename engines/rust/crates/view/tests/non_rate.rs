@@ -115,7 +115,7 @@ fn a_domestic_rate_on_an_amount_is_left_to_the_rate_step() {
         rate("0.1", "dividend"),
     ];
 
-    assert_ne!(cell(entries).unwrap()["kind"], json!("exempt"));
+    assert_eq!(cell(entries).unwrap(), Value::Null);
 }
 
 fn duration(years: u64) -> Value {
@@ -269,5 +269,5 @@ fn a_foreign_only_rate_is_left_to_the_rate_step() {
         "foreign_withholding_tax",
     )];
 
-    assert_ne!(cell(entries).unwrap()["kind"], json!("not_applicable"));
+    assert_eq!(cell(entries).unwrap(), Value::Null);
 }
