@@ -312,6 +312,23 @@ fn a_rule_whose_period_cannot_be_read_is_malformed() {
 }
 
 #[test]
+fn a_rule_whose_legal_or_review_status_cannot_be_read_is_malformed() {
+    let files = support::files("tests/contract/data").unwrap();
+    let legal = support::rules_file(&[support::rule("legal", json!({"legal_status": 1}))]);
+    let review = support::rules_file(&[support::rule("review", json!({"review_status": null}))]);
+    let mut input = files.input();
+    input.rules = vec![("a.json", &legal), ("b.json", &review)];
+
+    assert_eq!(
+        problems_of(&input),
+        vec![
+            malformed("a.json", item("rules", 0)),
+            malformed("b.json", item("rules", 0)),
+        ]
+    );
+}
+
+#[test]
 fn a_file_that_is_not_an_object_is_malformed() {
     let files = support::files("tests/contract/data").unwrap();
     let mut input = files.input();

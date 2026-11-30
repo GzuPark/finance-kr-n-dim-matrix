@@ -119,6 +119,28 @@ fn proposed_and_passed_rules_count_only_when_pending_rules_are_included() {
     );
 }
 
+#[test]
+fn unverified_rules_count_only_when_unverified_rules_are_included() {
+    let matrix = matrix(&[
+        support::rule("a_verified", json!({"review_status": "verified"})),
+        support::rule("b_checked", json!({"review_status": "source_checked"})),
+        support::rule("c_conflict", json!({"review_status": "conflict"})),
+        support::rule("d_unverified", json!({"review_status": "unverified"})),
+    ])
+    .unwrap();
+    let ids = |include_unverified: bool| -> Vec<String> {
+        let mut cell = query("general", None, "sell_transaction_tax");
+        cell.include_unverified = include_unverified;
+        rule_ids(&answer(&matrix, &cell).unwrap())
+    };
+
+    assert_eq!(ids(false), ["a_verified", "b_checked", "c_conflict"]);
+    assert_eq!(
+        ids(true),
+        ["a_verified", "b_checked", "c_conflict", "d_unverified"]
+    );
+}
+
 fn rule_ids(answer: &Value) -> Vec<String> {
     answer
         .get("entries")

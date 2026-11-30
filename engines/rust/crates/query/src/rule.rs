@@ -15,6 +15,7 @@ pub(crate) struct Rule {
     pub(crate) effective_from: String,
     pub(crate) effective_to: Option<String>,
     pub(crate) pending: bool,
+    pub(crate) unverified: bool,
     pub(crate) recorded: Value,
 }
 
@@ -51,6 +52,7 @@ impl Rule {
                 Some(_) => return None,
             },
             pending: is_pending(&text(&recorded, "legal_status")?),
+            unverified: text(&recorded, "review_status")? == "unverified",
             recorded,
         })
     }
