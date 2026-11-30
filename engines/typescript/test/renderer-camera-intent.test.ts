@@ -102,3 +102,10 @@ test('사용자가 움직인 시점으로 정면에서 돌아오면 가로세로
 
   assert.equal(afterResize(back, 1, 2, TURNED).change, 'limits');
 });
+
+test('처음 그린 것이 정면이면 정면을 나올 때 기본 방향으로 맞춘다', () => {
+  const front = afterShow(START, { mode: 'front', key: FRONT, drawn: undefined }).state;
+  const facing = pose([0, 1, 0]);
+
+  assert.deepEqual(afterShow(front, { mode: 'slice', key: SLICE, drawn: still(facing) }).placement, { kind: 'fit', direction: undefined });
+});
