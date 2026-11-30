@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use serde::Serialize;
 
-use crate::cell::{CellResult, Target, ValidCell, find, in_period, resolve, select};
+use crate::cell::{CellResult, Target, ValidCell, find, has_own_rule, in_period, resolve, select};
 use crate::day::Day;
 use crate::error::{DateKey, IdKind, QueryError, QueryProblem};
 use crate::rule::Rule;
@@ -16,6 +16,17 @@ pub struct GridQuery<'a> {
     pub accounts: Option<&'a [&'a str]>,
     /// The axis to fix. `None` asks the full grid.
     pub slice: Option<GridSlice<'a>>,
+    pub include_pending: bool,
+    pub include_unverified: bool,
+}
+
+/// The accounts and flags of a grid, without a slice: whether a metric stays
+/// depends on every product of the included accounts.
+#[derive(Debug, Clone, Copy)]
+pub struct RuledMetricsQuery<'a> {
+    pub date: &'a str,
+    /// The accounts to include. `None` selects the default accounts.
+    pub accounts: Option<&'a [&'a str]>,
     pub include_pending: bool,
     pub include_unverified: bool,
 }
@@ -201,6 +212,41 @@ pub(crate) fn grid(
         combination,
         account: account_cells,
     })
+}
+
+/// The metrics, in taxonomy order, with a rule of their own in some cell of
+/// the included accounts. A rule an ineligible combination hides counts; the
+/// ineligible answer the other metrics inherit from `eligibility` does not.
+pub(crate) fn ruled_metrics<'t>(
+    taxonomy: &'t Taxonomy,
+    rules: &[Rule],
+    query: &RuledMetricsQuery<'_>,
+) -> Result<Vec<&'t str>, QueryError> {
+    let (date, accounts) = select_accounts(taxonomy, rules, query.date, None, query.accounts)?;
+    let ruled = |target| {
+        has_own_rule(
+            rules,
+            &ValidCell::on(
+                date,
+                target,
+                query.include_pending,
+                query.include_unverified,
+            ),
+        )
+    };
+    Ok(taxonomy
+        .metrics()
+        .iter()
+        .filter(|metric| {
+            accounts.iter().any(|account| {
+                Target::account(account, metric).is_some_and(ruled)
+                    || taxonomy.products().iter().any(|product| {
+                        Target::combination(account, product, metric).is_some_and(ruled)
+                    })
+            })
+        })
+        .map(Metric::id)
+        .collect())
 }
 
 /// The date and the accounts to include, in taxonomy order, after checking
