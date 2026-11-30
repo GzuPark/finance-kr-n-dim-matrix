@@ -3,12 +3,12 @@ import { test } from 'node:test';
 
 import { createView } from '../src/index.ts';
 import type { CubeCell, CubeModel, CubeView } from '../src/index.ts';
-import { DATE, fakeSource, RATE, UNKNOWN, valued } from './support/cube-source.ts';
+import { DATE, fakeSource, plateY, RATE, UNKNOWN, valued } from './support/cube-source.ts';
 import type { Axes } from './support/cube-source.ts';
 
-/** Three accounts, three products, four cube metrics and two plate metrics. The plate stands at y = -3. */
+/** Three accounts, three products, four cube metrics and two plate metrics. The plate row stands directly under the lowest product row. */
 const AXES: Axes = { accounts: ['a', 'b', 'c'], products: ['p', 'q', 'r'], combination: ['m', 'n', 'o', 'x'], plate: ['fee', 'cap'] };
-const PLATE_Y = -3;
+const PLATE_Y = plateY(3);
 const view = createView(fakeSource(AXES, () => valued(RATE)));
 const cubeOf = (shown: CubeView, source = view): CubeModel => source.cube({ date: DATE, view: shown });
 const plateOf = (cube: CubeModel): CubeCell[] => cube.cells.filter((cell) => cell.product === undefined);

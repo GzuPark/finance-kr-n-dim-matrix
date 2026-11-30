@@ -51,3 +51,6 @@ export function fakeSource(axes: Axes, answer: Answer, asked: GridQuery[] = []):
     rule: (id) => ({ legal_status: id === 'later' ? 'proposed' : 'enacted' }) as Rule,
   };
 }
+
+/** Height of the account-scope row for `products` products: directly under the lowest product row (-(n - 1) / 2) with a quarter-cell sliver between. */
+export const plateY = (products: number): number => -(products - 1) / 2 - 1.25;

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { createView, QueryError } from '../src/index.ts';
 import type { CellResult, CubeView, GridQuery, Point, ViewSource } from '../src/index.ts';
-import { DATE, fakeSource, RATE, stated, UNKNOWN, valued } from './support/cube-source.ts';
+import { DATE, fakeSource, plateY, RATE, stated, UNKNOWN, valued } from './support/cube-source.ts';
 import type { Answer, Axes } from './support/cube-source.ts';
 
 const ONE: Axes = { accounts: ['a'], products: ['p'], combination: ['m'] };
@@ -171,7 +171,7 @@ test('계좌 단위 항목은 상품 없이 큐브 아래 판에 계좌와 같�
     ['a', 'cap', -2.5, 0.5],
   ]);
   assert.ok(plate.every((cell) => cell.at[1] === plate[0]?.at[1]), '판의 칸은 한 높이에 놓인다');
-  assert.ok((plate[0]?.at[1] ?? 0) <= lowest - 2, '큐브 바로 아래에 빈 줄 하나를 두고 놓인다');
+  assert.equal(plate[0]?.at[1], lowest - 1.25, '가장 아래 상품 줄 바로 아래에 작은 틈만 두고 놓인다');
 });
 
 test('조합 칸이 먼저, 판의 칸이 나중에 나온다', () => {
@@ -183,7 +183,7 @@ test('조합 칸이 먼저, 판의 칸이 나중에 나온다', () => {
 test('판의 칸에도 같은 모양과 색을 쓴다', () => {
   const cube = cubeOf({ ...ONE, plate: ['fee'] }, (_a, product) => (product === undefined ? stated('exempt') : valued(RATE)), ON_A);
 
-  assert.deepStrictEqual(cube.cells.at(-1), { account: 'a', metric: 'fee', at: [-2, -2, 0], dimmed: false, shape: 'block', tone: 'exempt' });
+  assert.deepStrictEqual(cube.cells.at(-1), { account: 'a', metric: 'fee', at: [-2, plateY(1), 0], dimmed: false, shape: 'block', tone: 'exempt' });
 });
 
 test('모든 칸이 규칙 없음인 계좌 단위 항목도 큐브에서 빠진다', () => {
@@ -195,7 +195,7 @@ test('모든 칸이 규칙 없음인 계좌 단위 항목도 큐브에서 빠진
 test('판의 높이는 조합 항목이 빠져도 상품의 수로 정해진다', () => {
   const cube = cubeOf({ ...ONE, products: ['p', 'q', 'r'], combination: ['m', 'gone'], plate: ['fee'] }, (_a, _p, metric) => (metric === 'gone' ? UNKNOWN : valued(RATE)), ON_A);
 
-  assert.deepStrictEqual(cube.cells.at(-1)?.at, [-2, -3, 0]);
+  assert.deepStrictEqual(cube.cells.at(-1)?.at, [-2, plateY(3), 0]);
 });
 
 type Cube = ReturnType<typeof cubeOf>;

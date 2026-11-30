@@ -34,6 +34,9 @@ function look(display: CellDisplay): Appearance {
 const across = (index: number, count: number) => index - (count - 1) / 2;
 const down = (index: number, count: number) => (count - 1) / 2 - index;
 
+/** How far below the lowest product row the account-scope metrics sit: next to it, with a sliver between so the two parts read as separate. */
+const PLATE_DROP = 1.25;
+
 export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
   const { accounts, products } = input;
   const combination = keepRuled(input.combination);
@@ -41,7 +44,7 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
   const n = accounts.length;
   const m = products.length;
   const p = combination.metrics.length;
-  const plateY = -(m - 1) / 2 - 2;
+  const plateY = -(m - 1) / 2 - PLATE_DROP;
   const cell = (slot: CubeSlot, y: number, z: number): CubeCell => ({
     account: slot.account,
     ...(slot.product !== undefined && { product: slot.product }),

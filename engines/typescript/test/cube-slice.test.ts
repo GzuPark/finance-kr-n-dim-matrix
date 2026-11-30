@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { createView, QueryError } from '../src/index.ts';
 import type { CubeCell, CubeModel, CubeView } from '../src/index.ts';
-import { DATE, fakeSource, RATE, UNKNOWN, valued } from './support/cube-source.ts';
+import { DATE, fakeSource, plateY, RATE, UNKNOWN, valued } from './support/cube-source.ts';
 import type { Axes } from './support/cube-source.ts';
 
 /** Three accounts, products and cube metrics, and two plate metrics, so that no count equals another. */
@@ -41,7 +41,7 @@ for (const mode of MODES) {
     const out = pulled(cube);
 
     assert.deepStrictEqual(out.map(key), ['a/-/cap', 'b/-/cap', 'c/-/cap']);
-    assert.ok(out.every((cell) => cell.at[2] === 2.5 && cell.at[1] === -3), '판 항목의 앞줄보다 두 칸 앞이고 높이는 판의 높이이다');
+    assert.ok(out.every((cell) => cell.at[2] === 2.5 && cell.at[1] === plateY(3)), '판 항목의 앞줄보다 두 칸 앞이고 높이는 판의 높이이다');
     assert.ok(cube.cells.filter((cell) => cell.product !== undefined).every((cell) => cell.dimmed));
   });
 
