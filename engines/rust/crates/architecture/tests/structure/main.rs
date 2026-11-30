@@ -1,8 +1,34 @@
 mod crates;
 mod fake;
+mod sources;
 mod workspace;
 
 use crates::{Violation, crate_violations};
+
+#[test]
+fn a_string_with_a_data_path_is_a_violation() {
+    let source = r#"
+        // data/rules/isa.json in a comment is not a string
+        fn paths() -> [&'static str; 4] {
+            ["../../data/rules/isa.json", "data/taxonomy.json", "my-data/x", "metadata/kind"]
+        }
+    "#;
+
+    assert_eq!(
+        sources::data_paths(source).unwrap(),
+        vec!["../../data/rules/isa.json", "data/taxonomy.json"]
+    );
+}
+
+#[test]
+fn a_data_path_inside_a_macro_is_a_violation() {
+    let source = r#"const TAXONOMY: &str = include_str!("../data/taxonomy.json");"#;
+
+    assert_eq!(
+        sources::data_paths(source).unwrap(),
+        vec!["../data/taxonomy.json"]
+    );
+}
 
 #[test]
 fn the_workspace_follows_the_crate_table() {
