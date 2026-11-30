@@ -24,10 +24,10 @@ export type CubeInput = {
   readonly plate: readonly CubeSlot[];
 };
 
-type Appearance = { readonly shape: 'block'; readonly tone: CubeTone } | { readonly shape: 'frame' };
+type Appearance = { readonly shape: 'block'; readonly tone: CubeTone } | { readonly shape: 'empty' };
 
 /** What each kind of display becomes. A new kind has to be placed here before the code compiles. */
-const LOOKS: Record<DisplayKind, Exclude<CubeTone, 'pending'> | 'frame'> = {
+const LOOKS: Record<DisplayKind, Exclude<CubeTone, 'pending'> | 'empty'> = {
   rate: 'value',
   amount: 'value',
   duration: 'value',
@@ -37,14 +37,14 @@ const LOOKS: Record<DisplayKind, Exclude<CubeTone, 'pending'> | 'frame'> = {
   exempt: 'exempt',
   deferred: 'deferred',
   allowed: 'allowed',
-  ineligible: 'frame',
-  not_applicable: 'frame',
-  blank: 'frame',
+  ineligible: 'empty',
+  not_applicable: 'empty',
+  blank: 'empty',
 };
 
 function look(display: CellDisplay): Appearance {
   const tone = LOOKS[display.kind];
-  if (tone === 'frame') return { shape: 'frame' };
+  if (tone === 'empty') return { shape: 'empty' };
   return { shape: 'block', tone: 'pending' in display && display.pending ? 'pending' : tone };
 }
 

@@ -83,8 +83,8 @@ const EMPTY: readonly (readonly [string, CellResult])[] = [
 ];
 
 for (const [name, result] of EMPTY) {
-  test(`${name} 칸은 빈 틀이다`, () => {
-    assert.deepStrictEqual(onlyCell(result), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], shape: 'frame' });
+  test(`${name} 칸은 빈칸이다`, () => {
+    assert.deepStrictEqual(onlyCell(result), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], shape: 'empty' });
   });
 }
 
@@ -96,8 +96,8 @@ test('정부안으로 정한 비과세도 pending 색이다', () => {
   assert.deepStrictEqual(onlyCell(stated('exempt', 'later'), true), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], shape: 'block', tone: 'pending' });
 });
 
-test('정부안으로 정한 불가 칸은 빈 틀 그대로이다', () => {
-  assert.deepStrictEqual(onlyCell({ status: 'ineligible', entries: [], eligibility_rule: 'later' }, true)?.shape, 'frame');
+test('정부안으로 정한 불가 칸은 빈칸 그대로이다', () => {
+  assert.deepStrictEqual(onlyCell({ status: 'ineligible', entries: [], eligibility_rule: 'later' }, true)?.shape, 'empty');
 });
 
 test('격자는 한 번만 읽고 날짜만 넘긴다', () => {
@@ -189,12 +189,12 @@ test('모든 칸이 규칙 없음인 항목은 큐브에서 빠지고 남은 항
   ]);
 });
 
-test('규칙 없는 칸이 섞인 항목은 모든 칸을 두고 규칙 없는 칸은 빈 틀이다', () => {
+test('규칙 없는 칸이 섞인 항목은 모든 칸을 두고 규칙 없는 칸은 빈칸이다', () => {
   const cube = cubeOf(SMALL, (account, _p, metric) => (metric === 'n' && account === 'a' ? UNKNOWN : valued(RATE)));
 
   assert.deepStrictEqual(cube.cells.filter((cell) => cell.metric === 'n').map((cell) => [cell.account, cell.shape]), [
-    ['a', 'frame'],
-    ['a', 'frame'],
+    ['a', 'empty'],
+    ['a', 'empty'],
     ['b', 'block'],
     ['b', 'block'],
   ]);
@@ -203,7 +203,7 @@ test('규칙 없는 칸이 섞인 항목은 모든 칸을 두고 규칙 없는 �
 test('불가나 해당 없음뿐인 항목은 규칙이 있는 것이므로 빠지지 않는다', () => {
   const cube = cubeOf(ONE, () => stated('not_applicable'));
 
-  assert.deepStrictEqual(cube.cells.map((cell) => cell.shape), ['frame']);
+  assert.deepStrictEqual(cube.cells.map((cell) => cell.shape), ['empty']);
 });
 
 const PLATED: Axes = { ...SMALL, plate: ['fee', 'cap'] };
