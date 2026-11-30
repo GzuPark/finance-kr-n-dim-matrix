@@ -12,7 +12,7 @@ const BEVEL_RADIUS = 0.07;
 const BEVEL_SEGMENTS = 3;
 
 function blockMaterial(): MeshPhysicalMaterial {
-  return new MeshPhysicalMaterial({ roughness: 0.28, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.12 });
+  return new MeshPhysicalMaterial({ roughness: 0.38, metalness: 0.1, clearcoat: 0.5, clearcoatRoughness: 0.35 });
 }
 
 function blocksOf(cells: readonly (CubeCell & { shape: 'block' })[]): InstancedMesh {
