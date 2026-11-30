@@ -58,6 +58,14 @@ pub enum DataProblem {
         input: String,
         rule: String,
     },
+    /// Rates that could answer one cell together add up to more than the
+    /// engine computes with exactly. `product` is `None` for a metric asked
+    /// per account.
+    UnsupportedRateSum {
+        account: String,
+        product: Option<String>,
+        metric: String,
+    },
 }
 
 impl fmt::Display for DataProblem {
@@ -95,6 +103,20 @@ impl fmt::Display for DataProblem {
                 formatter,
                 "{input}: rule {rule} has a rate the engine cannot compute exactly"
             ),
+            DataProblem::UnsupportedRateSum {
+                account,
+                product,
+                metric,
+            } => {
+                let product = product
+                    .as_ref()
+                    .map(|product| format!(", product {product}"))
+                    .unwrap_or_default();
+                write!(
+                    formatter,
+                    "rates of account {account}{product}, metric {metric} add up to more than the engine computes exactly"
+                )
+            }
         }
     }
 }

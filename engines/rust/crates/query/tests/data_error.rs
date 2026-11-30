@@ -516,3 +516,45 @@ fn a_rate_with_more_than_fifteen_places_or_too_large_to_hold_is_unsupported() {
         ]
     );
 }
+
+fn fee_rule(id: &str, products: &[&str], rate: &str) -> serde_json::Value {
+    support::rule(
+        id,
+        json!({
+            "metric": "sample_fee",
+            "products": products,
+            "state": "value",
+            "value": {"type": "rate", "rate": rate, "base": "sale_proceeds"}
+        }),
+    )
+}
+
+#[test]
+fn rates_of_one_cell_adding_up_to_more_than_a_thousand_are_unsupported() {
+    let files = support::files("tests/contract/data").unwrap();
+    let mut input = files.input();
+    let rules = support::rules_file(&[
+        fee_rule("a", &["sample_product", "us_stock"], "600"),
+        fee_rule("b", &["sample_product"], "400.000000000000001"),
+        fee_rule("c", &["us_stock"], "400"),
+        rate_rule("d", "600"),
+        rate_rule("e", "400.000000000000001"),
+    ]);
+    input.rules = vec![("a.json", &rules)];
+
+    assert_eq!(
+        problems_of(&input),
+        vec![
+            DataProblem::UnsupportedRateSum {
+                account: "general".to_owned(),
+                product: None,
+                metric: "sample_limit".to_owned(),
+            },
+            DataProblem::UnsupportedRateSum {
+                account: "general".to_owned(),
+                product: Some("sample_product".to_owned()),
+                metric: "sample_fee".to_owned(),
+            },
+        ]
+    );
+}
