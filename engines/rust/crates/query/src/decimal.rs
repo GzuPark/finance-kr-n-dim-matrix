@@ -36,6 +36,16 @@ impl Decimal {
         })
     }
 
+    /// The value times 10 to the power of `scale`.
+    pub fn units(self) -> u128 {
+        self.units
+    }
+
+    /// The places after the point the value is held with.
+    pub fn scale(self) -> u32 {
+        self.scale
+    }
+
     /// The units when held with `scale` places, which is at least `self.scale`.
     fn at(self, scale: u32) -> u128 {
         self.units * 10u128.pow(scale - self.scale)
