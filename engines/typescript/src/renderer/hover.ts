@@ -4,6 +4,7 @@ import type { PerspectiveCamera } from 'three';
 import type { Blocks, BlockCell } from './cells.ts';
 import { hoverNotice } from './highlight.ts';
 import type { Highlight } from './highlight.ts';
+import { frontmost } from './pick.ts';
 import type { Hit } from './renderer.ts';
 
 /** What the pointer wiring reads from the renderer, each time it asks. */
@@ -25,10 +26,11 @@ export type Hover = {
   /** Like `hide`, and forgets the pointer too. */
   clear(): void;
   onHover(listener: (hit: Hit | undefined) => void): void;
-  /** The solid block under the point (CSS pixels from the canvas's top-left), or `undefined` when there is none or the blocks are moving. */
-  cellAt(x: number, y: number): BlockCell | undefined;
-  /** Whether a dimmed block is under the point. */
-  ghostAt(x: number, y: number): boolean;
+  /**
+   * The solid block under the point (CSS pixels from the canvas's top-left), `'ghost'` when a dimmed block is in
+   * front, or `undefined` when there is no block or the blocks are moving.
+   */
+  blockAt(x: number, y: number): BlockCell | 'ghost' | undefined;
   /** Stops listening to the canvas and lets go of the listener. */
   dispose(): void;
 };
@@ -40,17 +42,23 @@ export function createHover(canvas: HTMLCanvasElement, camera: PerspectiveCamera
   let pointer: { readonly x: number; readonly y: number } | undefined;
   let listener: ((hit: Hit | undefined) => void) | undefined;
 
-  const pick = (x: number, y: number, mesh: 'solid' | 'faint' = 'solid'): number | undefined => {
+  /** The instance of the solid block under the point, or `'ghost'` when a dimmed block is in front. */
+  const pick = (x: number, y: number): number | 'ghost' | undefined => {
     const blocks = source.blocks();
     if (blocks === undefined || canvas.clientWidth === 0 || canvas.clientHeight === 0) return undefined;
     ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    return raycaster.intersectObject(blocks[mesh])[0]?.instanceId;
+    const solid = raycaster.intersectObject(blocks.solid)[0];
+    const faint = raycaster.intersectObject(blocks.faint)[0];
+    const first = frontmost(solid?.distance, faint?.distance);
+    if (first === 'faint') return 'ghost';
+    return first === 'solid' ? solid?.instanceId : undefined;
   };
   const update = (pointerMoved: boolean): void => {
     const blocks = source.blocks();
     if (pointer === undefined || blocks === undefined || source.moving()) return;
-    const index = pick(pointer.x, pointer.y);
+    const under = pick(pointer.x, pointer.y);
+    const index = under === 'ghost' ? undefined : under;
     const notice = hoverNotice(hovered, index, pointerMoved);
     if (index !== hovered) {
       source.highlight()?.light(index === undefined ? undefined : blocks.solid, index);
@@ -61,11 +69,10 @@ export function createHover(canvas: HTMLCanvasElement, camera: PerspectiveCamera
     if (notice === 'hit' && cell !== undefined) listener?.({ cell, x: pointer.x, y: pointer.y });
     else if (notice === 'none') listener?.(undefined);
   };
-  const cellAt = (x: number, y: number): BlockCell | undefined => {
-    const index = source.moving() ? undefined : pick(x, y);
-    return index === undefined ? undefined : source.pickable()[index];
+  const blockAt = (x: number, y: number): BlockCell | 'ghost' | undefined => {
+    const under = source.moving() ? undefined : pick(x, y);
+    return under === undefined || under === 'ghost' ? under : source.pickable()[under];
   };
-  const ghostAt = (x: number, y: number): boolean => !source.moving() && pick(x, y, 'faint') !== undefined;
   const hide = (): void => {
     if (hovered === undefined) return;
     hovered = undefined;
@@ -90,8 +97,7 @@ export function createHover(canvas: HTMLCanvasElement, camera: PerspectiveCamera
     update,
     hide,
     clear,
-    cellAt,
-    ghostAt,
+    blockAt,
     onHover: (next) => {
       listener = next;
     },

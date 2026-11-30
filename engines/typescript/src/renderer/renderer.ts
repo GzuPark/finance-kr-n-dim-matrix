@@ -142,9 +142,9 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     () => motion !== undefined || cutShort,
     (x, y) => {
       if (motion !== undefined) return;
-      const cell = hover.cellAt(x, y);
+      const block = hover.blockAt(x, y);
       // A dimmed block is not pickable and is not empty space either, so a press on it leaves the pick as it is.
-      if (cell !== undefined || !hover.ghostAt(x, y)) pickListener?.(cell);
+      if (block !== 'ghost') pickListener?.(block);
     },
   );
   let interacting = false;
