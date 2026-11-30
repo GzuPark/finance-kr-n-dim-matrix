@@ -25,6 +25,8 @@ export type Hover = {
   /** Like `hide`, and forgets the pointer too. */
   clear(): void;
   onHover(listener: (hit: Hit | undefined) => void): void;
+  /** The solid block under the point (CSS pixels from the canvas's top-left), or `undefined` when there is none or the blocks are moving. */
+  cellAt(x: number, y: number): BlockCell | undefined;
   /** Stops listening to the canvas and lets go of the listener. */
   dispose(): void;
 };
@@ -57,6 +59,10 @@ export function createHover(canvas: HTMLCanvasElement, camera: PerspectiveCamera
     if (notice === 'hit' && cell !== undefined) listener?.({ cell, x: pointer.x, y: pointer.y });
     else if (notice === 'none') listener?.(undefined);
   };
+  const cellAt = (x: number, y: number): BlockCell | undefined => {
+    const index = source.moving() ? undefined : pick(x, y);
+    return index === undefined ? undefined : source.pickable()[index];
+  };
   const hide = (): void => {
     if (hovered === undefined) return;
     hovered = undefined;
@@ -81,6 +87,7 @@ export function createHover(canvas: HTMLCanvasElement, camera: PerspectiveCamera
     update,
     hide,
     clear,
+    cellAt,
     onHover: (next) => {
       listener = next;
     },
