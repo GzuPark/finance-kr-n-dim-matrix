@@ -1,7 +1,9 @@
 #![deny(clippy::float_arithmetic)]
 
 mod dataset;
+mod error;
 mod taxonomy;
 
-pub use dataset::{DataError, DatasetText, Matrix};
+pub use dataset::{DatasetText, Matrix};
+pub use error::{DataError, DataProblem};
 pub use taxonomy::{Member, Taxonomy};

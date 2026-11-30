@@ -3,6 +3,7 @@ use std::collections::btree_map::Entry;
 
 use serde_json::Value;
 
+use crate::error::{DataError, DataProblem};
 use crate::taxonomy::Taxonomy;
 
 /// The files the caller read, as text. `rules` pairs a name the caller chose
@@ -12,21 +13,6 @@ pub struct DatasetText<'a> {
     pub sources: &'a str,
     pub rules: Vec<(&'a str, &'a str)>,
 }
-
-/// The data could not be merged. The kinds of problems are decided in #98.
-#[derive(Debug)]
-pub struct DataError {
-    pub input: String,
-    pub message: String,
-}
-
-impl std::fmt::Display for DataError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(formatter, "{}: {}", self.input, self.message)
-    }
-}
-
-impl std::error::Error for DataError {}
 
 pub struct Matrix {
     taxonomy: Taxonomy,
@@ -94,8 +80,12 @@ fn index(
 }
 
 fn records(name: &str, text: &str, key: &str) -> Result<Vec<Value>, DataError> {
-    let mut file: Value =
-        serde_json::from_str(text).map_err(|parse| error(name, &parse.to_string()))?;
+    let mut file: Value = serde_json::from_str(text).map_err(|parse| {
+        DataError::new(vec![DataProblem::InvalidJson {
+            input: name.to_owned(),
+            message: parse.to_string(),
+        }])
+    })?;
     match file.get_mut(key).map(Value::take) {
         Some(Value::Array(items)) => Ok(items),
         _ => Err(error(name, &format!("no {key} list"))),
@@ -103,8 +93,8 @@ fn records(name: &str, text: &str, key: &str) -> Result<Vec<Value>, DataError> {
 }
 
 fn error(input: &str, message: &str) -> DataError {
-    DataError {
+    DataError::new(vec![DataProblem::Unreadable {
         input: input.to_owned(),
         message: message.to_owned(),
-    }
+    }])
 }
