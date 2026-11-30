@@ -8,6 +8,7 @@ import type { CubeHover } from './hover.ts';
 import { sameView, stepBack } from './view-state.ts';
 
 export type EngineState = {
+  /** The day the cube shows. */
   readonly date: string;
   /** The accounts in the cube, in taxonomy order. */
   readonly accounts: readonly string[];
@@ -25,7 +26,12 @@ export type Engine = {
   readonly state: EngineState;
   /** What the cube shows now. */
   readonly cube: CubeModel;
-  /** Throws `QueryError` for an unknown account and then changes nothing. */
+  /**
+   * Shows the cube of another day. Until `setAccounts` is called the accounts follow the default selection of the
+   * day. Throws `QueryError` for a date the query rejects and then changes nothing.
+   */
+  setDate(date: string): void;
+  /** Throws `QueryError` for an unknown account and then changes nothing. The chosen accounts stay when the date changes. */
   setAccounts(accounts: readonly string[]): void;
   /** Looks at the whole cube, a slice pulled out of it, or a slice head-on. Throws `QueryError` for a view the cube lacks and then changes nothing. */
   setView(view: CubeView): void;
@@ -51,12 +57,16 @@ export type Engine = {
   dispose(): void;
 };
 
+/** What the cube is asked for. `chosen` is absent until the caller picks accounts, and then the picked accounts stay across dates. */
+type Settings = { readonly date: string; readonly chosen: readonly string[] | undefined };
+
 /** Throws `QueryError` when `date` is not a day the query accepts. */
 export function createEngine(matrix: Matrix, options: { readonly date: string }): Engine {
   const view = createView(matrix);
-  const { date } = options;
-  let cube = view.cube({ date });
-  let state: EngineState = { date, accounts: cube.accounts, autoRotate: false, frontLocked: true, view: cube.view };
+  const queryOf = ({ date, chosen }: Settings) => ({ date, ...(chosen !== undefined && { accounts: chosen }) });
+  let settings: Settings = { date: options.date, chosen: undefined };
+  let cube = view.cube(queryOf(settings));
+  let state: EngineState = { date: settings.date, accounts: cube.accounts, autoRotate: false, frontLocked: true, view: cube.view };
   let renderer: Renderer | undefined;
   const listeners = new Set<(state: EngineState) => void>();
   const hoverListeners = new Set<(hover: CubeHover | undefined) => void>();
@@ -80,11 +90,19 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
   };
 
   /** `whole` shown in `wanted`, or `undefined` when the cube no longer has that account, product or metric to slice. */
-  const keeping = (whole: CubeModel, wanted: CubeView): CubeModel | undefined =>
-    wanted.mode !== 'full' && whole.sliceable[wanted.axis].includes(wanted.id) ? view.cube({ date, accounts: whole.accounts, view: wanted }) : undefined;
+  const keeping = (whole: CubeModel, next: Settings, wanted: CubeView): CubeModel | undefined =>
+    wanted.mode !== 'full' && whole.sliceable[wanted.axis].includes(wanted.id) ? view.cube({ ...queryOf(next), accounts: whole.accounts, view: wanted }) : undefined;
+
+  /** Shows the cube of `next` in the view that is looked at, or the whole cube when that view no longer stands. The cube is computed before anything changes, so a rejected `next` leaves everything as it was. */
+  const settle = (next: Settings): void => {
+    const whole = view.cube(queryOf(next));
+    const shown = keeping(whole, next, state.view) ?? whole;
+    settings = next;
+    show(shown, { date: next.date, accounts: shown.accounts });
+  };
 
   const setView = (wanted: CubeView): void => {
-    const next = view.cube({ date, accounts: state.accounts, view: wanted });
+    const next = view.cube({ ...queryOf(settings), accounts: state.accounts, view: wanted });
     if (sameView(next.view, state.view)) return;
     show(next, {});
   };
@@ -96,10 +114,16 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
     get cube() {
       return cube;
     },
+    setDate(date) {
+      if (date === settings.date) return;
+      settle({ ...settings, date });
+    },
     setAccounts(accounts) {
-      const whole = view.cube({ date, accounts });
+      const next = { ...settings, chosen: accounts };
+      const whole = view.cube(queryOf(next));
+      settings = { ...settings, chosen: whole.accounts };
       if (whole.accounts.join() === state.accounts.join()) return;
-      show(keeping(whole, state.view) ?? whole, { accounts: whole.accounts });
+      show(keeping(whole, settings, state.view) ?? whole, { accounts: whole.accounts });
     },
     setView,
     back() {
@@ -109,7 +133,7 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
     slice(options) {
       const { view: shown } = state;
       if (shown.mode === 'full') return undefined;
-      return view.slice({ date, accounts: state.accounts, axis: shown.axis, id: shown.id, ...options });
+      return view.slice({ date: state.date, accounts: state.accounts, axis: shown.axis, id: shown.id, ...options });
     },
     setAutoRotate(on) {
       if (on === state.autoRotate) return;
