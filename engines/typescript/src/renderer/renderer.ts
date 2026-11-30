@@ -1,4 +1,5 @@
 import { AmbientLight, Color, DirectionalLight, Group, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 import type { CubeModel, Point } from '../view/index.ts';
 import { boundsKey, startView } from './camera.ts';
@@ -23,6 +24,7 @@ export type RendererResult =
 
 const FOV = 50;
 const MAX_PIXEL_RATIO = 2;
+const AUTO_ROTATE_SPEED = 2;
 
 function getWebGL2(canvas: HTMLCanvasElement): WebGL2RenderingContext | null {
   try {
@@ -56,6 +58,22 @@ export function createRenderer(canvas: HTMLCanvasElement): RendererResult {
 
   const render = () => gl.render(scene, camera);
 
+  canvas.style.touchAction = 'none';
+  const controls = new OrbitControls(camera, canvas);
+  controls.enablePan = false;
+  controls.enableDamping = false;
+  controls.autoRotateSpeed = AUTO_ROTATE_SPEED;
+  controls.addEventListener('change', render);
+  let frame: number | undefined;
+  const spin = () => {
+    controls.update();
+    frame = requestAnimationFrame(spin);
+  };
+  const stopSpinning = () => {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+  };
+
   const resize = () => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
@@ -72,8 +90,12 @@ export function createRenderer(canvas: HTMLCanvasElement): RendererResult {
 
   const resetCamera = () => {
     const view = startView(extent, camera.aspect, FOV);
+    const distance = view.position.distanceTo(view.target);
     camera.position.copy(view.position);
-    camera.lookAt(view.target);
+    controls.target.copy(view.target);
+    controls.minDistance = view.radius / 2;
+    controls.maxDistance = distance * 3;
+    controls.update();
     render();
   };
 
@@ -93,13 +115,20 @@ export function createRenderer(canvas: HTMLCanvasElement): RendererResult {
           resetCamera();
         } else render();
       },
-      setAutoRotate: () => {},
+      setAutoRotate: (on) => {
+        if (disposed) return;
+        controls.autoRotate = on;
+        stopSpinning();
+        if (on) frame = requestAnimationFrame(spin);
+      },
       resetCamera: () => {
         if (!disposed) resetCamera();
       },
       dispose: () => {
         if (disposed) return;
         disposed = true;
+        stopSpinning();
+        controls.dispose();
         observer.disconnect();
         if (drawn !== undefined) disposeTree(drawn);
         gl.dispose();
