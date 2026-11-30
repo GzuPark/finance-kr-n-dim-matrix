@@ -277,14 +277,15 @@ fn unsupported_rate_sums(rule_lists: &[(&str, Vec<Rule>)]) -> Vec<DataProblem> {
         let Some(rate) = rule.rate_text().and_then(Decimal::rate) else {
             continue;
         };
-        let products: Vec<Option<&str>> = match &rule.products {
+        let products: BTreeSet<Option<&str>> = match &rule.products {
             Some(products) => products
                 .iter()
                 .map(|product| Some(product.as_str()))
                 .collect(),
-            None => vec![None],
+            None => BTreeSet::from([None]),
         };
-        for account in &rule.accounts {
+        let accounts: BTreeSet<&str> = rule.accounts.iter().map(String::as_str).collect();
+        for account in accounts {
             for product in &products {
                 sums.entry((account, *product, &rule.metric))
                     .or_default()
