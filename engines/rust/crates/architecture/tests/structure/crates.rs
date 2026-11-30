@@ -31,6 +31,22 @@ pub struct Node {
 #[derive(serde::Deserialize)]
 pub struct NodeDep {
     pub pkg: String,
+    pub dep_kinds: Vec<DepKind>,
+}
+
+impl NodeDep {
+    fn is_dev_only(&self) -> bool {
+        !self.dep_kinds.is_empty()
+            && self
+                .dep_kinds
+                .iter()
+                .all(|kind| kind.kind.as_deref() == Some("dev"))
+    }
+}
+
+#[derive(serde::Deserialize)]
+pub struct DepKind {
+    pub kind: Option<String>,
 }
 
 struct CrateRule {
@@ -157,6 +173,9 @@ fn reachable(from: &str, deps: &HashMap<&str, &[NodeDep]>) -> BTreeSet<String> {
     let mut stack = vec![from.to_owned()];
     while let Some(id) = stack.pop() {
         for dep in deps.get(id.as_str()).copied().unwrap_or_default() {
+            if dep.is_dev_only() {
+                continue;
+            }
             if seen.insert(dep.pkg.clone()) {
                 stack.push(dep.pkg.clone());
             }
