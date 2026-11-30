@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use crate::error::{DataError, DataProblem, IdKind, Place};
-use crate::taxonomy::Taxonomy;
+use crate::taxonomy::{Member, Taxonomy};
 
 /// The files the caller read, as text. `rules` pairs a name the caller chose
 /// (usually the file name) with that file's text.
@@ -31,38 +31,46 @@ impl Matrix {
     pub fn new(input: &DatasetText<'_>) -> Result<Matrix, DataError> {
         let mut problems = Vec::new();
         let taxonomy = keep(
-            read_lists("taxonomy", input.taxonomy, TAXONOMY_LISTS, &["id", "name"]),
+            read_lists("taxonomy", input.taxonomy, TAXONOMY_LISTS, Member::read),
             &mut problems,
         );
         let source_list = keep(
-            read_lists("sources", input.sources, ["sources"], &["id"]),
+            read_lists("sources", input.sources, ["sources"], Record::read),
             &mut problems,
         );
         let mut rule_files: Vec<&(&str, &str)> = input.rules.iter().collect();
         rule_files.sort();
-        let rule_lists: Vec<(&str, Vec<Value>)> = rule_files
+        let rule_lists: Vec<(&str, Vec<Record>)> = rule_files
             .into_iter()
             .filter_map(|(name, text)| {
-                keep(read_lists(name, text, ["rules"], &["id"]), &mut problems)
-                    .map(|[items]| (*name, items))
+                keep(
+                    read_lists(name, text, ["rules"], Record::read),
+                    &mut problems,
+                )
+                .map(|[records]| (*name, records))
             })
             .collect();
         if let Some(lists) = &taxonomy {
             for (kind, list) in TAXONOMY_KINDS.into_iter().zip(lists) {
-                problems.extend(duplicates(kind, list.iter().map(|item| ("taxonomy", item))));
+                problems.extend(duplicates(
+                    kind,
+                    list.iter().map(|member| ("taxonomy", member.id())),
+                ));
             }
         }
         if let Some([list]) = &source_list {
             problems.extend(duplicates(
                 IdKind::Source,
-                list.iter().map(|item| ("sources", item)),
+                list.iter().map(|record| ("sources", record.id.as_str())),
             ));
         }
         problems.extend(duplicates(
             IdKind::Rule,
-            rule_lists
-                .iter()
-                .flat_map(|(name, items)| items.iter().map(move |item| (*name, item))),
+            rule_lists.iter().flat_map(|(name, records)| {
+                records
+                    .iter()
+                    .map(move |record| (*name, record.id.as_str()))
+            }),
         ));
         if let Some([_, _, _, components]) = &taxonomy {
             problems.extend(unknown_components(components, &rule_lists));
@@ -75,7 +83,7 @@ impl Matrix {
 
         Ok(Matrix {
             taxonomy: Taxonomy::from_lists(taxonomy),
-            rules: by_id(rule_lists.into_iter().flat_map(|(_, items)| items)),
+            rules: by_id(rule_lists.into_iter().flat_map(|(_, records)| records)),
             sources: by_id(source_list),
         })
     }
@@ -95,31 +103,38 @@ impl Matrix {
     }
 }
 
+/// A rule or source as recorded, read only if it is an object with a string
+/// `id`.
+struct Record {
+    id: String,
+    value: Value,
+}
+
+impl Record {
+    fn read(value: Value) -> Option<Record> {
+        let id = value.get("id")?.as_str()?.to_owned();
+        Some(Record { id, value })
+    }
+}
+
 /// The read value, or `None` after moving its problems into `problems`.
 fn keep<T>(read: Result<T, Vec<DataProblem>>, problems: &mut Vec<DataProblem>) -> Option<T> {
     read.map_err(|found| problems.extend(found)).ok()
 }
 
-/// Items whose string `id` was already checked, keyed by that ID.
-fn by_id(items: impl IntoIterator<Item = Value>) -> BTreeMap<String, Value> {
-    items
+fn by_id(records: impl IntoIterator<Item = Record>) -> BTreeMap<String, Value> {
+    records
         .into_iter()
-        .map(|item| (id_of(&item).to_owned(), item))
+        .map(|record| (record.id, record.value))
         .collect()
 }
 
-/// Each ID that appears more than once among `items`, with every input it
+/// Each ID that appears more than once among `ids`, with every input it
 /// appears in.
-fn duplicates<'a>(
-    kind: IdKind,
-    items: impl Iterator<Item = (&'a str, &'a Value)>,
-) -> Vec<DataProblem> {
+fn duplicates<'a>(kind: IdKind, ids: impl Iterator<Item = (&'a str, &'a str)>) -> Vec<DataProblem> {
     let mut inputs: BTreeMap<&str, Vec<String>> = BTreeMap::new();
-    for (input, item) in items {
-        inputs
-            .entry(id_of(item))
-            .or_default()
-            .push(input.to_owned());
+    for (input, id) in ids {
+        inputs.entry(id).or_default().push(input.to_owned());
     }
     inputs
         .into_iter()
@@ -132,43 +147,43 @@ fn duplicates<'a>(
         .collect()
 }
 
-/// Each rule whose `component` is not one of the taxonomy's components.
-fn unknown_components(components: &[Value], rule_lists: &[(&str, Vec<Value>)]) -> Vec<DataProblem> {
-    let known: BTreeSet<&str> = components.iter().map(id_of).collect();
-    let mut rules: Vec<(&str, &Value)> = rule_lists
+/// Each rule whose `component` is not one of the taxonomy's components, in
+/// rule ID order.
+fn unknown_components(
+    components: &[Member],
+    rule_lists: &[(&str, Vec<Record>)],
+) -> Vec<DataProblem> {
+    let known: BTreeSet<&str> = components.iter().map(Member::id).collect();
+    let mut rules: Vec<(&str, &Record)> = rule_lists
         .iter()
-        .flat_map(|(name, rules)| rules.iter().map(move |rule| (*name, rule)))
+        .flat_map(|(name, records)| records.iter().map(move |record| (*name, record)))
         .collect();
-    rules.sort_by_key(|(name, rule)| (id_of(rule), *name));
+    rules.sort_by_key(|(name, record)| (record.id.as_str(), *name));
     rules
         .into_iter()
-        .filter_map(|(name, rule)| {
-            let component = match rule.get("component")? {
+        .filter_map(|(name, record)| {
+            let component = match record.value.get("component")? {
                 Value::String(text) if known.contains(text.as_str()) => return None,
                 Value::String(text) => text.clone(),
                 other => other.to_string(),
             };
             Some(DataProblem::UnknownComponent {
                 input: name.to_owned(),
-                rule: id_of(rule).to_owned(),
+                rule: record.id.clone(),
                 component,
             })
         })
         .collect()
 }
 
-fn id_of(item: &Value) -> &str {
-    item.get("id").and_then(Value::as_str).unwrap_or_default()
-}
-
-/// Reads one file and takes out the lists under `keys`. Every item of a list
-/// must be an object with a string value for each of `fields`.
-fn read_lists<const N: usize>(
+/// Reads one file and takes out the lists under `keys`, reading each item
+/// with `read`. The first item `read` rejects in a list is a problem.
+fn read_lists<T, const N: usize>(
     input: &str,
     text: &str,
     keys: [&str; N],
-    fields: &[&str],
-) -> Result<[Vec<Value>; N], Vec<DataProblem>> {
+    read: fn(Value) -> Option<T>,
+) -> Result<[Vec<T>; N], Vec<DataProblem>> {
     let malformed = |place| DataProblem::MalformedFile {
         input: input.to_owned(),
         place,
@@ -188,22 +203,25 @@ fn read_lists<const N: usize>(
         }]);
     }
     let mut problems = Vec::new();
-    let lists = keys.map(|key| match file.remove(key) {
-        Some(Value::Array(items)) => {
-            if let Some(index) = items.iter().position(|item| !readable(item, fields)) {
+    let lists = keys.map(|key| {
+        let Some(Value::Array(items)) = file.remove(key) else {
+            problems.push(malformed(Place::List {
+                key: key.to_owned(),
+            }));
+            return Vec::new();
+        };
+        let mut read_items = Vec::with_capacity(items.len());
+        for (index, item) in items.into_iter().enumerate() {
+            let Some(read_item) = read(item) else {
                 problems.push(malformed(Place::Item {
                     key: key.to_owned(),
                     index,
                 }));
-            }
-            items
+                break;
+            };
+            read_items.push(read_item);
         }
-        _ => {
-            problems.push(malformed(Place::List {
-                key: key.to_owned(),
-            }));
-            Vec::new()
-        }
+        read_items
     });
     if problems.is_empty() {
         Ok(lists)
@@ -216,10 +234,4 @@ fn read_lists<const N: usize>(
 /// check do, so `1.0` and values that round to 1 are version 1.
 fn is_one(version: &Value) -> bool {
     version.as_f64() == Some(1.0)
-}
-
-fn readable(item: &Value, fields: &[&str]) -> bool {
-    fields
-        .iter()
-        .all(|field| item.get(field).is_some_and(Value::is_string))
 }
