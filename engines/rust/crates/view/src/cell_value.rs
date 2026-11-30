@@ -2,7 +2,7 @@ use matrix_query::{CellQuery, CellResult, Matrix, QueryError};
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
 use crate::footnote::sentence;
-use crate::item::{Item, ItemValue};
+use crate::item::{Item, ItemValue, is_pending};
 use crate::situation::Situation;
 
 /// The footnote of a value that comes from a rule not in force yet.
@@ -80,7 +80,7 @@ pub fn cell_value(
         CellResult::Ineligible {
             eligibility_rule, ..
         } => {
-            let pending = is_pending(matrix, &eligibility_rule);
+            let pending = matrix.rule(&eligibility_rule).is_some_and(is_pending);
             Some(CellValue::Shown(Shown::new(
                 Kind::Ineligible,
                 Vec::new(),
@@ -88,24 +88,28 @@ pub fn cell_value(
             )))
         }
         CellResult::Resolved { entries } => {
-            let items: Vec<Item<'_>> = entries
+            let mut items: Vec<Item<'_>> = entries
                 .iter()
                 .map(|entry| Item::read(matrix, entry))
                 .filter(|item| in_situation(item, situation))
-                .filter(|item| !matches!(item.value, ItemValue::Unknown))
                 .collect();
+            let pending = items.iter().all(|item| item.pending);
+            if !pending {
+                items.retain(|item| !item.pending);
+            }
+            items.retain(|item| !matches!(item.value, ItemValue::Unknown));
             if items.is_empty() {
                 Some(CellValue::Blank)
             } else {
-                settle(&items)
+                settle(&items, pending)
             }
         }
     })
 }
 
-/// CELL_VALUE.md 계산 순서 6, for a cell with known entries. `None` when
-/// live entries remain.
-fn settle(items: &[Item<'_>]) -> Option<CellValue> {
+/// CELL_VALUE.md 계산 순서 6, for a cell with known entries, `pending` when
+/// they are all proposals. `None` when live entries remain.
+fn settle(items: &[Item<'_>], pending: bool) -> Option<CellValue> {
     let not_applicable = |item: &&Item<'_>| matches!(item.value, ItemValue::NotApplicable);
     let mut domestic = items.iter().filter(|item| !item.is_foreign()).peekable();
     let all_domestic_not_applicable =
@@ -118,7 +122,7 @@ fn settle(items: &[Item<'_>]) -> Option<CellValue> {
         })
         .collect();
     (all_domestic_not_applicable || live.is_empty())
-        .then(|| CellValue::Shown(Shown::new(Kind::NotApplicable, live, false)))
+        .then(|| CellValue::Shown(Shown::new(Kind::NotApplicable, live, pending)))
 }
 
 /// CELL_VALUE.md 계산 순서 2. An entry of the default assumption, or of the
@@ -126,15 +130,6 @@ fn settle(items: &[Item<'_>]) -> Option<CellValue> {
 fn in_situation(item: &Item<'_>, situation: Option<Situation>) -> bool {
     item.situation
         .is_none_or(|own| situation.is_some_and(|chosen| chosen.id() == own))
-}
-
-/// Whether the rule is a proposal or a passed bill, CELL_VALUE.md "정부안".
-fn is_pending(matrix: &Matrix, rule_id: &str) -> bool {
-    matrix
-        .rule(rule_id)
-        .and_then(|rule| rule.get("legal_status"))
-        .and_then(serde_json::Value::as_str)
-        .is_some_and(|status| matches!(status, "proposed" | "passed"))
 }
 
 impl Serialize for CellValue {
