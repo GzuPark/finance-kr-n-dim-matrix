@@ -2,6 +2,7 @@ import { Box3, MathUtils, Vector3 } from 'three';
 
 import type { CubeFocus, Point } from '../view/index.ts';
 import { CELL_EDGE } from './cells.ts';
+import { uprightOf } from './motion.ts';
 import type { CameraPose } from './motion.ts';
 
 /** Seen from the front, a little to the right and above. */
@@ -96,11 +97,12 @@ export function frontView(focus: CubeFocus, around: ViewBox | undefined, aspect:
 
 const toPoint = (vector: Vector3): Point => [vector.x, vector.y, vector.z];
 
-/** The pose of a camera at `position` looking at `target`. */
-export function poseOf(target: Vector3, position: Vector3): CameraPose {
+/** The pose of a camera at `position` looking at `target`, with `up` at the top of the screen (upright when absent). */
+export function poseOf(target: Vector3, position: Vector3, up?: Point): CameraPose {
   const offset = position.clone().sub(target);
   const distance = Math.max(offset.length(), 1e-6);
-  return { target: toPoint(target), direction: toPoint(offset.divideScalar(distance)), distance };
+  const direction = toPoint(offset.divideScalar(distance));
+  return { target: toPoint(target), direction, distance, up: up ?? uprightOf(direction) };
 }
 
 export function positionOf({ target, direction, distance }: CameraPose): Vector3 {
