@@ -53,7 +53,9 @@ impl<'a> ValidCell<'a> {
             query.metric,
             &mut problems,
         );
-        let fits = metric.is_some_and(|metric| product_fits(metric, query.product, &mut problems));
+        let fits = metric.is_some_and(|metric| {
+            product_fits(taxonomy.products(), metric, query.product, &mut problems)
+        });
         let (Some(date), Some(_), true) = (date, account, fits) else {
             return Err(QueryError::new(problems));
         };
@@ -70,7 +72,12 @@ impl<'a> ValidCell<'a> {
 
 /// Whether the query names a product exactly when the metric's scope needs
 /// one, after reporting why not.
-fn product_fits(metric: &Metric, product: Option<&str>, problems: &mut Vec<QueryProblem>) -> bool {
+fn product_fits(
+    products: &[Member],
+    metric: &Metric,
+    product: Option<&str>,
+    problems: &mut Vec<QueryProblem>,
+) -> bool {
     match (metric.scope(), product) {
         (Scope::Account, Some(product)) => {
             problems.push(QueryProblem::ProductNotAllowed {
@@ -85,7 +92,10 @@ fn product_fits(metric: &Metric, product: Option<&str>, problems: &mut Vec<Query
             });
             false
         }
-        _ => true,
+        (Scope::Combination, Some(product)) => {
+            find(products, Member::id, IdKind::Product, product, problems).is_some()
+        }
+        (Scope::Account, None) => true,
     }
 }
 
