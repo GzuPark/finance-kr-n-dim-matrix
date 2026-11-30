@@ -399,6 +399,28 @@ let result = matrix.diff(&DiffQuery {
 - `DiffResult`는 `serde::Serialize`로 계약 사례와 같은 키를 냅니다. 네이티브 계약 테스트가 `cases.json`의 `diff` 사례와 견줍니다.
 - 값의 글자는 그대로 견주고 숫자는 값으로 견줍니다. `serde_json`은 `1000`과 `1000.0`을 다른 값으로 봅니다. JS에서는 같은 수라 스키마 검사를 함께 통과하므로, 금액과 기간이 이렇게 적혀도 변화로 보지 않습니다.
 
+## 전체와 단면 조회
+
+이슈 [#102](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/102)에서 만들었습니다. 코드는 `matrix-query`의 `src/grid.rs`에 있습니다. 키, 기본 계좌 선택, 결과의 모양과 순서, 단면의 규칙은 TypeScript 엔진의 `grid`와 같습니다([TYPESCRIPT_ENGINE.md](TYPESCRIPT_ENGINE.md)의 "전체와 단면 조회").
+
+```rust
+let result = matrix.grid(&GridQuery {
+    date: "2026-01-01",
+    accounts: Some(&["general"]),
+    slice: Some(GridSlice::Product("kr_stock_kospi")),
+    include_pending: false,
+    include_unverified: false,
+})?;
+```
+
+- `grid`는 `Result<GridResult, QueryError>`를 돌려줍니다. `GridResult`는 `serde::Serialize`로 `accounts`, `combination`, `account`를 냅니다.
+- 단면은 `GridSlice::Account`, `GridSlice::Product`, `GridSlice::Metric` 가운데 하나이고 ID를 하나 가집니다. 축 없는 ID나 ID 없는 축을 적을 수 없습니다.
+- 칸마다 칸 조회와 같은 `select`와 `resolve`를 부릅니다. 계좌, 상품, 항목은 분류에서 나열하므로 칸마다 다시 검사하지 않습니다. 분류의 항목으로만 `Target`을 만드는 `Target::of`를 씁니다.
+- 기본 계좌 선택은 조회일에 기간이 맞고 정부안이 아닌 규칙을 가진 계좌입니다. 계좌 ID를 소스에 적지 않습니다.
+- 잘못된 입력은 `QueryError`입니다. 문제의 순서는 날짜, 단면, 계좌입니다. 없는 단면 ID는 그 축의 `UnknownId`이고, 넣을 계좌에서 같은 ID는 한 번만 알립니다. TypeScript 엔진과 같습니다.
+- 두 날짜 비교의 격자(TypeScript 엔진의 `diffGrid`)는 만들지 않았습니다. 쓰는 곳이 없습니다(#4).
+- `tests/grid.rs`가 고정된 데이터와 실제 데이터에서 전체와 세 가지 단면의 모든 칸을 칸 조회의 결과와 견줍니다. 기본 계좌 선택의 기대값은 규칙 파일에서 구합니다.
+
 ## 도구
 
 | 항목 | 결정 |
