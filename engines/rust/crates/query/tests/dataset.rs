@@ -16,6 +16,28 @@ fn every_rule_of_the_fixed_dataset_is_read_by_its_id_as_recorded() {
 }
 
 #[test]
+fn the_taxonomy_lists_each_axis_in_file_order() {
+    let files = support::files("tests/contract/data").unwrap();
+    let matrix = Matrix::new(&files.input()).unwrap();
+    let taxonomy = matrix.taxonomy();
+
+    for (key, members) in [
+        ("accounts", taxonomy.accounts()),
+        ("products", taxonomy.products()),
+        ("metrics", taxonomy.metrics()),
+        ("components", taxonomy.components()),
+    ] {
+        let read: Vec<(String, String)> = members
+            .iter()
+            .map(|member| (member.id().to_owned(), member.name().to_owned()))
+            .collect();
+        let recorded = files.taxonomy_members(key).unwrap();
+        assert!(!recorded.is_empty(), "{key}");
+        assert_eq!(read, recorded, "{key}");
+    }
+}
+
+#[test]
 fn every_source_of_the_fixed_dataset_is_read_by_its_id_as_recorded() {
     let files = support::files("tests/contract/data").unwrap();
     let matrix = Matrix::new(&files.input()).unwrap();

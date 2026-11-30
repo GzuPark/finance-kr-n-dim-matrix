@@ -30,6 +30,22 @@ impl Files {
         Ok(rules)
     }
 
+    pub fn taxonomy_members(&self, key: &str) -> Result<Vec<(String, String)>, String> {
+        list(&parse("taxonomy", &self.taxonomy)?, key, "taxonomy")?
+            .iter()
+            .map(|member| {
+                let text = |field: &str| {
+                    member
+                        .get(field)
+                        .and_then(Value::as_str)
+                        .map(str::to_owned)
+                        .ok_or_else(|| format!("taxonomy {key}: no {field}"))
+                };
+                Ok((text("id")?, text("name")?))
+            })
+            .collect()
+    }
+
     pub fn recorded_sources(&self) -> Result<Vec<Value>, String> {
         list(&parse("sources", &self.sources)?, "sources", "sources")
     }

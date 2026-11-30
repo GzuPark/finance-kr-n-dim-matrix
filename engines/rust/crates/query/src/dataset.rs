@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
+use crate::taxonomy::Taxonomy;
+
 /// The files the caller read, as text. `rules` pairs a name the caller chose
 /// (usually the file name) with that file's text.
 pub struct DatasetText<'a> {
@@ -18,6 +20,7 @@ pub struct DataError {
 }
 
 pub struct Matrix {
+    taxonomy: Taxonomy,
     rules: BTreeMap<String, Value>,
     sources: BTreeMap<String, Value>,
 }
@@ -34,7 +37,17 @@ impl Matrix {
             records("sources", input.sources, "sources")?,
             &mut sources,
         )?;
-        Ok(Matrix { rules, sources })
+        let taxonomy = serde_json::from_str(input.taxonomy)
+            .map_err(|parse| error("taxonomy", &parse.to_string()))?;
+        Ok(Matrix {
+            taxonomy,
+            rules,
+            sources,
+        })
+    }
+
+    pub fn taxonomy(&self) -> &Taxonomy {
+        &self.taxonomy
     }
 
     /// The rule with this ID, as recorded in its file.
