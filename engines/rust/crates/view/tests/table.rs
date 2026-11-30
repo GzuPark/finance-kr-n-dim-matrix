@@ -12,7 +12,7 @@ fn on(product: &str, id: &str, mut fields: Value) -> Value {
     rule(id, fields)
 }
 
-fn rate(rate: &str, base: &str, component: &str) -> Value {
+fn component_rate(rate: &str, base: &str, component: &str) -> Value {
     json!({
         "component": component,
         "state": "value",
@@ -41,24 +41,36 @@ fn cell(product: &str) -> TableCell<'_> {
 #[test]
 fn footnotes_are_numbered_in_reading_order_and_a_shared_sentence_shares_its_number() {
     let matrix = support::matrix(&[
-        on("stock", "tax_a001", rate("0.1", "dividend", "income_tax")),
+        on(
+            "stock",
+            "tax_a001",
+            component_rate("0.1", "dividend", "income_tax"),
+        ),
         on(
             "stock",
             "tax_a002",
-            rate("0.02", "dividend", "foreign_withholding_tax"),
+            component_rate("0.02", "dividend", "foreign_withholding_tax"),
         ),
-        on("bond", "tax_b001", rate("0.1", "dividend", "income_tax")),
+        on(
+            "bond",
+            "tax_b001",
+            component_rate("0.1", "dividend", "income_tax"),
+        ),
         on(
             "bond",
             "tax_b002",
-            rate("0.02", "dividend", "foreign_withholding_tax"),
+            component_rate("0.02", "dividend", "foreign_withholding_tax"),
         ),
         on(
             "bond",
             "tax_b003",
             json!({ "state": "value", "value": { "type": "text", "text": "가상 요건" } }),
         ),
-        on("fund", "tax_c001", rate("0.1", "dividend", "income_tax")),
+        on(
+            "fund",
+            "tax_c001",
+            component_rate("0.1", "dividend", "income_tax"),
+        ),
     ])
     .unwrap();
     let cells = [cell("bond"), cell("stock"), cell("fund")];
@@ -89,7 +101,7 @@ fn a_table_without_cells_has_no_footnotes() {
 
 #[test]
 fn a_pending_cell_keeps_its_flag_beside_its_marks() {
-    let mut proposed = rate("0.1", "dividend", "income_tax");
+    let mut proposed = component_rate("0.1", "dividend", "income_tax");
     proposed["legal_status"] = json!("proposed");
     let matrix = support::matrix(&[on("stock", "tax_a001", proposed)]).unwrap();
     let cells = [cell("stock")];
