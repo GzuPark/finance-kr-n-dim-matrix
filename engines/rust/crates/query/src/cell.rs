@@ -53,9 +53,12 @@ impl<'a> ValidCell<'a> {
             query.metric,
             &mut problems,
         );
-        let fits = metric.is_some_and(|metric| {
-            product_fits(taxonomy.products(), metric, query.product, &mut problems)
-        });
+        let fits = product_fits(
+            taxonomy.products(),
+            metric.map(Metric::scope),
+            query,
+            &mut problems,
+        );
         let (Some(date), Some(_), true) = (date, account, fits) else {
             return Err(QueryError::new(problems));
         };
@@ -70,32 +73,39 @@ impl<'a> ValidCell<'a> {
     }
 }
 
-/// Whether the query names a product exactly when the metric's scope needs
-/// one, after reporting why not.
+/// Whether the query names a known product exactly when the metric's scope
+/// needs one, after reporting why not. Without a scope, because the metric is
+/// unknown, only whether the product exists is checked.
 fn product_fits(
     products: &[Member],
-    metric: &Metric,
-    product: Option<&str>,
+    scope: Option<Scope>,
+    query: &CellQuery<'_>,
     problems: &mut Vec<QueryProblem>,
 ) -> bool {
-    match (metric.scope(), product) {
-        (Scope::Account, Some(product)) => {
+    let exists = |product, problems: &mut Vec<QueryProblem>| {
+        find(products, Member::id, IdKind::Product, product, problems).is_some()
+    };
+    match (scope, query.product) {
+        (None, Some(product)) => {
+            exists(product, problems);
+            false
+        }
+        (None, None) => false,
+        (Some(Scope::Account), Some(product)) => {
             problems.push(QueryProblem::ProductNotAllowed {
-                metric: metric.id().to_owned(),
+                metric: query.metric.to_owned(),
                 product: product.to_owned(),
             });
             false
         }
-        (Scope::Combination, None) => {
+        (Some(Scope::Combination), None) => {
             problems.push(QueryProblem::ProductRequired {
-                metric: metric.id().to_owned(),
+                metric: query.metric.to_owned(),
             });
             false
         }
-        (Scope::Combination, Some(product)) => {
-            find(products, Member::id, IdKind::Product, product, problems).is_some()
-        }
-        (Scope::Account, None) => true,
+        (Some(Scope::Combination), Some(product)) => exists(product, problems),
+        (Some(Scope::Account), None) => true,
     }
 }
 

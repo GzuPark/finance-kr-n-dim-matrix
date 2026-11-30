@@ -159,3 +159,27 @@ fn a_product_the_data_lacks_is_an_unknown_id() {
         vec![unknown(IdKind::Product, "no_such_product")]
     );
 }
+
+#[test]
+fn an_unknown_metric_still_checks_that_its_product_exists() {
+    let matrix = matrix().unwrap();
+    let ask = |product| {
+        problems(
+            &matrix,
+            &query("2026-01-01", "general", product, "no_such_metric"),
+        )
+    };
+
+    assert_eq!(
+        ask(Some("no_such_product")),
+        vec![
+            unknown(IdKind::Metric, "no_such_metric"),
+            unknown(IdKind::Product, "no_such_product"),
+        ]
+    );
+    assert_eq!(
+        ask(Some("kr_stock_kospi")),
+        vec![unknown(IdKind::Metric, "no_such_metric")]
+    );
+    assert_eq!(ask(None), vec![unknown(IdKind::Metric, "no_such_metric")]);
+}
