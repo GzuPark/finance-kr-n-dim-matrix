@@ -7,6 +7,7 @@ use crate::rule::Rule;
 use crate::taxonomy::{Member, Metric, Taxonomy};
 
 /// Many cells of one date, with the keys of the TypeScript engine's `grid`.
+#[derive(Debug, Clone, Copy)]
 pub struct GridQuery<'a> {
     pub date: &'a str,
     /// The accounts to include. `None` selects the default accounts.
@@ -18,6 +19,7 @@ pub struct GridQuery<'a> {
 }
 
 /// One axis fixed at one ID.
+#[derive(Debug, Clone, Copy)]
 pub enum GridSlice<'a> {
     Account(&'a str),
     Product(&'a str),
