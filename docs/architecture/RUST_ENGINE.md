@@ -459,7 +459,7 @@ Situation::selectable(); // 화면에서 고를 수 있는 상황
 - 결과 `CellValue`는 `Blank`와 `Shown` 가운데 하나입니다. 각주와 `pending`은 `Shown`에만 있으므로 빈칸에 붙을 수 없습니다. `kind()`, `text()`, `footnotes()`, `pending()`으로 읽고, `serde::Serialize`로 계약 사례와 같은 키를 냅니다. 없는 키는 적지 않습니다.
 - 비율을 보이는 칸은 `None`입니다. 국내의 살아 있는 건에 금액에 곱하는 기준의 비율이 있는 칸(7번)과, 보일 것이 비율뿐인 칸(8번의 3)입니다. #107이 이 칸에 답하고 `Option`을 없앱니다.
 - 8번에서 칸에 보이는 것은 `Kind`입니다. 상태는 `Kind::State(ShownState)`로 담고, 상태의 `kind`와 한 마디는 `ShownState`의 `match` 한 곳에서 정합니다. 상태를 더하면 그곳을 고치기 전에는 컴파일되지 않습니다. 1번의 거래 불가도 `ShownState::Ineligible`을 씁니다.
-- 7번으로 갈 칸을 가리려고 기준이 금액에 곱하는 기준인지(`Base::multiplies_amount`)를 #106에서 먼저 정했습니다. 얹히는 기준과 다른 세액에 곱하는 기준의 구분, 스키마의 `base` 목록과 같은지 검사하는 테스트는 #107의 몫입니다.
+- 7번으로 갈 칸을 가리려고 기준이 금액에 곱하는 기준인지(`Base::multiplies_amount`)를 #106에서 먼저 정했습니다. `tests/non_rate.rs`가 금액에 곱하는 기준과 나머지 기준을 합친 목록이 스키마의 `base` 목록과 같은지, 각 기준이 그 갈래로 계산되는지 확인합니다. 나머지를 얹히는 기준과 다른 세액에 곱하는 기준으로 나누는 것은 #107의 몫입니다.
 - 건의 규칙의 `situation`은 `Matrix::rule`로 읽습니다. 정부안인지는 `Matrix::pending(id)`로 묻습니다. 칸 조회가 고를 때 쓰는 `is_pending` 판정 그대로라, 고르기와 `pending` 표시가 어긋나지 않습니다.
 - 건은 읽을 때 `Item`으로 바꿉니다. 스키마가 허락하지 않는 상태나 값은 미확인으로 읽어 5번에서 뺍니다. 스키마를 통과한 데이터에서는 일어나지 않습니다.
 - 외국 세금의 세목(`foreign_withholding_tax`, `foreign_tax_credit`), 기준의 말, 상태의 한 마디, 고를 수 있는 상황은 CELL_VALUE.md가 이름을 부르는 값이라 소스에 적습니다. 계좌와 상품의 ID가 아니므로 REPOSITORY.md 규칙 5에 걸리지 않습니다.
