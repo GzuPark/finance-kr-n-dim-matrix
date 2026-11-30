@@ -7,7 +7,11 @@ use serde_json::{Value, json};
 const TAXONOMY: &str = r#"{
   "schema_version": 1,
   "accounts": [{ "id": "general", "name": "일반" }],
-  "products": [{ "id": "stock", "name": "주식" }],
+  "products": [
+    { "id": "stock", "name": "주식" },
+    { "id": "bond", "name": "채권" },
+    { "id": "fund", "name": "펀드" }
+  ],
   "metrics": [
     { "id": "eligibility", "name": "거래 가능 여부", "scope": "combination" },
     { "id": "tax", "name": "세금", "scope": "combination" }
@@ -68,13 +72,7 @@ fn value_in(
     rules: &[Value],
     situation: Option<Situation>,
 ) -> Result<CellValue, String> {
-    let text = json!({ "schema_version": 1, "rules": rules }).to_string();
-    let matrix = Matrix::new(&DatasetText {
-        taxonomy: TAXONOMY,
-        sources: r#"{ "schema_version": 1, "sources": [] }"#,
-        rules: vec![("rules.json", &text)],
-    })
-    .map_err(|error| error.to_string())?;
+    let matrix = matrix(rules)?;
     let query = CellQuery {
         date: "2026-01-01",
         account: "general",
@@ -84,6 +82,17 @@ fn value_in(
         include_unverified: false,
     };
     cell_value(&matrix, &query, situation).map_err(|error| error.to_string())
+}
+
+/// The small taxonomy of these tests with `rules` in one file.
+pub fn matrix(rules: &[Value]) -> Result<Matrix, String> {
+    let text = json!({ "schema_version": 1, "rules": rules }).to_string();
+    Matrix::new(&DatasetText {
+        taxonomy: TAXONOMY,
+        sources: r#"{ "schema_version": 1, "sources": [] }"#,
+        rules: vec![("rules.json", &text)],
+    })
+    .map_err(|error| error.to_string())
 }
 
 pub struct Files {
