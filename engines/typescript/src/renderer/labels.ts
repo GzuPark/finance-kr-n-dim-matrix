@@ -1,7 +1,10 @@
 import { CanvasTexture, Group, Sprite, SpriteMaterial, SRGBColorSpace, Vector3 } from 'three';
-import type { Camera } from 'three';
+import type { PerspectiveCamera } from 'three';
 
 import type { CubeLabel, Point } from '../view/index.ts';
+import { CELL_EDGE } from './cells.ts';
+import { overlapsAny, projectDiscs, textSegment, toScreen } from './overlap.ts';
+import type { DiscPool, ScreenPoint } from './overlap.ts';
 import { LABEL_COLOR } from './palette.ts';
 
 /** World height of the label sprite. The text fills about four fifths of it. */
@@ -14,9 +17,10 @@ const SLANT = Math.PI / 4;
 
 /** Names stacked along y would collide side by side, so they lean instead. */
 const isSlanted = (away: Point): boolean => away[1] !== 0;
-
-/** A point on the screen, in any unit with x to the right and y up. */
-export type ScreenPoint = readonly [number, number];
+/** Half the height of the letters, in world units. The letters fill about half of the sprite. */
+const TEXT_HALF_HEIGHT = LABEL_HEIGHT * 0.3;
+/** How far a block reaches from its centre on the screen, a little beyond the half diagonal of one face. */
+const BLOCK_REACH = CELL_EDGE * 0.6;
 
 /**
  * Where on the sprite its position sits, so the text starts at `label.at` and grows away from the cube as the
@@ -64,17 +68,23 @@ function spriteOf(label: CubeLabel): { readonly sprite: Sprite; readonly width: 
 export type Labels = {
   readonly group: Group;
   readonly extent: readonly Point[];
-  /** Turns each text to grow away from the cube as `camera` sees it. Call before every render. */
-  face(camera: Camera): void;
+  /**
+   * Turns each text to grow away from the cube as `camera` sees it, and hides a text that overlaps a block on the
+   * screen. Call before every render.
+   */
+  face(camera: PerspectiveCamera): void;
 };
 
-const projected = (point: Point, camera: Camera): ScreenPoint => {
-  const { x, y } = new Vector3(...point).project(camera);
+const scratch = new Vector3();
+const projected = (point: Point, camera: PerspectiveCamera): ScreenPoint => {
+  const { x, y } = scratch.set(...point).project(camera);
   return [x, y];
 };
 
-/** One sprite per label, and the points the labels cover. */
-export function buildLabels(labels: readonly CubeLabel[]): Labels {
+/** One sprite per label, and the points the labels cover. `blocks` are the centres of the blocks a label must not cover. */
+export function buildLabels(labels: readonly CubeLabel[], blocks: readonly Point[]): Labels {
+  const pool: DiscPool = [];
+  const anchor: [number, number] = [0, 0];
   const group = new Group();
   const built = labels.map((label) => ({ label, ...spriteOf(label) }));
   for (const { sprite } of built) group.add(sprite);
@@ -83,12 +93,15 @@ export function buildLabels(labels: readonly CubeLabel[]): Labels {
     extent: built.flatMap(({ label, width }) => labelSpan(label.at, label.away, width)),
     face(camera) {
       camera.updateMatrixWorld();
-      for (const { label, sprite } of built) {
+      const count = projectDiscs(blocks, BLOCK_REACH, camera, pool);
+      for (const { label, sprite, width } of built) {
         const [x, y, z] = label.at;
         const tip: Point = [x + label.away[0], y + label.away[1], z + label.away[2]];
         const { center, rotation } = anchorOf(projected(label.at, camera), projected(tip, camera), isSlanted(label.away));
         sprite.center.set(...center);
         sprite.material.rotation = rotation;
+        const scale = toScreen(label.at, camera, anchor);
+        sprite.visible = scale === undefined || !overlapsAny(textSegment(anchor, center, rotation, width * scale), TEXT_HALF_HEIGHT * scale, pool, count);
       }
     },
   };

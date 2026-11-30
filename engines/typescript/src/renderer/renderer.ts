@@ -110,7 +110,7 @@ export function createRenderer(canvas: HTMLCanvasElement): RendererResult {
       show: (model) => {
         if (disposed) return;
         if (drawn !== undefined) disposeTree(drawn);
-        labels = buildLabels(model.labels);
+        labels = buildLabels(model.labels, model.cells.filter(({ shape }) => shape === 'block').map(({ at }) => at));
         drawn = new Group().add(buildCells(model.cells), labels.group);
         scene.add(drawn);
         extent = [...cellExtent(model.cells), ...labels.extent];
