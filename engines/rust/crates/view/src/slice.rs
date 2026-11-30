@@ -185,12 +185,14 @@ struct Shape<'a> {
     accounts: Vec<&'a str>,
     products: Vec<&'a str>,
     combination: Vec<&'a str>,
+    plate: Vec<&'a str>,
 }
 
 /// Which part of a slice a table is.
 #[derive(Clone, Copy)]
 enum Part {
     Combination,
+    Account,
 }
 
 /// The rows and columns of one table and where its cells sit.
@@ -242,6 +244,22 @@ fn plans<'a>(axis: Axis, id: &'a str, shape: &Shape<'a>) -> Vec<Plan<'a>> {
         fixed: (axis, id),
     };
     let candidates = match axis {
+        Axis::Account if shape.accounts.contains(&id) => vec![
+            plan(
+                Part::Combination,
+                Axis::Product,
+                Axis::Metric,
+                &shape.products,
+                &shape.combination,
+            ),
+            plan(
+                Part::Account,
+                Axis::Account,
+                Axis::Metric,
+                &[id],
+                &shape.plate,
+            ),
+        ],
         Axis::Product if shape.products.contains(&id) => vec![plan(
             Part::Combination,
             Axis::Metric,
@@ -291,6 +309,7 @@ pub fn slice(matrix: &Matrix, query: &SliceQuery<'_>) -> Result<Slice, SliceErro
             .map(|product| product.id())
             .collect(),
         combination: of_scope(Scope::Combination),
+        plate: of_scope(Scope::Account),
     };
     let (axis, id) = match query.slice {
         GridSlice::Account(id) => (Axis::Account, id),
@@ -350,6 +369,7 @@ pub fn slice(matrix: &Matrix, query: &SliceQuery<'_>) -> Result<Slice, SliceErro
         };
         match plan.part {
             Part::Combination => result.combination = Some(filled),
+            Part::Account => result.account = Some(filled),
         }
     }
     Ok(result)
