@@ -125,3 +125,68 @@ fn a_not_applicable_entry_beside_a_live_domestic_entry_is_not_a_dash() {
         json!("not_applicable")
     );
 }
+
+fn proposed(id: &str, mut fields: serde_json::Value) -> serde_json::Value {
+    if let Some(fields) = fields.as_object_mut() {
+        fields.insert("legal_status".to_owned(), json!("proposed"));
+    }
+    rule(id, fields)
+}
+
+#[test]
+fn a_current_unknown_entry_hides_a_proposed_value() {
+    let rules = [
+        rule("tax_a001", json!({ "state": "unknown" })),
+        proposed("tax_a002", json!({ "state": "not_applicable" })),
+    ];
+
+    assert_eq!(
+        shown(&rules, None).unwrap(),
+        json!({ "kind": "blank", "text": "" })
+    );
+}
+
+#[test]
+fn a_current_entry_hides_proposed_entries_from_the_footnotes() {
+    let mut foreign = rate("0.01", "dividend");
+    foreign["component"] = json!("foreign_withholding_tax");
+    let rules = [
+        rule("tax_a001", json!({ "state": "not_applicable" })),
+        proposed("tax_a002", foreign),
+    ];
+
+    assert_eq!(
+        shown(&rules, None).unwrap(),
+        json!({ "kind": "not_applicable", "text": "—" })
+    );
+}
+
+#[test]
+fn a_cell_of_proposed_entries_only_is_pending_with_its_footnote_first() {
+    let mut foreign = rate("0.01", "dividend");
+    foreign["component"] = json!("foreign_withholding_tax");
+    let rules = [
+        proposed("tax_a001", json!({ "state": "not_applicable" })),
+        proposed("tax_a002", foreign),
+    ];
+
+    assert_eq!(
+        shown(&rules, None).unwrap(),
+        json!({
+            "kind": "not_applicable",
+            "text": "—",
+            "footnotes": ["시행되지 않은 안", "외국 원천징수세 배당금의 1%"],
+            "pending": true
+        })
+    );
+}
+
+#[test]
+fn a_blank_cell_of_proposed_entries_only_is_not_pending() {
+    let rules = [proposed("tax_a001", json!({ "state": "unknown" }))];
+
+    assert_eq!(
+        shown(&rules, None).unwrap(),
+        json!({ "kind": "blank", "text": "" })
+    );
+}
