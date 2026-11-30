@@ -8,6 +8,17 @@ pub fn percent_text(rate: Decimal) -> String {
     format!("{}%", percent_digits(rate))
 }
 
+/// CELL_VALUE.md "비율", 범위. The rounded ends are compared, so ends that
+/// differ only below the fourth place read as one value.
+pub fn percent_range_text(low: Decimal, high: Decimal) -> String {
+    let (from, to) = (percent_digits(low), percent_digits(high));
+    if from == to {
+        format!("{from}%")
+    } else {
+        format!("{from}~{to}%")
+    }
+}
+
 /// The rate times 100, rounded once at the fourth place with exactly half
 /// going up, with no trailing zero after the point and no bare point.
 fn percent_digits(rate: Decimal) -> String {

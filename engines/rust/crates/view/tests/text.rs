@@ -1,5 +1,5 @@
 use matrix_query::Decimal;
-use matrix_view::percent_text;
+use matrix_view::{percent_range_text, percent_text};
 
 fn percent(rate: &str) -> String {
     Decimal::parse(rate).map_or_else(|| format!("{rate} is not a rate"), percent_text)
@@ -43,4 +43,22 @@ fn trailing_zeros_and_a_bare_point_are_not_written() {
 fn a_whole_rate_is_written_without_a_point() {
     assert_eq!(percent("3"), "300%");
     assert_eq!(percent("0"), "0%");
+}
+
+fn range(low: &str, high: &str) -> String {
+    match (Decimal::parse(low), Decimal::parse(high)) {
+        (Some(low), Some(high)) => percent_range_text(low, high),
+        _ => format!("{low} or {high} is not a rate"),
+    }
+}
+
+#[test]
+fn a_range_joins_both_ends_with_a_tilde_and_one_percent_sign() {
+    assert_eq!(range("0.1", "0.2345"), "10~23.45%");
+}
+
+#[test]
+fn a_range_whose_rounded_ends_read_the_same_is_written_as_one_value() {
+    assert_eq!(range("0.1234501", "0.1234549"), "12.345%");
+    assert_eq!(range("0.3", "0.3"), "30%");
 }
