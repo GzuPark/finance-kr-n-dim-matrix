@@ -198,6 +198,13 @@ fn same_value(left: Option<&Value>, right: Option<&Value>) -> bool {
                 _ => left.as_f64() == right.as_f64(),
             }
         }
+        (Some(Value::Array(left)), Some(Value::Array(right))) => {
+            left.len() == right.len()
+                && left
+                    .iter()
+                    .zip(right)
+                    .all(|(left, right)| same_value(Some(left), Some(right)))
+        }
         (Some(Value::Object(left)), Some(Value::Object(right))) => {
             left.len() == right.len()
                 && left

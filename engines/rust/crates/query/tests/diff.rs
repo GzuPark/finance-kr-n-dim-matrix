@@ -84,3 +84,20 @@ fn amounts_that_differ_beyond_float_precision_are_a_value_change() {
     assert_eq!(changes.as_array().map(Vec::len), Some(1));
     assert_eq!(changes[0]["kind"], "value_changed");
 }
+
+#[test]
+fn numbers_inside_a_list_are_compared_as_numbers() {
+    let matrix = matrix(&[
+        support::rule(
+            "before",
+            json!({"state": "value", "value": {"type": "amounts", "amounts": [1000, 2000]}, "effective_to": "2026-01-01"}),
+        ),
+        support::rule(
+            "after",
+            json!({"state": "value", "value": {"type": "amounts", "amounts": [1000.0, 2000.0]}, "effective_from": "2026-01-01"}),
+        ),
+    ])
+    .unwrap();
+
+    assert_eq!(changes(&matrix).unwrap(), json!([]));
+}
