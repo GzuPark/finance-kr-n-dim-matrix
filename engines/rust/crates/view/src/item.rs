@@ -123,10 +123,24 @@ fn read_live(value: &Value) -> Option<Live<'_>> {
             rate: Decimal::parse(field("rate")?.as_str()?)?,
             base: Base::parse(field("base")?.as_str()?)?,
         },
-        "amount" => Live::Amount(field("amount")?.as_u64()?),
-        "duration" => Live::Duration(field("years")?.as_u64()?),
+        "amount" => Live::Amount(whole(field("amount")?)?),
+        "duration" => Live::Duration(whole(field("years")?)?),
         "text" => Live::Text(field("text")?.as_str()?),
         _ => return None,
+    })
+}
+
+/// A non-negative JSON integer. The schema's `integer` also takes a number
+/// written with a point or an exponent, such as `1e8` or `3.0`, when it has no
+/// fraction, so those are read too.
+fn whole(value: &Value) -> Option<u64> {
+    /// 2 to the 64th, the first float past `u64`.
+    const PAST_U64: f64 = 18_446_744_073_709_551_616.0;
+    value.as_u64().or_else(|| {
+        value
+            .as_f64()
+            .filter(|number| number.fract() == 0.0 && (0.0..PAST_U64).contains(number))
+            .map(|number| number as u64)
     })
 }
 
