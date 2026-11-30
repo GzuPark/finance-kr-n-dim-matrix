@@ -7,6 +7,7 @@ use crate::situation::Situation;
 
 /// The cells of one table in reading order, left to right and top to
 /// bottom, with what every cell shares. CELL_VALUE.md "표의 각주 번호".
+#[derive(Debug, Clone, Copy)]
 pub struct TableQuery<'a> {
     pub date: &'a str,
     pub situation: Option<Situation>,
@@ -25,14 +26,14 @@ pub struct TableCell<'a> {
 
 /// The cells with their footnotes numbered, and the sentences in number
 /// order, so mark 1 is `footnotes()[0]`.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Table {
     cells: Vec<MarkedCell>,
     footnotes: Vec<String>,
 }
 
 /// A cell's value with the numbers of its footnotes, in its footnote order.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MarkedCell {
     value: CellValue,
     marks: Vec<usize>,

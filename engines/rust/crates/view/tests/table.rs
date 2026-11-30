@@ -142,3 +142,21 @@ fn the_first_invalid_cell_stops_the_table_with_only_its_problems() {
         }]
     );
 }
+
+#[test]
+fn the_same_query_gives_an_equal_table() {
+    let matrix = support::matrix(&[on(
+        "stock",
+        "tax_a001",
+        component_rate("0.02", "dividend", "foreign_withholding_tax"),
+    )])
+    .unwrap();
+    let cells = [cell("stock"), cell("bond")];
+    let first = query(&cells);
+    let again = first;
+
+    assert_eq!(
+        table(&matrix, &first).unwrap(),
+        table(&matrix, &again).unwrap()
+    );
+}
