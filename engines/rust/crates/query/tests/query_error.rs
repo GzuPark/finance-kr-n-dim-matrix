@@ -275,3 +275,15 @@ fn a_query_error_is_a_standard_error_with_a_line_per_problem() {
         "metric sell_transaction_tax is per product, so a product is required"
     );
 }
+
+#[test]
+fn a_query_error_quotes_values_as_json_does() {
+    let matrix = matrix().unwrap();
+
+    let message = matrix
+        .cell(&query("2026-01-01", "a\u{7}\"b", None, "sample_limit"))
+        .err()
+        .unwrap()
+        .to_string();
+    assert_eq!(message, r#"account "a\u0007\"b" does not exist"#);
+}

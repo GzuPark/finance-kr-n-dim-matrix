@@ -373,7 +373,7 @@ let result = matrix.cell(&CellQuery {
 - 항목이 없으면 상품이 항목에 맞는지는 따지지 않고, 준 상품이 있는지만 따집니다.
 - 계좌 단위 항목에 상품을 주면 `ProductNotAllowed`만 알리고, 그 상품이 있는지는 따지지 않습니다.
 - 검사는 `ValidCell::parse` 한 곳에서 합니다. 고르기(`resolve`)는 `ValidCell`만 받으므로 검사를 거치지 않은 질의가 닿을 수 없습니다. 날짜는 `Day`로 받고, `Day`는 `Day::parse`만 만듭니다.
-- `QueryError`는 `std::error::Error`이고, 문제마다 한 줄로 보입니다. 글은 TypeScript 엔진의 `message`와 같습니다. 다만 따옴표 안의 ID를 Rust의 `Debug`로 적으므로 이스케이프는 다를 수 있습니다. JS에서의 모양(`name`, `problems`, `code`)은 #116에서 정합니다.
+- `QueryError`는 `std::error::Error`이고, 문제마다 한 줄로 보입니다. 글은 TypeScript 엔진의 `message`와 같습니다. 따옴표 안의 값은 `JSON.stringify`처럼 JSON 문자열로 적습니다. JS에서의 모양(`name`, `problems`, `code`)은 #116에서 정합니다.
 - 규칙의 계좌와 상품은 검사하지 않습니다. 데이터의 참조가 있는지는 `tools/check-dataset.mjs`의 몫입니다.
 
 ## 도구
