@@ -93,6 +93,29 @@ pub struct Files {
 }
 
 impl Files {
+    /// Every date a rule of the files starts or ends on.
+    pub fn rule_dates(&self) -> Result<Vec<String>, String> {
+        let mut dates = Vec::new();
+        for (name, text) in &self.rules {
+            let file: Value =
+                serde_json::from_str(text).map_err(|error| format!("{name}: {error}"))?;
+            let rules = file
+                .get("rules")
+                .and_then(Value::as_array)
+                .ok_or(format!("{name}: no rules list"))?;
+            for rule in rules {
+                for key in ["effective_from", "effective_to"] {
+                    if let Some(date) = rule.get(key).and_then(Value::as_str) {
+                        dates.push(date.to_owned());
+                    }
+                }
+            }
+        }
+        dates.sort();
+        dates.dedup();
+        Ok(dates)
+    }
+
     pub fn input(&self) -> DatasetText<'_> {
         DatasetText {
             taxonomy: &self.taxonomy,
@@ -108,7 +131,12 @@ impl Files {
 
 /// The fixed dataset of the contract cases, `tests/contract/data`.
 pub fn contract_files() -> Result<Files, String> {
-    let root = repository_root().join("tests/contract/data");
+    files("tests/contract/data")
+}
+
+/// The dataset in `dir`, relative to the repository root.
+pub fn files(dir: &str) -> Result<Files, String> {
+    let root = repository_root().join(dir);
     let mut rules = Vec::new();
     for entry in std::fs::read_dir(root.join("rules")).map_err(|error| error.to_string())? {
         let path = entry.map_err(|error| error.to_string())?.path();
