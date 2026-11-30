@@ -137,10 +137,14 @@ impl PartialEq for Decimal {
 
 impl Eq for Decimal {}
 
-/// Ordered by value. The digits are compared as text, so values held with
-/// places far apart never overflow.
+/// Ordered by value. Held with the finer places when both fit in `u128`;
+/// otherwise the digits are compared as text, so no pair overflows.
 impl Ord for Decimal {
     fn cmp(&self, other: &Decimal) -> Ordering {
+        let scale = self.scale.max(other.scale);
+        if let (Some(units), Some(other_units)) = (self.at(scale), other.at(scale)) {
+            return units.cmp(&other_units);
+        }
         let (whole, fraction) = self.digits();
         let (other_whole, other_fraction) = other.digits();
         whole
