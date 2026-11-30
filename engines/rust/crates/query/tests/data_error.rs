@@ -115,6 +115,43 @@ fn duplicates_among_readable_files_are_reported_next_to_other_problems() {
 }
 
 #[test]
+fn a_rule_whose_component_the_taxonomy_lacks_is_reported() {
+    let files = support::files("tests/contract/data").unwrap();
+    let mut input = files.input();
+    input.rules = vec![(
+        "a.json",
+        r#"{"schema_version": 1, "rules": [{"id": "r", "component": "no_such_component"}]}"#,
+    )];
+
+    assert_eq!(
+        problems_of(&input),
+        vec![DataProblem::UnknownComponent {
+            input: "a.json".to_owned(),
+            rule: "r".to_owned(),
+            component: "no_such_component".to_owned(),
+        }]
+    );
+}
+
+#[test]
+fn components_are_not_checked_against_a_taxonomy_that_could_not_be_read() {
+    let files = support::files("tests/contract/data").unwrap();
+    let mut input = files.input();
+    input.taxonomy = r#"{"schema_version": 2}"#;
+    input.rules = vec![(
+        "a.json",
+        r#"{"schema_version": 1, "rules": [{"id": "r", "component": "no_such_component"}]}"#,
+    )];
+
+    assert_eq!(
+        problems_of(&input),
+        vec![DataProblem::UnsupportedVersion {
+            input: "taxonomy".to_owned()
+        }]
+    );
+}
+
+#[test]
 fn a_file_that_is_not_an_object_is_malformed() {
     let files = support::files("tests/contract/data").unwrap();
     let mut input = files.input();
