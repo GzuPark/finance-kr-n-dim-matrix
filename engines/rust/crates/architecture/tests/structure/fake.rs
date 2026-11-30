@@ -1,4 +1,4 @@
-use crate::crates::{Metadata, Node, NodeDep, Package, Resolve};
+use crate::crates::{DepKind, Metadata, Node, NodeDep, Package, Resolve};
 
 const ROOT: &str = "/engines/rust";
 
@@ -29,12 +29,7 @@ pub fn graph(members: Crates, externals: Crates) -> Metadata {
                 .chain(externals)
                 .map(|(name, deps)| Node {
                     id: (*name).to_owned(),
-                    deps: deps
-                        .iter()
-                        .map(|dep| NodeDep {
-                            pkg: (*dep).to_owned(),
-                        })
-                        .collect(),
+                    deps: deps.iter().map(|dep| dependency(dep)).collect(),
                 })
                 .collect(),
         },
@@ -47,5 +42,16 @@ pub fn local_package(name: &str, manifest_path: &str) -> Package {
         name: name.to_owned(),
         manifest_path: manifest_path.to_owned(),
         source: None,
+    }
+}
+
+fn dependency(spec: &str) -> NodeDep {
+    let (kind, name) = match spec.split_once(':') {
+        Some((kind, name)) => (Some(kind.to_owned()), name),
+        None => (None, spec),
+    };
+    NodeDep {
+        pkg: name.to_owned(),
+        dep_kinds: vec![DepKind { kind }],
     }
 }
