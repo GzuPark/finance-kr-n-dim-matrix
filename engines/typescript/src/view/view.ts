@@ -122,6 +122,29 @@ function readInSituation<T>(situation: unknown, read: () => T): readonly [T, Sel
   throw new QueryError([INVALID_SITUATION]);
 }
 
+type Attempt<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: QueryError };
+
+function attempt<T>(run: () => T): Attempt<T> {
+  try {
+    return { ok: true, value: run() };
+  } catch (error) {
+    if (!(error instanceof QueryError)) throw error;
+    return { ok: false, error };
+  }
+}
+
+/**
+ * Runs `read` and `check` both. When only one fails its `QueryError` comes out as it is; when both fail one
+ * `QueryError` carries the problems of `read` first and those of `check` last.
+ */
+function readBoth<A, B>(read: () => A, check: () => B): readonly [A, B] {
+  const first = attempt(read);
+  const second = attempt(check);
+  if (!first.ok) throw second.ok ? first.error : new QueryError([...first.error.problems, ...second.error.problems]);
+  if (!second.ok) throw second.error;
+  return [first.value, second.value];
+}
+
 /** Reads a taxonomy once, and each entry's rule when a cell is asked. */
 export function createView(source: ViewSource): View {
   const componentNames = new Map(source.taxonomy.components.map((component) => [component.id, component.name]));
@@ -169,8 +192,7 @@ export function createView(source: ViewSource): View {
     },
     slice({ situation, axis, id, date, accounts, include_pending }) {
       const [{ grid, plan }, chosen] = readInSituation(situation, () => {
-        const shown = readSlicing({ mode: 'slice', axis, id });
-        const read = readGrid({ date, accounts, include_pending });
+        const [read, shown] = readBoth(() => readGrid({ date, accounts, include_pending }), () => readSlicing({ mode: 'slice', axis, id }));
         const combination = keepRuled(read.combination.map(({ metric, result }) => ({ metric, unknown: result.status === 'unknown' }))).metrics;
         const plate = keepRuled(read.account.map(({ metric, result }) => ({ metric, unknown: result.status === 'unknown' }))).metrics;
         const products = source.taxonomy.products.map((product) => product.id);
@@ -181,8 +203,7 @@ export function createView(source: ViewSource): View {
       return fillSlice(plan, display, memberNames);
     },
     cube({ date, accounts, include_pending, view }) {
-      const shown = readView(view);
-      const grid = readGrid({ date, accounts, include_pending });
+      const [grid, shown] = readBoth(() => readGrid({ date, accounts, include_pending }), () => readView(view));
       const slot = ({ result, ...at }: { account: string; product?: string; metric: string; result: CellResult }) => ({
         ...at,
         display: reduceCell(toInput(result), undefined),
