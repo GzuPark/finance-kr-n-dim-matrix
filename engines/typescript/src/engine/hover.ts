@@ -16,11 +16,22 @@ export type CubeHover = {
   readonly y: number;
 };
 
-/** The text of a cell on `date` in the default situation, which is what the 2D table shows. */
-export const valueText =
-  (view: Pick<View, 'display'>, date: string) =>
-  ({ account, product, metric }: CellRef): string =>
-    view.display({ date, account, ...(product !== undefined && { product }), metric }).text;
+/**
+ * The text of a cell on `date` in the default situation, which is what the 2D table shows. Each cell is read once:
+ * the text depends only on the date and the cell, and neither the accounts in the cube nor the view changes it.
+ */
+export function valueText(view: Pick<View, 'display'>, date: string): (cell: CellRef) => string {
+  const texts = new Map<string, string>();
+  return ({ account, product, metric }) => {
+    const key = `${account}\u0000${product ?? ''}\u0000${metric}`;
+    let text = texts.get(key);
+    if (text === undefined) {
+      text = view.display({ date, account, ...(product !== undefined && { product }), metric }).text;
+      texts.set(key, text);
+    }
+    return text;
+  };
+}
 
 /** Reads the names once. An id the taxonomy lacks stands for its own name. `text` gives a cell's value. */
 export function hoverNamer(taxonomy: Pick<Taxonomy, 'accounts' | 'products' | 'metrics'>, text: (cell: CellRef) => string): (hit: Hit) => CubeHover {
@@ -40,3 +51,12 @@ export function hoverNamer(taxonomy: Pick<Taxonomy, 'accounts' | 'products' | 'm
     y,
   });
 }
+
+/** Tells every listener what the pointer is over. While no one listens it names nothing, so a move costs no query. */
+export const hoverRelay =
+  (name: (hit: Hit) => CubeHover, listeners: ReadonlySet<(hover: CubeHover | undefined) => void>) =>
+  (hit: Hit | undefined): void => {
+    if (listeners.size === 0) return;
+    const hover = hit === undefined ? undefined : name(hit);
+    for (const listener of [...listeners]) listener(hover);
+  };

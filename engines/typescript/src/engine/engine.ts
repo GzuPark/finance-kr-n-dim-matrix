@@ -4,7 +4,7 @@ import { createRenderer } from '../renderer/index.ts';
 import type { Appearance, Renderer } from '../renderer/index.ts';
 import { createView } from '../view/index.ts';
 import type { CellRef, CubeCell, CubeModel, CubeView, SelectableSituation, Slice } from '../view/index.ts';
-import { hoverNamer, valueText } from './hover.ts';
+import { hoverNamer, hoverRelay, valueText } from './hover.ts';
 import type { CubeHover } from './hover.ts';
 import { sameCell, sameView, stepBack } from './view-state.ts';
 
@@ -164,10 +164,7 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
       const result = createRenderer(canvas, appearance);
       if (!result.ok) return result;
       renderer = result.renderer;
-      renderer.onHover((hit) => {
-        const hover = hit === undefined ? undefined : nameHover(hit);
-        for (const listener of [...hoverListeners]) listener(hover);
-      });
+      renderer.onHover(hoverRelay(nameHover, hoverListeners));
       renderer.onPick(select);
       renderer.setAutoRotate(state.autoRotate);
       renderer.setFrontLocked(state.frontLocked);
