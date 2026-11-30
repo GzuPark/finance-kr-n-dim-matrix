@@ -159,3 +159,20 @@ fn read(path: &std::path::Path) -> Result<String, String> {
 fn repository_root() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..")
 }
+
+/// The rate bases `schemas/rules.schema.json` allows.
+pub fn schema_bases() -> Result<Vec<String>, String> {
+    let path = repository_root().join("schemas/rules.schema.json");
+    let schema: Value = serde_json::from_str(&read(&path)?).map_err(|error| error.to_string())?;
+    schema
+        .pointer("/$defs/rate/properties/base/enum")
+        .and_then(Value::as_array)
+        .ok_or("rules.schema.json: no base list")?
+        .iter()
+        .map(|base| {
+            base.as_str()
+                .map(str::to_owned)
+                .ok_or("base is not a string".to_owned())
+        })
+        .collect()
+}
