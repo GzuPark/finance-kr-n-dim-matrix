@@ -1,7 +1,7 @@
 use matrix_query::{CellQuery, CellResult, Matrix, QueryError};
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
-use crate::item::Item;
+use crate::item::{Item, ItemValue};
 use crate::situation::Situation;
 
 /// The footnote of a value that comes from a rule not in force yet.
@@ -88,6 +88,7 @@ pub fn cell_value(
                 .iter()
                 .map(|entry| Item::read(matrix, entry))
                 .filter(|item| in_situation(item, situation))
+                .filter(|item| !matches!(item.value, ItemValue::Unknown))
                 .collect();
             items.is_empty().then_some(CellValue::Blank)
         }
