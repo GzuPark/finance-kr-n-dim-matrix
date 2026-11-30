@@ -145,3 +145,16 @@ fn a_not_applicable_foreign_entry_is_not_footnoted() {
         json!({ "kind": "not_applicable", "text": "—" })
     );
 }
+
+#[test]
+fn an_amount_and_a_duration_written_as_whole_floats_are_read() {
+    let values = [
+        json!({ "state": "value", "value": { "type": "amount", "amount": 1e8, "currency": "KRW" } }),
+        json!({ "state": "value", "value": { "type": "duration", "years": 3.0 } }),
+    ];
+
+    assert_eq!(
+        shown_beside_a_dash(&values).unwrap(),
+        dash_with(json!(["외국 원천징수세 1억원", "외국 원천징수세 3년"]))
+    );
+}
