@@ -59,8 +59,14 @@ fn every_diff_case_matches_its_expected_result() {
             include_pending: flag(query, "include_pending"),
             include_unverified: flag(query, "include_unverified"),
         };
-        let actual = serde_json::to_value(matrix.diff(&diff).unwrap()).unwrap();
         let expected = case.get("expected").unwrap();
+        let actual = match matrix.diff(&diff) {
+            Ok(result) => serde_json::to_value(result).unwrap(),
+            Err(error) => {
+                mismatches.push(format!("{id}\n  expected {expected}\n  error    {error}"));
+                continue;
+            }
+        };
         if &actual != expected {
             mismatches.push(format!("{id}\n  expected {expected}\n  actual   {actual}"));
         }
