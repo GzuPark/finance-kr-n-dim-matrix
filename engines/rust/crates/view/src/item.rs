@@ -55,6 +55,17 @@ pub(crate) enum Base {
     ForeignTaxPaid,
 }
 
+/// CELL_VALUE.md 계산 순서 7, the three kinds of base.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BaseRole {
+    /// Multiplies an amount. Rates on it are added.
+    Amount,
+    /// Multiplies the income tax. Rates on it multiply the added rates.
+    Stacked,
+    /// Multiplies another tax. Never in the value, always footnoted.
+    OtherTax,
+}
+
 /// Components of foreign taxes, CELL_VALUE.md 계산 순서 6. Their entries
 /// never take part in a cell's value.
 const FOREIGN_COMPONENTS: [&str; 2] = ["foreign_withholding_tax", "foreign_tax_credit"];
@@ -194,8 +205,9 @@ impl Base {
         })
     }
 
-    /// Whether the rate multiplies an amount, CELL_VALUE.md 계산 순서 7.
-    pub(crate) fn multiplies_amount(self) -> bool {
+    /// How a rate on this base takes part in a cell's value, CELL_VALUE.md
+    /// 계산 순서 7.
+    pub(crate) fn role(self) -> BaseRole {
         match self {
             Base::SaleProceeds
             | Base::TradeAmount
@@ -205,11 +217,9 @@ impl Base {
             | Base::IncomeOverAllowance
             | Base::Contribution
             | Base::TaxableWithdrawal
-            | Base::AccountBalance => true,
-            Base::WithheldIncomeTax
-            | Base::IncomeTaxCredit
-            | Base::RetirementIncomeTax
-            | Base::ForeignTaxPaid => false,
+            | Base::AccountBalance => BaseRole::Amount,
+            Base::WithheldIncomeTax | Base::IncomeTaxCredit => BaseRole::Stacked,
+            Base::RetirementIncomeTax | Base::ForeignTaxPaid => BaseRole::OtherTax,
         }
     }
 

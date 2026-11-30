@@ -182,3 +182,59 @@ fn every_live_entry_not_summed_is_footnoted_in_listing_order() {
         })
     );
 }
+
+#[test]
+fn a_stacked_rate_multiplies_the_added_rates() {
+    let entries = vec![
+        rate("0.14", "dividend", Some("income_tax"), &[]),
+        rate("0.1", "withheld_income_tax", Some("local_income_tax"), &[]),
+    ];
+
+    assert_eq!(
+        cell(entries).unwrap(),
+        json!({ "kind": "rate", "text": "15.4%" })
+    );
+}
+
+#[test]
+fn each_end_of_the_range_takes_its_own_end_of_the_stacked_rates() {
+    let entries = vec![
+        rate("0.06", "capital_gain", Some("income_tax"), &["조건 가"]),
+        rate("0.45", "capital_gain", Some("income_tax"), &["조건 나"]),
+        rate(
+            "0.1",
+            "withheld_income_tax",
+            Some("local_income_tax"),
+            &["조건 가"],
+        ),
+        rate(
+            "0.2",
+            "withheld_income_tax",
+            Some("local_income_tax"),
+            &["조건 나"],
+        ),
+    ];
+
+    assert_eq!(
+        cell(entries).unwrap(),
+        json!({ "kind": "rate", "text": "6.6~54%" })
+    );
+}
+
+#[test]
+fn a_stacked_rate_on_another_base_than_the_first_is_footnoted() {
+    let entries = vec![
+        rate("0.14", "dividend", Some("income_tax"), &[]),
+        rate("0.1", "withheld_income_tax", Some("local_income_tax"), &[]),
+        rate("0.2", "income_tax_credit", Some("local_income_tax"), &[]),
+    ];
+
+    assert_eq!(
+        cell(entries).unwrap(),
+        json!({
+            "kind": "rate",
+            "text": "15.4%",
+            "footnotes": ["지방소득세 공제되는 소득세액의 20%"]
+        })
+    );
+}

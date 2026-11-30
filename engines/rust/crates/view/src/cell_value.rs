@@ -2,7 +2,7 @@ use matrix_query::{CellQuery, CellResult, Decimal, Matrix, QueryError};
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
 use crate::footnote::sentence;
-use crate::item::{Base, Item, ItemValue, Live, ShownState};
+use crate::item::{Base, BaseRole, Item, ItemValue, Live, ShownState};
 use crate::situation::Situation;
 use crate::text::{amount_text, duration_text, percent_range_text};
 
@@ -200,18 +200,26 @@ fn settle(items: &[Item<'_>], pending: bool) -> Option<CellValue> {
         )));
     }
     let rates = rates(&alive);
-    let primary = first_base(&rates, Base::multiplies_amount);
+    let primary = first_base(&rates, BaseRole::Amount);
     if !primary.is_empty() {
-        let used = |value: &Live<'_>| primary.iter().any(|rate| std::ptr::eq(rate.live, value));
+        let stacked = first_base(&rates, BaseRole::Stacked);
+        let used = |value: &Live<'_>| {
+            primary
+                .iter()
+                .chain(&stacked)
+                .any(|rate| std::ptr::eq(rate.live, value))
+        };
         let footnoted = alive
             .iter()
             .filter(|(_, value)| !used(value))
             .map(|(item, value)| sentence(item, value))
             .collect();
         // Data that `Matrix::new` accepts never overflows; a blank beats a wrong number.
-        return Some(range(&primary).map_or(CellValue::Blank, |(low, high)| {
-            CellValue::Shown(Shown::new(Kind::Rate { low, high }, footnoted, pending))
-        }));
+        return Some(
+            stack(&primary, &stacked).map_or(CellValue::Blank, |(low, high)| {
+                CellValue::Shown(Shown::new(Kind::Rate { low, high }, footnoted, pending))
+            }),
+        );
     }
     let foreign_only = alive.iter().all(|(item, _)| item.is_foreign());
     let candidates: Vec<&Live<'_>> = alive
@@ -262,18 +270,30 @@ fn rates<'a, 'm>(alive: &[(&'a Item<'m>, &'a Live<'m>)]) -> Vec<Rate<'a, 'm>> {
         .collect()
 }
 
-/// The rates whose base is the base of the first rate `on` picks.
-fn first_base<'r, 'a, 'm>(
-    rates: &'r [Rate<'a, 'm>],
-    on: fn(Base) -> bool,
-) -> Vec<&'r Rate<'a, 'm>> {
-    let mut picked = rates.iter().filter(|rate| on(rate.base));
+/// The rates on the base of the first rate whose base has this role.
+fn first_base<'r, 'a, 'm>(rates: &'r [Rate<'a, 'm>], role: BaseRole) -> Vec<&'r Rate<'a, 'm>> {
+    let mut picked = rates.iter().filter(|rate| rate.base.role() == role);
     let Some(first) = picked.next() else {
         return Vec::new();
     };
     std::iter::once(first)
         .chain(picked.filter(|rate| rate.base == first.base))
         .collect()
+}
+
+/// CELL_VALUE.md 계산 순서 7, 값: each end of the added rates times one
+/// plus that end of the stacked rates. `None` when past `u128`.
+fn stack(primary: &[&Rate<'_, '_>], stacked: &[&Rate<'_, '_>]) -> Option<(Decimal, Decimal)> {
+    let (low, high) = range(primary)?;
+    if stacked.is_empty() {
+        return Some((low, high));
+    }
+    let (stacked_low, stacked_high) = range(stacked)?;
+    let one = Decimal::parse("1")?;
+    Some((
+        low.checked_mul(one.checked_add(stacked_low)?)?,
+        high.checked_mul(one.checked_add(stacked_high)?)?,
+    ))
 }
 
 /// CELL_VALUE.md 계산 순서 7, 더하기: per component the smallest and the
