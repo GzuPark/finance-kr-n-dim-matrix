@@ -47,7 +47,7 @@ pub fn data_paths(source: &str) -> Result<Vec<String>, String> {
     Ok(strings
         .0
         .into_iter()
-        .filter(|text| text.starts_with("data/") || text.contains("/data/"))
+        .filter(|text| text.split('/').any(|part| part == "data"))
         .collect())
 }
 

@@ -71,6 +71,20 @@ fn a_string_with_a_data_path_is_a_violation() {
 }
 
 #[test]
+fn a_data_directory_without_a_trailing_slash_is_a_violation() {
+    let source = r#"
+        fn roots() -> [&'static str; 5] {
+            ["../../data", "./data", "data", "data-set", "my/database"]
+        }
+    "#;
+
+    assert_eq!(
+        sources::data_paths(source).unwrap(),
+        vec!["../../data", "./data", "data"]
+    );
+}
+
+#[test]
 fn a_data_path_in_a_doc_comment_is_not_a_violation() {
     let source = r#"
         //! Reads files the caller loaded from data/rules/.
