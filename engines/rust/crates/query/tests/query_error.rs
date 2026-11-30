@@ -141,3 +141,21 @@ fn a_combination_scope_metric_without_a_product_requires_one() {
         }]
     );
 }
+
+#[test]
+fn a_product_the_data_lacks_is_an_unknown_id() {
+    let matrix = matrix().unwrap();
+
+    assert_eq!(
+        problems(
+            &matrix,
+            &query(
+                "2026-01-01",
+                "general",
+                Some("no_such_product"),
+                "sell_transaction_tax"
+            )
+        ),
+        vec![unknown(IdKind::Product, "no_such_product")]
+    );
+}
