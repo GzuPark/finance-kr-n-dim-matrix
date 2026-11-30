@@ -172,15 +172,17 @@ impl fmt::Display for QueryProblem {
             QueryProblem::InvalidDate { date } => {
                 write!(
                     formatter,
-                    "date {date:?} is not a calendar day in YYYY-MM-DD"
+                    "date {} is not a calendar day in YYYY-MM-DD",
+                    quoted(date)
                 )
             }
             QueryProblem::UnknownId { kind, id } => {
-                write!(formatter, "{kind} {id:?} does not exist")
+                write!(formatter, "{kind} {} does not exist", quoted(id))
             }
             QueryProblem::ProductNotAllowed { metric, product } => write!(
                 formatter,
-                "metric {metric} is per account, so a product ({product:?}) cannot be given"
+                "metric {metric} is per account, so a product ({}) cannot be given",
+                quoted(product)
             ),
             QueryProblem::ProductRequired { metric } => write!(
                 formatter,
@@ -188,4 +190,10 @@ impl fmt::Display for QueryProblem {
             ),
         }
     }
+}
+
+/// The text as a JSON string, quoted and escaped as `JSON.stringify` does, so
+/// both engines word a problem alike.
+fn quoted(text: &str) -> String {
+    serde_json::Value::String(text.to_owned()).to_string()
 }
