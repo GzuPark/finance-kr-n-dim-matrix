@@ -10,9 +10,14 @@ fn engine_sources_have_no_data_paths() {
     let root = workspace::root();
     let mut found = Vec::new();
     for file in sources::engine_files(&root).unwrap() {
-        let source = std::fs::read_to_string(&file).unwrap();
-        for path in sources::data_paths(&source).unwrap() {
-            let name = file.strip_prefix(&root).unwrap().display().to_string();
+        let name = file.strip_prefix(&root).unwrap().display().to_string();
+        let source = std::fs::read_to_string(&file)
+            .map_err(|error| format!("{name}: {error}"))
+            .unwrap();
+        for path in sources::data_paths(&source)
+            .map_err(|error| format!("{name}: {error}"))
+            .unwrap()
+        {
             found.push(format!("{name}: {path}"));
         }
     }
