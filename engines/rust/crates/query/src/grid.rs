@@ -4,7 +4,7 @@ use crate::cell::{CellResult, Target, ValidCell, find, in_period, resolve, selec
 use crate::day::Day;
 use crate::error::{DateKey, IdKind, QueryError, QueryProblem};
 use crate::rule::Rule;
-use crate::taxonomy::{Member, Metric, Scope, Taxonomy};
+use crate::taxonomy::{Member, Metric, Taxonomy};
 
 /// Many cells of one date, with the keys of the TypeScript engine's `grid`.
 pub struct GridQuery<'a> {
@@ -119,35 +119,42 @@ pub(crate) fn grid(
             ),
         ))
     };
+    let products: Vec<&Member> = taxonomy
+        .products()
+        .iter()
+        .filter(|product| keeps(query, Axis::Product, product.id()))
+        .collect();
+    let metrics: Vec<&Metric> = taxonomy
+        .metrics()
+        .iter()
+        .filter(|metric| keeps(query, Axis::Metric, metric.id()))
+        .collect();
     // A product slice has no product to ask a metric per account with.
-    let account_metrics = !matches!(query.slice, Some(GridSlice::Product(_)));
+    let account_metrics: &[&Metric] = match query.slice {
+        Some(GridSlice::Product(_)) => &[],
+        _ => &metrics,
+    };
     let mut combination = Vec::new();
     let mut account_cells = Vec::new();
     for account in &accounts {
-        for product in taxonomy.products() {
-            if !keeps(query, Axis::Product, product.id()) {
-                continue;
-            }
-            for metric in taxonomy.metrics() {
-                if metric.scope() == Scope::Combination && keeps(query, Axis::Metric, metric.id()) {
+        for product in &products {
+            for metric in &metrics {
+                if let Some(target) = Target::combination(account, product, metric) {
                     combination.push(CombinationCell {
                         account: account.id().to_owned(),
                         product: product.id().to_owned(),
                         metric: metric.id().to_owned(),
-                        result: ask(Target::of(account, Some(product), metric)),
+                        result: ask(target),
                     });
                 }
             }
         }
-        for metric in taxonomy.metrics() {
-            if account_metrics
-                && metric.scope() == Scope::Account
-                && keeps(query, Axis::Metric, metric.id())
-            {
+        for metric in account_metrics {
+            if let Some(target) = Target::account(account, metric) {
                 account_cells.push(AccountCell {
                     account: account.id().to_owned(),
                     metric: metric.id().to_owned(),
-                    result: ask(Target::of(account, None, metric)),
+                    result: ask(target),
                 });
             }
         }
