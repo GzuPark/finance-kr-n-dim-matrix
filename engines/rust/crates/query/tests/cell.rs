@@ -1,6 +1,6 @@
 mod support;
 
-use matrix_query::{CellQuery, Matrix};
+use matrix_query::{CellQuery, CellResult, Matrix};
 use serde_json::{Value, json};
 
 fn matrix(rules: &[Value]) -> Result<Matrix, String> {
@@ -274,6 +274,39 @@ fn rule_ids(answer: &Value) -> Vec<String> {
         .filter_map(|entry| entry.get("rule_id").and_then(Value::as_str))
         .map(str::to_owned)
         .collect()
+}
+
+#[test]
+fn an_entry_can_be_read_without_serializing_it() {
+    let matrix = matrix(&[support::rule(
+        "match",
+        json!({
+            "component": "securities_transaction_tax",
+            "conditions": ["증권시장에서 거래"],
+            "state": "value",
+            "value": {"type": "rate", "rate": "0.1", "base": "sale_proceeds"}
+        }),
+    )])
+    .unwrap();
+
+    let result = matrix.cell(&query("general", None, "sell_transaction_tax"));
+    let entries = match &result {
+        CellResult::Resolved { entries } => entries.as_slice(),
+        _ => &[],
+    };
+    assert_eq!(entries.len(), 1);
+    let entry = &entries[0];
+    assert_eq!(entry.rule_id(), "match");
+    assert_eq!(entry.component(), Some("securities_transaction_tax"));
+    assert_eq!(
+        entry.conditions(),
+        Some(["증권시장에서 거래".to_owned()].as_slice())
+    );
+    assert_eq!(entry.state(), "value");
+    assert_eq!(
+        entry.value(),
+        Some(&json!({"type": "rate", "rate": "0.1", "base": "sale_proceeds"}))
+    );
 }
 
 #[test]
