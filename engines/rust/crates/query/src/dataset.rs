@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
 
 use serde_json::Value;
 
@@ -72,7 +73,14 @@ fn index(
             .and_then(Value::as_str)
             .ok_or_else(|| error(name, "an item has no string id"))?
             .to_owned();
-        by_id.insert(id, item);
+        match by_id.entry(id) {
+            Entry::Vacant(slot) => {
+                slot.insert(item);
+            }
+            Entry::Occupied(slot) => {
+                return Err(error(name, &format!("duplicate id {}", slot.key())));
+            }
+        }
     }
     Ok(())
 }
