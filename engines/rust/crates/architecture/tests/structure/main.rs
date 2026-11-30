@@ -28,6 +28,9 @@ fn engine_sources_have_no_data_paths() {
 #[test]
 fn engine_files_are_the_sources_and_build_scripts_of_every_crate() {
     let root = std::env::temp_dir().join(format!("matrix-architecture-{}", std::process::id()));
+    if root.exists() {
+        std::fs::remove_dir_all(&root).unwrap();
+    }
     for file in [
         "crates/a/build.rs",
         "crates/a/src/lib.rs",
