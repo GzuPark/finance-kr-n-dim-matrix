@@ -43,10 +43,13 @@ test('규칙이 하나도 없으면 고를 수 있는 것이 없다', () => {
   assert.deepStrictEqual(none.cube({ date: DATE }).sliceable, { account: [], product: [], metric: [] });
 });
 
-test('거래 불가를 물려받은 칸과 규칙 없는 칸뿐인 항목은 고를 수 없고 그 항목으로 자르면 unknown_id이다', () => {
-  const inherited = createView(fakeSource(AXES, (_a, product, metric) => (metric === 'gone' ? (product === 'p' ? INHERITED : UNKNOWN) : metric === 'idle' ? UNKNOWN : valued(RATE))));
+const inherited = createView(fakeSource(AXES, (_a, product, metric) => (metric === 'gone' ? (product === 'p' ? INHERITED : UNKNOWN) : metric === 'idle' ? UNKNOWN : valued(RATE))));
 
+test('거래 불가를 물려받은 칸과 규칙 없는 칸뿐인 항목은 고를 수 없다', () => {
   assert.deepStrictEqual(inherited.cube({ date: DATE }).sliceable.metric, ['m', 'n', 'fee', 'cap']);
+});
+
+test('거래 불가를 물려받은 칸과 규칙 없는 칸뿐인 항목으로 자르면 unknown_id이다', () => {
   for (const mode of ['slice', 'front'] as const) {
     assert.throws(() => inherited.cube({ date: DATE, view: { mode, axis: 'metric', id: 'gone' } }), (error) => error instanceof QueryError && error.problems.some((problem) => problem.code === 'unknown_id'));
   }
