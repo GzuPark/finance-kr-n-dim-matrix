@@ -1,19 +1,22 @@
-import { ACESFilmicToneMapping, AmbientLight, DirectionalLight, Group, InstancedMesh, PerspectiveCamera, PMREMGenerator, Raycaster, Scene, Texture, Vector2, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, AmbientLight, DirectionalLight, Group, PerspectiveCamera, PMREMGenerator, Raycaster, Scene, Texture, Vector2, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import type { CubeCell, CubeModel, Point } from '../view/index.ts';
-import { boundsKey, reframe, startView } from './camera.ts';
+import { boundsKey, frontView, poseOf, positionOf, reframe, startView } from './camera.ts';
 import { buildAxes } from './axes.ts';
 import type { Axes } from './axes.ts';
-import type { StartView } from './camera.ts';
 import { backgroundOf } from './background.ts';
 import { blockCells, cellExtent, createBlocks, placedOf } from './cells.ts';
-import type { BlockCell } from './cells.ts';
+import type { Blocks, BlockCell } from './cells.ts';
 import { disposeTree } from './dispose.ts';
+import { buildFront } from './front.ts';
+import type { Front } from './front.ts';
 import { frameSeconds } from './spin.ts';
 import { createHighlight, hoverNotice } from './highlight.ts';
 import type { Highlight } from './highlight.ts';
+import { begin, finished, frameAt, MOVEMENT_MS, retarget } from './motion.ts';
+import type { CameraPose, Frame, Movement } from './motion.ts';
 import { THEME_COLORS, appearanceOf } from './palette.ts';
 import type { Appearance } from './palette.ts';
 
@@ -91,6 +94,17 @@ function buildScene(gl: WebGLRenderer, { theme, background }: Required<Appearanc
   return scene;
 }
 
+const reducedMotion = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Where the text of the front view is, as a share of the movement into it. It comes in over the last part. */
+const textOpacity = (progress: number): number => Math.min(1, Math.max(0, (progress - 0.7) / 0.3));
+
+/** Where the camera stood before the front view, and the bounds it was fitted to. */
+type Saved = { readonly pose: CameraPose; readonly key: string };
+
+/** The pose to take. `fresh` is a new fit of the view, as opposed to the pose the user has now. `limits` is what the zoom limits follow. */
+type Target = { readonly pose: CameraPose; readonly fresh: boolean; readonly limits: { readonly radius: number; readonly distance: number }; readonly aim: () => CameraPose };
+
 export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance): RendererResult {
   const appearance = appearanceOf(options);
   const context = getWebGL2(canvas);
@@ -102,9 +116,11 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   gl.toneMappingExposure = EXPOSURE;
   const scene = buildScene(gl, appearance);
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 1000);
+  let model: CubeModel | undefined;
   let drawn: Group | undefined;
   let axes: Axes | undefined;
-  let blocks: InstancedMesh | undefined;
+  let blocks: Blocks | undefined;
+  let front: Front | undefined;
   let blockOf: readonly BlockCell[] = [];
   let highlight: Highlight | undefined;
   let hovered: number | undefined;
@@ -118,6 +134,16 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   /** The user has turned or zoomed the camera since the last fit. */
   let moved = false;
   let disposed = false;
+  /** Where each block stands once the movement, if any, is over. */
+  let settled: Frame['cells'] = new Map();
+  let motion: Movement | undefined;
+  let saved: Saved | undefined;
+  let pendingLimits: Target['limits'] | undefined;
+  /** Where the movement in progress ends, asked again when the canvas changes shape. */
+  let aim: Target['aim'] | undefined;
+  let wantsSpin = false;
+  /** The camera is being put somewhere by the code, so `controls` changes are not the user's. */
+  let applying = false;
 
   const render = () => {
     axes?.face(camera);
@@ -135,15 +161,15 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     if (blocks === undefined || canvas.clientWidth === 0 || canvas.clientHeight === 0) return undefined;
     ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
-    return raycaster.intersectObject(blocks)[0]?.instanceId;
+    return raycaster.intersectObject(blocks.solid)[0]?.instanceId;
   };
-  /** Lights the block under the pointer and tells the listener. Draws only when the block changed. */
+  /** Lights the block under the pointer and tells the listener. Draws only when the block changed. Does nothing during a movement. */
   const updateHover = (pointerMoved: boolean): void => {
-    if (pointer === undefined || blocks === undefined) return;
+    if (pointer === undefined || blocks === undefined || motion !== undefined) return;
     const index = pick(pointer.x, pointer.y);
     const notice = hoverNotice(hovered, index, pointerMoved);
     if (index !== hovered) {
-      highlight?.light(index === undefined ? undefined : blocks, index);
+      highlight?.light(index === undefined ? undefined : blocks.solid, index);
       hovered = index;
       render();
     }
@@ -171,27 +197,99 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   let interacting = false;
   controls.addEventListener('start', () => {
     interacting = true;
+    if (motion !== undefined) settle(motion.to);
   });
   controls.addEventListener('end', () => {
     interacting = false;
   });
   controls.addEventListener('change', () => {
+    if (applying) return;
     if (interacting) moved = true;
     render();
     updateHover(false);
   });
+
   let frame: number | undefined;
   let lastFrame: number | undefined;
-  const spin = (now: number) => {
-    controls.update(frameSeconds(lastFrame, now));
+  const loop = (now: number) => {
+    frame = undefined;
+    if (motion !== undefined) step(now);
+    else if (controls.autoRotate) controls.update(frameSeconds(lastFrame, now));
     lastFrame = now;
-    frame = requestAnimationFrame(spin);
+    if (motion !== undefined || controls.autoRotate) wake();
+    else lastFrame = undefined;
   };
-  const stopSpinning = () => {
+  const wake = () => {
+    if (frame === undefined && !disposed && (motion !== undefined || controls.autoRotate)) frame = requestAnimationFrame(loop);
+  };
+  const stopLoop = () => {
     if (frame !== undefined) cancelAnimationFrame(frame);
     frame = undefined;
     lastFrame = undefined;
   };
+  /** Auto-rotate turns only at rest, and not in the front view, where the slice has to stay faced. */
+  const syncSpin = () => {
+    controls.autoRotate = wantsSpin && model?.view.mode !== 'front' && motion === undefined;
+    wake();
+  };
+
+  const applyPose = (pose: CameraPose): void => {
+    camera.position.copy(positionOf(pose));
+    controls.target.set(...pose.target);
+    applying = true;
+    controls.update();
+    applying = false;
+  };
+  const limitZoom = (radius: number, distance: number): void => {
+    controls.minDistance = radius / 2;
+    controls.maxDistance = distance * 3;
+  };
+  const freeZoom = (): void => {
+    controls.minDistance = 0;
+    controls.maxDistance = Infinity;
+  };
+  const aspect = () => (sized ? camera.aspect : 1);
+
+  /** Where the camera stands to see the model whole, seen from `direction`, or to face the slice in the front view. */
+  const homeOf = (direction?: Point): { readonly pose: CameraPose; readonly radius: number } => {
+    if (model?.view.mode === 'front' && model.focus !== undefined) {
+      const view = frontView(model.focus, front?.around, aspect(), FOV);
+      return { pose: poseOf(view.target, view.position), radius: view.radius };
+    }
+    const view = startView(extent, aspect(), FOV, direction);
+    return { pose: poseOf(view.target, view.position), radius: view.radius };
+  };
+
+  /** Puts the camera on a fresh fit. `moved` and the aspect it fits are reset with it. */
+  const fit = ({ pose, radius }: { readonly pose: CameraPose; readonly radius: number }): void => {
+    limitZoom(radius, pose.distance);
+    applyPose(pose);
+    framedAt = sized ? camera.aspect : undefined;
+    moved = false;
+  };
+
+  /** Ends any movement where it was going and draws that. */
+  function settle(to: Frame): void {
+    motion = undefined;
+    settled = to.cells;
+    blockOf = blocks?.place(to.cells) ?? [];
+    if (pendingLimits !== undefined) limitZoom(pendingLimits.radius, pendingLimits.distance);
+    pendingLimits = undefined;
+    applyPose(to.pose);
+    front?.setOpacity(1);
+    syncSpin();
+    render();
+  }
+
+  function step(now: number): void {
+    if (motion === undefined) return;
+    if (finished(motion, now)) return settle(motion.to);
+    const current = frameAt(motion, now);
+    blocks?.place(current.cells);
+    applyPose(current.pose);
+    front?.setOpacity(textOpacity((now - motion.start) / motion.duration));
+    render();
+  }
 
   let pinned = false;
   const resize = () => {
@@ -207,60 +305,100 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     sized = true;
+    if (motion !== undefined && aim !== undefined) {
+      const home = homeOf();
+      pendingLimits = { radius: home.radius, distance: home.pose.distance };
+      motion = { ...motion, to: { ...motion.to, pose: aim() } };
+      framedAt = camera.aspect;
+      return;
+    }
     const next = reframe(framedAt, camera.aspect, moved);
-    if (next === 'fit') return resetCamera();
-    if (next === 'limits') limitZoom(startView(extent, camera.aspect, FOV));
+    if (next === 'fit' || (next === 'limits' && model?.view.mode === 'front')) return resetCamera();
+    if (next === 'limits') {
+      const home = homeOf();
+      limitZoom(home.radius, home.pose.distance);
+      framedAt = camera.aspect;
+    }
     render();
   };
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
 
-  function limitZoom(view: StartView): void {
-    controls.minDistance = view.radius / 2;
-    controls.maxDistance = view.position.distanceTo(view.target) * 3;
-    framedAt = sized ? camera.aspect : undefined;
-  }
   function resetCamera(): void {
-    const view = startView(extent, camera.aspect, FOV);
-    camera.position.copy(view.position);
-    controls.target.copy(view.target);
-    limitZoom(view);
-    moved = false;
-    controls.update();
+    if (motion !== undefined) settle(motion.to);
+    fit(homeOf());
     render();
   }
+
+  /**
+   * Where the camera goes for the model just made current, given what was drawn `now`. Entering the front view
+   * keeps the camera it leaves, and leaving it returns there when the cube's bounds are the same.
+   */
+  const targetFor = (wasFront: boolean, key: string, now: Frame | undefined): Target => {
+    const fresh = (direction?: Point, pose?: CameraPose): Target => {
+      const home = homeOf(direction);
+      return { pose: pose ?? home.pose, fresh: true, limits: { radius: home.radius, distance: home.pose.distance }, aim: () => pose ?? homeOf(direction).pose };
+    };
+    if (model?.view.mode === 'front') {
+      if (!wasFront && now !== undefined) saved = { pose: now.pose, key: fittedTo ?? key };
+      return fresh();
+    }
+    const before = wasFront ? saved : undefined;
+    if (wasFront) saved = undefined;
+    if (now === undefined) return fresh();
+    if (before !== undefined && before.key === key) return fresh(before.pose.direction, before.pose);
+    if (wasFront || key !== fittedTo) return fresh((before?.pose ?? now.pose).direction);
+    const home = homeOf();
+    return { pose: now.pose, fresh: false, limits: { radius: home.radius, distance: home.pose.distance }, aim: () => now.pose };
+  };
 
   return {
     ok: true,
     renderer: {
-      show: (model) => {
+      show: (next) => {
         if (disposed) return;
         clearHover();
+        const now = performance.now();
+        const before: Frame | undefined = motion !== undefined ? frameAt(motion, now) : model === undefined ? undefined : { cells: settled, pose: poseOf(controls.target, camera.position) };
         if (drawn !== undefined) disposeTree(drawn);
         const label = THEME_COLORS[appearance.theme].label;
-        axes = buildAxes(model.axes, blockCells(model.cells).map(({ at }) => at), label);
+        const shown = blockCells(next.cells);
+        axes = buildAxes(next.axes, shown.map(({ at }) => at), label, shown.filter(({ dimmed }) => !dimmed).map(({ at }) => at));
         highlight = createHighlight(label);
-        const cells = createBlocks(model.cells);
-        blockOf = cells.place(placedOf(model.cells));
-        blocks = cells.solid;
-        drawn = new Group().add(cells.group, axes.group, highlight.outline);
+        blocks = createBlocks(next.cells);
+        front = buildFront(next, label);
+        drawn = new Group().add(blocks.group, axes.group, highlight.outline);
+        if (front !== undefined) drawn.add(front.group);
         scene.add(drawn);
-        extent = [...cellExtent(model.cells), ...axes.extent];
+        extent = [...cellExtent(next.cells), ...axes.extent];
         const key = boundsKey(extent);
-        if (key !== fittedTo) {
-          fittedTo = key;
-          resetCamera();
-        } else render();
+        const wasFront = model?.view.mode === 'front';
+        model = next;
+        const target = targetFor(wasFront, key, before);
+        fittedTo = key;
+        const to: Frame = { cells: placedOf(next.cells), pose: target.pose };
+        pendingLimits = target.limits;
+        aim = target.aim;
+        if (target.fresh) {
+          framedAt = sized ? camera.aspect : undefined;
+          moved = false;
+        }
+        if (before === undefined || reducedMotion()) return settle(to);
+        const movement = motion === undefined ? begin(before, to, now, MOVEMENT_MS) : retarget(motion, now, to, MOVEMENT_MS);
+        motion = movement;
+        blockOf = [];
+        freeZoom();
+        syncSpin();
+        step(now);
       },
       onHover: (listener) => {
         hoverListener = listener;
       },
       setAutoRotate: (on) => {
         if (disposed) return;
-        controls.autoRotate = on;
-        stopSpinning();
-        if (on) frame = requestAnimationFrame(spin);
+        wantsSpin = on;
+        syncSpin();
       },
       resetCamera: () => {
         if (!disposed) resetCamera();
@@ -268,7 +406,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
       dispose: () => {
         if (disposed) return;
         disposed = true;
-        stopSpinning();
+        stopLoop();
         clearHover();
         canvas.removeEventListener('pointermove', onPointerMove);
         canvas.removeEventListener('pointerleave', clearHover);
