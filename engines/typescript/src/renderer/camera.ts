@@ -3,7 +3,7 @@ import { Box3, MathUtils, Vector3 } from 'three';
 import type { Point } from '../view/index.ts';
 
 /** Seen from the front, a little to the right and above. */
-const VIEW_DIRECTION = new Vector3(1, 1, 1.2).normalize();
+const VIEW_DIRECTION = new Vector3(1, 1.45, 1.3).normalize();
 
 const UP = new Vector3(0, 1, 0);
 /** Room left around the model, as a share of the distance. */

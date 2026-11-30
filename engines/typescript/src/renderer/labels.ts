@@ -10,7 +10,7 @@ import type { Footprint } from './placement.ts';
 
 
 /** World height of the label sprite. The text fills about four fifths of it. */
-const LABEL_HEIGHT = 0.45;
+const LABEL_HEIGHT = 0.4;
 const CANVAS_HEIGHT = 80;
 const FONT_SIZE = 56;
 const PADDING = 12;
@@ -24,7 +24,7 @@ const TEXT_HALF_HEIGHT = LABEL_HEIGHT * 0.3;
 /** How far a block reaches from its centre on the screen, a little beyond the half diagonal of one face. */
 const BLOCK_REACH = CELL_EDGE * 0.6;
 /** Two labels keep this much more than touching apart, as a multiple of the letter height, so neighbours do not read as one. */
-const LABEL_CLEARANCE = 1.3;
+const LABEL_CLEARANCE = 1.15;
 
 /**
  * Where on the sprite its position sits, so the text starts at the place and grows away from the cube as the
