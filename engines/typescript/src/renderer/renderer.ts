@@ -304,7 +304,6 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   const reselect = (next: CubeModel): void => {
     model = next;
     selection.select(next.cells.find((cell) => cell.selected));
-    settled = placedOf(next.cells, next.view.mode);
     selection.follow(motion === undefined ? settled : frameAt(motion, performance.now()).cells);
     render();
   };
