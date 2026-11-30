@@ -141,12 +141,21 @@ pub fn cell_value(
     query: &CellQuery<'_>,
     situation: Option<Situation>,
 ) -> Result<CellValue, QueryError> {
-    Ok(match matrix.cell(query)? {
+    Ok(value_of(matrix, &matrix.cell(query)?, situation))
+}
+
+/// The one value of a cell the query has already answered.
+pub(crate) fn value_of(
+    matrix: &Matrix,
+    result: &CellResult,
+    situation: Option<Situation>,
+) -> CellValue {
+    match result {
         CellResult::Unknown { .. } => CellValue::Blank,
         CellResult::Ineligible {
             eligibility_rule, ..
         } => {
-            let pending = matrix.pending(&eligibility_rule).unwrap_or(false);
+            let pending = matrix.pending(eligibility_rule).unwrap_or(false);
             CellValue::Shown(Shown::new(
                 Kind::State(ShownState::Ineligible),
                 Vec::new(),
@@ -171,7 +180,7 @@ pub fn cell_value(
                 settle(&items, pending)
             }
         }
-    })
+    }
 }
 
 /// CELL_VALUE.md 계산 순서 6 and 8, for a cell with known entries,
