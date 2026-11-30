@@ -267,6 +267,20 @@ fn plans<'a>(axis: Axis, id: &'a str, shape: &Shape<'a>) -> Vec<Plan<'a>> {
             &shape.combination,
             &shape.accounts,
         )],
+        Axis::Metric if shape.combination.contains(&id) => vec![plan(
+            Part::Combination,
+            Axis::Product,
+            Axis::Account,
+            &shape.products,
+            &shape.accounts,
+        )],
+        Axis::Metric if shape.plate.contains(&id) => vec![plan(
+            Part::Account,
+            Axis::Metric,
+            Axis::Account,
+            &[id],
+            &shape.accounts,
+        )],
         Axis::Account | Axis::Product | Axis::Metric => Vec::new(),
     };
     candidates

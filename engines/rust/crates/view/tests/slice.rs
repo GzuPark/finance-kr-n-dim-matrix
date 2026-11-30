@@ -109,3 +109,53 @@ fn an_account_slice_has_its_products_by_metric_and_its_own_account_metrics() {
         })
     );
 }
+
+#[test]
+fn a_metric_slice_has_a_row_per_product_and_a_column_per_account() {
+    let shown = slice(&matrix().unwrap(), &query(GridSlice::Metric("tax"))).unwrap();
+
+    assert_eq!(
+        serde_json::to_value(shown).unwrap(),
+        json!({
+            "axis": "metric",
+            "id": "tax",
+            "combination": {
+                "rowAxis": "product",
+                "columnAxis": "account",
+                "rows": [
+                    { "id": "stock", "name": "주식" },
+                    { "id": "bond", "name": "채권" },
+                    { "id": "fund", "name": "펀드" }
+                ],
+                "columns": [{ "id": "general", "name": "일반" }, { "id": "pension", "name": "연금" }],
+                "cells": [
+                    [{ "kind": "rate", "text": "10%" }, { "kind": "exempt", "text": "비과세" }],
+                    [{ "kind": "rate", "text": "20%" }, { "kind": "deferred", "text": "과세이연" }],
+                    [{ "kind": "blank", "text": "" }, { "kind": "blank", "text": "" }]
+                ]
+            },
+            "footnotes": []
+        })
+    );
+}
+
+#[test]
+fn an_account_metric_slice_is_one_row_of_a_cell_per_account() {
+    let shown = slice(&matrix().unwrap(), &query(GridSlice::Metric("limit"))).unwrap();
+
+    assert_eq!(
+        serde_json::to_value(shown).unwrap(),
+        json!({
+            "axis": "metric",
+            "id": "limit",
+            "account": {
+                "rowAxis": "metric",
+                "columnAxis": "account",
+                "rows": [{ "id": "limit", "name": "한도" }],
+                "columns": [{ "id": "general", "name": "일반" }, { "id": "pension", "name": "연금" }],
+                "cells": [[{ "kind": "amount", "text": "2,000만원" }, { "kind": "blank", "text": "" }]]
+            },
+            "footnotes": []
+        })
+    );
+}
