@@ -45,7 +45,7 @@ pub fn rate(rate: &str, base: &str) -> Value {
 }
 
 /// What the `tax` cell shows, as the contract cases write it, with pending
-/// rules included. `null` while steps 7 and 8 are still to come.
+/// rules included. `null` for a cell that shows a rate, until #107.
 pub fn shown(rules: &[Value], situation: Option<Situation>) -> Result<Value, String> {
     shown_in("tax", rules, situation)
 }
