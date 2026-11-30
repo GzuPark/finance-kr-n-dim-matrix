@@ -24,6 +24,32 @@ pub enum GridSlice<'a> {
     Metric(&'a str),
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Axis {
+    Account,
+    Product,
+    Metric,
+}
+
+impl<'a> GridSlice<'a> {
+    fn fixes(&self) -> (Axis, &'a str) {
+        match *self {
+            GridSlice::Account(id) => (Axis::Account, id),
+            GridSlice::Product(id) => (Axis::Product, id),
+            GridSlice::Metric(id) => (Axis::Metric, id),
+        }
+    }
+}
+
+/// Whether the slice keeps `id` on `axis`. An axis the slice does not fix
+/// keeps every ID.
+fn keeps(query: &GridQuery<'_>, axis: Axis, id: &str) -> bool {
+    match query.slice.as_ref().map(GridSlice::fixes) {
+        Some((fixed, fixed_id)) if fixed == axis => fixed_id == id,
+        _ => true,
+    }
+}
+
 /// The selected accounts and their cells, in taxonomy order. Metrics asked
 /// per account have no product, so they are listed apart.
 #[derive(Debug, Serialize)]
@@ -65,6 +91,7 @@ pub(crate) fn grid(
             Some(given) => given.contains(&account.id()),
             None => in_effect(rules, account.id(), date),
         })
+        .filter(|account| keeps(query, Axis::Account, account.id()))
         .collect();
     let ask = |target| {
         resolve(select(
@@ -77,12 +104,17 @@ pub(crate) fn grid(
             ),
         ))
     };
+    // A product slice has no product to ask a metric per account with.
+    let account_metrics = !matches!(query.slice, Some(GridSlice::Product(_)));
     let mut combination = Vec::new();
     let mut account_cells = Vec::new();
     for account in &accounts {
         for product in taxonomy.products() {
+            if !keeps(query, Axis::Product, product.id()) {
+                continue;
+            }
             for metric in taxonomy.metrics() {
-                if metric.scope() == Scope::Combination {
+                if metric.scope() == Scope::Combination && keeps(query, Axis::Metric, metric.id()) {
                     combination.push(CombinationCell {
                         account: account.id().to_owned(),
                         product: product.id().to_owned(),
@@ -93,7 +125,10 @@ pub(crate) fn grid(
             }
         }
         for metric in taxonomy.metrics() {
-            if metric.scope() == Scope::Account {
+            if account_metrics
+                && metric.scope() == Scope::Account
+                && keeps(query, Axis::Metric, metric.id())
+            {
                 account_cells.push(AccountCell {
                     account: account.id().to_owned(),
                     metric: metric.id().to_owned(),
