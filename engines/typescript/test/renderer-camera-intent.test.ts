@@ -109,3 +109,16 @@ test('처음 그린 것이 정면이면 정면을 나올 때 기본 방향으로
 
   assert.deepEqual(afterShow(front, { mode: 'slice', key: SLICE, drawn: still(facing) }).placement, { kind: 'fit', direction: undefined });
 });
+
+test('정면에서 사용자가 돌리거나 확대했으면 가로세로 비가 바뀌어도 확대 한도만 고친다', () => {
+  const front = afterShow(whole(), { mode: 'front', key: FRONT, drawn: still(TURNED) }).state;
+
+  assert.equal(afterResize(afterUserMove(front), 1, 2, TURNED).change, 'limits');
+});
+
+test('정면에서 면을 마주 보는 채이면 가로세로 비가 바뀔 때 다시 마주 보도록 맞춘다', () => {
+  const front = afterShow(whole(), { mode: 'front', key: FRONT, drawn: still(TURNED) }).state;
+
+  const { change } = afterResize(front, 1, 2, TURNED);
+  assert.ok(typeof change === 'object' && change.kind === 'fit');
+});
