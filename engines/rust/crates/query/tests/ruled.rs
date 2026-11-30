@@ -203,3 +203,49 @@ fn an_invalid_metrics_query_is_the_grid_query_error() {
 
     assert_eq!(error.to_string(), grid_error.to_string());
 }
+
+#[test]
+fn in_the_real_data_metrics_without_a_rule_on_the_default_accounts_are_left_out() {
+    let files = support::files("data").unwrap();
+    let matrix = Matrix::new(&files.input()).unwrap();
+    let text = |rule: &Value, key: &str| rule[key].as_str().unwrap_or_default().to_owned();
+    let in_effect: Vec<Value> = files
+        .recorded_rules()
+        .unwrap()
+        .into_iter()
+        .filter(|rule| {
+            text(rule, "effective_from").as_str() <= "2026-01-01"
+                && rule["effective_to"]
+                    .as_str()
+                    .is_none_or(|end| "2026-01-01" < end)
+                && !["proposed", "passed"].contains(&text(rule, "legal_status").as_str())
+        })
+        .collect();
+    let accounts_of = |rule: &Value| -> Vec<String> {
+        rule["accounts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|id| id.as_str().unwrap().to_owned())
+            .collect()
+    };
+    let defaults: Vec<String> = in_effect.iter().flat_map(accounts_of).collect();
+    let expected: Vec<String> = files
+        .taxonomy_members("metrics")
+        .unwrap()
+        .into_iter()
+        .map(|(id, _)| id)
+        .filter(|metric| {
+            in_effect.iter().any(|rule| {
+                text(rule, "metric") == *metric
+                    && text(rule, "review_status") != "unverified"
+                    && accounts_of(rule).iter().any(|id| defaults.contains(id))
+            })
+        })
+        .collect();
+
+    let kept = metrics_of(&matrix, None).unwrap();
+
+    assert_eq!(kept, expected);
+    assert!(kept.len() < matrix.taxonomy().metrics().len());
+}
