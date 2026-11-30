@@ -4,11 +4,12 @@ import { numberFootnotes } from './table.ts';
 type Facing = { readonly toward: Point; readonly up: Point };
 
 /**
- * Where the viewer stands for the slice of each axis. A product slice is seen from above with the back of the cube at
- * the top, because that is the way that lets accounts run from left to right, as in the other two.
+ * Where the viewer stands for the slice of each axis. Each stands where it reads accounts, products and metrics in
+ * taxonomy order: the first metric is at the back of the cube, so the account slice is seen from the left, where the
+ * back is at the viewer's left, and the product slice from above with the back at the top.
  */
 export const FACING: Record<CubeAxisName, Facing> = {
-  account: { toward: [1, 0, 0], up: [0, 1, 0] },
+  account: { toward: [-1, 0, 0], up: [0, 1, 0] },
   product: { toward: [0, 1, 0], up: [0, 0, -1] },
   metric: { toward: [0, 0, 1], up: [0, 1, 0] },
 };

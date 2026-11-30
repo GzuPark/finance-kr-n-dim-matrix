@@ -93,18 +93,18 @@ test('돌려받은 큐브를 고쳐도 다음 큐브에 영향이 없다', () =>
 const SMALL: Axes = { accounts: ['a', 'b'], products: ['p', 'q'], combination: ['m', 'n'] };
 const positions = (cube: ReturnType<typeof cubeOf>) => cube.cells.map(({ account, product, metric, at }) => [account, product, metric, ...at]);
 
-test('계좌는 가로, 상품은 세로, 항목은 앞뒤로 놓고 큐브의 가운데가 원점이다', () => {
+test('계좌는 가로, 상품은 세로, 항목은 앞뒤로 놓고 첫 항목이 뒤에 오며 큐브의 가운데가 원점이다', () => {
   const cube = cubeOf(SMALL, () => valued(RATE));
 
   assert.deepStrictEqual(positions(cube), [
-    ['a', 'p', 'm', -0.5, 0.5, 0.5],
-    ['a', 'p', 'n', -0.5, 0.5, -0.5],
-    ['a', 'q', 'm', -0.5, -0.5, 0.5],
-    ['a', 'q', 'n', -0.5, -0.5, -0.5],
-    ['b', 'p', 'm', 0.5, 0.5, 0.5],
-    ['b', 'p', 'n', 0.5, 0.5, -0.5],
-    ['b', 'q', 'm', 0.5, -0.5, 0.5],
-    ['b', 'q', 'n', 0.5, -0.5, -0.5],
+    ['a', 'p', 'm', -0.5, 0.5, -0.5],
+    ['a', 'p', 'n', -0.5, 0.5, 0.5],
+    ['a', 'q', 'm', -0.5, -0.5, -0.5],
+    ['a', 'q', 'n', -0.5, -0.5, 0.5],
+    ['b', 'p', 'm', 0.5, 0.5, -0.5],
+    ['b', 'p', 'n', 0.5, 0.5, 0.5],
+    ['b', 'q', 'm', 0.5, -0.5, -0.5],
+    ['b', 'q', 'n', 0.5, -0.5, 0.5],
   ]);
 });
 
@@ -123,7 +123,7 @@ test('넣을 계좌를 정하면 그 계좌만 놓는다', () => {
 
   assert.deepStrictEqual(cube.accounts, ['b']);
   assert.deepStrictEqual(new Set(cube.cells.map((cell) => cell.account)), new Set(['b']));
-  assert.deepStrictEqual(cube.cells.find((cell) => cell.product === 'p' && cell.metric === 'm')?.at, [0, 0.5, 0.5]);
+  assert.deepStrictEqual(cube.cells.find((cell) => cell.product === 'p' && cell.metric === 'm')?.at, [0, 0.5, -0.5]);
 });
 
 test('계좌를 하나도 넣지 않으면 큐브가 비어 있다', () => {
@@ -136,8 +136,8 @@ test('모든 칸이 규칙 없음인 항목은 큐브에서 빠지고 남은 항
   const cube = cubeOf({ ...ONE, combination: ['m', 'empty', 'n'] }, (_a, _p, metric) => (metric === 'empty' ? UNKNOWN : valued(RATE)));
 
   assert.deepStrictEqual(positions(cube), [
-    ['a', 'p', 'm', 0, 0, 0.5],
-    ['a', 'p', 'n', 0, 0, -0.5],
+    ['a', 'p', 'm', 0, 0, -0.5],
+    ['a', 'p', 'n', 0, 0, 0.5],
   ]);
 });
 
@@ -166,10 +166,10 @@ test('계좌 단위 항목은 상품 없이 큐브 아래 판에 계좌와 같�
   const lowest = Math.min(...cube.cells.filter((cell) => cell.product !== undefined).map((cell) => cell.at[1]));
 
   assert.deepStrictEqual(plate.map(({ account, metric, at: [x, , z] }) => [account, metric, x, z]), [
-    ['a', 'fee', -0.5, 0.5],
-    ['a', 'cap', -0.5, -0.5],
-    ['b', 'fee', 0.5, 0.5],
-    ['b', 'cap', 0.5, -0.5],
+    ['a', 'fee', -0.5, -0.5],
+    ['a', 'cap', -0.5, 0.5],
+    ['b', 'fee', 0.5, -0.5],
+    ['b', 'cap', 0.5, 0.5],
   ]);
   assert.ok(plate.every((cell) => cell.at[1] === plate[0]?.at[1]), '판의 칸은 한 높이에 놓인다');
   assert.ok((plate[0]?.at[1] ?? 0) <= lowest - 2, '큐브 바로 아래에 빈 줄 하나를 두고 놓인다');
@@ -242,7 +242,7 @@ test('모든 축은 후보를 하나 이상 가지고 후보의 자리는 서로
 
 test('화살표는 자기 축과 나란하고 축의 차례를 따라 첫 칸에서 마지막 칸까지 칸 반 개씩 더 뻗는다', () => {
   const cube = cubeOf({ accounts: ['a', 'b', 'c'], products: ['p', 'q'], combination: ['m', 'n', 'o', 'r'], plate: ['fee', 'cap'] }, () => valued(RATE));
-  const first = (axis: Axis) => (axis.axis === 'account' ? [-1, 1] : [1, -1]);
+  const first = (axis: Axis) => (axis.axis === 'product' ? [1, -1] : [-1, 1]);
 
   for (const axis of cube.axes) {
     const own = coordinateOf(axis.axis);

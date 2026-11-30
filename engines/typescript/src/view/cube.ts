@@ -51,8 +51,8 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
   });
   const slots = [...combination.kept, ...plate.kept];
   const placed = [
-    ...combination.kept.map((slot) => cell(slot, down(products.indexOf(slot.product ?? ''), m), down(combination.metrics.indexOf(slot.metric), p))),
-    ...plate.kept.map((slot) => cell(slot, plateY, down(plate.metrics.indexOf(slot.metric), plate.metrics.length))),
+    ...combination.kept.map((slot) => cell(slot, down(products.indexOf(slot.product ?? ''), m), across(combination.metrics.indexOf(slot.metric), p))),
+    ...plate.kept.map((slot) => cell(slot, plateY, across(plate.metrics.indexOf(slot.metric), plate.metrics.length))),
   ];
   if (n === 0) {
     if (view.mode !== 'full') throw notInCube(view);
@@ -99,11 +99,11 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
       axis: 'metric',
       plate: false,
       text: AXIS_TITLES.metric,
-      edges: [edge(2, p, -1, [left, top + 1, 0], toLeft), edge(2, p, -1, [right, bottom, 0], toRight), edge(2, p, -1, [right, top + 1, 0], toRight), edge(2, p, -1, [left, bottom, 0], toLeft)],
+      edges: [edge(2, p, 1, [left, top + 1, 0], toLeft), edge(2, p, 1, [right, bottom, 0], toRight), edge(2, p, 1, [right, top + 1, 0], toRight), edge(2, p, 1, [left, bottom, 0], toLeft)],
     });
   }
   if (q > 0) {
-    axes.push({ axis: 'metric', plate: true, text: AXIS_TITLES.plateMetric, edges: [edge(2, q, -1, [right, plateY, 0], toRight), edge(2, q, -1, [left, plateY, 0], toLeft)] });
+    axes.push({ axis: 'metric', plate: true, text: AXIS_TITLES.plateMetric, edges: [edge(2, q, 1, [right, plateY, 0], toRight), edge(2, q, 1, [left, plateY, 0], toLeft)] });
   }
   return { accounts: [...accounts], cells, axes: view.mode === 'front' ? [] : axes, view, ...(focus && { focus }), headers };
 }

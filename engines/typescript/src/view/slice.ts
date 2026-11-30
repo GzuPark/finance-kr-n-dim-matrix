@@ -16,7 +16,7 @@ const PULL = 2;
 
 /** For each axis, where one of its slices takes a cell out of the cube. Undefined for a cell that stays. */
 const PULL_OUT: Record<CubeAxisName, (id: string, reach: Reach, cell: CubeCell) => Point | undefined> = {
-  account: (id, { right }, { account, at }) => (account === id ? [right + PULL, at[1], at[2]] : undefined),
+  account: (id, { right }, { account, at }) => (account === id ? [-(right + PULL), at[1], at[2]] : undefined),
   product: (id, { top }, { product, at }) => (product === id ? [at[0], top + PULL, at[2]] : undefined),
   metric: (id, { front, plateFront }, { metric, product, at }) => (metric === id ? [at[0], at[1], (product === undefined ? plateFront : front) + PULL] : undefined),
 };

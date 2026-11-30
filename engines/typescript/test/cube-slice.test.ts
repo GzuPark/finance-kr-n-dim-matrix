@@ -45,13 +45,13 @@ for (const mode of MODES) {
     assert.ok(cube.cells.filter((cell) => cell.product !== undefined).every((cell) => cell.dimmed));
   });
 
-  test(`${mode}: 계좌의 단면은 그 계좌의 큐브 칸과 판의 칸이 함께 옆으로 빠진다`, () => {
+  test(`${mode}: 계좌의 단면은 그 계좌의 큐브 칸과 판의 칸이 함께 왼쪽으로 빠진다`, () => {
     const out = pulled(cubeOf({ mode, axis: 'account', id: 'c' }));
 
     assert.deepStrictEqual(new Set(out.map((cell) => cell.account)), new Set(['c']));
     assert.equal(out.length, 3 * 4 + 2);
     assert.ok(out.some((cell) => cell.product === undefined), '판의 칸이 따라온다');
-    assert.ok(out.every((cell) => cell.at[0] === 3), '맨 오른쪽 계좌보다 두 칸 오른쪽이다');
+    assert.ok(out.every((cell) => cell.at[0] === -3), '맨 왼쪽 계좌보다 두 칸 왼쪽이다');
     for (const cell of out) assert.deepStrictEqual([cell.at[1], cell.at[2]], [home.get(key(cell))?.at[1], home.get(key(cell))?.at[2]]);
   });
 
@@ -96,7 +96,7 @@ test('넣은 계좌만 큐브에 있고 단면은 그 가운데 하나이다', (
 
   assert.deepStrictEqual(cube.accounts, ['b', 'c']);
   assert.deepStrictEqual(new Set(cube.cells.filter((cell) => !cell.dimmed).map((cell) => cell.account)), new Set(['b']));
-  assert.ok(cube.cells.filter((cell) => !cell.dimmed).every((cell) => cell.at[0] === 2.5), '두 계좌의 맨 오른쪽은 0.5이고 두 칸 오른쪽이다');
+  assert.ok(cube.cells.filter((cell) => !cell.dimmed).every((cell) => cell.at[0] === -2.5), '두 계좌의 맨 왼쪽은 -0.5이고 두 칸 왼쪽이다');
 });
 
 const problemsOf = (run: () => unknown) => {
