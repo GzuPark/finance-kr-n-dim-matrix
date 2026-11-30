@@ -74,3 +74,22 @@ fn zero_held_with_many_places_equals_zero() {
     assert_eq!(zero_with_80_places, read("0"));
     assert_ne!(zero_with_80_places, read("1"));
 }
+
+#[test]
+fn decimals_are_ordered_by_value_whatever_their_places() {
+    let read = |text| Decimal::parse(text).unwrap();
+
+    assert!(read("0.06") < read("0.45"));
+    assert!(read("0.5") > read("0.123456789"));
+    assert!(read("10") > read("9.999"));
+    assert_eq!(read("0.5").cmp(&read("0.5")), std::cmp::Ordering::Equal);
+}
+
+#[test]
+fn decimals_far_apart_in_places_are_ordered_without_overflow() {
+    let tiny = Decimal::parse(&format!("0.{}1", "0".repeat(60))).unwrap();
+    let large = Decimal::parse(&"9".repeat(38)).unwrap();
+
+    assert!(tiny < large);
+    assert!(Decimal::parse("0").unwrap() < tiny);
+}

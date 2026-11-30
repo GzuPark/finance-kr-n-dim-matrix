@@ -1,3 +1,5 @@
+use std::cmp::Ordering;
+
 /// The most places after the point a rate may have.
 const MAX_RATE_SCALE: u32 = 15;
 
@@ -87,6 +89,19 @@ impl Decimal {
         (units, scale)
     }
 
+    /// The whole part without leading zeros and the fraction without
+    /// trailing zeros, as digits.
+    fn digits(self) -> (String, String) {
+        let (units, scale) = self.shortest();
+        let scale = scale as usize;
+        let digits = format!("{units:0>width$}", width = scale + 1);
+        let (whole, fraction) = digits.split_at(digits.len() - scale);
+        (
+            whole.trim_start_matches('0').to_owned(),
+            fraction.to_owned(),
+        )
+    }
+
     /// The units when held with `scale` places, which is at least `self.scale`.
     fn at(self, scale: u32) -> Option<u128> {
         self.units
@@ -121,3 +136,23 @@ impl PartialEq for Decimal {
 }
 
 impl Eq for Decimal {}
+
+/// Ordered by value. The digits are compared as text, so values held with
+/// places far apart never overflow.
+impl Ord for Decimal {
+    fn cmp(&self, other: &Decimal) -> Ordering {
+        let (whole, fraction) = self.digits();
+        let (other_whole, other_fraction) = other.digits();
+        whole
+            .len()
+            .cmp(&other_whole.len())
+            .then_with(|| whole.cmp(&other_whole))
+            .then_with(|| fraction.cmp(&other_fraction))
+    }
+}
+
+impl PartialOrd for Decimal {
+    fn partial_cmp(&self, other: &Decimal) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
