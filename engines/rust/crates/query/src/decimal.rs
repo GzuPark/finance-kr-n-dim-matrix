@@ -1,4 +1,4 @@
-use std::ops::Add;
+use std::ops::{Add, Mul};
 
 /// A non-negative decimal held exactly as `units` times 10 to the power of
 /// minus `scale`.
@@ -51,6 +51,18 @@ impl Add for Decimal {
         Decimal {
             units: self.at(scale) + other.at(scale),
             scale,
+        }
+    }
+}
+
+/// The exact product, held with the places of both together.
+impl Mul for Decimal {
+    type Output = Decimal;
+
+    fn mul(self, other: Decimal) -> Decimal {
+        Decimal {
+            units: self.units * other.units,
+            scale: self.scale + other.scale,
         }
     }
 }

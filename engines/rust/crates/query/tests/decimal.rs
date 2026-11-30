@@ -37,3 +37,19 @@ fn adding_keeps_every_place_of_both_rates() {
     );
     assert_eq!(read("0.5") + read("0.5"), read("1"));
 }
+
+#[test]
+fn multiplying_keeps_every_place_of_the_product() {
+    let read = |text| Decimal::parse(text).unwrap();
+
+    assert_eq!(read("0.5") * read("0.2"), read("0.1"));
+    assert_eq!(read("1.1") * read("0.3"), read("0.33"));
+    assert_ne!(
+        read("0.000000000000001") * read("0.000000000000003"),
+        read("0")
+    );
+    assert_eq!(
+        read("0.000000000000001") * read("0.000000000000003") + read("1"),
+        read("1.000000000000000000000000000003")
+    );
+}
