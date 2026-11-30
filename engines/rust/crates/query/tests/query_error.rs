@@ -1,6 +1,6 @@
 mod support;
 
-use matrix_query::{CellQuery, DateKey, IdKind, Matrix, QueryProblem};
+use matrix_query::{CellQuery, DateKey, DiffQuery, IdKind, Matrix, QueryProblem};
 
 fn matrix() -> Result<Matrix, String> {
     let files = support::files("tests/contract/data")?;
@@ -287,4 +287,97 @@ fn a_query_error_quotes_values_as_json_does() {
         .unwrap()
         .to_string();
     assert_eq!(message, r#"account "a\u0007\"b" does not exist"#);
+}
+
+fn diff<'a>(from: &'a str, to: &'a str, account: &'a str, metric: &'a str) -> DiffQuery<'a> {
+    DiffQuery {
+        from,
+        to,
+        account,
+        product: None,
+        metric,
+        include_pending: false,
+        include_unverified: false,
+    }
+}
+
+fn diff_problems(matrix: &Matrix, query: &DiffQuery<'_>) -> Vec<QueryProblem> {
+    match matrix.diff(query) {
+        Ok(_) => Vec::new(),
+        Err(error) => error.problems().to_vec(),
+    }
+}
+
+#[test]
+fn a_diff_reports_each_invalid_date_under_its_key_before_the_other_problems() {
+    let matrix = matrix().unwrap();
+
+    assert_eq!(
+        diff_problems(
+            &matrix,
+            &diff("2025-02-30", "2025-1-1", "no_such_account", "sample_limit")
+        ),
+        vec![
+            QueryProblem::InvalidDate {
+                key: DateKey::From,
+                date: "2025-02-30".to_owned(),
+            },
+            QueryProblem::InvalidDate {
+                key: DateKey::To,
+                date: "2025-1-1".to_owned(),
+            },
+            unknown(IdKind::Account, "no_such_account"),
+        ]
+    );
+}
+
+#[test]
+fn a_diff_checks_its_account_metric_and_product_as_a_cell_query_does() {
+    let matrix = matrix().unwrap();
+
+    assert_eq!(
+        diff_problems(
+            &matrix,
+            &diff(
+                "2025-01-01",
+                "2026-01-01",
+                "general",
+                "sell_transaction_tax"
+            )
+        ),
+        vec![QueryProblem::ProductRequired {
+            metric: "sell_transaction_tax".to_owned(),
+        }]
+    );
+}
+
+#[test]
+fn a_diff_from_a_date_later_than_or_equal_to_its_to_is_not_an_error() {
+    let matrix = matrix().unwrap();
+
+    for (from, to) in [("2026-01-01", "2025-01-01"), ("2026-01-01", "2026-01-01")] {
+        assert_eq!(
+            diff_problems(&matrix, &diff(from, to, "general", "sample_limit")),
+            vec![],
+            "{from} {to}"
+        );
+    }
+}
+
+#[test]
+fn a_diff_error_names_the_key_of_each_invalid_date() {
+    let matrix = matrix().unwrap();
+
+    let message = matrix
+        .diff(&diff("2025-02-30", "2025-1-1", "general", "sample_limit"))
+        .err()
+        .unwrap()
+        .to_string();
+    assert_eq!(
+        message.lines().collect::<Vec<_>>(),
+        [
+            r#"from "2025-02-30" is not a calendar day in YYYY-MM-DD"#,
+            r#"to "2025-1-1" is not a calendar day in YYYY-MM-DD"#,
+        ]
+    );
 }
