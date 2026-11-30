@@ -361,3 +361,62 @@ fn an_account_with_only_an_unverified_rule_is_selected_by_default() {
         assert_eq!(ids(&result["accounts"]), ["isa_brokerage"]);
     }
 }
+
+#[test]
+fn a_grid_can_be_read_without_serializing_it() {
+    let matrix = matrix("tests/contract/data").unwrap();
+    let account = all_accounts(&matrix)[0];
+    let taxonomy = matrix.taxonomy();
+    let product = taxonomy.products()[0].id();
+    let of_scope = |scope| {
+        taxonomy
+            .metrics()
+            .iter()
+            .find(|metric| metric.scope() == scope)
+            .unwrap()
+            .id()
+    };
+    let ask = |product, metric| {
+        cell(
+            &matrix,
+            &CellQuery {
+                date: "2026-01-01",
+                account,
+                product,
+                metric,
+                include_pending: false,
+                include_unverified: false,
+            },
+        )
+        .unwrap()
+    };
+
+    let result = matrix
+        .grid(&GridQuery {
+            date: "2026-01-01",
+            accounts: Some(&[account]),
+            slice: None,
+            include_pending: false,
+            include_unverified: false,
+        })
+        .unwrap();
+
+    assert_eq!(result.accounts(), [account]);
+    let first = &result.combination()[0];
+    let metric = of_scope(Scope::Combination);
+    assert_eq!(
+        (first.account(), first.product(), first.metric()),
+        (account, product, metric)
+    );
+    assert_eq!(
+        serde_json::to_value(first.result()).unwrap(),
+        ask(Some(product), metric)
+    );
+    let first = &result.account()[0];
+    let metric = of_scope(Scope::Account);
+    assert_eq!((first.account(), first.metric()), (account, metric));
+    assert_eq!(
+        serde_json::to_value(first.result()).unwrap(),
+        ask(None, metric)
+    );
+}

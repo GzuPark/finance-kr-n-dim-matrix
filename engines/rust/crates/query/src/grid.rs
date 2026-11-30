@@ -59,19 +59,67 @@ pub struct GridResult {
     account: Vec<AccountCell>,
 }
 
+impl GridResult {
+    pub fn accounts(&self) -> &[String] {
+        &self.accounts
+    }
+
+    pub fn combination(&self) -> &[CombinationCell] {
+        &self.combination
+    }
+
+    pub fn account(&self) -> &[AccountCell] {
+        &self.account
+    }
+}
+
+/// A cell of a metric asked per account and product.
 #[derive(Debug, Serialize)]
-struct CombinationCell {
+pub struct CombinationCell {
     account: String,
     product: String,
     metric: String,
     result: CellResult,
 }
 
+impl CombinationCell {
+    pub fn account(&self) -> &str {
+        &self.account
+    }
+
+    pub fn product(&self) -> &str {
+        &self.product
+    }
+
+    pub fn metric(&self) -> &str {
+        &self.metric
+    }
+
+    pub fn result(&self) -> &CellResult {
+        &self.result
+    }
+}
+
+/// A cell of a metric asked per account, which has no product.
 #[derive(Debug, Serialize)]
-struct AccountCell {
+pub struct AccountCell {
     account: String,
     metric: String,
     result: CellResult,
+}
+
+impl AccountCell {
+    pub fn account(&self) -> &str {
+        &self.account
+    }
+
+    pub fn metric(&self) -> &str {
+        &self.metric
+    }
+
+    pub fn result(&self) -> &CellResult {
+        &self.result
+    }
 }
 
 pub(crate) fn grid(
