@@ -1,21 +1,32 @@
-import { ACESFilmicToneMapping, AmbientLight, DirectionalLight, Group, PerspectiveCamera, PMREMGenerator, Scene, Texture, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, AmbientLight, DirectionalLight, Group, InstancedMesh, PerspectiveCamera, PMREMGenerator, Raycaster, Scene, Texture, Vector2, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-import type { CubeModel, Point } from '../view/index.ts';
+import type { CubeCell, CubeModel, Point } from '../view/index.ts';
 import { boundsKey, startView } from './camera.ts';
 import { buildAxes } from './axes.ts';
 import type { Axes } from './axes.ts';
 import { backgroundOf } from './background.ts';
-import { buildCells, cellExtent } from './cells.ts';
+import { blockCells, buildCells, cellExtent } from './cells.ts';
+import type { BlockCell } from './cells.ts';
 import { disposeTree } from './dispose.ts';
+import { createHighlight } from './highlight.ts';
+import type { Highlight } from './highlight.ts';
 import { THEME_COLORS, appearanceOf } from './palette.ts';
 import type { Appearance } from './palette.ts';
+
+/** The block under the pointer, and where the pointer is in CSS pixels from the canvas's top-left. */
+export type Hit = { readonly cell: CubeCell; readonly x: number; readonly y: number };
 
 export type Renderer = {
   /** Replaces what is drawn. */
   show(model: CubeModel): void;
   setAutoRotate(on: boolean): void;
+  /**
+   * The one listener told which block the pointer is over, or `undefined` when it is over none. It hears every
+   * move over a block, and is not told of touch pointers or of moves while a button is down.
+   */
+  onHover(listener: (hit: Hit | undefined) => void): void;
   /** Back to the starting viewpoint. */
   resetCamera(): void;
   /** Frees every GPU and DOM resource. Calling it again does nothing. */
@@ -74,6 +85,12 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 1000);
   let drawn: Group | undefined;
   let axes: Axes | undefined;
+  let blocks: InstancedMesh | undefined;
+  let blockOf: readonly BlockCell[] = [];
+  let highlight: Highlight | undefined;
+  let hovered: number | undefined;
+  let pointer: { readonly x: number; readonly y: number } | undefined;
+  let hoverListener: ((hit: Hit | undefined) => void) | undefined;
   let extent: readonly Point[] = [];
   let fittedTo: string | undefined;
   let disposed = false;
@@ -88,7 +105,49 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   controls.enablePan = false;
   controls.enableDamping = false;
   controls.autoRotateSpeed = AUTO_ROTATE_SPEED;
-  controls.addEventListener('change', render);
+  const raycaster = new Raycaster();
+  const ndc = new Vector2();
+  const pick = (x: number, y: number): number | undefined => {
+    if (blocks === undefined || canvas.clientWidth === 0 || canvas.clientHeight === 0) return undefined;
+    ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    return raycaster.intersectObject(blocks)[0]?.instanceId;
+  };
+  /** Lights the block under the pointer and tells the listener. Draws only when the block changed. */
+  const updateHover = (): void => {
+    if (pointer === undefined || blocks === undefined) return;
+    const index = pick(pointer.x, pointer.y);
+    const changed = index !== hovered;
+    hovered = index;
+    if (changed) {
+      highlight?.light(index === undefined ? undefined : blocks, index);
+      render();
+    }
+    const cell = index === undefined ? undefined : blockOf[index];
+    if (cell !== undefined) hoverListener?.({ cell, x: pointer.x, y: pointer.y });
+    else if (changed) hoverListener?.(undefined);
+  };
+  const clearHover = (): void => {
+    pointer = undefined;
+    if (hovered === undefined) return;
+    hovered = undefined;
+    highlight?.light(undefined, undefined);
+    hoverListener?.(undefined);
+    render();
+  };
+  const onPointerMove = (event: PointerEvent) => {
+    if (event.pointerType === 'touch' || event.buttons !== 0) return clearHover();
+    const box = canvas.getBoundingClientRect();
+    pointer = { x: event.clientX - box.left, y: event.clientY - box.top };
+    updateHover();
+  };
+  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerleave', clearHover);
+  canvas.addEventListener('pointerdown', clearHover);
+  controls.addEventListener('change', () => {
+    render();
+    updateHover();
+  });
   let frame: number | undefined;
   const spin = () => {
     controls.update();
@@ -129,9 +188,15 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     renderer: {
       show: (model) => {
         if (disposed) return;
+        clearHover();
         if (drawn !== undefined) disposeTree(drawn);
-        axes = buildAxes(model.axes, model.cells.filter(({ shape }) => shape === 'block').map(({ at }) => at), THEME_COLORS[appearance.theme].label);
-        drawn = new Group().add(buildCells(model.cells), axes.group);
+        blockOf = blockCells(model.cells);
+        const label = THEME_COLORS[appearance.theme].label;
+        axes = buildAxes(model.axes, blockOf.map(({ at }) => at), label);
+        highlight = createHighlight(label);
+        const cells = buildCells(model.cells);
+        blocks = cells.children.find((child): child is InstancedMesh => child instanceof InstancedMesh);
+        drawn = new Group().add(cells, axes.group, highlight.outline);
         scene.add(drawn);
         extent = [...cellExtent(model.cells), ...axes.extent];
         const key = boundsKey(extent);
@@ -139,6 +204,9 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
           fittedTo = key;
           resetCamera();
         } else render();
+      },
+      onHover: (listener) => {
+        hoverListener = listener;
       },
       setAutoRotate: (on) => {
         if (disposed) return;
@@ -153,6 +221,10 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
         if (disposed) return;
         disposed = true;
         stopSpinning();
+        canvas.removeEventListener('pointermove', onPointerMove);
+        canvas.removeEventListener('pointerleave', clearHover);
+        canvas.removeEventListener('pointerdown', clearHover);
+        hoverListener = undefined;
         controls.dispose();
         observer.disconnect();
         if (drawn !== undefined) disposeTree(drawn);

@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { Color, InstancedMesh } from 'three';
+
+import { buildCells } from '../src/renderer/cells.ts';
+import { createHighlight } from '../src/renderer/highlight.ts';
+import { TONE_COLOR } from '../src/renderer/palette.ts';
+import type { CubeCell } from '../src/view/index.ts';
+
+const cell = (at: CubeCell['at']): CubeCell => ({ account: 'a', product: 'p', metric: 'm', at, shape: 'block', tone: 'value' });
+const meshOf = (cells: readonly CubeCell[]): InstancedMesh => buildCells(cells).children.find((child): child is InstancedMesh => child instanceof InstancedMesh)!;
+const colorOf = (mesh: InstancedMesh, index: number) => mesh.getColorAt(index, new Color()) ?? new Color();
+
+test('가리킨 블록은 밝아지고 윤곽선이 그 블록의 자리에 놓인다', () => {
+  const mesh = meshOf([cell([0, 0, 0]), cell([3, -1, 2])]);
+  const { outline, light } = createHighlight('#ffffff');
+
+  light(mesh, 1);
+
+  assert.equal(outline.visible, true);
+  assert.deepEqual(outline.position.toArray(), [3, -1, 2]);
+  const lit = new Color();
+  mesh.getColorAt(1, lit);
+  assert.ok(lit.getHSL({ h: 0, s: 0, l: 0 }).l > new Color(TONE_COLOR.value).getHSL({ h: 0, s: 0, l: 0 }).l);
+});
+
+test('다른 블록을 가리키면 앞의 블록은 원래 색으로 돌아온다', () => {
+  const mesh = meshOf([cell([0, 0, 0]), cell([1, 0, 0])]);
+  const { light } = createHighlight('#ffffff');
+
+  light(mesh, 0);
+  light(mesh, 1);
+
+  assert.equal(colorOf(mesh, 0).getHex(), TONE_COLOR.value);
+});
+
+test('가리키기를 그치면 블록은 원래 색이고 윤곽선은 숨는다', () => {
+  const mesh = meshOf([cell([0, 0, 0])]);
+  const { outline, light } = createHighlight('#ffffff');
+
+  light(mesh, 0);
+  light(undefined, undefined);
+
+  assert.equal(colorOf(mesh, 0).getHex(), TONE_COLOR.value);
+  assert.equal(outline.visible, false);
+});
+
+test('같은 블록을 거듭 가리켜도 그치면 원래 색으로 돌아온다', () => {
+  const mesh = meshOf([cell([0, 0, 0])]);
+  const { light } = createHighlight('#ffffff');
+
+  light(mesh, 0);
+  light(mesh, 0);
+  light(undefined, undefined);
+
+  assert.equal(colorOf(mesh, 0).getHex(), TONE_COLOR.value);
+});

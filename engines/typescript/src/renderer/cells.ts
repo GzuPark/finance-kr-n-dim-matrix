@@ -15,7 +15,14 @@ function blockMaterial(): MeshPhysicalMaterial {
   return new MeshPhysicalMaterial({ roughness: 0.38, metalness: 0.1, clearcoat: 0.5, clearcoatRoughness: 0.35 });
 }
 
-function blocksOf(cells: readonly (CubeCell & { shape: 'block' })[]): InstancedMesh {
+export type BlockCell = CubeCell & { readonly shape: 'block' };
+
+/** The cells that draw a block, in the order of the instances. */
+export function blockCells(cells: readonly CubeCell[]): readonly BlockCell[] {
+  return cells.filter((cell): cell is BlockCell => cell.shape === 'block');
+}
+
+function blocksOf(cells: readonly BlockCell[]): InstancedMesh {
   const mesh = new InstancedMesh(new RoundedBoxGeometry(CELL_EDGE, CELL_EDGE, CELL_EDGE, BEVEL_SEGMENTS, BEVEL_RADIUS), blockMaterial(), cells.length);
   const matrix = new Matrix4();
   const color = new Color();
@@ -28,7 +35,7 @@ function blocksOf(cells: readonly (CubeCell & { shape: 'block' })[]): InstancedM
 
 /** One instanced mesh for every block. A cell without a value draws nothing. */
 export function buildCells(cells: readonly CubeCell[]): Group {
-  const blocks = cells.filter((cell): cell is CubeCell & { shape: 'block' } => cell.shape === 'block');
+  const blocks = blockCells(cells);
   const group = new Group();
   if (blocks.length > 0) group.add(blocksOf(blocks));
   return group;
