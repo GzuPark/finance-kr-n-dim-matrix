@@ -316,7 +316,7 @@ matrix.source(id);            // 기록된 출처
 | `DuplicateId` | 한 종류(`IdKind`) 안에서 ID가 겹침. 규칙은 파일을 가로질러 봄 | 종류, ID, 그 ID가 나온 입력을 나온 만큼 |
 | `UnknownComponent` | 규칙이 분류에 없는 세목을 씀. `component`가 문자열이 아니면(숫자, `null`) 그 값의 JSON 글자를 세목으로 적음. `component`가 없는 규칙은 보지 않음 | 입력, 규칙 ID, 세목 |
 
-- 꼭 필요한 필드는 출처의 `id`, 분류 항목의 `id`와 `name`, 규칙에서 칸 조회가 읽는 필드입니다. 규칙은 문자열 `id`, `metric`, `state`, `effective_from`, `legal_status`, `review_status`, 문자열 배열 `accounts`, 있으면 문자열 배열인 `products`와 `conditions`, 없거나 `null`이거나 문자열인 `effective_to`이고, `state`가 `value`이면 `value`가 있어야 합니다. TypeScript 엔진은 `id`만 봅니다. Rust 엔진은 읽은 타입을 안쪽에서 믿으므로 읽을 때 거릅니다. 스키마를 통과한 데이터는 모두 읽힙니다.
+- 꼭 필요한 필드는 출처의 `id`, 분류 항목의 `id`와 `name`, 규칙에서 칸 조회가 읽는 필드입니다. 규칙은 문자열 `id`, `metric`, `state`, `effective_from`, `legal_status`, `review_status`, 문자열 배열 `accounts`, 있으면 문자열 배열인 `products`와 `conditions`, 없거나 `null`이거나 문자열인 `effective_to`이고, `state`가 `value`이면 `null`이 아닌 `value`가 있어야 합니다. TypeScript 엔진은 `id`만 봅니다. Rust 엔진은 읽은 타입을 안쪽에서 믿으므로 읽을 때 거릅니다. 스키마를 통과한 데이터는 모두 읽힙니다.
 - 문제의 순서는 분류, 출처, 이름순(이름이 같으면 글자순)의 규칙 파일에서 나온 파일의 문제, 그다음 겹치는 ID(계좌, 상품, 항목, 세목, 출처, 규칙의 차례, 한 종류 안에서는 ID순), 그다음 분류에 없는 세목(규칙 ID순, TypeScript 엔진과 같음)입니다. 규칙 파일을 넘기는 순서와 상관없이 같습니다.
 - 문제가 있는 파일은 그 뒤의 검사에 아무것도 내지 않습니다. 그 파일의 ID는 겹침을 셀 때 빠지고, 분류를 읽지 못하면 세목은 견주지 않습니다. 그래서 한 파일의 문제 때문에 엉뚱한 두 번째 문제가 따라 생기지 않습니다. 읽을 수 있는 파일끼리의 겹침은 다른 파일의 문제와 함께 알립니다.
 - 나머지는 스키마와 `tools/check-dataset.mjs`가 이미 검사합니다. 엔진이 되풀이하면 두 곳의 규칙이 어긋납니다.
