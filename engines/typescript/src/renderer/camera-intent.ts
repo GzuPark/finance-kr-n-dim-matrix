@@ -66,11 +66,11 @@ export const afterReset = (state: CameraState): { readonly state: CameraState; r
 /**
  * What a new canvas shape does to the camera at rest at `at`, given `framedAt`, the aspect the view was last
  * framed for (see `reframe`). A fit is fitted again from where it is seen now, which is the direction it was
- * fitted from unless auto-rotate turned it. A pose of the user's only moves the zoom limits.
+ * fitted from unless auto-rotate turned it; the front view faces its slice again. A pose of the user's, in any
+ * view, only moves the zoom limits.
  */
 export function afterResize(state: CameraState, framedAt: number | undefined, aspect: number, at: CameraPose): { readonly state: CameraState; readonly change: Placement | 'limits' | 'none' } {
   const change = reframe(framedAt, aspect, state.intent === 'user');
-  if (change === 'limits' && state.mode === 'front') return { state: { ...state, intent: 'fitted' }, change: fitFrom(undefined) };
   // Before anything is shown the camera has no direction of its own yet.
   if (change === 'fit') return { state, change: fitFrom(state.mode === undefined ? undefined : at.direction) };
   return { state, change };
