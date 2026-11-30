@@ -198,6 +198,32 @@ fn rules_of_accounts_left_out_do_not_keep_a_metric() {
 }
 
 #[test]
+fn a_metric_only_pending_or_unverified_rules_answer_stays_once_the_query_includes_them() {
+    let matrix = matrix(&[
+        support::rule("proposed", json!({"legal_status": "proposed"})),
+        support::rule(
+            "unverified",
+            json!({"metric": "enrollment_requirement", "review_status": "unverified"}),
+        ),
+    ])
+    .unwrap();
+    let metrics = |include_pending, include_unverified| {
+        matrix
+            .ruled_metrics(&RuledMetricsQuery {
+                date: "2026-01-01",
+                accounts: Some(&["general"]),
+                include_pending,
+                include_unverified,
+            })
+            .unwrap()
+    };
+
+    assert_eq!(metrics(false, false), Vec::<&str>::new());
+    assert_eq!(metrics(true, false), ["sample_limit"]);
+    assert_eq!(metrics(false, true), ["enrollment_requirement"]);
+}
+
+#[test]
 fn an_invalid_metrics_query_is_the_grid_query_error() {
     let matrix = matrix(&[]).unwrap();
     let accounts: &[&str] = &["nowhere"];
