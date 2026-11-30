@@ -17,6 +17,37 @@ fn item(key: &str, index: usize) -> Place {
 }
 
 #[test]
+fn every_problem_of_every_input_is_reported_in_the_same_order_whatever_the_rule_file_order() {
+    let files = support::files("tests/contract/data").unwrap();
+    let a = r#"{"schema_version": 1, "rules": [{"note": "no id"}]}"#;
+    let b = r#"{"schema_version": 1}"#;
+    let expected = vec![
+        DataProblem::UnsupportedVersion {
+            input: "taxonomy".to_owned(),
+        },
+        malformed("sources", Place::File),
+        malformed("a.json", item("rules", 0)),
+        malformed(
+            "b.json",
+            Place::List {
+                key: "rules".to_owned(),
+            },
+        ),
+    ];
+
+    for rules in [
+        vec![("a.json", a), ("b.json", b)],
+        vec![("b.json", b), ("a.json", a)],
+    ] {
+        let mut input = files.input();
+        input.taxonomy = r#"{"schema_version": 2}"#;
+        input.sources = "[]";
+        input.rules = rules;
+        assert_eq!(problems_of(&input), expected);
+    }
+}
+
+#[test]
 fn a_file_that_is_not_an_object_is_malformed() {
     let files = support::files("tests/contract/data").unwrap();
     let mut input = files.input();
