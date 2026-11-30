@@ -1,5 +1,6 @@
 import { QueryError } from '../query/index.ts';
-import type { CubeAxisName, CubeCell, CubeView, Point } from './model.ts';
+import type { Slicing } from './cube-view.ts';
+import type { CubeAxisName, CubeCell, Point } from './model.ts';
 
 /** How far the cube reaches from its centre, in cube units. */
 export type Reach = {
@@ -12,8 +13,6 @@ export type Reach = {
 
 /** How many units past the cube's edge a pulled-out slice stands, so that it clears the arrows of the axes. */
 const PULL = 2;
-
-type Slicing = Exclude<CubeView, { readonly mode: 'full' }>;
 
 /** For each axis, where one of its slices takes a cell out of the cube. Undefined for a cell that stays. */
 const PULL_OUT: Record<CubeAxisName, (id: string, reach: Reach, cell: CubeCell) => Point | undefined> = {

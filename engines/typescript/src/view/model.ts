@@ -146,3 +146,26 @@ export type CubeModel = {
   /** Empty outside front mode. */
   readonly headers: readonly CubeHeader[];
 };
+
+export type SliceMember = { readonly id: string; readonly name: string };
+
+/** One rectangular table of a slice. `cells[r][c]` belongs to `rows[r]` and `columns[c]`. */
+export type SliceTable = {
+  readonly rowAxis: CubeAxisName;
+  readonly columnAxis: CubeAxisName;
+  readonly rows: readonly SliceMember[];
+  readonly columns: readonly SliceMember[];
+  readonly cells: readonly (readonly DisplayTableCell[])[];
+};
+
+/** The values of one slice of the cube, for a table that needs no 3D. */
+export type Slice = {
+  readonly axis: CubeAxisName;
+  readonly id: string;
+  /** The cells of product-scope metrics. Absent when the slice has none. */
+  readonly combination?: SliceTable;
+  /** The cells of account-scope metrics. Absent when the slice has none. */
+  readonly account?: SliceTable;
+  /** One numbering over both tables, the combination one first, each in row-major reading order. */
+  readonly footnotes: readonly string[];
+};

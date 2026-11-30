@@ -324,6 +324,16 @@ view.displayTable({ date: '2026-01-01', cells: [{ account: 'general', product: '
 
 고를 수 없는 `situation`은 `QueryError`로 알립니다. 코드는 `invalid_argument`, `key`는 `situation`, `expected`는 `situation`입니다. 값이 없거나 `undefined`이면 기본 가정이고, 그 밖의 값은 모두 잘못입니다. 데이터에는 있어도 고를 수 없는 `non_annuity_withdrawal`, 문자열이 아닌 값도 같습니다. 칸의 인자도 잘못이면 오류는 하나이고, 칸의 문제 뒤에 `situation`의 문제가 옵니다. `displayTable`은 칸이 틀려도 `situation`을 검사합니다.
 
+### 단면의 값
+
+`view.slice({ date, accounts, include_pending, axis, id, situation })`는 단면 하나의 값을 예제의 HTML 표에 맞는 모양으로 돌려줍니다. 화면 모델을 거치지 않으므로 3D를 쓸 수 없어도 나옵니다. 코드는 `src/view/slice-table.ts`입니다.
+
+- `Slice`는 `axis`, `id`, 표 둘, `footnotes`입니다. 조합 항목의 칸은 `combination`, 계좌 단위 항목의 칸은 `account`에 담고, 칸이 없는 표는 키가 없습니다. 표(`SliceTable`)는 `rowAxis`, `columnAxis`, `rows`, `columns`(`{ id, name }`)와 `cells[r][c]`입니다. 칸은 `displayTable`의 칸(`DisplayTableCell`)입니다.
+- 계좌 단면은 상품 × 조합 항목의 `combination`과 계좌 한 줄 × 계좌 단위 항목의 `account`, 상품 단면은 계좌 × 조합 항목의 `combination`, 조합 항목의 단면은 계좌 × 상품의 `combination`, 계좌 단위 항목의 단면은 계좌 × 그 항목의 `account`입니다.
+- 항목은 큐브와 같은 것이 빠집니다. 넣은 계좌와 모든 상품 어디에도 규칙이 없는 항목이고, 단면 하나만 보고 정하지 않고 격자 전체로 정합니다.
+- 칸의 값은 `view.displayTable`과 같습니다. 같은 `reduceCell`과 `numberFootnotes`를 쓰고 값을 다시 계산하지 않습니다. 각주 번호는 두 표를 하나로 이어 조합 표가 먼저이고 각 표는 행 순서대로 매깁니다.
+- 오류도 큐브와 같습니다. 분류에 없거나 큐브에 없는 `id`는 `unknown_id`, 축이나 `id`의 모양이 틀리면 `invalid_argument`(`key: 'view'`), 고를 수 없는 `situation`은 `display`처럼 마지막에 붙는 `invalid_argument`입니다. 단면에 표가 하나도 없는 경우(넣은 계좌가 없는 상품 단면 따위)도 `unknown_id`입니다.
+
 `src/index.ts`는 `export *`를 쓰지 않고 내보낼 것을 하나씩 적습니다. 값은 `createMatrix`, `createView`, `createEngine`, `DataError`, `QueryError` 다섯뿐입니다. 정부안 판정처럼 모듈이 다른 모듈에 내주는 것은 공개되지 않습니다.
 
 ### 모양을 정한 이유
