@@ -232,7 +232,7 @@ test('조합 칸이 먼저, 판의 칸이 나중에 나온다', () => {
 test('판의 칸에도 같은 모양과 색을 쓴다', () => {
   const cube = cubeOf({ ...ONE, plate: ['fee'] }, (_a, product) => (product === undefined ? stated('exempt') : valued(RATE)));
 
-  assert.deepStrictEqual(cube.cells.at(-1), { account: 'a', metric: 'fee', at: [0, -2, 0], shape: 'block', tone: 'exempt' });
+  assert.deepStrictEqual(cube.cells.at(-1), { account: 'a', metric: 'fee', at: [0, -4, 0], shape: 'block', tone: 'exempt' });
 });
 
 test('모든 칸이 규칙 없음인 계좌 단위 항목도 큐브에서 빠진다', () => {
@@ -247,7 +247,7 @@ test('모든 칸이 규칙 없음인 계좌 단위 항목도 큐브에서 빠진
 test('판의 높이는 조합 항목이 빠져도 상품의 수로 정해진다', () => {
   const cube = cubeOf({ ...ONE, products: ['p', 'q', 'r'], combination: ['m', 'gone'], plate: ['fee'] }, (_a, _p, metric) => (metric === 'gone' ? UNKNOWN : valued(RATE)));
 
-  assert.deepStrictEqual(cube.cells.at(-1)?.at, [0, -3, 0]);
+  assert.deepStrictEqual(cube.cells.at(-1)?.at, [0, -5, 0]);
 });
 
 const labelsOf = (cube: ReturnType<typeof cubeOf>, axis: 'account' | 'product' | 'metric') => cube.labels.filter((label) => label.axis === axis);
