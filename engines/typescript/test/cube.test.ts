@@ -2,57 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createView, QueryError } from '../src/index.ts';
-import type { CellResult, GridQuery, GridResult, Point, Rule, Value, ViewSource } from '../src/index.ts';
-
-const DATE = '2026-06-01';
-
-type Axes = {
-  readonly accounts: readonly string[];
-  readonly products: readonly string[];
-  readonly combination: readonly string[];
-  readonly plate?: readonly string[];
-};
-type Answer = (account: string, product: string | undefined, metric: string) => CellResult;
-
-const UNKNOWN: CellResult = { status: 'unknown', entries: [] };
-const valued = (value: Value, rule_id = 'now'): CellResult => ({ status: 'resolved', entries: [{ rule_id, state: 'value', value }] });
-const stated = (state: 'exempt' | 'deferred' | 'unlimited' | 'no_enrollment_requirement' | 'allowed' | 'not_applicable', rule_id = 'now'): CellResult => ({
-  status: 'resolved',
-  entries: [{ rule_id, state }],
-});
-const RATE: Value = { type: 'rate', rate: '0.001', base: 'sale_proceeds' };
-
-const member = (id: string) => ({ id, name: `${id} 이름` });
-
-/** A source whose grid has the given axes and whose cells come from `answer`. It follows the real grid order. */
-function fakeSource(axes: Axes, answer: Answer, asked: GridQuery[] = []): ViewSource {
-  const metrics = [
-    ...axes.combination.map((id) => ({ ...member(id), scope: 'combination' as const })),
-    ...(axes.plate ?? []).map((id) => ({ ...member(id), scope: 'account' as const })),
-  ];
-  return {
-    taxonomy: {
-      accounts: axes.accounts.map(member),
-      products: axes.products.map((id) => ({ ...member(id), kind: 'stock', listing: 'kr' })),
-      metrics,
-      components: [],
-    },
-    cell: () => assert.fail('큐브는 칸을 하나씩 묻지 않는다'),
-    grid(query) {
-      asked.push(query);
-      const accounts = query.accounts ?? axes.accounts;
-      const result: GridResult<CellResult> = {
-        accounts,
-        combination: accounts.flatMap((account) =>
-          axes.products.flatMap((product) => axes.combination.map((metric) => ({ account, product, metric, result: answer(account, product, metric) }))),
-        ),
-        account: accounts.flatMap((account) => (axes.plate ?? []).map((metric) => ({ account, metric, result: answer(account, undefined, metric) }))),
-      };
-      return result;
-    },
-    rule: (id) => ({ legal_status: id === 'later' ? 'proposed' : 'enacted' }) as Rule,
-  };
-}
+import type { CellResult, GridQuery, Point, ViewSource } from '../src/index.ts';
+import { DATE, fakeSource, RATE, stated, UNKNOWN, valued } from './support/cube-source.ts';
+import type { Answer, Axes } from './support/cube-source.ts';
 
 const ONE: Axes = { accounts: ['a'], products: ['p'], combination: ['m'] };
 const cubeOf = (axes: Axes, answer: Answer) => createView(fakeSource(axes, answer)).cube({ date: DATE });
@@ -73,7 +25,7 @@ const SHOWN: readonly (readonly [string, CellResult, string])[] = [
 
 for (const [name, result, tone] of SHOWN) {
   test(`${name} 칸은 ${tone} 색의 블록이다`, () => {
-    assert.deepStrictEqual(onlyCell(result), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], shape: 'block', tone });
+    assert.deepStrictEqual(onlyCell(result), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], dimmed: false, shape: 'block', tone });
   });
 }
 
@@ -84,16 +36,16 @@ const EMPTY: readonly (readonly [string, CellResult])[] = [
 
 for (const [name, result] of EMPTY) {
   test(`${name} 칸은 빈칸이다`, () => {
-    assert.deepStrictEqual(onlyCell(result), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], shape: 'empty' });
+    assert.deepStrictEqual(onlyCell(result), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], dimmed: false, shape: 'empty' });
   });
 }
 
 test('정부안으로 정한 블록은 pending 색이다', () => {
-  assert.deepStrictEqual(onlyCell(valued(RATE, 'later'), true), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], shape: 'block', tone: 'pending' });
+  assert.deepStrictEqual(onlyCell(valued(RATE, 'later'), true), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], dimmed: false, shape: 'block', tone: 'pending' });
 });
 
 test('정부안으로 정한 비과세도 pending 색이다', () => {
-  assert.deepStrictEqual(onlyCell(stated('exempt', 'later'), true), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], shape: 'block', tone: 'pending' });
+  assert.deepStrictEqual(onlyCell(stated('exempt', 'later'), true), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], dimmed: false, shape: 'block', tone: 'pending' });
 });
 
 test('정부안으로 정한 불가 칸은 빈칸 그대로이다', () => {
@@ -177,7 +129,7 @@ test('넣을 계좌를 정하면 그 계좌만 놓는다', () => {
 test('계좌를 하나도 넣지 않으면 큐브가 비어 있다', () => {
   const cube = createView(fakeSource(SMALL, () => valued(RATE))).cube({ date: DATE, accounts: [] });
 
-  assert.deepStrictEqual(cube, { accounts: [], cells: [], axes: [] });
+  assert.deepStrictEqual(cube, { accounts: [], cells: [], axes: [], view: { mode: 'full' }, headers: [] });
 });
 
 test('모든 칸이 규칙 없음인 항목은 큐브에서 빠지고 남은 항목이 다시 자리를 잡는다', () => {
@@ -232,7 +184,7 @@ test('조합 칸이 먼저, 판의 칸이 나중에 나온다', () => {
 test('판의 칸에도 같은 모양과 색을 쓴다', () => {
   const cube = cubeOf({ ...ONE, plate: ['fee'] }, (_a, product) => (product === undefined ? stated('exempt') : valued(RATE)));
 
-  assert.deepStrictEqual(cube.cells.at(-1), { account: 'a', metric: 'fee', at: [0, -2, 0], shape: 'block', tone: 'exempt' });
+  assert.deepStrictEqual(cube.cells.at(-1), { account: 'a', metric: 'fee', at: [0, -2, 0], dimmed: false, shape: 'block', tone: 'exempt' });
 });
 
 test('모든 칸이 규칙 없음인 계좌 단위 항목도 큐브에서 빠진다', () => {

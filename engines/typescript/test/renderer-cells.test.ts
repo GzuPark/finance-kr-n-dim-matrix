@@ -7,8 +7,8 @@ import { blockCells, buildCells, cellExtent } from '../src/renderer/cells.ts';
 import { TONE_COLOR } from '../src/renderer/palette.ts';
 import type { CubeCell } from '../src/view/index.ts';
 
-const block = (at: CubeCell['at'], tone: 'value' | 'exempt'): CubeCell => ({ account: 'a', product: 'p', metric: 'm', at, shape: 'block', tone });
-const empty = (at: CubeCell['at']): CubeCell => ({ account: 'a', product: 'p', metric: 'm', at, shape: 'empty' });
+const block = (at: CubeCell['at'], tone: 'value' | 'exempt'): CubeCell => ({ account: 'a', product: 'p', metric: 'm', at, dimmed: false, shape: 'block', tone });
+const empty = (at: CubeCell['at']): CubeCell => ({ account: 'a', product: 'p', metric: 'm', at, dimmed: false, shape: 'empty' });
 
 function parts(cells: readonly CubeCell[]) {
   const group = buildCells(cells);

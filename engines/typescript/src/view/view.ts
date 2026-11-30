@@ -1,8 +1,9 @@
 import { isPending, QueryError } from '../query/index.ts';
 import type { CellQuery, CellResult, Entry, GridQuery, Matrix, QueryProblem } from '../query/index.ts';
 import { parseDecimal } from './decimal.ts';
-import type { CellDisplay, CellInput, CubeModel, DisplayTable, Item, ItemValue } from './model.ts';
+import type { CellDisplay, CellInput, CubeModel, CubeView, DisplayTable, Item, ItemValue } from './model.ts';
 import { layoutCube } from './cube.ts';
+import { readView } from './cube-view.ts';
 import { reduceCell } from './reduce.ts';
 import { numberFootnotes } from './table.ts';
 import { SELECTABLE_SITUATIONS } from './vocabulary.ts';
@@ -23,7 +24,10 @@ export type TableQuery = Pick<DisplayQuery, 'date' | 'situation' | 'include_pend
 };
 
 /** The grid of the cube: the day, the accounts to put in, and whether a government proposal counts. */
-export type CubeQuery = Pick<GridQuery, 'date' | 'accounts' | 'include_pending'>;
+export type CubeQuery = Pick<GridQuery, 'date' | 'accounts' | 'include_pending'> & {
+  /** Absent means the whole cube. */
+  readonly view?: CubeView;
+};
 
 export type View = {
   /** The situations a screen can offer, for a picker. Each read is a new copy. */
@@ -104,12 +108,18 @@ function readInSituation<T>(situation: unknown, read: () => T): readonly [T, Sel
 
 /** Reads a taxonomy once, and each entry's rule when a cell is asked. */
 export function createView(source: ViewSource): View {
-  const names = new Map(source.taxonomy.components.map((component) => [component.id, component.name]));
+  const componentNames = new Map(source.taxonomy.components.map((component) => [component.id, component.name]));
+  const taxonomy = source.taxonomy;
+  const memberNames = {
+    account: new Map(taxonomy.accounts.map(({ id, name }) => [id, name])),
+    product: new Map(taxonomy.products.map(({ id, name }) => [id, name])),
+    metric: new Map(taxonomy.metrics.map(({ id, name }) => [id, name])),
+  };
 
   const toItem = (entry: Entry): Item => {
     const rule = source.rule(entry.rule_id);
     return {
-      ...(entry.component !== undefined && { component: { id: entry.component, name: names.get(entry.component) ?? entry.component } }),
+      ...(entry.component !== undefined && { component: { id: entry.component, name: componentNames.get(entry.component) ?? entry.component } }),
       ...(entry.conditions !== undefined && { conditions: entry.conditions }),
       ...(rule.situation !== undefined && { situation: rule.situation }),
       pending: isPending(rule.legal_status),
@@ -138,7 +148,8 @@ export function createView(source: ViewSource): View {
       const [answers, chosen] = readInSituation(situation, () => cells.map((cell) => source.cell({ ...shared, account: cell?.account, ...(cell?.product !== undefined && { product: cell.product }), metric: cell?.metric })));
       return numberFootnotes(answers.map((answer) => reduceCell(toInput(answer), chosen)));
     },
-    cube({ date, accounts, include_pending }) {
+    cube({ date, accounts, include_pending, view }) {
+      const shown = readView(view);
       const grid = source.grid({ date, ...(accounts !== undefined && { accounts }), ...(include_pending !== undefined && { include_pending }) });
       const slot = ({ result, ...at }: { account: string; product?: string; metric: string; result: CellResult }) => ({
         ...at,
@@ -150,7 +161,8 @@ export function createView(source: ViewSource): View {
         products: source.taxonomy.products.map(({ id }) => id),
         combination: grid.combination.map(slot),
         plate: grid.account.map(slot),
-      });
+        names: memberNames,
+      }, shown);
     },
   };
 }

@@ -76,12 +76,23 @@ export type Point = readonly [x: number, y: number, z: number];
 
 export type CubeTone = 'value' | 'exempt' | 'deferred' | 'allowed' | 'pending';
 
+export type CubeAxisName = 'account' | 'product' | 'metric';
+
+/** What part of the cube is looked at. One value, so "front without a slice" cannot be written. */
+export type CubeView =
+  | { readonly mode: 'full' }
+  | { readonly mode: 'slice' | 'front'; readonly axis: CubeAxisName; readonly id: string };
+
 export type CubeCell = {
   readonly account: string;
   /** Absent on the plate of account-scope metrics. */
   readonly product?: string;
   readonly metric: string;
   readonly at: Point;
+  /** Left in place while another slice is pulled out. */
+  readonly dimmed: boolean;
+  /** Front mode only, on the cells of the slice that show something. Absent on dimmed cells. */
+  readonly label?: { readonly text: string; readonly marks?: readonly number[] };
 } & ({ readonly shape: 'block'; readonly tone: CubeTone } | { readonly shape: 'empty' });
 
 /** One edge an axis title may sit on. */
@@ -94,7 +105,7 @@ export type AxisEdge = {
 };
 
 export type CubeAxis = {
-  readonly axis: 'account' | 'product' | 'metric';
+  readonly axis: CubeAxisName;
   /** The plate's axis of account-scope metrics, as opposed to the cube's. */
   readonly plate: boolean;
   /** The title, a fixed word. */
@@ -103,10 +114,35 @@ export type CubeAxis = {
   readonly edges: readonly [AxisEdge, ...AxisEdge[]];
 };
 
+/** Where to stand to face the slice. Present only in front mode. */
+export type CubeFocus = {
+  readonly center: Point;
+  /** Unit vector from the slice toward the viewer. */
+  readonly toward: Point;
+  readonly up: Point;
+  /** Extent of the slice's cells across the view and along `up`, in cube units. */
+  readonly width: number;
+  readonly height: number;
+};
+
+/** The name of one row or column of the slice. Present only in front mode. */
+export type CubeHeader = {
+  readonly axis: CubeAxisName;
+  readonly id: string;
+  readonly text: string;
+  readonly at: Point;
+  /** Unit vector away from the slice's cells. The text grows this way. */
+  readonly away: Point;
+};
+
 export type CubeModel = {
   /** The accounts in the cube, in taxonomy order. */
   readonly accounts: readonly string[];
   readonly cells: readonly CubeCell[];
-  /** In the order account, product, cube metric, plate metric. An axis with no members is absent. */
+  /** In the order account, product, cube metric, plate metric. An axis with no members is absent. Empty in front mode. */
   readonly axes: readonly CubeAxis[];
+  readonly view: CubeView;
+  readonly focus?: CubeFocus;
+  /** Empty outside front mode. */
+  readonly headers: readonly CubeHeader[];
 };

@@ -1,25 +1,8 @@
-import type { AxisEdge, CellDisplay, CubeAxis, CubeCell, CubeModel, CubeTone, DisplayKind, Point } from './model.ts';
+import { fullView } from './cube-view.ts';
+import { keepRuled } from './input.ts';
+import type { CubeInput, CubeSlot } from './input.ts';
+import type { AxisEdge, CellDisplay, CubeAxis, CubeCell, CubeModel, CubeTone, CubeView, DisplayKind, Point } from './model.ts';
 import { AXIS_TITLES } from './vocabulary.ts';
-
-/** One cell of the grid, already reduced to what it shows. */
-export type CubeSlot = {
-  readonly account: string;
-  readonly product?: string;
-  readonly metric: string;
-  readonly display: CellDisplay;
-  /** No rule answered the cell. Its display is blank, as is the display of a cell with entries that show nothing. */
-  readonly unknown: boolean;
-};
-
-export type CubeInput = {
-  /** The ids of the accounts in the cube, in grid order. */
-  readonly accounts: readonly string[];
-  /** The ids of all products of the taxonomy. */
-  readonly products: readonly string[];
-  readonly combination: readonly CubeSlot[];
-  /** The account-scope metrics, which sit on a plate below the cube. */
-  readonly plate: readonly CubeSlot[];
-};
 
 type Appearance = { readonly shape: 'block'; readonly tone: CubeTone } | { readonly shape: 'empty' };
 
@@ -48,14 +31,7 @@ function look(display: CellDisplay): Appearance {
 const across = (index: number, count: number) => index - (count - 1) / 2;
 const down = (index: number, count: number) => (count - 1) / 2 - index;
 
-/** The slots of the metrics that some rule answers, and those metrics in the order they first appear. */
-function keepRuled(slots: readonly CubeSlot[]): { readonly kept: readonly CubeSlot[]; readonly metrics: readonly string[] } {
-  const answered = new Set(slots.filter((slot) => !slot.unknown).map((slot) => slot.metric));
-  const kept = slots.filter((slot) => answered.has(slot.metric));
-  return { kept, metrics: [...new Set(kept.map((slot) => slot.metric))] };
-}
-
-export function layoutCube(input: CubeInput): CubeModel {
+export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
   const { accounts, products } = input;
   const combination = keepRuled(input.combination);
   const plate = keepRuled(input.plate);
@@ -68,13 +44,14 @@ export function layoutCube(input: CubeInput): CubeModel {
     ...(slot.product !== undefined && { product: slot.product }),
     metric: slot.metric,
     at: [across(accounts.indexOf(slot.account), n), y, z],
+    dimmed: false,
     ...look(slot.display),
   });
   const cells = [
     ...combination.kept.map((slot) => cell(slot, down(products.indexOf(slot.product ?? ''), m), down(combination.metrics.indexOf(slot.metric), p))),
     ...plate.kept.map((slot) => cell(slot, plateY, down(plate.metrics.indexOf(slot.metric), plate.metrics.length))),
   ];
-  if (n === 0) return { accounts: [], cells: [], axes: [] };
+  if (n === 0) return { accounts: [], cells: [], axes: [], view: fullView(), headers: [] };
 
   const q = plate.metrics.length;
   const front = (p - 1) / 2;
@@ -117,5 +94,5 @@ export function layoutCube(input: CubeInput): CubeModel {
   if (q > 0) {
     axes.push({ axis: 'metric', plate: true, text: AXIS_TITLES.plateMetric, edges: [edge(2, q, -1, [right, plateY, 0], toRight), edge(2, q, -1, [left, plateY, 0], toLeft)] });
   }
-  return { accounts: [...accounts], cells, axes };
+  return { accounts: [...accounts], cells, axes, view, headers: [] };
 }

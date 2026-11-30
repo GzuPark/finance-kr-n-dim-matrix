@@ -226,7 +226,7 @@ if (result.status === 'resolved') for (const entry of result.entries) matrix.rul
 | `unknown_id` | 없는 ID. `kind`가 `account`, `product`, `metric`, `rule`, `source` 가운데 하나이고 `id`를 적음 |
 | `product_not_allowed` | 계좌 단위 항목에 `product`를 줌 |
 | `product_required` | 조합 단위 항목에 `product`를 주지 않음 |
-| `invalid_argument` | 값의 타입이 틀림. `key`와 `expected`를 적음. `date`(`diff`는 `from`과 `to`), `account`, `metric`은 문자열, `product`는 있으면 문자열, `include_pending`과 `include_unverified`는 있으면 불리언 |
+| `invalid_argument` | 값의 타입이 틀림. `key`와 `expected`를 적음. `date`(`diff`는 `from`과 `to`), `account`, `metric`은 문자열, `product`는 있으면 문자열, `include_pending`과 `include_unverified`는 있으면 불리언. `view`는 없거나 `{ mode: 'full' }`이거나 축과 문자열 `id`를 가진 단면, 정면 |
 
 - 항목이 없으면 상품이 항목에 맞는지는 따지지 않습니다. 그래도 상품이 분류에 없으면 그것도 함께 알립니다. 계좌 단위 항목에 상품을 주면 그 상품이 있는지는 보지 않고 `product_not_allowed`만 알립니다.
 - 타입이 틀린 키는 그 키의 나머지 검사를 건너뜁니다. 문자열이 아닌 `date`는 `invalid_date`가 아니라 `invalid_argument`만 알립니다. 타입이 틀린 `include_pending`을 참으로 보지 않습니다.
@@ -353,7 +353,8 @@ engine.dispose();
 `view.cube({ date, accounts, include_pending })`가 `CubeModel`을 돌려줍니다. 코드는 `src/view/cube.ts`와 `src/view/model.ts`에 있습니다.
 
 - `cube`는 `grid`를 한 번 부르고, 칸마다 값 하나 계산(`reduceCell`)을 기본 상황으로 거쳐 모양과 색을 정합니다. 배치는 `layoutCube`가 평범한 값만 받아 계산합니다.
-- `CubeModel`은 `accounts`(큐브에 든 계좌), `cells`, `axes`입니다. 칸은 좌표의 ID, 자리 `at`, 모양(`block` 또는 `empty`)을 가지고, 블록만 색의 이름 `tone`을 가집니다. 빈칸에 색이 있는 상태는 타입이 막습니다. 빈칸도 자리와 함께 모델에 남습니다.
+- `view.cube`는 `view`(`CubeView`)를 받아 큐브의 어느 부분을 보는지 정합니다. 없으면 전체입니다. `CubeView`는 `{ mode: 'full' }` 또는 `{ mode: 'slice' | 'front', axis, id }` 하나의 값이므로 "단면 없는 정면"은 쓸 수 없습니다. 모양이 틀리면 격자를 읽기 전에 `invalid_argument`(`key`와 `expected`가 `view`)로 알립니다. 모델은 받은 `view`를 그대로 담고, 칸마다 `dimmed`를 가집니다. 전체 보기에서는 모두 `false`입니다.
+- `CubeModel`은 `accounts`(큐브에 든 계좌), `cells`, `axes`, `view`, `headers`입니다. 칸은 좌표의 ID, 자리 `at`, 모양(`block` 또는 `empty`)을 가지고, 블록만 색의 이름 `tone`을 가집니다. 빈칸에 색이 있는 상태는 타입이 막습니다. 빈칸도 자리와 함께 모델에 남습니다.
 - 자리는 칸 하나가 1인 단위이고 큐브의 가운데가 원점입니다. 계좌는 x, 상품은 y, 항목은 z입니다. 첫 상품이 위, 첫 항목이 앞입니다. 계좌 단위 항목의 판은 큐브 아래에 떨어져 있고 계좌와 x를 함께 씁니다.
 - 표시의 종류에서 모양과 색으로 가는 길은 `DisplayKind`를 키로 하는 표 하나입니다. 종류를 더하면 표에 적기 전에는 컴파일되지 않습니다.
 - 모든 칸이 규칙 없음(`status: 'unknown'`)인 항목은 모델에서 빠집니다. 불가나 해당 없음은 규칙이 있는 것이므로 항목을 남깁니다.
