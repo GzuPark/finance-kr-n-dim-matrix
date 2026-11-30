@@ -192,6 +192,15 @@ fn a_component_that_is_not_a_string_is_unknown() {
 }
 
 #[test]
+fn a_schema_version_written_as_1_0_is_version_1() {
+    let files = support::files("tests/contract/data").unwrap();
+    let mut input = files.input();
+    input.rules = vec![("a.json", r#"{"schema_version": 1.0, "rules": []}"#)];
+
+    assert_eq!(problems_of(&input), vec![]);
+}
+
+#[test]
 fn a_file_that_is_not_an_object_is_malformed() {
     let files = support::files("tests/contract/data").unwrap();
     let mut input = files.input();
