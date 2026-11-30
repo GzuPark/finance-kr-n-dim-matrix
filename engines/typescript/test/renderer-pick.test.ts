@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { CLICK_SLOP, createClick, frontmost, isClick } from '../src/renderer/pick.ts';
+import { CLICK_SLOP, createClick, frontmost, isClick, TOUCH_SLOP } from '../src/renderer/pick.ts';
 
-const at = (x: number, y: number, pointerId = 1) => ({ pointerId, x, y });
+const at = (x: number, y: number, pointerId = 1, pointerType = 'mouse') => ({ pointerId, pointerType, x, y });
 
 test('같은 자리에서 눌렀다 떼면 누름이다', () => {
   assert.equal(isClick(at(10, 20), at(10, 20)), true);
@@ -27,6 +27,18 @@ test('가로세로로 나뉜 거리가 아니라 대각선 거리로 잰다', ()
 
 test('다른 포인터가 뗐으면 누름이 아니다', () => {
   assert.equal(isClick(at(10, 20, 1), at(10, 20, 2)), false);
+});
+
+test('손가락은 마우스보다 더 흔들려도 누름이다', () => {
+  const moved = (CLICK_SLOP + TOUCH_SLOP) / 2;
+
+  assert.equal(isClick(at(0, 0, 1, 'touch'), at(moved, 0, 1, 'touch')), true);
+  assert.equal(isClick(at(0, 0, 1, 'mouse'), at(moved, 0, 1, 'mouse')), false);
+  assert.equal(isClick(at(0, 0, 1, 'pen'), at(moved, 0, 1, 'pen')), false);
+});
+
+test('손가락도 한계만큼 움직이면 누름이 아니다', () => {
+  assert.equal(isClick(at(0, 0, 1, 'touch'), at(TOUCH_SLOP, 0, 1, 'touch')), false);
 });
 
 test('단단한 블록이 흐린 블록보다 가까우면 단단한 블록을 맞힌다', () => {
