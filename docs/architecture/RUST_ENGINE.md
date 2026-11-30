@@ -489,6 +489,44 @@ numbered.footnotes();        // 번호 순서의 문장
 - 칸 하나라도 잘못된 입력이면 표를 만들지 않고, 잘못된 첫 칸의 `QueryError`를 그대로 돌려줍니다. 뒤의 칸은 조회하지 않습니다. `situation`은 `Situation`으로 받으므로 고를 수 없는 상황은 여기에 닿지 않습니다.
 - `tests/contract.rs`가 `display_table` 계약 사례를 모두 돌립니다.
 
+## 단면의 값
+
+이슈 [#109](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/109)에서 만들었습니다. 단면 하나의 값을 HTML 표를 만들 수 있는 모양으로 돌려줍니다. 화면 모델을 거치지 않으므로 3D를 쓸 수 없어도 나옵니다. 코드는 `matrix-view`의 `src/slice.rs`에 있습니다. TypeScript 엔진의 `slice`와 같은 규칙입니다.
+
+```rust
+let shown = slice(&matrix, &SliceQuery {
+    date: "2026-01-01",
+    accounts: None,                         // 기본 계좌
+    slice: GridSlice::Product("product_a"), // 고정한 축과 ID
+    situation: None,
+    include_pending: false,
+})?;
+```
+
+결과 `Slice`의 모양입니다. 같은 이름의 메서드로 읽고, `serde::Serialize`로는 아래 키를 냅니다.
+
+| 키 | 내용 |
+|---|---|
+| `axis`, `id` | 고정한 축(`account`, `product`, `metric`)과 ID |
+| `combination` | 상품마다 묻는 항목의 표. 없으면 적지 않음 |
+| `account` | 계좌 단위 항목의 표. 없으면 적지 않음 |
+| `footnotes` | 두 표를 하나로 보고 매긴 번호 순서의 각주 문장 |
+
+표(`SliceTable`)는 `rowAxis`, `columnAxis`, `rows`, `columns`, `cells`를 가집니다. `rows`와 `columns`는 ID와 분류의 이름(`id`, `name`)이고, `cells[r][c]`는 `rows[r]`과 `columns[c]`의 칸입니다. 칸은 `table`의 `MarkedCell`과 같아 `kind`, `text`, 있으면 `pending`과 `marks`를 냅니다.
+
+| 단면 | `combination` | `account` |
+|---|---|---|
+| 계좌 | 상품 행, 항목 열 | 그 계좌 한 행, 계좌 단위 항목 열 |
+| 상품 | 항목 행, 계좌 열 | 없음 |
+| 상품마다 묻는 항목 | 상품 행, 계좌 열 | 없음 |
+| 계좌 단위 항목 | 없음 | 그 항목 한 행, 계좌 열 |
+
+- 계좌는 넣은 계좌, 상품은 분류의 모든 상품, 항목은 `ruled_metrics`가 남기는 항목입니다(#103). 모두 분류의 순서입니다. 행이나 열이 없는 표는 만들지 않습니다.
+- 읽는 순서는 `combination`의 행을 위에서 아래로 한 행씩, 그다음 `account`입니다. DISPLAY.md의 정면 보기와 같습니다. 이 순서의 칸을 `table`에 넘겨 값과 번호를 얻습니다. 그래서 칸의 값은 값 하나 계산과, 번호는 #108의 표와 같습니다. `tests/slice_data.rs`가 실제 데이터의 고를 수 있는 모든 단면에서 이것을 확인합니다.
+- 미검증 규칙은 넣지 않습니다. 큐브의 격자와 같습니다.
+- 넣은 계좌와 단면 ID의 검사는 `grid`에 맡깁니다. 날짜, 단면, 계좌의 `QueryError`가 `SliceError::Query`로 옵니다. 분류에 있지만 큐브에 없는 ID(넣지 않은 계좌, 규칙이 없는 항목, 남는 항목이 없을 때의 상품)는 `SliceError::NotInCube`입니다. 글은 TypeScript 엔진과 같은 `<축> "<ID>" is not in the cube`이고, JS에서의 모양은 #121에서 정합니다.
+- 표의 행과 열을 바꾸는 일은 하지 않습니다. 예제의 표가 합니다.
+
 ## 도구
 
 | 항목 | 결정 |
