@@ -109,13 +109,16 @@ fn a_foreign_rate_beside_a_domestic_state_is_footnoted() {
 }
 
 #[test]
-fn a_domestic_rate_on_an_amount_is_left_to_the_rate_step() {
+fn a_domestic_rate_on_an_amount_is_shown_before_a_state_and_the_state_is_footnoted() {
     let entries = vec![
         state("exempt", Some("income_tax"), &[]),
         rate("0.1", "dividend"),
     ];
 
-    assert_eq!(cell(entries).unwrap(), Value::Null);
+    assert_eq!(
+        cell(entries).unwrap(),
+        json!({ "kind": "rate", "text": "10%", "footnotes": ["소득세 비과세"] })
+    );
 }
 
 fn duration(years: u64) -> Value {
@@ -298,11 +301,15 @@ fn every_base_of_the_schema_is_either_an_amount_base_or_another_base() {
 }
 
 #[test]
-fn a_domestic_rate_on_any_amount_base_is_left_to_the_rate_step() {
+fn a_domestic_rate_on_any_amount_base_is_shown_before_a_state() {
     for base in AMOUNT_BASES {
         let entries = vec![state("exempt", Some("income_tax"), &[]), rate("0.01", base)];
 
-        assert_eq!(cell(entries).unwrap(), Value::Null, "{base}");
+        assert_eq!(
+            cell(entries).unwrap(),
+            json!({ "kind": "rate", "text": "1%", "footnotes": ["소득세 비과세"] }),
+            "{base}"
+        );
     }
 }
 
