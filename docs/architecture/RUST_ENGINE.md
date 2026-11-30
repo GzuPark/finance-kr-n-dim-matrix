@@ -323,3 +323,47 @@ engine.dispose();
 - `default-features = false`로 더하고 쓰는 feature만 켭니다. C 빌드 단계가 있는 crate는 쓰지 않습니다.
 - wasm에 들어가는 의존을 더하는 PR은 배포 빌드의 `.wasm` 크기를 더하기 전과 후로 이슈의 comment에 적습니다.
 - 개발 의존은 자유롭게 쓰되 wasm에 들어가지 않게 합니다.
+
+## 확인한 사실
+
+결정에 쓴 사실은 저장소에 넣지 않은 시험 crate로 확인했습니다. 환경은 macOS(arm64), rustc 1.100.1, wasm-bindgen 0.2.130, wasm-pack 0.15.1, Node v26.13.1입니다. 빌드는 `opt-level = "s"`, `lto = true`의 배포 빌드입니다.
+
+| 확인한 것 | 결과 |
+|---|---|
+| 실제 데이터 전체를 받는 시간(200번의 평균) | JS 객체를 `serde-wasm-bindgen`으로 1.30ms, `JSON.stringify`한 글자를 `serde_json`으로 0.73ms, 미리 만든 글자 0.56ms |
+| `&str` 인자에 숫자를 넘김 | `RuntimeError: memory access out of bounds` |
+| 객체 하나를 `serde-wasm-bindgen`으로 읽고 타입이 틀린 값을 넘김 | 읽기 오류(`invalid type: floating point 42.0, expected a string`). `QueryError`로 바꿀 수 있음 |
+| `#[wasm_bindgen]` 구조체를 `Err`로 돌려줌 | `instanceof` 그 클래스는 참, `instanceof Error`는 거짓, `stack` 없음 |
+| `js_sys::Error`에 `name`과 `problems`를 넣어 돌려줌 | `instanceof Error` 참, `name`과 `problems`를 읽을 수 있음, `stack` 있음 |
+| 배열의 범위 밖을 읽어 panic | `RuntimeError: unreachable`. 그 뒤 같은 객체의 `free()`가 "attempted to take ownership of Rust value while it was borrowed"로 실패. 새 객체는 동작 |
+| 내보낸 클래스 | `free()`와 `[Symbol.dispose]()`가 생김 |
+| `unchecked_param_type`, `unchecked_return_type` | 메서드와 getter 모두 `.d.ts`에 적은 타입 이름이 나옴 |
+| `ts-rs`(feature `serde-compat`)의 `#[serde(tag = "status")]` 열거형 | `{ "status": "resolved", ... } \| { "status": "unknown", ... } \| ...`. `skip_serializing_if` 필드에 `#[ts(optional)]`이면 `component?: string`. `u64`는 `bigint` |
+| `serde`, `serde_json`, `serde-wasm-bindgen`, `js-sys`로 만든 wasm | 133,843바이트(gzip 59,528바이트) |
+| 위에 `rust_decimal`을 더함 | 152,990바이트(gzip 66,574바이트) |
+| `rust_decimal`의 `checked_mul`로 소수 자릿수 28을 넘는 곱 | 알리지 않고 반올림함 |
+
+## 검토한 대안
+
+- **crate 두 개(순수한 안쪽 crate 하나와 wasm crate 하나).** 안쪽의 중간 타입을 `pub`으로 열 필요가 없고 manifest가 적습니다. 조회, 값 계산, 화면 모델, 상태 사이의 방향을 Cargo가 지키지 못해 소스를 읽는 검사를 따로 만들어야 하고, 부동소수 금지를 일부 모듈에만 걸기 어려워 택하지 않았습니다.
+- **crate 세 개(안쪽 하나, `render`, `wasm`).** 같은 이유로 택하지 않았습니다.
+- **crate 하나에 `wasm` feature.** "안쪽은 브라우저를 모른다"가 feature에 따라 달라집니다. `cargo test --all-features`가 네이티브 테스트에 `wasm-bindgen`을 넣습니다.
+- **데이터를 JS 객체로 받기.** TypeScript 엔진과 같고 번들러로 JSON을 가져온 쪽에 편합니다. 큰 데이터를 경계 너머로 하나씩 읽고, 정수가 JS 숫자를 거치고, 복사 규칙이 따로 필요하고, 입력의 타입이 `unknown`이 되어 택하지 않았습니다. 객체를 가진 쪽은 `JSON.stringify`를 한 번 부릅니다.
+- **`#[wasm_bindgen]` 구조체로 오류 던지기.** 손으로 쓰는 JS 없이 `instanceof`로 가릴 수 있습니다. `Error`가 아니고 `stack`이 없어 택하지 않았습니다.
+- **손으로 쓴 JS 진입점으로 감싸기.** `class QueryError extends Error`를 쓸 수 있습니다. 메서드가 Rust, JS, `.d.ts` 세 곳에 적혀 손으로 맞춰야 하고 그 코드는 clippy와 Cargo 밖이라 택하지 않았습니다.
+- **`tsify`로 TypeScript 타입 만들기.** derive 하나로 타입과 변환을 함께 얻습니다. 그 derive가 wasm-bindgen 코드를 만들어 안쪽 crate가 wasm-bindgen에 의존하게 되므로 택하지 않았습니다.
+- **엔진이 듣는 쪽을 가지고 알림 trait로 부르기.** 엔진이 `&mut self`를 쥔 채 밖을 부르게 되어, 다시 들어오는 호출과 던지는 듣는 쪽의 문제가 안쪽으로 들어옵니다.
+- **`Engine<S: Scene>`.** 위 "포트와 DI".
+- **시계, 글자 재기, 움직임 줄이기, 조회를 trait로.** 위 "포트와 DI"의 표.
+- **`rust_decimal`, `bigdecimal`.** 위 "소수". `bigdecimal`은 큰 정수 crate까지 wasm에 넣습니다.
+- **`wasm-bindgen-test`로 브라우저 안에서 테스트.** 위 "테스트".
+
+## 지금 정하지 않은 것
+
+- API의 이름과 인자. 각 기능 이슈
+- 패키지의 형태, 이름, 배포 방법, wasm을 묶는 도구, `--weak-refs`, 조회만 쓰는 빌드를 함께 낼지. 이슈 #115
+- 렌더러로 무엇을 쓸지와 `matrix-render` 안의 구조. 이슈 #124
+- 고정할 toolchain 버전과 `pnpm test`, CI에 잇는 방법. 이슈 #95
+- 구조 규칙 검사의 위치와 방법. 이슈 #96
+- 비율 자릿수의 한도. 이슈 #104
+- 금액을 JS에 숫자로 내보내는 방법, 오류를 가리는 방법, `null`을 없는 값으로 볼지. 이슈 #116
