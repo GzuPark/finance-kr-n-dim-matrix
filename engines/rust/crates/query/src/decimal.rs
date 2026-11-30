@@ -76,6 +76,17 @@ impl Decimal {
         })
     }
 
+    /// The units and scale with no trailing zero after the point, which no
+    /// two different values share.
+    fn shortest(self) -> (u128, u32) {
+        let (mut units, mut scale) = (self.units, self.scale);
+        while scale > 0 && units % 10 == 0 {
+            units /= 10;
+            scale -= 1;
+        }
+        (units, scale)
+    }
+
     /// The units when held with `scale` places, which is at least `self.scale`.
     fn at(self, scale: u32) -> Option<u128> {
         self.units
@@ -105,15 +116,7 @@ impl RateSum {
 /// Equal when the values are equal, however many places each is held with.
 impl PartialEq for Decimal {
     fn eq(&self, other: &Decimal) -> bool {
-        let (fine, coarse) = if self.scale >= other.scale {
-            (self, other)
-        } else {
-            (other, self)
-        };
-        10u128
-            .checked_pow(fine.scale - coarse.scale)
-            .and_then(|factor| coarse.units.checked_mul(factor))
-            == Some(fine.units)
+        self.shortest() == other.shortest()
     }
 }
 
