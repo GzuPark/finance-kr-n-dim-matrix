@@ -20,22 +20,36 @@ pub fn percent_range_text(low: Decimal, high: Decimal) -> String {
 }
 
 /// The rate times 100, rounded once at the fourth place with exactly half
-/// going up, with no trailing zero after the point and no bare point.
+/// going up, with no trailing zero after the point and no bare point. The
+/// rate is rounded at its own sixth place and the point moved by text, so no
+/// decimal overflows.
 fn percent_digits(rate: Decimal) -> String {
-    let units = rate.units() * 100;
-    let (units, scale) = match rate.scale().checked_sub(PERCENT_PLACES) {
-        Some(extra) if extra > 0 => {
-            let divisor = 10u128.pow(extra);
-            let rest = units % divisor;
-            let up = u128::from(rest >= divisor - rest);
-            (units / divisor + up, PERCENT_PLACES)
-        }
-        _ => (units, rate.scale()),
+    let keep = PERCENT_PLACES + 2;
+    let (units, scale) = match rate.scale().checked_sub(keep) {
+        Some(extra) if extra > 0 => (rounded(rate.units(), extra), keep),
+        _ => (rate.units(), rate.scale()),
     };
     let digits = format!("{units:0>width$}", width = scale as usize + 1);
     let (whole, fraction) = digits.split_at(digits.len() - scale as usize);
+    let fraction = format!("{fraction:0<2}");
+    let (moved, fraction) = fraction.split_at(2);
+    let whole = format!("{whole}{moved}");
+    let whole = match whole.trim_start_matches('0') {
+        "" => "0",
+        trimmed => trimmed,
+    };
     match fraction.trim_end_matches('0') {
         "" => whole.to_owned(),
         fraction => format!("{whole}.{fraction}"),
     }
+}
+
+/// `units` with its last `places` digits rounded away, exactly half going up.
+/// A divisor past `u128` is more than twice any units, so they round to zero.
+fn rounded(units: u128, places: u32) -> u128 {
+    let Some(divisor) = 10u128.checked_pow(places) else {
+        return 0;
+    };
+    let rest = units % divisor;
+    units / divisor + u128::from(rest >= divisor - rest)
 }
