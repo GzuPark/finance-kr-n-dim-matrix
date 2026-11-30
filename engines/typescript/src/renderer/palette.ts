@@ -33,13 +33,15 @@ export function appearanceOf(appearance: Appearance | undefined): Required<Appea
 }
 
 /** A new theme has to fill every field before the code compiles. */
-export const THEME_COLORS: Record<Theme, { readonly label: string; readonly background: { readonly flat: number; readonly top: string; readonly bottom: string; readonly glow: string; readonly glowEdge: string } }> = {
+export const THEME_COLORS: Record<Theme, { readonly label: string; readonly changed: string; readonly background: { readonly flat: number; readonly top: string; readonly bottom: string; readonly glow: string; readonly glowEdge: string } }> = {
   dark: {
     label: '#e8edf3',
+    changed: '#fff04d',
     background: { flat: 0x11151c, top: '#16213a', bottom: '#05070b', glow: 'rgba(70, 100, 190, 0.28)', glowEdge: 'rgba(70, 100, 190, 0)' },
   },
   light: {
     label: '#1a2233',
+    changed: '#c92a2a',
     background: { flat: 0xf3f6fa, top: '#ffffff', bottom: '#e6ebf3', glow: 'rgba(255, 255, 255, 0.9)', glowEdge: 'rgba(255, 255, 255, 0)' },
   },
 };

@@ -7,7 +7,7 @@ import { afterLock, afterReset, afterResize, afterShow, afterUserMove, START } f
 import type { CameraState, Placement } from './camera-intent.ts';
 import { buildAxes } from './axes.ts';
 import type { Axes } from './axes.ts';
-import { blockCells, cellExtent, cellKey, createBlocks, placedOf } from './cells.ts';
+import { blockCells, cellExtent, cellKey, createBlocks, markKey, placedOf } from './cells.ts';
 import type { Blocks, BlockCell } from './cells.ts';
 import { disposeTree } from './dispose.ts';
 import { buildFront } from './front.ts';
@@ -15,6 +15,8 @@ import type { Front } from './front.ts';
 import { createFrameLoop } from './frame-loop.ts';
 import { createHighlight } from './highlight.ts';
 import { createHover } from './hover.ts';
+import { createMarks } from './marks.ts';
+import type { Marks } from './marks.ts';
 import type { Highlight } from './highlight.ts';
 import { begin, finished, frameAt, GONE_FADE, MOVEMENT_MS, retarget } from './motion.ts';
 import type { CameraPose, Frame, Movement } from './motion.ts';
@@ -59,11 +61,12 @@ const textOpacity = (progress: number): number => Math.min(1, Math.max(0, (progr
 /** What the zoom limits follow. */
 type Limits = { readonly radius: number; readonly distance: number };
 
-/** The blocks of the old drawing that are still showing in `before` and that `next` does not have. They fade out in the new drawing. */
-function leaving(before: Frame | undefined, next: readonly CubeCell[], old: Blocks | undefined): readonly BlockCell[] {
+/** The cells of the old drawing whose block or outline is still showing in `before` and that `next` does not have. They fade out in the new drawing. */
+function leaving(before: Frame | undefined, next: readonly CubeCell[], old: Blocks | undefined): readonly CubeCell[] {
   if (before === undefined || old === undefined) return [];
   const kept = new Set(next.map(cellKey));
-  return old.cells.filter((cell) => !kept.has(cellKey(cell)) && (before.cells.get(cellKey(cell))?.fade ?? GONE_FADE) < GONE_FADE);
+  const showing = (key: string): boolean => (before.cells.get(key)?.fade ?? GONE_FADE) < GONE_FADE;
+  return old.cells.filter((cell) => !kept.has(cellKey(cell)) && (showing(cellKey(cell)) || showing(markKey(cell))));
 }
 
 export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance): RendererResult {
@@ -82,6 +85,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   let drawn: Group | undefined;
   let axes: Axes | undefined;
   let blocks: Blocks | undefined;
+  let marks: Marks | undefined;
   let front: Front | undefined;
   let blockOf: readonly BlockCell[] = [];
   let highlight: Highlight | undefined;
@@ -208,6 +212,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     motion = undefined;
     settled = to.cells;
     blockOf = blocks?.place(to.cells) ?? [];
+    marks?.place(to.cells);
     if (pendingLimits !== undefined) limitZoom(pendingLimits.radius, pendingLimits.distance);
     pendingLimits = undefined;
     applyPose(to.pose);
@@ -222,6 +227,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     if (finished(motion, now)) return settle(motion.to);
     const current = frameAt(motion, now);
     blocks?.place(current.cells);
+    marks?.place(current.cells);
     applyPose(current.pose);
     front?.setOpacity(textFollows ? textOpacity((now - motion.start) / motion.duration) : 1);
     render();
@@ -282,9 +288,11 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
         const shown = blockCells(next.cells);
         axes = buildAxes(next.axes, shown.map(({ at }) => at), label, shown.filter(({ dimmed }) => !dimmed).map(({ at }) => at));
         highlight = createHighlight(label);
-        blocks = createBlocks([...next.cells, ...leaving(before, next.cells, blocks)]);
+        const everyCell = [...next.cells, ...leaving(before, next.cells, blocks)];
+        blocks = createBlocks(everyCell);
+        marks = createMarks(everyCell, THEME_COLORS[appearance.theme].changed);
         front = buildFront(next, label);
-        drawn = new Group().add(blocks.group, axes.group, highlight.outline);
+        drawn = new Group().add(blocks.group, marks.lines, axes.group, highlight.outline);
         if (front !== undefined) drawn.add(front.group);
         scene.add(drawn);
         extent = [...cellExtent(next.cells), ...axes.extent];

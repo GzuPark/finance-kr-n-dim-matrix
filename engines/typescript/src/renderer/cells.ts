@@ -15,9 +15,9 @@ export const FAINT_OPACITY = 0.12;
 /** Between `FAINT_FADE` and `GONE_FADE`, a block is fainter than faint. */
 const FAINT_FADE = 1;
 
-/** How much of a block shows at `fade`: all of it at 0, `FAINT_OPACITY` at 1 and nothing at `GONE_FADE`. */
-export const opacityAt = (fade: number): number =>
-  fade <= FAINT_FADE ? 1 + (FAINT_OPACITY - 1) * Math.max(0, fade) : FAINT_OPACITY * Math.max(0, (GONE_FADE - fade) / (GONE_FADE - FAINT_FADE));
+/** How much of a block shows at `fade`: all of it at 0, `faint` at 1 and nothing at `GONE_FADE`. */
+export const opacityAt = (fade: number, faint: number = FAINT_OPACITY): number =>
+  fade <= FAINT_FADE ? 1 + (faint - 1) * Math.max(0, fade) : faint * Math.max(0, (GONE_FADE - fade) / (GONE_FADE - FAINT_FADE));
 
 const HALF = CELL_EDGE / 2;
 const BEVEL_RADIUS = 0.07;
@@ -51,23 +51,38 @@ export function blockCells(cells: readonly CubeCell[]): readonly BlockCell[] {
 /** What identifies a cell from one model to the next. */
 export const cellKey = ({ account, product, metric }: CubeCell): string => `${account}\u0000${product ?? ''}\u0000${metric}`;
 
-/** Where each block of the model stands and how faint it is. The dimmed blocks stay faint behind a slice and go in the front view, where they would show through the labels. */
+/** What identifies the outline of a cell in a frame. A cell with no value has an outline and no block, so the two are placed apart. */
+export const markKey = (cell: CubeCell): string => `mark\u0000${cellKey(cell)}`;
+
+/**
+ * Where each block of the model stands and how faint it is, and the same for the outline of each changed cell, empty or not.
+ * The dimmed ones stay faint behind a slice and go in the front view, where they would show through the labels.
+ */
 export function placedOf(cells: readonly CubeCell[], mode: CubeView['mode']): Map<string, Placed> {
   const dimmed = mode === 'front' ? GONE_FADE : FAINT_FADE;
-  return new Map(blockCells(cells).map((cell) => [cellKey(cell), { at: cell.at, fade: cell.dimmed ? dimmed : 0 }]));
+  const placed = new Map<string, Placed>();
+  for (const cell of cells) {
+    const item = { at: cell.at, fade: cell.dimmed ? dimmed : 0 };
+    if (cell.shape === 'block') placed.set(cellKey(cell), item);
+    if (cell.changed) placed.set(markKey(cell), item);
+  }
+  return placed;
 }
 
 export type Blocks = {
   readonly group: Group;
-  /** The blocks it can draw, in the order of the instances. */
-  readonly cells: readonly BlockCell[];
+  /** Every cell it was made for, empty ones too, since a cell can get a value without the meshes being made again. */
+  readonly cells: readonly CubeCell[];
   readonly solid: InstancedMesh;
   readonly faint: InstancedMesh;
   /**
    * Draws every block where `placed` says. A block with no fade goes to the solid mesh, one that has not gone to the
-   * faint one, and a gone block is not drawn. Returns the blocks of the solid mesh in instance order, the ones a pointer can pick.
+   * faint one, and a gone block is not drawn. A cell with no value is not drawn whatever `placed` says. Returns the
+   * blocks of the solid mesh in instance order, the ones a pointer can pick.
    */
   place(placed: ReadonlyMap<string, Placed>): readonly BlockCell[];
+  /** Takes the new state of the cells it was made for, matched by `cellKey`. Draws nothing until `place`. */
+  update(next: readonly CubeCell[]): void;
 };
 
 function meshOf(capacity: number, material: MeshPhysicalMaterial): InstancedMesh {
@@ -78,27 +93,38 @@ function meshOf(capacity: number, material: MeshPhysicalMaterial): InstancedMesh
   return mesh;
 }
 
-/** The blocks of `cells`, in two instanced meshes. Cells that draw nothing take no room. */
+/** The blocks of `cells`, in two instanced meshes with room for every cell. */
 export function createBlocks(cells: readonly CubeCell[]): Blocks {
-  const all = blockCells(cells);
+  let all = cells;
   const solid = meshOf(all.length, solidMaterial());
   const faint = meshOf(all.length, faintMaterial());
   faint.renderOrder = 1;
   const alpha = new InstancedBufferAttribute(new Float32Array(all.length), 1);
   faint.geometry.setAttribute('instanceAlpha', alpha);
   const group = new Group();
-  if (all.length > 0) group.add(solid, faint);
+  const attach = (): void => {
+    if (group.children.length === 0 && all.some(({ shape }) => shape === 'block')) group.add(solid, faint);
+  };
+  attach();
   const matrix = new Matrix4();
   const color = new Color();
   return {
     group,
-    cells: all,
+    get cells() {
+      return all;
+    },
     solid,
     faint,
+    update(next) {
+      const byKey = new Map(next.map((cell) => [cellKey(cell), cell]));
+      all = all.map((cell) => byKey.get(cellKey(cell)) ?? cell);
+      attach();
+    },
     place(placed) {
       const picked: BlockCell[] = [];
       let faintCount = 0;
       for (const cell of all) {
+        if (cell.shape !== 'block') continue;
         const item = placed.get(cellKey(cell));
         if (item === undefined) continue;
         matrix.makeTranslation(...item.at);
