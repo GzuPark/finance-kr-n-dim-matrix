@@ -1,9 +1,10 @@
-import { CanvasTexture, Group, Sprite, SpriteMaterial, SRGBColorSpace, Vector3 } from 'three';
+import { CanvasTexture, Group, Sprite, SpriteMaterial, SRGBColorSpace } from 'three';
 import type { PerspectiveCamera } from 'three';
 
 import type { CubeLabel, Point } from '../view/index.ts';
 import { CELL_EDGE } from './cells.ts';
-import { overlapsAny, projectDiscs, textSegment, toScreen } from './overlap.ts';
+import { overlapsAny, projectDiscs, segmentsOverlap, textSegment, toScreen } from './overlap.ts';
+import { choosePlace } from './placement.ts';
 import type { DiscPool, ScreenPoint } from './overlap.ts';
 import { LABEL_COLOR } from './palette.ts';
 
@@ -23,8 +24,8 @@ const TEXT_HALF_HEIGHT = LABEL_HEIGHT * 0.3;
 const BLOCK_REACH = CELL_EDGE * 0.6;
 
 /**
- * Where on the sprite its position sits, so the text starts at `label.at` and grows away from the cube as the
- * camera sees it. `at` and `tip` are `label.at` and `label.at + away` projected onto the screen.
+ * Where on the sprite its position sits, so the text starts at the place and grows away from the cube as the
+ * camera sees it. `at` and `tip` are a place's `at` and `at + away` projected onto the screen.
  */
 export function anchorOf(at: ScreenPoint, tip: ScreenPoint, slanted: boolean): { readonly center: readonly [number, number]; readonly rotation: number } {
   if (slanted) return { center: [tip[1] >= at[1] ? 0 : 1, 0.5], rotation: SLANT };
@@ -67,26 +68,27 @@ function spriteOf(label: CubeLabel): { readonly sprite: Sprite; readonly width: 
 
 export type Labels = {
   readonly group: Group;
+  /** The points the labels cover at their first places, which the start view fits. */
   readonly extent: readonly Point[];
   /**
-   * Turns each text to grow away from the cube as `camera` sees it, and hides a text that overlaps a block on the
-   * screen. Call before every render.
+   * Puts each label on the first of its places where its text overlaps neither a block nor a label placed before
+   * it, as `camera` sees it, and turns the text to grow away from the cube. A label with no free place is hidden.
+   * Call before every render.
    */
   face(camera: PerspectiveCamera): void;
 };
 
-const scratch = new Vector3();
-const projected = (point: Point, camera: PerspectiveCamera): ScreenPoint => {
-  const { x, y } = scratch.set(...point).project(camera);
-  return [x, y];
-};
+type Placed = readonly [ScreenPoint, ScreenPoint];
 
 /** One sprite per label, and the points the labels cover. `blocks` are the centres of the blocks a label must not cover. */
 export function buildLabels(labels: readonly CubeLabel[], blocks: readonly Point[]): Labels {
   const pool: DiscPool = [];
   const anchor: [number, number] = [0, 0];
+  const tipAnchor: [number, number] = [0, 0];
+  const tip: [number, number, number] = [0, 0, 0];
+  const placed: { segment: Placed; halfThickness: number }[] = [];
   const group = new Group();
-  const built = labels.map((label) => ({ label, ...spriteOf(label) }));
+  const built = labels.map((label) => ({ label, ...spriteOf(label), used: 0 }));
   for (const { sprite } of built) group.add(sprite);
   return {
     group,
@@ -94,14 +96,38 @@ export function buildLabels(labels: readonly CubeLabel[], blocks: readonly Point
     face(camera) {
       camera.updateMatrixWorld();
       const count = projectDiscs(blocks, BLOCK_REACH, camera, pool);
-      for (const { label, sprite, width } of built) {
-        const { at, away } = label.places[0];
-        const tip: Point = [at[0] + away[0], at[1] + away[1], at[2] + away[2]];
-        const { center, rotation } = anchorOf(projected(at, camera), projected(tip, camera), isSlanted(away));
-        sprite.center.set(...center);
-        sprite.material.rotation = rotation;
-        const scale = toScreen(at, camera, anchor);
-        sprite.visible = scale === undefined || !overlapsAny(textSegment(anchor, center, rotation, width * scale), TEXT_HALF_HEIGHT * scale, pool, count);
+      let taken = 0;
+      for (const entry of built) {
+        const { label, sprite, width } = entry;
+        let found: { center: readonly [number, number]; rotation: number; segment: Placed; halfThickness: number } | undefined;
+        const fits = (index: number): boolean => {
+          const { at, away } = label.places[index]!;
+          const scale = toScreen(at, camera, anchor);
+          if (scale === undefined) return false;
+          tip[0] = at[0] + away[0];
+          tip[1] = at[1] + away[1];
+          tip[2] = at[2] + away[2];
+          if (toScreen(tip, camera, tipAnchor) === undefined) return false;
+          const { center, rotation } = anchorOf(anchor, tipAnchor, isSlanted(away));
+          const segment = textSegment(anchor, center, rotation, width * scale);
+          const halfThickness = TEXT_HALF_HEIGHT * scale;
+          if (overlapsAny(segment, halfThickness, pool, count)) return false;
+          for (let other = 0; other < taken; other += 1) {
+            const { segment: against, halfThickness: againstHalf } = placed[other]!;
+            if (segmentsOverlap(segment, halfThickness, against, againstHalf)) return false;
+          }
+          found = { center, rotation, segment, halfThickness };
+          return true;
+        };
+        const index = choosePlace(label.places.length, fits, entry.used);
+        sprite.visible = index !== undefined && found !== undefined;
+        if (index === undefined || found === undefined) continue;
+        entry.used = index;
+        sprite.position.set(...label.places[index]!.at);
+        sprite.center.set(...found.center);
+        sprite.material.rotation = found.rotation;
+        placed[taken] = { segment: found.segment, halfThickness: found.halfThickness };
+        taken += 1;
       }
     },
   };
