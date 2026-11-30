@@ -1,0 +1,356 @@
+use std::fmt;
+
+use matrix_query::{
+    GridQuery, GridSlice, Matrix, Member, Metric, QueryError, RuledMetricsQuery, Scope, Taxonomy,
+};
+use serde::Serialize;
+
+use crate::situation::Situation;
+use crate::table::{MarkedCell, TableCell, TableQuery, table};
+
+/// One slice of the cube, read for the same grid as the cube: the date, the
+/// accounts put in, and whether pending rules count.
+#[derive(Debug, Clone, Copy)]
+pub struct SliceQuery<'a> {
+    pub date: &'a str,
+    /// The accounts to put in. `None` selects the default accounts.
+    pub accounts: Option<&'a [&'a str]>,
+    pub slice: GridSlice<'a>,
+    pub situation: Option<Situation>,
+    pub include_pending: bool,
+}
+
+/// An axis of the cube.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Axis {
+    Account,
+    Product,
+    Metric,
+}
+
+impl Axis {
+    pub fn id(self) -> &'static str {
+        match self {
+            Axis::Account => "account",
+            Axis::Product => "product",
+            Axis::Metric => "metric",
+        }
+    }
+}
+
+/// The values of one slice for a table without 3D, DISPLAY.md "정면".
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Slice {
+    axis: Axis,
+    id: String,
+    /// The cells of metrics asked per account and product.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    combination: Option<SliceTable>,
+    /// The cells of metrics asked per account.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    account: Option<SliceTable>,
+    /// One numbering over both tables, the combination one first, each read
+    /// row by row.
+    footnotes: Vec<String>,
+}
+
+/// One rectangular table. `cells[r][c]` belongs to `rows[r]` and `columns[c]`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SliceTable {
+    row_axis: Axis,
+    column_axis: Axis,
+    rows: Vec<SliceMember>,
+    columns: Vec<SliceMember>,
+    cells: Vec<Vec<MarkedCell>>,
+}
+
+/// A row or a column, with its taxonomy name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SliceMember {
+    id: String,
+    name: String,
+}
+
+impl Slice {
+    pub fn axis(&self) -> Axis {
+        self.axis
+    }
+
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub fn combination(&self) -> Option<&SliceTable> {
+        self.combination.as_ref()
+    }
+
+    pub fn account(&self) -> Option<&SliceTable> {
+        self.account.as_ref()
+    }
+
+    pub fn footnotes(&self) -> &[String] {
+        &self.footnotes
+    }
+}
+
+impl SliceTable {
+    pub fn row_axis(&self) -> Axis {
+        self.row_axis
+    }
+
+    pub fn column_axis(&self) -> Axis {
+        self.column_axis
+    }
+
+    pub fn rows(&self) -> &[SliceMember] {
+        &self.rows
+    }
+
+    pub fn columns(&self) -> &[SliceMember] {
+        &self.columns
+    }
+
+    pub fn cells(&self) -> &[Vec<MarkedCell>] {
+        &self.cells
+    }
+}
+
+impl SliceMember {
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+}
+
+/// Why a slice cannot be read.
+#[derive(Debug)]
+pub enum SliceError {
+    /// The date, the accounts, or an ID the taxonomy lacks.
+    Query(QueryError),
+    /// The ID is real but the cube has no slice there: an account not put
+    /// in, or a metric no rule answers.
+    NotInCube { axis: Axis, id: String },
+}
+
+impl From<QueryError> for SliceError {
+    fn from(error: QueryError) -> SliceError {
+        SliceError::Query(error)
+    }
+}
+
+impl fmt::Display for SliceError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            SliceError::Query(error) => error.fmt(formatter),
+            SliceError::NotInCube { axis, id } => write!(
+                formatter,
+                "{} {} is not in the cube",
+                axis.id(),
+                serde_json::Value::String(id.clone())
+            ),
+        }
+    }
+}
+
+impl std::error::Error for SliceError {}
+
+/// The taxonomy name of a member of `axis`.
+fn name_of<'t>(taxonomy: &'t Taxonomy, axis: Axis, id: &str) -> Option<&'t str> {
+    match axis {
+        Axis::Account => find(taxonomy.accounts(), id),
+        Axis::Product => find(taxonomy.products(), id),
+        Axis::Metric => taxonomy
+            .metrics()
+            .iter()
+            .find(|metric| metric.id() == id)
+            .map(Metric::name),
+    }
+}
+
+fn find<'t>(members: &'t [Member], id: &str) -> Option<&'t str> {
+    members
+        .iter()
+        .find(|member| member.id() == id)
+        .map(Member::name)
+}
+
+/// What the cube has: the accounts put in, every product, and the metrics
+/// some rule of their own answers, split by scope.
+struct Shape<'a> {
+    accounts: Vec<&'a str>,
+    products: Vec<&'a str>,
+    combination: Vec<&'a str>,
+}
+
+/// Which part of a slice a table is.
+#[derive(Clone, Copy)]
+enum Part {
+    Combination,
+}
+
+/// The rows and columns of one table and where its cells sit.
+struct Plan<'a> {
+    part: Part,
+    row_axis: Axis,
+    column_axis: Axis,
+    rows: Vec<&'a str>,
+    columns: Vec<&'a str>,
+    /// The fixed axis and ID, which with a row and a column names a cell.
+    fixed: (Axis, &'a str),
+}
+
+impl<'a> Plan<'a> {
+    fn cell(&self, row: &'a str, column: &'a str) -> TableCell<'a> {
+        let mut cell = TableCell {
+            account: "",
+            product: None,
+            metric: "",
+        };
+        for (axis, id) in [self.fixed, (self.row_axis, row), (self.column_axis, column)] {
+            match axis {
+                Axis::Account => cell.account = id,
+                Axis::Product => cell.product = Some(id),
+                Axis::Metric => cell.metric = id,
+            }
+        }
+        cell
+    }
+
+    /// The cells row by row, the order footnotes are numbered in.
+    fn reading_order(&self) -> Vec<TableCell<'a>> {
+        self.rows
+            .iter()
+            .flat_map(|row| self.columns.iter().map(|column| self.cell(row, column)))
+            .collect()
+    }
+}
+
+/// The tables of the slice, in the order of DISPLAY.md "정면". A slice of a
+/// member the cube lacks has none.
+fn plans<'a>(axis: Axis, id: &'a str, shape: &Shape<'a>) -> Vec<Plan<'a>> {
+    let plan = |part, row_axis, column_axis, rows: &[&'a str], columns: &[&'a str]| Plan {
+        part,
+        row_axis,
+        column_axis,
+        rows: rows.to_vec(),
+        columns: columns.to_vec(),
+        fixed: (axis, id),
+    };
+    let candidates = match axis {
+        Axis::Product if shape.products.contains(&id) => vec![plan(
+            Part::Combination,
+            Axis::Metric,
+            Axis::Account,
+            &shape.combination,
+            &shape.accounts,
+        )],
+        Axis::Account | Axis::Product | Axis::Metric => Vec::new(),
+    };
+    candidates
+        .into_iter()
+        .filter(|plan| !plan.rows.is_empty() && !plan.columns.is_empty())
+        .collect()
+}
+
+/// The values of one slice, each cell as `cell_value` gives it and the
+/// footnotes numbered as `table` numbers the slice's cells in reading order.
+pub fn slice(matrix: &Matrix, query: &SliceQuery<'_>) -> Result<Slice, SliceError> {
+    let grid = matrix.grid(&GridQuery {
+        date: query.date,
+        accounts: query.accounts,
+        slice: Some(query.slice),
+        include_pending: query.include_pending,
+        include_unverified: false,
+    })?;
+    let accounts: Vec<&str> = grid.accounts().iter().map(String::as_str).collect();
+    let ruled = matrix.ruled_metrics(&RuledMetricsQuery {
+        date: query.date,
+        accounts: Some(&accounts),
+        include_pending: query.include_pending,
+        include_unverified: false,
+    })?;
+    let taxonomy = matrix.taxonomy();
+    let of_scope = |scope| {
+        taxonomy
+            .metrics()
+            .iter()
+            .filter(|metric| metric.scope() == scope && ruled.contains(&metric.id()))
+            .map(|metric| metric.id())
+            .collect()
+    };
+    let shape = Shape {
+        accounts: accounts.clone(),
+        products: taxonomy
+            .products()
+            .iter()
+            .map(|product| product.id())
+            .collect(),
+        combination: of_scope(Scope::Combination),
+    };
+    let (axis, id) = match query.slice {
+        GridSlice::Account(id) => (Axis::Account, id),
+        GridSlice::Product(id) => (Axis::Product, id),
+        GridSlice::Metric(id) => (Axis::Metric, id),
+    };
+    let plans = plans(axis, id, &shape);
+    if plans.is_empty() {
+        return Err(SliceError::NotInCube {
+            axis,
+            id: id.to_owned(),
+        });
+    }
+    let cells: Vec<TableCell<'_>> = plans.iter().flat_map(Plan::reading_order).collect();
+    let numbered = table(
+        matrix,
+        &TableQuery {
+            date: query.date,
+            situation: query.situation,
+            include_pending: query.include_pending,
+            include_unverified: false,
+            cells: &cells,
+        },
+    )?;
+    let member = |axis, id: &str| SliceMember {
+        id: id.to_owned(),
+        name: name_of(taxonomy, axis, id).unwrap_or(id).to_owned(),
+    };
+    let mut marked = numbered.cells().iter();
+    let mut result = Slice {
+        axis,
+        id: id.to_owned(),
+        combination: None,
+        account: None,
+        footnotes: numbered.footnotes().to_vec(),
+    };
+    for plan in &plans {
+        let cells = plan
+            .rows
+            .iter()
+            .map(|_| marked.by_ref().take(plan.columns.len()).cloned().collect())
+            .collect();
+        let filled = SliceTable {
+            row_axis: plan.row_axis,
+            column_axis: plan.column_axis,
+            rows: plan
+                .rows
+                .iter()
+                .map(|row| member(plan.row_axis, row))
+                .collect(),
+            columns: plan
+                .columns
+                .iter()
+                .map(|column| member(plan.column_axis, column))
+                .collect(),
+            cells,
+        };
+        match plan.part {
+            Part::Combination => result.combination = Some(filled),
+        }
+    }
+    Ok(result)
+}
