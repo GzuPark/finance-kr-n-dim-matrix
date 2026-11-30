@@ -262,16 +262,6 @@ fn a_foreign_only_sentence_shows_a_requirement_and_is_footnoted_as_written() {
     );
 }
 
-#[test]
-fn a_foreign_only_rate_is_left_to_the_rate_step() {
-    let entries = vec![foreign(
-        rate("0.0185", "dividend"),
-        "foreign_withholding_tax",
-    )];
-
-    assert_eq!(cell(entries).unwrap(), Value::Null);
-}
-
 /// CELL_VALUE.md 계산 순서 7, "금액에 곱하는 기준".
 const AMOUNT_BASES: [&str; 9] = [
     "sale_proceeds",

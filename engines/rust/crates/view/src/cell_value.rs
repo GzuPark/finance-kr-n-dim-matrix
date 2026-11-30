@@ -1,10 +1,10 @@
-use matrix_query::{CellQuery, CellResult, Matrix, QueryError};
+use matrix_query::{CellQuery, CellResult, Decimal, Matrix, QueryError};
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
 use crate::footnote::sentence;
 use crate::item::{Item, ItemValue, Live, ShownState};
 use crate::situation::Situation;
-use crate::text::{amount_text, duration_text};
+use crate::text::{amount_text, duration_text, percent_range_text};
 
 /// The footnote of a value that comes from a rule not in force yet.
 const PENDING_FOOTNOTE: &str = "시행되지 않은 안";
@@ -32,18 +32,25 @@ enum Kind {
     Amount(u64),
     Duration(u64),
     Requirement,
+    /// A percent from `low` to `high`, one value when their texts agree.
+    Rate {
+        low: Decimal,
+        high: Decimal,
+    },
 }
 
 impl Kind {
-    /// What a cell shows for this value, CELL_VALUE.md 계산 순서 8. `None`
-    /// for a rate, which #107 answers.
-    fn of(value: &Live<'_>) -> Option<Kind> {
+    /// What a cell shows for this value, CELL_VALUE.md 계산 순서 8.
+    fn of(value: &Live<'_>) -> Kind {
         match value {
-            Live::State(state) => Some(Kind::State(*state)),
-            Live::Amount(amount) => Some(Kind::Amount(*amount)),
-            Live::Duration(years) => Some(Kind::Duration(*years)),
-            Live::Text(_) => Some(Kind::Requirement),
-            Live::Rate { .. } => None,
+            Live::State(state) => Kind::State(*state),
+            Live::Amount(amount) => Kind::Amount(*amount),
+            Live::Duration(years) => Kind::Duration(*years),
+            Live::Text(_) => Kind::Requirement,
+            Live::Rate { rate, .. } => Kind::Rate {
+                low: *rate,
+                high: *rate,
+            },
         }
     }
 
@@ -54,6 +61,7 @@ impl Kind {
             Kind::Amount(_) => "amount",
             Kind::Duration(_) => "duration",
             Kind::Requirement => "requirement",
+            Kind::Rate { .. } => "rate",
         }
     }
 
@@ -64,6 +72,7 @@ impl Kind {
             Kind::Amount(amount) => amount_text(amount),
             Kind::Duration(years) => duration_text(years),
             Kind::Requirement => "요건 있음".to_owned(),
+            Kind::Rate { low, high } => percent_range_text(low, high),
         }
     }
 }
@@ -204,29 +213,32 @@ fn settle(items: &[Item<'_>], pending: bool) -> Option<CellValue> {
         .map(|(_, value)| *value)
         .collect();
     let shown = choose(&candidates)?;
+    // CELL_VALUE.md 8-3: only the footnote tells what a rate is of.
+    let footnotes_shown = matches!(shown, Live::Rate { .. });
     let counted = |item: &Item<'_>, value: &Live<'_>| match (shown, value) {
         (Live::State(shown), Live::State(other)) => shown == other && !item.is_foreign(),
         _ => std::ptr::eq(shown, value),
     };
     let footnoted = alive
         .iter()
-        .filter(|(item, value)| foreign_only || !counted(item, value))
+        .filter(|(item, value)| foreign_only || footnotes_shown || !counted(item, value))
         .map(|(item, value)| sentence(item, value))
         .collect();
     Some(CellValue::Shown(Shown::new(
-        Kind::of(shown)?,
+        Kind::of(shown),
         footnoted,
         pending,
     )))
 }
 
 /// CELL_VALUE.md 계산 순서 8: the first state, else the first amount,
-/// duration, or sentence. `None` when only rates remain, which 8-3 answers.
+/// duration, or sentence, else the first rate. `None` only when empty.
 fn choose<'a, 'm>(candidates: &[&'a Live<'m>]) -> Option<&'a Live<'m>> {
     let first =
         |wanted: fn(&Live<'_>) -> bool| candidates.iter().copied().find(|value| wanted(value));
     first(|value| matches!(value, Live::State(_)))
         .or_else(|| first(|value| !matches!(value, Live::Rate { .. })))
+        .or_else(|| first(|_| true))
 }
 
 /// CELL_VALUE.md 계산 순서 4. Each situation entry removes the default
