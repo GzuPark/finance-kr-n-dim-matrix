@@ -15,7 +15,7 @@ const cubeOf = (shown: CubeView, include_pending?: boolean): CubeModel => view.c
 const FOCUS: readonly (readonly [string, CubeView, object])[] = [
   ['큐브 항목은 앞에서 본다', { mode: 'front', axis: 'metric', id: 'n' }, { center: [0, 0, 3.5], toward: [0, 0, 1], up: [0, 1, 0], width: 3, height: 3 }],
   ['계좌 단위 항목은 판의 한 줄을 앞에서 본다', { mode: 'front', axis: 'metric', id: 'cap' }, { center: [0, -3, 2.5], toward: [0, 0, 1], up: [0, 1, 0], width: 3, height: 1 }],
-  ['계좌는 오른쪽에서 보고 판까지 덮는다', { mode: 'front', axis: 'account', id: 'c' }, { center: [3, -1, 0], toward: [1, 0, 0], up: [0, 1, 0], width: 4, height: 5 }],
+  ['계좌는 왼쪽에서 보고 판까지 덮는다', { mode: 'front', axis: 'account', id: 'c' }, { center: [-3, -1, 0], toward: [-1, 0, 0], up: [0, 1, 0], width: 4, height: 5 }],
   ['상품은 위에서 보고 위쪽이 큐브의 뒤이다', { mode: 'front', axis: 'product', id: 'q' }, { center: [0, 3, 0], toward: [0, 1, 0], up: [0, 0, -1], width: 3, height: 4 }],
 ];
 
