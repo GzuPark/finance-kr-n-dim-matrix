@@ -10,15 +10,15 @@ pub struct Taxonomy {
 
 impl Taxonomy {
     /// Builds the axes from the accounts, products, metrics and components
-    /// lists. `None` when a member has no string `id` or `name`.
-    pub(crate) fn from_lists(lists: [Vec<Value>; 4]) -> Option<Taxonomy> {
+    /// lists, whose members were checked to have a string `id` and `name`.
+    pub(crate) fn from_lists(lists: [Vec<Value>; 4]) -> Taxonomy {
         let [accounts, products, metrics, components] = lists.map(members);
-        Some(Taxonomy {
-            accounts: accounts?,
-            products: products?,
-            metrics: metrics?,
-            components: components?,
-        })
+        Taxonomy {
+            accounts,
+            products,
+            metrics,
+            components,
+        }
     }
 
     pub fn accounts(&self) -> &[Member] {
@@ -53,13 +53,17 @@ impl Member {
     }
 }
 
-fn members(list: Vec<Value>) -> Option<Vec<Member>> {
+fn members(list: Vec<Value>) -> Vec<Member> {
+    let text = |item: &Value, field: &str| {
+        item.get(field)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
     list.iter()
-        .map(|item| {
-            Some(Member {
-                id: item.get("id")?.as_str()?.to_owned(),
-                name: item.get("name")?.as_str()?.to_owned(),
-            })
+        .map(|item| Member {
+            id: text(item, "id"),
+            name: text(item, "name"),
         })
         .collect()
 }
