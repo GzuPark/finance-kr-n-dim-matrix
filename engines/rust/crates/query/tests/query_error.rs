@@ -105,3 +105,24 @@ fn a_metric_the_data_lacks_is_an_unknown_id() {
         vec![unknown(IdKind::Metric, "no_such_metric")]
     );
 }
+
+#[test]
+fn a_product_for_an_account_scope_metric_is_not_allowed() {
+    let matrix = matrix().unwrap();
+
+    assert_eq!(
+        problems(
+            &matrix,
+            &query(
+                "2026-01-01",
+                "general",
+                Some("kr_stock_kospi"),
+                "sample_limit"
+            )
+        ),
+        vec![QueryProblem::ProductNotAllowed {
+            metric: "sample_limit".to_owned(),
+            product: "kr_stock_kospi".to_owned(),
+        }]
+    );
+}
