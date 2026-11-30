@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use crate::cell::{CellResult, Target, ValidCell, resolve, select};
+use crate::cell::{CellResult, Target, ValidCell, in_period, resolve, select};
 use crate::day::Day;
 use crate::error::{DateKey, QueryError};
 use crate::rule::Rule;
@@ -61,10 +61,9 @@ pub(crate) fn grid(
     let accounts: Vec<&Member> = taxonomy
         .accounts()
         .iter()
-        .filter(|account| {
-            query
-                .accounts
-                .is_none_or(|given| given.contains(&account.id()))
+        .filter(|account| match query.accounts {
+            Some(given) => given.contains(&account.id()),
+            None => in_effect(rules, account.id(), date),
         })
         .collect();
     let ask = |target| {
@@ -110,5 +109,14 @@ pub(crate) fn grid(
             .collect(),
         combination,
         account: account_cells,
+    })
+}
+
+/// Whether a rule of the account is in effect on `date`, not counting
+/// proposals. The default selection ignores `include_pending` and
+/// `include_unverified`, which change only what a cell holds.
+fn in_effect(rules: &[Rule], account: &str, date: Day<'_>) -> bool {
+    rules.iter().any(|rule| {
+        !rule.pending && in_period(rule, date) && rule.accounts.iter().any(|id| id == account)
     })
 }

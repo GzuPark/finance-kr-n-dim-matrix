@@ -301,7 +301,7 @@ fn targets(rule: &Rule, query: &ValidCell<'_>, metric: &str) -> bool {
 }
 
 /// The start date is in the period and the end date is not.
-fn in_period(rule: &Rule, date: Day<'_>) -> bool {
+pub(crate) fn in_period(rule: &Rule, date: Day<'_>) -> bool {
     let date = date.as_str();
     rule.effective_from.as_str() <= date
         && rule.effective_to.as_deref().is_none_or(|end| date < end)
