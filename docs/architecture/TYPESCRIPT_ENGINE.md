@@ -15,9 +15,9 @@
 | 화면 없이 쓰기 | 조회와 단면의 값은 canvas 없이 쓸 수 있음. 그리기는 나중에 붙임 |
 | 상태 | `engine`이 값 하나로 가짐. API로만 바꿈 |
 | 테스트 실행기 | `node --test`. Node가 `.ts`를 직접 실행 |
-| 타입 검사 | `tsc --noEmit`을 `src/`와 `test/`에 따로 실행. `src/`는 Node 타입 없이 검사. 테스트보다 먼저 실행 |
+| 타입 검사 | `tsc --noEmit`을 넷으로 나눠 실행. `query`와 `view`는 Node 타입도 DOM 타입도 없이, `src/` 전체는 DOM 타입으로, `test/`와 `check/`는 따로 검사. 테스트보다 먼저 실행 |
 | 검사용 파서 | `oxc-parser`. 개발에만 사용 |
-| 번들러 | Vite. 확인 페이지를 만드는 #51에서 설치 |
+| 번들러 | Vite. 확인 페이지(`check/`)를 띄우는 데만 씀 |
 
 ## 모듈
 
@@ -29,11 +29,12 @@ engines/typescript/
     view/        화면 모델
     renderer/    렌더러
     engine/      엔진
+  check/         브라우저 확인 페이지. 개발할 때만 씀
   test/
     support/     테스트가 쓰는 검사 도구
 ```
 
-`query/`와 `view/`만 있습니다. `query/`는 [#46](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/46), [#47](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/47), [#48](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/48)에서, `view/`는 [#74](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/74)에서 만들었습니다. 나머지 폴더는 처음 쓰는 이슈에서 생깁니다. `src/`에는 `.ts` 파일만 둘 수 있고, 최상위에는 `index.ts`만 둘 수 있습니다.
+네 모듈이 모두 있습니다. `renderer/`와 `engine/`은 [#51](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/51)에서 만들었습니다. `query/`는 [#46](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/46), [#47](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/47), [#48](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/48)에서, `view/`는 [#74](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/74)에서 만들었습니다. `src/`에는 `.ts` 파일만 둘 수 있고, 최상위에는 `index.ts`만 둘 수 있습니다.
 
 | 모듈 | 맡는 일 | 가져올 수 있는 모듈 | 쓸 수 있는 패키지 |
 |---|---|---|---|
@@ -87,6 +88,9 @@ flowchart LR
 | 넣은 계좌 | 큐브에 넣기로 고른 계좌 |
 | 보기 | 전체, 단면 분리, 정면 가운데 하나. 단면 분리와 정면은 고정한 축과 위치를 가짐 |
 | 선택 | 고른 칸. 없을 수 있음 |
+| 자동 회전 | 큐브가 스스로 도는지 여부 |
+
+지금 엔진에 있는 상태는 조회일, 넣은 계좌, 자동 회전입니다. 조회일은 만들 때 정하고 아직 바꿀 수 없습니다. 나머지는 #52, #53, #54에서 더합니다.
 
 "보기"는 값 하나로 둡니다. 단면과 정면 여부를 따로 두면 "단면 없이 정면"처럼 있을 수 없는 조합이 생깁니다.
 
@@ -310,7 +314,7 @@ view.display({ date: '2026-01-01', account: 'general', product: 'kr_stock_kospi'
 view.displayTable({ date: '2026-01-01', cells: [{ account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' }] });
 ```
 
-- `createView(source)`는 `View`를 돌려줍니다. `source`는 `Matrix`의 `cell`, `rule`, `taxonomy`만 있으면 됩니다. `Matrix`가 그대로 들어가고, 테스트는 같은 모양의 가짜 객체를 넣을 수 있습니다. `view`가 `source`를 부르는 곳은 `view.ts` 한 파일입니다.
+- `createView(source)`는 `View`를 돌려줍니다. `source`는 `Matrix`의 `cell`, `grid`, `rule`, `taxonomy`만 있으면 됩니다. `grid`는 큐브가 씁니다. `Matrix`가 그대로 들어가고, 테스트는 같은 모양의 가짜 객체를 넣을 수 있습니다. `view`가 `source`를 부르는 곳은 `view.ts` 한 파일입니다.
 - `display(query)`는 칸 하나의 `CellDisplay`를, `displayTable(query)`는 칸의 목록을 읽는 순서로 받아 각주 번호를 매긴 `DisplayTable`을 돌려줍니다. 계약 사례의 `display`와 `display_table`이 두 함수에 대응합니다.
 - `display`의 입력은 칸 조회의 입력에 `situation`을 더한 것입니다. `displayTable`은 `date`, `situation`, `include_pending`, `include_unverified`를 칸들이 함께 쓰고, 칸마다 `account`, `product`, `metric`을 받습니다.
 - `View.situations`는 화면에서 고를 수 있는 상황의 목록입니다. 읽을 때마다 새로 복사합니다.
@@ -320,7 +324,7 @@ view.displayTable({ date: '2026-01-01', cells: [{ account: 'general', product: '
 
 고를 수 없는 `situation`은 `QueryError`로 알립니다. 코드는 `invalid_argument`, `key`는 `situation`, `expected`는 `situation`입니다. 값이 없거나 `undefined`이면 기본 가정이고, 그 밖의 값은 모두 잘못입니다. 데이터에는 있어도 고를 수 없는 `non_annuity_withdrawal`, 문자열이 아닌 값도 같습니다. 칸의 인자도 잘못이면 오류는 하나이고, 칸의 문제 뒤에 `situation`의 문제가 옵니다. `displayTable`은 칸이 틀려도 `situation`을 검사합니다.
 
-`src/index.ts`는 `export *`를 쓰지 않고 내보낼 것을 하나씩 적습니다. 값은 `createMatrix`, `createView`, `DataError`, `QueryError` 넷뿐입니다. 정부안 판정처럼 모듈이 다른 모듈에 내주는 것은 공개되지 않습니다.
+`src/index.ts`는 `export *`를 쓰지 않고 내보낼 것을 하나씩 적습니다. 값은 `createMatrix`, `createView`, `createEngine`, `DataError`, `QueryError` 다섯뿐입니다. 정부안 판정처럼 모듈이 다른 모듈에 내주는 것은 공개되지 않습니다.
 
 ### 모양을 정한 이유
 
@@ -330,15 +334,80 @@ view.displayTable({ date: '2026-01-01', cells: [{ account: 'general', product: '
 - **정부안의 판정은 `query`에 둡니다.** `view`는 `query`가 내주는 판정을 그대로 씁니다. 같은 판정이 두 곳에 생기지 않습니다.
 - **소수는 `bigint`로 계산합니다.** 부동소수가 `2.0005%`를 `2%`로 적는 사례가 계약 사례에 있습니다.
 
+## 큐브 API
+
+이슈 [#51](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/51)에서 정했습니다. 무엇을 어떤 모양으로 보이는지는 [DISPLAY.md](../view/DISPLAY.md)의 "3D 큐브"가 정하고, 이 절은 엔진의 모양만 적습니다.
+
+```ts
+const engine = createEngine(matrix, { date: '2026-01-01' });
+const attached = engine.attach(canvas);
+if (!attached.ok) showTableOnly(attached.reason);
+engine.setAccounts(['general', 'irp']);
+engine.setAutoRotate(true);
+engine.resetCamera();
+engine.dispose();
+```
+
+### 화면 모델
+
+`view.cube({ date, accounts, include_pending })`가 `CubeModel`을 돌려줍니다. 코드는 `src/view/cube.ts`와 `src/view/model.ts`에 있습니다.
+
+- `cube`는 `grid`를 한 번 부르고, 칸마다 값 하나 계산(`reduceCell`)을 기본 상황으로 거쳐 모양과 색을 정합니다. 배치는 `layoutCube`가 평범한 값만 받아 계산합니다.
+- `CubeModel`은 `accounts`(큐브에 든 계좌), `cells`, `labels`입니다. 칸은 좌표의 ID, 자리 `at`, 모양(`block` 또는 `frame`)을 가지고, 블록만 색의 이름 `tone`을 가집니다. 빈 틀에 색이 있는 상태는 타입이 막습니다.
+- 자리는 칸 하나가 1인 단위이고 큐브의 가운데가 원점입니다. 계좌는 x, 상품은 y, 항목은 z입니다. 첫 상품이 위, 첫 항목이 앞입니다. 계좌 단위 항목의 판은 큐브 아래에 떨어져 있고 계좌와 x를 함께 씁니다.
+- 표시의 종류에서 모양과 색으로 가는 길은 `DisplayKind`를 키로 하는 표 하나입니다. 종류를 더하면 표에 적기 전에는 컴파일되지 않습니다.
+- 모든 칸이 규칙 없음(`status: 'unknown'`)인 항목은 모델에서 빠집니다. 불가나 해당 없음은 규칙이 있는 것이므로 항목을 남깁니다.
+- 라벨은 분류의 이름, 자리, 바깥을 가리키는 방향 `away`를 가집니다. 글자를 어느 쪽으로 뻗을지는 렌더러가 화면에서 본 `away`로 정합니다.
+- 렌더러가 알아야 하는 것은 이 모델이 전부입니다. 렌더러에는 계좌 이름도 축의 크기도 없습니다.
+
+### 렌더러
+
+`createRenderer(canvas)`는 `src/renderer/`에 있고 공개 진입점에서 내보내지 않습니다. 엔진만 씁니다.
+
+- WebGL2 컨텍스트를 직접 얻어 보고, 얻지 못하면 `{ ok: false, reason: 'webgl_unavailable' }`를 돌려줍니다. 던지지 않습니다.
+- 블록은 `InstancedMesh` 하나, 빈 틀은 `LineSegments` 하나, 라벨은 칸마다가 아니라 이름마다 sprite 하나입니다.
+- 회전, 확대, 터치는 Three.js의 `OrbitControls`가 맡습니다.
+- 멈춰 있으면 다시 그리지 않습니다. 모델이 바뀔 때, 시점이 바뀔 때, 크기가 바뀔 때만 그립니다. 자동 회전을 켠 동안에만 프레임마다 그립니다.
+- canvas의 크기는 `ResizeObserver`로 따라가고, 픽셀 비율은 2를 넘기지 않습니다.
+- `show`는 모델의 범위가 바뀐 때에만 시점을 다시 맞춥니다. 같은 범위에서 칸만 바뀌면 보던 시점을 그대로 둡니다.
+- 색의 값은 `src/renderer/palette.ts`에 있습니다. 색각 차이에도 구분되는 Okabe-Ito 색에서 골랐습니다.
+- 파일마다 아는 것이 하나입니다. `cells.ts`는 블록과 틀, `labels.ts`는 라벨, `camera.ts`는 시작 시점, `dispose.ts`는 자원 풀기, `renderer.ts`는 이들을 잇는 일을 맡습니다.
+
+### 엔진
+
+`createEngine(matrix, { date })`는 canvas 없이 만들어집니다. 코드는 `src/engine/engine.ts`에 있습니다.
+
+| 멤버 | 하는 일 |
+|---|---|
+| `state` | `{ date, accounts, autoRotate }`. 바뀔 때마다 새 값이고 제자리에서 고치지 않음 |
+| `cube` | 지금 큐브의 화면 모델 |
+| `setAccounts(ids)` | 넣을 계좌를 바꾸고 큐브를 다시 배치. 없는 계좌는 `QueryError`이고 아무것도 바뀌지 않음 |
+| `setAutoRotate(on)` | 자동 회전을 켜고 끔. 붙이기 전에 정해도 붙일 때 적용됨 |
+| `resetCamera()` | 시작 시점으로 되돌림. 붙이지 않았으면 아무 일도 없음 |
+| `subscribe(listener)` | 상태가 바뀔 때마다 새 상태로 부름. 멈추는 함수를 돌려줌 |
+| `attach(canvas)` | 그리기를 붙임. 실패는 `{ ok: false, reason }` 값이고 엔진의 나머지는 그대로 쓸 수 있음 |
+| `dispose()` | 그리기에 쓴 자원을 풂. 여러 번 불러도 같음 |
+
+- 처음 넣는 계좌는 `grid`의 기본 선택, 곧 조회일에 시행 중인 규칙이 있는 계좌입니다.
+- 같은 값으로 바꾸면 알리지 않습니다.
+- 상태는 `change` 한 곳에서 바꾸고 알립니다.
+- 다시 붙이면 앞의 렌더러를 먼저 없앱니다. 한 canvas에 렌더러 둘이 붙지 않게 하려는 것입니다.
+
+### 확인 페이지
+
+`pnpm --filter matrix-engine-typescript check`가 Vite로 `check/`를 띄웁니다. 루트의 `data/`를 읽어 엔진에 넘기고, 계좌 체크박스, 자동 회전, 시점 초기화, 색의 범례를 둡니다. `?date=YYYY-MM-DD`로 조회일을 정하고 기본은 오늘입니다. 개발할 때 쓰는 페이지이고 예제가 아닙니다.
+
+범례의 색은 `src/renderer/palette.ts`를 직접 가져옵니다. 색을 공개 API로 내보이는 방법은 예제(#55)에서 정합니다.
+
 ## 도구
 
 - **테스트 실행기는 `node --test`입니다.** 루트가 이미 쓰고 있어 의존성이 늘지 않습니다.
 - **엔진 테스트만 실행하려면 `pnpm --filter matrix-engine-typescript test`를 씁니다.** `src/`와 `test/`의 타입 검사를 한 뒤 `test/**/*.test.ts`에 맞는 파일을 실행합니다. 커밋하기 전에는 루트에서 `pnpm test`를 실행합니다.
 - **Node가 `.ts`를 직접 실행합니다.** 빌드 없이 테스트합니다. Node v26.13.1에서 확인했습니다. CI도 Node 26을 씁니다.
-- **타입 검사는 `tsc --noEmit`이고 둘로 나뉩니다.** `tsconfig.json`은 `src/`를 `types: []`와 `lib: ["es2023"]`로 검사합니다. Node 타입도 DOM 타입도 없으므로 `src/`에서 `require`, `process`, `Buffer`, `node:` import를 쓰면 타입 검사가 실패합니다. `test/tsconfig.json`은 `test/`를 Node 타입으로 검사합니다. 두 설정이 공유하는 옵션은 `tsconfig.base.json`에 있습니다. 패키지의 `test` 스크립트가 두 검사를 차례로 실행한 뒤 테스트를 실행하므로 타입 오류가 있으면 `pnpm test`가 실패합니다.
+- **타입 검사는 `tsc --noEmit`이고 넷으로 나뉩니다.** `tsconfig.json`은 `src/query`와 `src/view`를 `types: []`와 `lib: ["es2023"]`로 검사합니다. Node 타입도 DOM 타입도 없으므로 두 모듈에서 `require`, `process`, `document`를 쓰면 타입 검사가 실패합니다. `tsconfig.browser.json`은 `src/` 전체를 DOM 타입으로 검사합니다. Node 타입은 없으므로 `renderer`와 `engine`에서도 Node 전역은 쓸 수 없습니다. `test/tsconfig.json`은 `test/`를 Node 타입과 DOM 타입으로, `check/tsconfig.json`은 확인 페이지를 Vite의 타입으로 검사합니다. 설정이 공유하는 옵션은 `tsconfig.base.json`에 있습니다. 패키지의 `test` 스크립트가 네 검사를 차례로 실행한 뒤 테스트를 실행하므로 타입 오류가 있으면 `pnpm test`가 실패합니다.
 - **검사용 파서는 `oxc-parser`입니다.** import 규칙과 `data/` 경로 검사가 소스를 구문으로 읽습니다. `typescript@7`은 안정된 파서 API를 내놓지 않아 따로 두었습니다. 개발 의존성이며 엔진의 실행 코드에는 들어가지 않습니다.
-- **번들러는 Vite로 정합니다.** 브라우저 확인 페이지가 처음 필요한 #51에서 설치합니다. 써 보지 않고 고른 것이므로 #51에서 맞지 않으면 이유를 적고 바꿉니다.
-- **Three.js도 #51에서 설치합니다.** 쓰지 않는 의존성을 미리 넣지 않습니다.
+- **번들러는 Vite입니다.** #51에서 설치했고 확인 페이지를 띄우는 데만 씁니다. 설정은 `vite.config.ts`에 있습니다. 엔진을 묶어 내는 빌드는 아직 없습니다.
+- **Three.js는 `renderer`만 씁니다.** 실행 의존성은 `three` 하나입니다.
 
 Node가 `.ts`를 직접 실행하려면 소스가 두 가지를 지켜야 합니다. `tsconfig.base.json`이 둘 다 검사합니다.
 
@@ -349,8 +418,8 @@ Node가 `.ts`를 직접 실행하려면 소스가 두 가지를 지켜야 합니
 
 - `query`와 `view`는 화면 없이 `node --test`로 테스트합니다.
 - `engine`의 상태가 바뀌는 순서도 화면 없이 테스트합니다. 그리기는 붙이지 않고 확인합니다.
-- `renderer`는 화면 모델을 Three.js로 옮기는 일만 하도록 얇게 둡니다. 브라우저 확인 페이지에서 눈으로 확인합니다.
-- `tsconfig.json`의 `lib`에는 DOM이 없습니다. `query`와 `view`에서 `document`나 `window`를 쓰면 타입 검사가 실패합니다. `renderer`와 `engine`이 DOM 타입을 쓰는 방법은 #51에서 정합니다.
+- `renderer`는 화면 모델을 Three.js로 옮기는 일만 하도록 얇게 둡니다. 화면 없이 계산할 수 있는 부분(칸의 개수와 자리, 시작 시점, 라벨의 방향, WebGL을 쓸 수 없을 때의 값)은 `node --test`로 테스트합니다. Three.js는 Node에서도 가져올 수 있습니다. 실제로 그려지는 모습은 확인 페이지에서 눈으로 확인합니다.
+- `tsconfig.json`의 `lib`에는 DOM이 없습니다. `query`와 `view`에서 `document`나 `window`를 쓰면 타입 검사가 실패합니다. `renderer`와 `engine`은 `tsconfig.browser.json`이 DOM 타입으로 검사합니다.
 
 ## 검사
 
@@ -363,9 +432,10 @@ Node가 `.ts`를 직접 실행하려면 소스가 두 가지를 지켜야 합니
 | 다른 모듈과 `src/index.ts`는 모듈을 그 모듈의 `index.ts`로만 가져옴 | `test/boundaries.test.ts` |
 | 엔진이 아는 `state`, `legal_status`, `review_status`, `situation`, 비율의 `base`의 값이 스키마와 같음 | `test/vocabulary.test.ts` |
 | `view`가 외국 세금으로 가르는 세목이 분류에 있음 | `test/vocabulary.test.ts` |
-| 공개 진입점이 내보내는 값이 정해진 넷뿐임 | `test/public-api.test.ts` |
+| 공개 진입점이 내보내는 값이 정해진 다섯뿐임 | `test/public-api.test.ts` |
 | 소스는 `node:` 모듈과 `src/` 밖의 파일을 가져오지 않음 | `test/boundaries.test.ts` |
-| 소스는 `require`, `process`, `Buffer` 같은 Node 전역을 쓰지 않음 | `tsc -p .`. Node 타입이 없어 실패 |
+| 소스는 `require`, `process`, `Buffer` 같은 Node 전역을 쓰지 않음 | `tsc -p .`와 `tsc -p tsconfig.browser.json`. Node 타입이 없어 실패 |
+| `query`와 `view`는 DOM을 쓰지 않음 | `tsc -p .`. DOM 타입이 없어 실패 |
 | `src/`에는 `.ts` 파일만 있음 | `test/boundaries.test.ts` |
 | `src/` 최상위에는 `index.ts`만 있음 | `test/boundaries.test.ts` |
 | 소스의 문자열에 `data/` 경로가 없음 | `test/data-paths.test.ts` |
@@ -388,5 +458,5 @@ import와 문자열 검사는 소스를 `oxc-parser`로 구문 분석해서 합�
 ## 지금 정하지 않은 것
 
 - API의 이름과 인자. 각 기능 이슈
-- 화면 모델에 담는 내용. 이슈 #50과 #51
-- 번들러 설정과 DOM 타입을 쓰는 방법. 이슈 #51
+- 단면 분리, 날짜 변경, 칸 선택이 화면 모델과 상태에 더하는 내용. 이슈 #52, #53, #54
+- 색을 공개 API로 내보이는 방법과 엔진을 묶어 내는 빌드. 이슈 #55
