@@ -276,3 +276,50 @@ engine.dispose();
 
 - `cube`는 엔진의 바인딩을 처음 만드는 #117에서 생깁니다. 그때부터 `pnpm test`가 두 빌드를 모두 빌드하고 테스트합니다.
 - 두 빌드를 모두 패키지에 넣을지는 #115에서 정합니다. 렌더러가 정해지는(#124) 전에는 두 빌드의 크기 차이를 잴 수 없습니다.
+
+## 도구
+
+| 항목 | 결정 |
+|---|---|
+| toolchain | `engines/rust/rust-toolchain.toml`이 안정 버전 하나를 정확히 고정. `rustfmt`, `clippy`, `wasm32-unknown-unknown`을 함께 적음. 올리는 것은 따로 PR |
+| edition | 2024. workspace에 한 번 적음 |
+| 형식 | `rustfmt` 기본값. `cargo fmt --check`가 `pnpm test`에 듦 |
+| lint | workspace의 `[workspace.lints]`에 모아 모든 crate가 따름. `clippy::all`과 위 "panic"의 lint. `pnpm test`는 경고를 실패로 셈(`-D warnings`) |
+| 부동소수 | `matrix-query`와 `matrix-view`에 `clippy::float_arithmetic`을 금함 |
+| 테스트 | 아래 표 |
+
+고정할 버전, `pnpm test`에 잇는 명령, CI의 설치 방법은 #95에서 정합니다. wasm을 묶는 도구(wasm-pack 또는 wasm-bindgen CLI)와 `wasm-opt`는 #115와 #116에서 정합니다.
+
+### 소수
+
+비율은 직접 만든 소수로 계산합니다. `u128` 정수와 소수점 아래 자릿수의 짝이고 `matrix-query`에 둡니다. 퍼센트 글자와 반올림은 `matrix-view`에 둡니다.
+
+- 계산에 필요한 것은 음이 아닌 수의 읽기, 더하기, 곱하기, 100 곱하기, 반올림 한 가지뿐입니다. 나누기와 음수가 없습니다.
+- 데이터를 합칠 때 비율의 자릿수가 한도 안인지 한 번 검사하고, 넘으면 `DataError`의 `unsupported_rate`로 알립니다. 한도 안의 비율을 CELL_VALUE.md의 계산 순서대로 더하고 곱해도 `u128`을 넘지 않는다는 것을 보이는 한도를 #104에서 정하고 테스트로 확인합니다. 검사를 통과한 뒤의 계산은 실패하지 않으므로 `Result`가 없습니다.
+- `rust_decimal`은 쓰지 않습니다. 곱한 결과의 소수 자릿수가 28을 넘으면 알리지 않고 반올림합니다. `checked_mul`도 `0.00000000000000000001 × 0.00000000000000000003`에 `Some(0)`을 돌려주었습니다. CELL_VALUE.md는 계산 중에 자르거나 반올림하지 않는다고 정합니다. `to_f64` 같은 부동소수로 가는 길도 있습니다.
+- 부동소수로 가는 길은 lint가 막습니다.
+
+### 테스트
+
+| 확인하는 것 | 방법 | crate |
+|---|---|---|
+| 계약 사례 `cell`, `diff`. 데이터와 질의의 오류 | 네이티브 `cargo test`. `tests/contract/`를 글자로 읽음 | `query` |
+| 계약 사례 `display`, `display_table`. 소수, 단면의 값, 화면 모델 | 네이티브 `cargo test` | `view` |
+| 상태가 바뀌는 순서, 다시 계산하는 범위, 바뀔 때 알림 하나, `Scene`이 받는 입력 | 네이티브 `cargo test`. 기록하는 `Scene` | `engine` |
+| 시점, 꼭짓점, 움직임, 칸 찾기, 글자 맞춤의 계산 | 네이티브 `cargo test`. 순수 함수 | `render` |
+| 질의의 모양 검사 | 네이티브 `cargo test` | `wasm` |
+| 엔진이 아는 상태 이름, 법적 상태, 비율의 기준이 스키마와 같음 | 네이티브 `cargo test`. `schemas/rules.schema.json`을 읽음 | `query` |
+| 빌드한 패키지가 JS에서 계약 사례를 모두 통과함. 두 오류, JS에서만 생기는 잘못, 듣는 쪽의 예외와 다시 들어오는 호출, 두 번의 `dispose` | `node --test`. 패키지의 공개 진입점만 씀 | `wasm` |
+| 그려진 모습 | 확인 페이지에서 눈으로 | `render` |
+
+- 경계 안쪽은 모두 네이티브로 테스트합니다. 브라우저 crate를 쓰는 `render`도 계산은 순수 함수로 떼어 네이티브로 테스트합니다.
+- 경계는 실제로 쓰는 쪽처럼 JS에서 테스트합니다. `wasm-bindgen-test`는 쓰지 않습니다. 네이티브 테스트와 JS 테스트 사이에서 더 확인하는 것이 없습니다.
+- 구조 규칙(crate 사이의 의존, 브라우저 crate가 없는 crate, 소스의 `data/` 경로, TypeScript 엔진을 가리키지 않음)의 검사는 #96에서 만듭니다.
+
+### 의존 crate를 고르는 기준
+
+- 실패하는 테스트가 요구할 때만 더합니다.
+- `matrix-query`, `matrix-view`, `matrix-engine`은 `serde`, `serde_json`과 feature `ts`의 `ts-rs`만 씁니다. 여기에 더하려면 이 문서를 고칩니다.
+- `default-features = false`로 더하고 쓰는 feature만 켭니다. C 빌드 단계가 있는 crate는 쓰지 않습니다.
+- wasm에 들어가는 의존을 더하는 PR은 배포 빌드의 `.wasm` 크기를 더하기 전과 후로 이슈의 comment에 적습니다.
+- 개발 의존은 자유롭게 쓰되 wasm에 들어가지 않게 합니다.
