@@ -1,6 +1,7 @@
 use matrix_query::{CellQuery, CellResult, Matrix, QueryError};
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
+use crate::footnote::sentence;
 use crate::item::{Item, ItemValue};
 use crate::situation::Situation;
 
@@ -109,9 +110,15 @@ fn settle(items: &[Item<'_>]) -> Option<CellValue> {
     let mut domestic = items.iter().filter(|item| !item.is_foreign()).peekable();
     let all_domestic_not_applicable =
         domestic.peek().is_some() && domestic.all(|item| not_applicable(&item));
-    let no_live = items.iter().all(|item| not_applicable(&item));
-    (all_domestic_not_applicable || no_live)
-        .then(|| CellValue::Shown(Shown::new(Kind::NotApplicable, Vec::new(), false)))
+    let live: Vec<String> = items
+        .iter()
+        .filter_map(|item| match &item.value {
+            ItemValue::Live(value) => Some(sentence(item, value)),
+            ItemValue::Unknown | ItemValue::NotApplicable => None,
+        })
+        .collect();
+    (all_domestic_not_applicable || live.is_empty())
+        .then(|| CellValue::Shown(Shown::new(Kind::NotApplicable, live, false)))
 }
 
 /// CELL_VALUE.md 계산 순서 2. An entry of the default assumption, or of the
