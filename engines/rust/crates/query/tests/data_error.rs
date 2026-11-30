@@ -475,3 +475,44 @@ fn a_file_whose_schema_version_is_not_1_reports_only_that() {
         );
     }
 }
+
+fn rate_rule(id: &str, rate: &str) -> serde_json::Value {
+    support::rule(
+        id,
+        json!({"state": "value", "value": {"type": "rate", "rate": rate, "base": "sale_proceeds"}}),
+    )
+}
+
+fn unsupported_rate(input: &str, rule: &str) -> DataProblem {
+    DataProblem::UnsupportedRate {
+        input: input.to_owned(),
+        rule: rule.to_owned(),
+    }
+}
+
+#[test]
+fn a_rate_with_more_than_fifteen_places_or_too_large_to_hold_is_unsupported() {
+    let files = support::files("tests/contract/data").unwrap();
+    let mut input = files.input();
+    let rules = support::rules_file(&[
+        rate_rule("fifteen_places", "0.000000000000001"),
+        rate_rule("sixteen_places", "0.0000000000000001"),
+        rate_rule("forty_digits", &format!("1{}", "0".repeat(39))),
+        rate_rule("not_a_rate", "0.50"),
+        support::rule(
+            "number_rate",
+            json!({"state": "value", "value": {"type": "rate", "rate": 0.5, "base": "sale_proceeds"}}),
+        ),
+    ]);
+    input.rules = vec![("a.json", &rules)];
+
+    assert_eq!(
+        problems_of(&input),
+        vec![
+            unsupported_rate("a.json", "forty_digits"),
+            unsupported_rate("a.json", "not_a_rate"),
+            unsupported_rate("a.json", "number_rate"),
+            unsupported_rate("a.json", "sixteen_places"),
+        ]
+    );
+}

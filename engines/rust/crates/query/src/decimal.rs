@@ -1,5 +1,9 @@
 use std::ops::{Add, Mul};
 
+/// The most places after the point a rate may have. With the sum limit of a
+/// cell it keeps every step of CELL_VALUE.md within `u128`.
+const MAX_RATE_SCALE: u32 = 15;
+
 /// A non-negative decimal held exactly as `units` times 10 to the power of
 /// minus `scale`.
 #[derive(Debug, Clone, Copy)]
@@ -34,6 +38,11 @@ impl Decimal {
             units,
             scale: u32::try_from(fraction.len()).ok()?,
         })
+    }
+
+    /// A rate of a rule, only if the engine can compute with it exactly.
+    pub(crate) fn rate(text: &str) -> Option<Decimal> {
+        Decimal::parse(text).filter(|rate| rate.scale <= MAX_RATE_SCALE)
     }
 
     /// The value times 10 to the power of `scale`.

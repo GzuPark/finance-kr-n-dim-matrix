@@ -3,6 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Map, Value};
 
 use crate::cell::{CellQuery, CellResult, ValidCell, has_own_rule, resolve, select};
+use crate::decimal::Decimal;
 use crate::diff::{self, DiffQuery, DiffResult};
 use crate::error::{DataError, DataProblem, IdKind, Place, QueryError};
 use crate::grid::{self, GridQuery, GridResult, RuledMetricsQuery};
@@ -71,6 +72,7 @@ impl Matrix {
         if let Some(taxonomy) = &taxonomy {
             problems.extend(unknown_components(taxonomy.components(), &rule_lists));
         }
+        problems.extend(unsupported_rates(&rule_lists));
         let (Some(taxonomy), Some(source_list), true) =
             (taxonomy, source_list, problems.is_empty())
         else {
@@ -242,6 +244,25 @@ fn unknown_components(components: &[Member], rule_lists: &[(&str, Vec<Rule>)]) -
                 rule: rule.id.clone(),
                 component,
             })
+        })
+        .collect()
+}
+
+fn unsupported_rates(rule_lists: &[(&str, Vec<Rule>)]) -> Vec<DataProblem> {
+    let mut rules: Vec<(&str, &Rule)> = rule_lists
+        .iter()
+        .flat_map(|(name, rules)| rules.iter().map(move |rule| (*name, rule)))
+        .filter(|(_, rule)| {
+            rule.rate_text()
+                .is_some_and(|text| Decimal::rate(text).is_none())
+        })
+        .collect();
+    rules.sort_by_key(|(name, rule)| (rule.id.as_str(), *name));
+    rules
+        .into_iter()
+        .map(|(name, rule)| DataProblem::UnsupportedRate {
+            input: name.to_owned(),
+            rule: rule.id.clone(),
         })
         .collect()
 }
