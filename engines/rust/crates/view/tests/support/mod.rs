@@ -73,3 +73,74 @@ pub fn shown_in(
     let value = cell_value(&matrix, &query, situation).map_err(|error| error.to_string())?;
     serde_json::to_value(value).map_err(|error| error.to_string())
 }
+
+pub struct Files {
+    pub taxonomy: String,
+    pub sources: String,
+    pub rules: Vec<(String, String)>,
+}
+
+impl Files {
+    pub fn input(&self) -> DatasetText<'_> {
+        DatasetText {
+            taxonomy: &self.taxonomy,
+            sources: &self.sources,
+            rules: self
+                .rules
+                .iter()
+                .map(|(name, text)| (name.as_str(), text.as_str()))
+                .collect(),
+        }
+    }
+}
+
+/// The fixed dataset of the contract cases, `tests/contract/data`.
+pub fn contract_files() -> Result<Files, String> {
+    let root = repository_root().join("tests/contract/data");
+    let mut rules = Vec::new();
+    for entry in std::fs::read_dir(root.join("rules")).map_err(|error| error.to_string())? {
+        let path = entry.map_err(|error| error.to_string())?.path();
+        if !path.is_file() || path.extension().is_none_or(|extension| extension != "json") {
+            continue;
+        }
+        let name = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or_else(|| format!("{}: no file name", path.display()))?
+            .to_owned();
+        rules.push((name, read(&path)?));
+    }
+    rules.sort();
+    Ok(Files {
+        taxonomy: read(&root.join("taxonomy.json"))?,
+        sources: read(&root.join("sources.json"))?,
+        rules,
+    })
+}
+
+/// The cases of `tests/contract/cases.json` whose query has this `type`.
+pub fn contract_cases(kind: &str) -> Result<Vec<Value>, String> {
+    let path = repository_root().join("tests/contract/cases.json");
+    let file: Value = serde_json::from_str(&read(&path)?).map_err(|error| error.to_string())?;
+    Ok(file
+        .get("cases")
+        .and_then(Value::as_array)
+        .ok_or("cases.json: no cases list")?
+        .iter()
+        .filter(|case| {
+            case.get("query")
+                .and_then(|query| query.get("type"))
+                .and_then(Value::as_str)
+                == Some(kind)
+        })
+        .cloned()
+        .collect())
+}
+
+fn read(path: &std::path::Path) -> Result<String, String> {
+    std::fs::read_to_string(path).map_err(|error| format!("{}: {error}", path.display()))
+}
+
+fn repository_root() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../..")
+}
