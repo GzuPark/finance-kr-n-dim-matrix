@@ -80,6 +80,32 @@ fn the_order_of_rule_files_does_not_change_the_result() {
     }
 }
 
+#[test]
+fn a_rule_id_in_two_files_is_an_error_in_either_order() {
+    let files = support::files("tests/contract/data").unwrap();
+    let first = r#"{"schema_version": 1, "rules": [{"id": "shared", "note": "first"}]}"#;
+    let second = r#"{"schema_version": 1, "rules": [{"id": "shared", "note": "second"}]}"#;
+
+    for rules in [
+        vec![("a.json", first), ("b.json", second)],
+        vec![("b.json", second), ("a.json", first)],
+    ] {
+        let mut input = files.input();
+        input.rules = rules;
+        assert!(Matrix::new(&input).is_err());
+    }
+}
+
+#[test]
+fn a_source_id_listed_twice_is_an_error() {
+    let files = support::files("tests/contract/data").unwrap();
+    let sources = r#"{"schema_version": 1, "sources": [{"id": "shared"}, {"id": "shared"}]}"#;
+    let mut input = files.input();
+    input.sources = sources;
+
+    assert!(Matrix::new(&input).is_err());
+}
+
 fn axis_ids(matrix: &Matrix) -> Vec<String> {
     let taxonomy = matrix.taxonomy();
     [
