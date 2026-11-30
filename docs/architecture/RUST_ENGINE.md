@@ -477,7 +477,7 @@ let numbered = table(&matrix, &TableQuery {
     situation: None,
     include_pending: false,
     include_unverified: false,
-    cells: &[TableCell { account: "general", product: Some("kr_stock_kospi"), metric: "sell_transaction_tax" }],
+    cells: &[TableCell { account: "account_a", product: Some("product_a"), metric: "metric_a" }],
 })?;
 numbered.cells()[0].marks(); // 그 칸의 각주 번호
 numbered.footnotes();        // 번호 순서의 문장
