@@ -37,7 +37,7 @@ function getWebGL2(canvas: HTMLCanvasElement): WebGL2RenderingContext | null {
 }
 
 const EXPOSURE = 0.8;
-const ENVIRONMENT_INTENSITY = 0.4;
+const ENVIRONMENT_INTENSITY = 0.12;
 
 /** Reflections come from a studio room, so the glossy blocks have something to mirror. */
 function buildScene(gl: WebGLRenderer): Scene {
@@ -49,11 +49,11 @@ function buildScene(gl: WebGLRenderer): Scene {
   scene.environmentIntensity = ENVIRONMENT_INTENSITY;
   room.dispose();
   pmrem.dispose();
-  scene.add(new AmbientLight(0xffffff, 0.15));
-  const key = new DirectionalLight(0xffe3c4, 1.6);
-  key.position.set(3, 5, 4);
+  scene.add(new AmbientLight(0xffffff, 0.35));
+  const key = new DirectionalLight(0xffe3c4, 1.2);
+  key.position.set(5, 3, 6);
   scene.add(key);
-  const rim = new DirectionalLight(0x8ab8ff, 2.2);
+  const rim = new DirectionalLight(0x8ab8ff, 1.4);
   rim.position.set(-4, 2, -5);
   scene.add(rim);
   return scene;
