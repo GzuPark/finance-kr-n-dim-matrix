@@ -370,12 +370,34 @@ let result = matrix.cell(&CellQuery {
 | `ProductRequired` | `scope`가 `combination`인 항목에 `product`를 주지 않음 | 항목 |
 
 - 문제의 순서는 날짜, 계좌, 항목, 상품입니다. TypeScript 엔진과 같습니다.
-- `DateKey`는 지금 `Date` 하나입니다. 두 날짜 비교가 `from`과 `to`를 더해, 어느 날짜가 틀렸는지 문제와 글에 적습니다.
+- `DateKey`는 `Date`, `From`, `To`입니다. 어느 키의 날짜가 틀렸는지 문제와 글에 적습니다.
 - 항목이 없으면 상품이 항목에 맞는지는 따지지 않고, 준 상품이 있는지만 따집니다.
 - 계좌 단위 항목에 상품을 주면 `ProductNotAllowed`만 알리고, 그 상품이 있는지는 따지지 않습니다.
-- 검사는 `ValidCell::parse` 한 곳에서 합니다. 고르기(`resolve`)는 `ValidCell`만 받으므로 검사를 거치지 않은 질의가 닿을 수 없습니다. 날짜는 `Day`로 받고, `Day`는 `Day::parse`만 만듭니다.
+- 고르기(`select`)는 `ValidCell`만 받으므로 검사를 거치지 않은 질의가 닿을 수 없습니다. `ValidCell`은 검사를 거친 `Day`와 `Target`으로만 만듭니다. `Day`는 `Day::parse`와 `Day::check`가, 계좌와 상품과 항목을 담은 `Target`은 `Target::check`가 만듭니다. 칸 조회와 두 날짜 비교가 이 두 검사를 함께 씁니다.
 - `QueryError`는 `std::error::Error`이고, 문제마다 한 줄로 보입니다. 글은 TypeScript 엔진의 `message`와 같습니다. 따옴표 안의 값은 `JSON.stringify`처럼 JSON 문자열로 적습니다. JS에서의 모양(`name`, `problems`, `code`)은 #116에서 정합니다.
 - 규칙의 계좌와 상품은 검사하지 않습니다. 데이터의 참조가 있는지는 `tools/check-dataset.mjs`의 몫입니다.
+
+## 두 날짜 비교
+
+이슈 [#101](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/101)에서 만들었습니다. 규칙은 [QUERY.md](../data/QUERY.md)의 "두 날짜 비교"가 정하고, 코드는 `matrix-query`의 `src/diff.rs`에 있습니다.
+
+```rust
+let result = matrix.diff(&DiffQuery {
+    from: "2025-12-31",
+    to: "2026-01-01",
+    account: "general",
+    product: Some("kr_stock_kospi"),
+    metric: "sell_transaction_tax",
+    include_pending: false,
+    include_unverified: false,
+})?;
+```
+
+- `diff`는 `Result<DiffResult, QueryError>`를 돌려줍니다. 문제의 순서는 `from`, `to`, 계좌, 항목, 상품입니다. TypeScript 엔진과 같습니다. `from`이 `to`보다 늦거나 같아도 오류가 아닙니다.
+- 두 날짜를 칸 조회와 같은 `select`로 고릅니다. `select`는 고른 규칙마다 합친 규칙 목록에서의 자리를 함께 돌려줍니다. 규칙은 합칠 때 나열 순서로 정렬되어 있으므로, 변화의 순서는 이 자리로 정합니다. 나열 순서를 다시 만들지 않습니다.
+- 변화의 종류 `Kind`는 `Added { to }`, `Removed { from }`, `StateChanged { from, to }`, `ValueChanged { from, to }`입니다. 종류마다 있는 쪽만 가집니다.
+- `DiffResult`는 `serde::Serialize`로 계약 사례와 같은 키를 냅니다. 네이티브 계약 테스트가 `cases.json`의 `diff` 사례와 견줍니다.
+- 값의 글자는 그대로 견주고 숫자는 값으로 견줍니다. `serde_json`은 `1000`과 `1000.0`을 다른 값으로 봅니다. JS에서는 같은 수라 스키마 검사를 함께 통과하므로, 금액과 기간이 이렇게 적혀도 변화로 보지 않습니다.
 
 ## 도구
 
