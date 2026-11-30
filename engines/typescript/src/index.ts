@@ -32,10 +32,16 @@ export type {
 export { createView } from './view/index.ts';
 export type {
   CellDisplay,
+  CubeCell,
+  CubeLabel,
+  CubeModel,
+  CubeQuery,
+  CubeTone,
   DisplayKind,
   DisplayQuery,
   DisplayTable,
   DisplayTableCell,
+  Point,
   SelectableSituation,
   TableQuery,
   View,

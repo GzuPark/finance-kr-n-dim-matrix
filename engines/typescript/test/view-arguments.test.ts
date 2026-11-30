@@ -92,6 +92,7 @@ for (const missing of [null, undefined]) {
 test('Matrix 가 아닌 가짜 원천으로도 만들 수 있다', () => {
   const fake: ViewSource = {
     taxonomy: { accounts: [], products: [], metrics: [], components: [{ id: 'income_tax', name: '가짜 소득세' }] },
+    grid: () => assert.fail('이 테스트는 격자를 읽지 않는다'),
     cell: () => ({ status: 'resolved', entries: [{ rule_id: 'fake_1', component: 'income_tax', state: 'value', value: { type: 'rate', rate: '0.5', base: 'dividend' } }] }),
     rule: () => ({
       id: 'fake_1',

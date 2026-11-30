@@ -70,3 +70,33 @@ export type DisplayTable = {
   /** Numbered from 1 in order, so the first sentence is mark 1. */
   readonly footnotes: readonly string[];
 };
+
+/** A point in cube units. Neighbouring cells are one unit apart and the cube is centred on the origin. x runs along accounts, y along products, z along metrics. */
+export type Point = readonly [x: number, y: number, z: number];
+
+export type CubeTone = 'value' | 'exempt' | 'deferred' | 'allowed' | 'pending';
+
+export type CubeCell = {
+  readonly account: string;
+  /** Absent on the plate of account-scope metrics. */
+  readonly product?: string;
+  readonly metric: string;
+  readonly at: Point;
+} & ({ readonly shape: 'block'; readonly tone: CubeTone } | { readonly shape: 'frame' });
+
+export type CubeLabel = {
+  readonly axis: 'account' | 'product' | 'metric';
+  readonly id: string;
+  /** The taxonomy name. */
+  readonly text: string;
+  readonly at: Point;
+  /** Unit vector along one axis, pointing away from the cells. The renderer grows the text in this direction. */
+  readonly away: Point;
+};
+
+export type CubeModel = {
+  /** The accounts in the cube, in taxonomy order. */
+  readonly accounts: readonly string[];
+  readonly cells: readonly CubeCell[];
+  readonly labels: readonly CubeLabel[];
+};

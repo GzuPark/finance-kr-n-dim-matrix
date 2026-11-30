@@ -10,6 +10,7 @@ const recordingSource = (): { readonly source: ViewSource; readonly asked: CellQ
   const asked: CellQuery[] = [];
   const source: ViewSource = {
     taxonomy: { accounts: [], products: [], metrics: [], components: [] },
+    grid: () => assert.fail('이 테스트는 격자를 읽지 않는다'),
     cell: (query) => {
       asked.push(query);
       return { status: 'unknown', entries: [] };
