@@ -25,18 +25,21 @@ pub struct Shown {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Ineligible,
+    NotApplicable,
 }
 
 impl Kind {
     fn id(self) -> &'static str {
         match self {
             Kind::Ineligible => "ineligible",
+            Kind::NotApplicable => "not_applicable",
         }
     }
 
     fn text(self) -> &'static str {
         match self {
             Kind::Ineligible => "불가",
+            Kind::NotApplicable => "—",
         }
     }
 }
@@ -90,9 +93,25 @@ pub fn cell_value(
                 .filter(|item| in_situation(item, situation))
                 .filter(|item| !matches!(item.value, ItemValue::Unknown))
                 .collect();
-            items.is_empty().then_some(CellValue::Blank)
+            if items.is_empty() {
+                Some(CellValue::Blank)
+            } else {
+                settle(&items)
+            }
         }
     })
+}
+
+/// CELL_VALUE.md 계산 순서 6, for a cell with known entries. `None` when
+/// live entries remain.
+fn settle(items: &[Item<'_>]) -> Option<CellValue> {
+    let not_applicable = |item: &&Item<'_>| matches!(item.value, ItemValue::NotApplicable);
+    let mut domestic = items.iter().filter(|item| !item.is_foreign()).peekable();
+    let all_domestic_not_applicable =
+        domestic.peek().is_some() && domestic.all(|item| not_applicable(&item));
+    let no_live = items.iter().all(|item| not_applicable(&item));
+    (all_domestic_not_applicable || no_live)
+        .then(|| CellValue::Shown(Shown::new(Kind::NotApplicable, Vec::new(), false)))
 }
 
 /// CELL_VALUE.md 계산 순서 2. An entry of the default assumption, or of the

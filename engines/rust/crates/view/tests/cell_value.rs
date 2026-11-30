@@ -1,7 +1,7 @@
 mod support;
 
 use serde_json::json;
-use support::{rule, shown};
+use support::{rate, rule, shown};
 
 #[test]
 fn a_cell_without_rules_is_blank() {
@@ -72,5 +72,56 @@ fn a_cell_of_unknown_entries_only_is_blank() {
     assert_eq!(
         shown(&[unknown], None).unwrap(),
         json!({ "kind": "blank", "text": "" })
+    );
+}
+
+#[test]
+fn a_cell_whose_domestic_entries_are_all_not_applicable_shows_a_dash() {
+    let rules = [
+        rule(
+            "tax_a001",
+            json!({ "component": "income_tax", "state": "not_applicable" }),
+        ),
+        rule("tax_a002", json!({ "state": "not_applicable" })),
+    ];
+
+    assert_eq!(
+        shown(&rules, None).unwrap(),
+        json!({ "kind": "not_applicable", "text": "—" })
+    );
+}
+
+#[test]
+fn a_cell_of_not_applicable_foreign_entries_only_shows_a_dash() {
+    let rules = [
+        rule(
+            "tax_a001",
+            json!({ "component": "foreign_withholding_tax", "state": "not_applicable" }),
+        ),
+        rule(
+            "tax_a002",
+            json!({ "component": "foreign_tax_credit", "state": "not_applicable" }),
+        ),
+    ];
+
+    assert_eq!(
+        shown(&rules, None).unwrap(),
+        json!({ "kind": "not_applicable", "text": "—" })
+    );
+}
+
+#[test]
+fn a_not_applicable_entry_beside_a_live_domestic_entry_is_not_a_dash() {
+    let rules = [
+        rule(
+            "tax_a001",
+            json!({ "component": "income_tax", "state": "not_applicable" }),
+        ),
+        rule("tax_a002", rate("0.1", "dividend")),
+    ];
+
+    assert_ne!(
+        shown(&rules, None).unwrap()["kind"],
+        json!("not_applicable")
     );
 }
