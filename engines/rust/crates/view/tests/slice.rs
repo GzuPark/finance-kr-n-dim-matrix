@@ -197,3 +197,19 @@ fn an_id_the_taxonomy_lacks_is_a_query_error() {
         }]
     ));
 }
+
+#[test]
+fn an_account_slice_keeps_the_metrics_another_account_put_in_has_rules_for() {
+    let shown = slice(&matrix().unwrap(), &query(GridSlice::Account("pension"))).unwrap();
+
+    assert_eq!(
+        serde_json::to_value(shown.account()).unwrap(),
+        json!({
+            "rowAxis": "account",
+            "columnAxis": "metric",
+            "rows": [{ "id": "pension", "name": "연금" }],
+            "columns": [{ "id": "limit", "name": "한도" }],
+            "cells": [[{ "kind": "blank", "text": "" }]]
+        })
+    );
+}

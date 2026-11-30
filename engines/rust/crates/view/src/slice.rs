@@ -300,9 +300,11 @@ pub fn slice(matrix: &Matrix, query: &SliceQuery<'_>) -> Result<Slice, SliceErro
         include_unverified: false,
     })?;
     let accounts: Vec<&str> = grid.accounts().iter().map(String::as_str).collect();
+    // Every account put in, not the one an account slice narrows the grid
+    // to: a metric stays when some account put in has a rule for it.
     let ruled = matrix.ruled_metrics(&RuledMetricsQuery {
         date: query.date,
-        accounts: Some(&accounts),
+        accounts: query.accounts,
         include_pending: query.include_pending,
         include_unverified: false,
     })?;
