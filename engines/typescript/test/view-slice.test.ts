@@ -166,12 +166,18 @@ const problemsOf = (run: () => unknown) => {
 
 const ask = (query: unknown) => () => fake().slice({ date: DATE, ...(query as object) } as SliceQuery);
 
-test('거래 불가를 물려받은 칸과 규칙 없는 칸뿐인 항목은 단면의 행과 열에서 빠지고 그 항목으로 자르면 unknown_id 이다', () => {
-  const view = fake((account, _product, metric) => (metric !== 'gone' ? valued(RATE) : account === 'a' ? INHERITED : UNKNOWN));
+const inherited = () => fake((account, _product, metric) => (metric !== 'gone' ? valued(RATE) : account === 'a' ? INHERITED : UNKNOWN));
 
-  assert.deepStrictEqual(ids(view.slice({ date: DATE, axis: 'account', id: 'a' }).combination!.columns), ['m', 'n']);
-  assert.deepStrictEqual(ids(view.slice({ date: DATE, axis: 'product', id: 'p' }).combination!.rows), ['m', 'n']);
-  assert.deepStrictEqual(problemsOf(() => view.slice({ date: DATE, axis: 'metric', id: 'gone' })), [{ code: 'unknown_id', kind: 'metric', id: 'gone' }]);
+test('거래 불가를 물려받은 칸과 규칙 없는 칸뿐인 항목은 계좌 단면의 열에서 빠진다', () => {
+  assert.deepStrictEqual(ids(inherited().slice({ date: DATE, axis: 'account', id: 'a' }).combination!.columns), ['m', 'n']);
+});
+
+test('거래 불가를 물려받은 칸과 규칙 없는 칸뿐인 항목은 상품 단면의 행에서 빠진다', () => {
+  assert.deepStrictEqual(ids(inherited().slice({ date: DATE, axis: 'product', id: 'p' }).combination!.rows), ['m', 'n']);
+});
+
+test('거래 불가를 물려받은 칸과 규칙 없는 칸뿐인 항목으로 자르면 unknown_id 이다', () => {
+  assert.deepStrictEqual(problemsOf(() => inherited().slice({ date: DATE, axis: 'metric', id: 'gone' })), [{ code: 'unknown_id', kind: 'metric', id: 'gone' }]);
 });
 
 test('분류에 없거나 큐브에 없는 id 는 unknown_id 이다', () => {
