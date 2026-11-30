@@ -49,6 +49,22 @@ function getWebGL2(canvas: HTMLCanvasElement): WebGL2RenderingContext | null {
   }
 }
 
+/**
+ * A canvas the page gives no CSS size takes its layout size from its width and height attributes, and `setSize`
+ * rewrites those at the pixel ratio, so each resize would grow it again. Each such dimension is fixed in CSS at
+ * the size it has now. A dimension follows the attributes when changing the attribute moves the layout.
+ */
+function pinUnstyledSize(canvas: HTMLCanvasElement): void {
+  for (const [attribute, client] of [['width', 'clientWidth'], ['height', 'clientHeight']] as const) {
+    const before = canvas[client];
+    const value = canvas[attribute];
+    canvas[attribute] = value + 1;
+    const follows = canvas[client] !== before;
+    canvas[attribute] = value;
+    if (follows) canvas.style[attribute] = `${before}px`;
+  }
+}
+
 const EXPOSURE = 0.8;
 const ENVIRONMENT_INTENSITY = 0.12;
 
@@ -158,10 +174,15 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     frame = undefined;
   };
 
+  let pinned = false;
   const resize = () => {
+    if (canvas.clientWidth === 0 || canvas.clientHeight === 0) return;
+    if (!pinned) {
+      pinned = true;
+      pinUnstyledSize(canvas);
+    }
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
-    if (width === 0 || height === 0) return;
     gl.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
     gl.setSize(width, height, false);
     camera.aspect = width / height;

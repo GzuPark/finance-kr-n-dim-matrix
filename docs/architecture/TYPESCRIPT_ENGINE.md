@@ -375,7 +375,7 @@ engine.dispose();
 - 채운 배경은 세로로 변하는 바탕과 큐브 뒤의 옅은 빛을 `CanvasTexture` 하나에 한 번 그린 것(`background.ts`)이고, 렌더러를 풀 때 함께 풉니다. `transparent`는 알파가 있는 컨텍스트에 투명으로 지우고 `scene.background`를 두지 않아 canvas 뒤의 페이지가 비칩니다. 환경광은 그대로 둡니다.
 - 회전, 확대, 터치는 Three.js의 `OrbitControls`가 맡습니다.
 - 멈춰 있으면 다시 그리지 않습니다. 모델이 바뀔 때, 시점이 바뀔 때, 크기가 바뀔 때만 그립니다. 자동 회전을 켠 동안에만 프레임마다 그립니다.
-- canvas의 크기는 `ResizeObserver`로 따라가고, 픽셀 비율은 2를 넘기지 않습니다.
+- canvas의 크기는 `ResizeObserver`로 따라가고, 픽셀 비율은 2를 넘기지 않습니다. 그리는 버퍼의 크기는 canvas의 `width`와 `height` 속성에 쓰는데, 페이지가 CSS로 크기를 정하지 않은 canvas는 이 속성으로 자기 크기를 정하므로 크기가 바뀔 때마다 다시 커집니다. 그래서 처음 크기를 얻을 때 속성을 바꾸면 화면의 크기가 따라 바뀌는 쪽(가로, 세로)을 지금 크기로 CSS에 고정합니다. CSS로 크기를 정한 canvas는 그대로 두어 담은 영역을 따라갑니다.
 - `show`는 모델의 범위가 바뀐 때에만 시점을 다시 맞춥니다. 같은 범위에서 칸만 바뀌면 보던 시점을 그대로 둡니다.
 - 색의 값은 `src/renderer/palette.ts`에 있습니다. 색각 차이에도 구분되는 Okabe-Ito 색에서 골랐습니다.
 - 파일마다 아는 것이 하나입니다. `cells.ts`는 블록, `overlap.ts`는 화면 좌표의 겹침, `axes.ts`는 화살표와 제목, `highlight.ts`는 가리킨 블록의 강조, `title.ts`는 제목 자리의 화면 계산, `placement.ts`는 모서리 고르기, `background.ts`는 배경, `camera.ts`는 시작 시점, `dispose.ts`는 자원 풀기, `renderer.ts`는 이들을 잇는 일을 맡습니다.
@@ -405,6 +405,8 @@ engine.dispose();
 ### 확인 페이지
 
 `pnpm --filter matrix-engine-typescript check`가 Vite로 `check/`를 띄웁니다. 루트의 `data/`를 읽어 엔진에 넘기고, 계좌 체크박스, 자동 회전, 시점 초기화, 색의 범례를 둡니다. 블록을 가리키면 포인터 가까이에 계좌, 상품(판의 칸에는 없음), 항목의 이름을 보이는 말풍선이 뜨고, 가리키는 것이 없거나 끄는 동안에는 숨습니다. 말풍선은 HTML이고 canvas 영역 밖으로 나가지 않으며 테마를 따릅니다. 페이지는 색의 범례를 위한 `palette.ts`를 빼면 `../src/index.ts`에서만 가져옵니다. `?date=YYYY-MM-DD`로 조회일을 정하고 기본은 오늘입니다. `?theme=light|dark`와 `?background=transparent|filled`로 모습을 고르고 기본은 어두운 테마와 채운 배경입니다. 페이지 자신의 색도 테마를 따릅니다. 투명 배경일 때는 비치는 것이 보이도록 큐브를 담은 영역에 줄무늬를 깝니다. 개발할 때 쓰는 페이지이고 예제가 아닙니다.
+
+`check/host.html`은 확인 페이지가 만들지 않는 호스트의 조건을 눈으로 확인하는 페이지입니다. CSS 크기가 없는 canvas, 숨긴 채 붙였다가 보이는 canvas, 가리키는 동안 풀거나 다시 붙이는 canvas를 두고, 살아 있는 WebGL 객체의 수를 보입니다. `../src/index.ts`에서만 가져옵니다.
 
 범례의 색은 `src/renderer/palette.ts`를 직접 가져옵니다. 색을 공개 API로 내보이는 방법은 예제(#55)에서 정합니다.
 
