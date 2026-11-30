@@ -149,4 +149,6 @@ impl QueryError {
 pub enum QueryProblem {
     /// `date` is not a real calendar day written `YYYY-MM-DD`.
     InvalidDate { date: String },
+    /// The data has no account, product, or metric with this ID.
+    UnknownId { kind: IdKind, id: String },
 }
