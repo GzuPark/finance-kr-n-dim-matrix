@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { CLICK_SLOP, createClick, isClick } from '../src/renderer/pick.ts';
+import { CLICK_SLOP, createClick, frontmost, isClick } from '../src/renderer/pick.ts';
 
 const at = (x: number, y: number, pointerId = 1) => ({ pointerId, x, y });
 
@@ -27,6 +27,23 @@ test('가로세로로 나뉜 거리가 아니라 대각선 거리로 잰다', ()
 
 test('다른 포인터가 뗐으면 누름이 아니다', () => {
   assert.equal(isClick(at(10, 20, 1), at(10, 20, 2)), false);
+});
+
+test('단단한 블록이 흐린 블록보다 가까우면 단단한 블록을 맞힌다', () => {
+  assert.equal(frontmost(3, 5), 'solid');
+});
+
+test('흐린 블록이 단단한 블록보다 가까우면 흐린 블록을 맞힌다', () => {
+  assert.equal(frontmost(5, 3), 'faint');
+});
+
+test('한쪽만 맞으면 그쪽을 맞힌다', () => {
+  assert.equal(frontmost(5, undefined), 'solid');
+  assert.equal(frontmost(undefined, 5), 'faint');
+});
+
+test('아무것도 맞지 않으면 맞힌 것이 없다', () => {
+  assert.equal(frontmost(undefined, undefined), undefined);
 });
 
 type PointerInit = { readonly pointerId?: number; readonly isPrimary?: boolean; readonly button?: number; readonly pointerType?: string; readonly x?: number; readonly y?: number };

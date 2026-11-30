@@ -7,6 +7,15 @@ export const CLICK_SLOP = 5;
 /** Whether the same pointer came up where it went down, so that it picks a cell and does not turn or zoom the cube. */
 export const isClick = (down: Press, up: Press): boolean => down.pointerId === up.pointerId && Math.hypot(up.x - down.x, up.y - down.y) < CLICK_SLOP;
 
+/**
+ * What a ray from the camera meets first, from how far along it the nearest solid block and the nearest dimmed
+ * block are. A dimmed block in front hides the solid block behind it from the pointer, though it shows it to the eye.
+ */
+export const frontmost = (solid: number | undefined, faint: number | undefined): 'solid' | 'faint' | undefined => {
+  if (solid === undefined) return faint === undefined ? undefined : 'faint';
+  return faint === undefined || solid <= faint ? 'solid' : 'faint';
+};
+
 export type Click = {
   /** Stops listening to the canvas and lets go of the listener. */
   dispose(): void;
