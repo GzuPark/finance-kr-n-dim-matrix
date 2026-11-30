@@ -84,14 +84,20 @@ export type CubeCell = {
   readonly at: Point;
 } & ({ readonly shape: 'block'; readonly tone: CubeTone } | { readonly shape: 'empty' });
 
+/** One place a label may sit. */
+export type LabelPlace = {
+  readonly at: Point;
+  /** Unit vector along one axis, pointing away from the cells. The text grows this way. */
+  readonly away: Point;
+};
+
 export type CubeLabel = {
   readonly axis: 'account' | 'product' | 'metric';
   readonly id: string;
   /** The taxonomy name. */
   readonly text: string;
-  readonly at: Point;
-  /** Unit vector along one axis, pointing away from the cells. The renderer grows the text in this direction. */
-  readonly away: Point;
+  /** Where the label may sit, most preferred first. Never empty. */
+  readonly places: readonly [LabelPlace, ...LabelPlace[]];
 };
 
 export type CubeModel = {

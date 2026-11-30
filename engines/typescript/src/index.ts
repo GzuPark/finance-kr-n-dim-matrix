@@ -41,6 +41,7 @@ export type {
   DisplayQuery,
   DisplayTable,
   DisplayTableCell,
+  LabelPlace,
   Point,
   SelectableSituation,
   TableQuery,

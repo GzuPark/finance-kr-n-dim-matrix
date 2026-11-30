@@ -22,7 +22,7 @@ for (const [name, cube] of cubes) {
   });
 
   test(`실제 데이터의 큐브(${name})의 모든 좌표는 유한하다`, () => {
-    for (const point of [...cube.cells.map((cell) => cell.at), ...cube.labels.flatMap((label) => [label.at, label.away])]) {
+    for (const point of [...cube.cells.map((cell) => cell.at), ...cube.labels.flatMap((label) => label.places.flatMap(({ at, away }) => [at, away]))]) {
       assert.ok(point.every(Number.isFinite), `유한하지 않은 좌표 ${point.join()}`);
     }
   });
@@ -37,10 +37,12 @@ for (const [name, cube] of cubes) {
       const axis = label.axis === 'account' ? 0 : label.axis === 'product' ? 1 : 2;
       const members = cube.cells.filter((cell) => (label.axis === 'account' ? cell.account : label.axis === 'product' ? cell.product : cell.metric) === label.id);
       assert.ok(members.length > 0, `${label.id} 의 칸이 없다`);
-      assert.ok(members.every((cell) => cell.at[axis] === label.at[axis]), `${label.id} 의 자리가 칸과 다르다`);
-      const outward = label.away.findIndex((part) => part !== 0);
-      const sign = label.away[outward] ?? 0;
-      assert.ok(cube.cells.every((cell) => (label.at[outward] ?? 0) * sign - (cell.at[outward] ?? 0) * sign > 0), `${label.id} 가 칸의 바깥에 있지 않다`);
+      for (const { at, away } of label.places) {
+        assert.ok(members.every((cell) => cell.at[axis] === at[axis]), `${label.id} 의 자리가 칸과 다르다`);
+        const outward = away.findIndex((part) => part !== 0);
+        const sign = away[outward] ?? 0;
+        assert.ok(cube.cells.every((cell) => (at[outward] ?? 0) * sign - (cell.at[outward] ?? 0) * sign > 0), `${label.id} 가 칸의 바깥에 있지 않다`);
+      }
     }
   });
 }
