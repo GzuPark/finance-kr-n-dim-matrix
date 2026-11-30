@@ -49,5 +49,5 @@ export type {
   ViewSource,
 } from './view/index.ts';
 export { createEngine } from './engine/index.ts';
-export type { AttachResult, Engine, EngineState } from './engine/index.ts';
+export type { AttachResult, CubeHover, Engine, EngineState } from './engine/index.ts';
 export type { Appearance } from './renderer/index.ts';

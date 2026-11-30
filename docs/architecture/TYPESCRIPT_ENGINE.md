@@ -392,12 +392,14 @@ engine.dispose();
 | `setAutoRotate(on)` | 자동 회전을 켜고 끔. 붙이기 전에 정해도 붙일 때 적용됨 |
 | `resetCamera()` | 시작 시점으로 되돌림. 붙이지 않았으면 아무 일도 없음 |
 | `subscribe(listener)` | 상태가 바뀔 때마다 새 상태로 부름. 멈추는 함수를 돌려줌 |
+| `subscribeHover(listener)` | 포인터가 가리킨 칸을 `CubeHover`로 알림. 블록 위에서 움직일 때마다 부르고 블록을 떠나면 `undefined`로 부름. 멈추는 함수를 돌려줌 |
 | `attach(canvas, appearance?)` | 그리기를 붙임. `appearance`는 `{ theme?, background? }`. 실패는 `{ ok: false, reason }` 값이고 엔진의 나머지는 그대로 쓸 수 있음 |
 | `dispose()` | 그리기에 쓴 자원을 풂. 여러 번 불러도 같음 |
 
 - 처음 넣는 계좌는 `grid`의 기본 선택, 곧 조회일에 시행 중인 규칙이 있는 계좌입니다.
 - 같은 값으로 바꾸면 알리지 않습니다.
 - 상태는 `change` 한 곳에서 바꾸고 알립니다.
+- `CubeHover`는 계좌, 상품(판의 칸에는 없음), 항목의 ID와 이름, 그리고 canvas 왼쪽 위에서 잰 CSS 픽셀 좌표 `x`, `y`입니다. 이름은 `matrix.taxonomy`에서 한 번 읽고, 분류에 없는 ID는 ID를 이름으로 씁니다. 칸에서 이름으로 가는 계산(`hoverNamer`)은 `engine/hover.ts`의 순수 함수입니다. 가리킴은 `EngineState`가 아니므로 `subscribe`의 듣는 쪽에는 알리지 않습니다. 터치 화면에는 가리킴이 없고 이름은 선택(#54)으로 얻습니다.
 - 다시 붙이면 앞의 렌더러를 먼저 없앱니다. 한 canvas에 렌더러 둘이 붙지 않게 하려는 것입니다.
 
 ### 확인 페이지
