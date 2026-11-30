@@ -3,13 +3,17 @@ import { test } from 'node:test';
 
 import { Color, InstancedMesh } from 'three';
 
-import { buildCells } from '../src/renderer/cells.ts';
+import { createBlocks, placedOf } from '../src/renderer/cells.ts';
 import { createHighlight, hoverNotice } from '../src/renderer/highlight.ts';
 import { TONE_COLOR } from '../src/renderer/palette.ts';
 import type { CubeCell } from '../src/view/index.ts';
 
-const cell = (at: CubeCell['at']): CubeCell => ({ account: 'a', product: 'p', metric: 'm', at, dimmed: false, shape: 'block', tone: 'value' });
-const meshOf = (cells: readonly CubeCell[]): InstancedMesh => buildCells(cells).children.find((child): child is InstancedMesh => child instanceof InstancedMesh)!;
+const cell = (at: CubeCell['at']): CubeCell => ({ account: 'a', product: 'p', metric: `m${at.join()}`, at, dimmed: false, shape: 'block', tone: 'value' });
+const meshOf = (cells: readonly CubeCell[]): InstancedMesh => {
+  const blocks = createBlocks(cells);
+  blocks.place(placedOf(cells));
+  return blocks.solid;
+};
 const colorOf = (mesh: InstancedMesh, index: number) => mesh.getColorAt(index, new Color()) ?? new Color();
 
 test('가리킨 블록은 밝아지고 윤곽선이 그 블록의 자리에 놓인다', () => {
