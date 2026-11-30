@@ -39,3 +39,13 @@ export function createHighlight(color: string): Highlight {
     },
   };
 }
+
+/**
+ * What the hover listener hears after the block under the pointer is looked up again, from `previous` to `next`.
+ * A pointer move over a block always tells it, since the position changed. A new view without a move, such as
+ * a frame of auto-rotate, tells it only when the block changed. Leaving a block tells it there is none.
+ */
+export function hoverNotice(previous: number | undefined, next: number | undefined, pointerMoved: boolean): 'hit' | 'none' | 'silent' {
+  if (next === undefined) return previous === undefined ? 'silent' : 'none';
+  return pointerMoved || next !== previous ? 'hit' : 'silent';
+}

@@ -44,10 +44,13 @@ on('hidden-wide', () => element('hidden-box').classList.toggle('wide'));
 
 const hover = element<HTMLCanvasElement>('hover');
 const hoverEngine: Engine = createEngine(matrix, { date });
+let notices = 0;
 hoverEngine.subscribeHover((hit) => {
-  element('hover-state').textContent = hit === undefined ? '가리킨 칸 없음' : `가리킨 칸 ${hit.account.name} / ${hit.product?.name ?? '판'} / ${hit.metric.name}`;
+  notices += 1;
+  element('hover-state').textContent = `${hit === undefined ? '가리킨 칸 없음' : `가리킨 칸 ${hit.account.name} / ${hit.product?.name ?? '판'} / ${hit.metric.name}`} (알림 ${notices}번)`;
 });
 element('hover-state').textContent = '가리킨 칸 없음';
+element<HTMLInputElement>('hover-rotate').addEventListener('change', (event) => hoverEngine.setAutoRotate((event.target as HTMLInputElement).checked));
 hoverEngine.attach(hover);
 on('hover-dispose', () => hoverEngine.dispose());
 on('hover-attach', () => hoverEngine.attach(hover));
