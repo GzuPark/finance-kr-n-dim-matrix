@@ -10,7 +10,7 @@
 
 | 항목 | 결정 |
 |---|---|
-| crate | `matrix-query`, `matrix-view`, `matrix-engine`, `matrix-render`, `matrix-wasm` 다섯 개 |
+| crate | `matrix-query`, `matrix-view`, `matrix-engine`, `matrix-render`, `matrix-wasm` 다섯 개. 구조 규칙 검사만 하는 `matrix-architecture`가 따로 있음 |
 | 의존 방향 | `wasm` → `render` → `engine` → `view` → `query`. 건너뛸 수 있는 길과 막는 길은 아래 표 |
 | 브라우저 | `query`, `view`, `engine`은 `wasm-bindgen`, `web-sys`, `js-sys`를 모름. 건너서 들어오는 의존도 없음 |
 | 포트 | `Scene` 하나. `engine`이 정의하고 `render`가 구현함 |
@@ -34,6 +34,7 @@ engines/rust/
     engine/         matrix-engine   엔진의 상태와 바뀌는 규칙, Scene 포트
     render/         matrix-render   Scene을 구현해 화면 모델을 그림
     wasm/           matrix-wasm     JS API, 오류, 알림, 만들고 없애기, 조립
+    architecture/   matrix-architecture  구조 규칙 검사. 테스트만 있음
 ```
 
 ```mermaid
@@ -56,6 +57,7 @@ flowchart LR
 | `matrix-engine` | 엔진의 상태, 상태가 바뀌는 규칙, 다시 계산할 범위, `Scene` 포트 | 상태의 규칙 | `query`, `view` | 모름 |
 | `matrix-render` | `Scene`의 구현. 카메라, 움직임, 화면 좌표에서 칸 찾기, 글자 | 렌더러의 선택(#124) | `view`, `engine` | 앎 |
 | `matrix-wasm` | JS API, 질의의 모양 검사, 오류, 알림, 만들고 없애기, 어느 `Scene`을 쓸지 | JS와의 약속 | 모두 | 앎 |
+| `matrix-architecture` | 구조 규칙 검사. 테스트만 있고 배포하지 않음 | 구조 규칙 | 없음 | 모름 |
 
 - `render`는 `query`를 쓰지 않습니다. 렌더러가 조회 결과를 직접 읽으면 상태를 해석하는 곳이 둘이 됩니다. 렌더러가 알아야 하는 것은 모두 화면 모델에 담깁니다. TypeScript 엔진과 같은 이유입니다.
 - `engine`은 `render`를 모릅니다. `engine`이 정의한 `Scene`을 `render`가 구현합니다. 안쪽 crate가 바깥 crate를 모르게 하려는 것입니다.
@@ -326,7 +328,7 @@ wasm을 묶는 도구(wasm-pack 또는 wasm-bindgen CLI)와 `wasm-opt`는 #115�
 
 - 경계 안쪽은 모두 네이티브로 테스트합니다. 브라우저 crate를 쓰는 `render`도 계산은 순수 함수로 떼어 네이티브로 테스트합니다.
 - 경계는 실제로 쓰는 쪽처럼 JS에서 테스트합니다. `wasm-bindgen-test`는 쓰지 않습니다. 네이티브 테스트와 JS 테스트 사이에서 더 확인하는 것이 없습니다.
-- 구조 규칙(crate 사이의 의존, 브라우저 crate가 없는 crate, 소스의 `data/` 경로, TypeScript 엔진을 가리키지 않음)의 검사는 #96에서 만듭니다.
+- 구조 규칙의 검사는 아래 "검사"에 있습니다.
 
 ### 의존 crate를 고르는 기준
 
@@ -335,6 +337,30 @@ wasm을 묶는 도구(wasm-pack 또는 wasm-bindgen CLI)와 `wasm-opt`는 #115�
 - `default-features = false`로 더하고 쓰는 feature만 켭니다. C 빌드 단계가 있는 crate는 쓰지 않습니다.
 - wasm에 들어가는 의존을 더하는 PR은 배포 빌드의 `.wasm` 크기를 더하기 전과 후로 이슈의 comment에 적습니다.
 - 개발 의존은 자유롭게 쓰되 wasm에 들어가지 않게 합니다.
+
+## 검사
+
+구조 규칙은 `pnpm test`가 확인합니다. 검사는 테스트만 있는 crate `matrix-architecture`의 `crates/architecture/tests/structure/`에 있고 `cargo test`로 돕니다. 이슈 [#96](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/96)에서 만들었습니다.
+
+| 규칙 | 테스트 |
+|---|---|
+| workspace의 모든 crate가 위 "crate"의 표에 있음 | `a_crate_missing_from_the_table_is_a_violation`, `the_workspace_follows_the_crate_table` |
+| crate 사이의 의존은 표가 허락한 것뿐임. 개발 의존도 셈 | `a_dependency_the_table_does_not_allow_is_a_violation` |
+| 브라우저를 모르는 crate는 `wasm-bindgen`, `web-sys`, `js-sys`에 닿지 않음. 건너서 들어오는 의존도 셈 | `a_crate_that_must_not_know_the_browser_reaching_a_browser_crate_is_a_violation` |
+| 경로로 가리킨 로컬 패키지는 `engines/rust` 안에 있음. TypeScript 엔진을 가리키는 의존이 여기에 걸림 | `a_local_package_outside_the_rust_workspace_is_a_violation` |
+| crate의 `src/`와 `build.rs`의 문자열에 `data/` 경로가 없음 | `a_string_with_a_data_path_is_a_violation`, `a_data_path_inside_a_macro_is_a_violation`, `engine_sources_have_no_data_paths` |
+
+규칙마다 어긴 예를 가짜 입력으로 만들어 위반이 나오는 것을 확인하고, 실제 workspace(`cargo metadata --all-features`)와 실제 소스에 같은 검사를 돌려 위반이 없는 것을 확인합니다.
+
+crate 표의 원본은 `crates/architecture/tests/structure/crates.rs`의 `TABLE`입니다. crate를 더하거나 의존 방향을 바꾸려면 `TABLE`과 위 "crate"의 표(쓸 수 있는 crate, 브라우저)를 함께 고칩니다. 표에 없는 crate는 workspace에 넣는 순간 검사가 실패합니다. 아직 없는 crate의 행은 그 crate가 생기면 바로 적용됩니다.
+
+`data/` 경로 검사는 소스를 `syn`으로 구문 분석해 문자열 리터럴을 읽습니다. 매크로(`include_str!` 등) 안의 문자열도 읽습니다. 문자열 하나가 `data/`로 시작하거나 `/data/`를 담으면 위반이고, `my-data/x`와 `metadata/kind`는 걸리지 않습니다. 주석은 보지 않습니다. 잡지 못하는 것이 있습니다.
+
+- 문자열을 이어 붙여 만든 경로(`concat!("da", "ta/")`, `format!`). 리뷰에서 봅니다.
+- 바이트 문자열(`b"data/"`).
+- `src/` 안의 `#[cfg(test)]` 코드도 엔진 소스로 셉니다. 테스트가 고정된 데이터를 읽어야 하면 `tests/`에 둡니다.
+
+TypeScript 엔진을 가리키는 규칙은 Cargo의 의존만 봅니다. 소스가 TypeScript 엔진의 파일을 글자 경로로 읽는 경우는 위 `data/` 경로 검사처럼 따로 잡지 않습니다. 두 엔진을 잇는 길로 REPOSITORY.md가 정한 것은 의존 목록이기 때문입니다.
 
 ## 확인한 사실
 
@@ -375,6 +401,5 @@ wasm을 묶는 도구(wasm-pack 또는 wasm-bindgen CLI)와 `wasm-opt`는 #115�
 - API의 이름과 인자. 각 기능 이슈
 - 패키지의 형태, 이름, 배포 방법, wasm을 묶는 도구, `--weak-refs`, 조회만 쓰는 빌드를 함께 낼지. 이슈 #115
 - 렌더러로 무엇을 쓸지와 `matrix-render` 안의 구조. 이슈 #124
-- 구조 규칙 검사의 위치와 방법. 이슈 #96
 - 비율 자릿수의 한도. 이슈 #104
 - 금액을 JS에 숫자로 내보내는 방법, 오류를 가리는 방법, `null`을 없는 값으로 볼지. 이슈 #116
