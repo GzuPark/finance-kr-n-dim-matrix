@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { PerspectiveCamera, Vector3 } from 'three';
 
-import { boundsKey, startView } from '../src/renderer/camera.ts';
+import { boundsKey, reframe, startView } from '../src/renderer/camera.ts';
 import type { Point } from '../src/view/index.ts';
 
 const FOV = 50;
@@ -71,3 +71,21 @@ for (const aspect of [0.5, 1, 2.4]) {
     assert.ok(Math.max(...reach) > 0.9, `가장 먼 모서리가 ${Math.max(...reach)}`);
   });
 }
+
+test('처음 크기를 얻으면 사용자가 움직였든 아니든 시점을 맞춘다', () => {
+  assert.equal(reframe(undefined, 0.4, false), 'fit');
+  assert.equal(reframe(undefined, 0.4, true), 'fit');
+});
+
+test('가로세로 비가 바뀌고 사용자가 시점을 움직이지 않았으면 다시 맞춘다', () => {
+  assert.equal(reframe(2, 0.5, false), 'fit');
+});
+
+test('사용자가 시점을 움직였으면 가로세로 비가 바뀌어도 확대 한도만 고친다', () => {
+  assert.equal(reframe(2, 0.5, true), 'limits');
+});
+
+test('가로세로 비가 그대로이면 시점도 한도도 그대로 둔다', () => {
+  assert.equal(reframe(2, 2, false), 'none');
+  assert.equal(reframe(2, 2, true), 'none');
+});
