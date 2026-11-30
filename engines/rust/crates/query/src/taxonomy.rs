@@ -9,10 +9,8 @@ pub struct Taxonomy {
 }
 
 impl Taxonomy {
-    /// Builds the axes from the accounts, products, metrics and components
-    /// lists, whose members were checked to have a string `id` and `name`.
-    pub(crate) fn from_lists(lists: [Vec<Value>; 4]) -> Taxonomy {
-        let [accounts, products, metrics, components] = lists.map(members);
+    pub(crate) fn from_lists(lists: [Vec<Member>; 4]) -> Taxonomy {
+        let [accounts, products, metrics, components] = lists;
         Taxonomy {
             accounts,
             products,
@@ -44,6 +42,14 @@ pub struct Member {
 }
 
 impl Member {
+    /// Reads a taxonomy member, only if it has a string `id` and `name`.
+    pub(crate) fn read(value: Value) -> Option<Member> {
+        Some(Member {
+            id: value.get("id")?.as_str()?.to_owned(),
+            name: value.get("name")?.as_str()?.to_owned(),
+        })
+    }
+
     pub fn id(&self) -> &str {
         &self.id
     }
@@ -51,19 +57,4 @@ impl Member {
     pub fn name(&self) -> &str {
         &self.name
     }
-}
-
-fn members(list: Vec<Value>) -> Vec<Member> {
-    let text = |item: &Value, field: &str| {
-        item.get(field)
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_owned()
-    };
-    list.iter()
-        .map(|item| Member {
-            id: text(item, "id"),
-            name: text(item, "name"),
-        })
-        .collect()
 }
