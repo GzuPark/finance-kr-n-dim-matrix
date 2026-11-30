@@ -58,6 +58,13 @@ fn targets(rule: &Rule, query: &CellQuery<'_>) -> bool {
     rule.metric == query.metric
         && rule.accounts.iter().any(|account| account == query.account)
         && product
+        && in_period(rule, query.date)
+}
+
+/// The start date is in the period and the end date is not.
+fn in_period(rule: &Rule, date: &str) -> bool {
+    rule.effective_from.as_str() <= date
+        && rule.effective_to.as_deref().is_none_or(|end| date < end)
 }
 
 fn entry(rule: &Rule) -> Entry {

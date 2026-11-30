@@ -294,6 +294,24 @@ fn a_rule_without_the_fields_a_query_reads_is_malformed() {
 }
 
 #[test]
+fn a_rule_whose_period_cannot_be_read_is_malformed() {
+    let files = support::files("tests/contract/data").unwrap();
+    let bad_end = support::rules_file(&[support::rule("bad_end", json!({"effective_to": 5}))]);
+    let bad_start =
+        support::rules_file(&[support::rule("bad_start", json!({"effective_from": null}))]);
+    let mut input = files.input();
+    input.rules = vec![("a.json", &bad_end), ("b.json", &bad_start)];
+
+    assert_eq!(
+        problems_of(&input),
+        vec![
+            malformed("a.json", item("rules", 0)),
+            malformed("b.json", item("rules", 0)),
+        ]
+    );
+}
+
+#[test]
 fn a_file_that_is_not_an_object_is_malformed() {
     let files = support::files("tests/contract/data").unwrap();
     let mut input = files.input();
