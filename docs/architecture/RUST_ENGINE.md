@@ -447,7 +447,7 @@ let metrics = matrix.ruled_metrics(&RuledMetricsQuery {
 
 ## 값 하나
 
-이슈 [#105](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/105)에서 만들고 [#106](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/106)에서 비율이 없는 칸을 더했습니다. 규칙은 [CELL_VALUE.md](../view/CELL_VALUE.md)가 정하고, 코드는 `matrix-view`의 `src/cell_value.rs`, `src/item.rs`, `src/footnote.rs`, `src/situation.rs`, `src/text.rs`에 있습니다.
+이슈 [#105](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/105)에서 만들고 [#106](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/106)에서 비율이 없는 칸을, [#107](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/107)에서 비율을 더했습니다. 규칙은 [CELL_VALUE.md](../view/CELL_VALUE.md)가 정하고, 코드는 `matrix-view`의 `src/cell_value.rs`, `src/item.rs`, `src/footnote.rs`, `src/situation.rs`, `src/text.rs`에 있습니다.
 
 ```rust
 let situation = Situation::parse("pension_over_threshold_separate")?;
@@ -457,13 +457,15 @@ Situation::selectable(); // 화면에서 고를 수 있는 상황
 
 - `situation`은 문자열이 아니라 `Situation`으로 받습니다. 고를 수 없는 상황은 `Situation::parse`가 `UnselectableSituation`으로 알리므로, 계산에는 고를 수 있는 상황만 닿습니다. 데이터의 `situation`에 있어도 화면에서 고를 수 없는 값(`non_annuity_withdrawal`)은 같은 오류입니다. 칸 조회의 잘못된 입력은 그대로 `QueryError`입니다. 두 오류를 JS에서 함께 알리는 모양은 #116에서 정합니다.
 - 결과 `CellValue`는 `Blank`와 `Shown` 가운데 하나입니다. 각주와 `pending`은 `Shown`에만 있으므로 빈칸에 붙을 수 없습니다. `kind()`, `text()`, `footnotes()`, `pending()`으로 읽고, `serde::Serialize`로 계약 사례와 같은 키를 냅니다. 없는 키는 적지 않습니다.
-- 비율을 보이는 칸은 `None`입니다. 국내의 살아 있는 건에 금액에 곱하는 기준의 비율이 있는 칸(7번)과, 보일 것이 비율뿐인 칸(8번의 3)입니다. #107이 이 칸에 답하고 `Option`을 없앱니다.
+- `cell_value`는 `Result<CellValue, QueryError>`를 돌려줍니다. 모든 칸이 값 하나를 가집니다. `tests/dataset.rs`가 실제 데이터의 모든 칸을 규칙이 시작하거나 끝나는 날마다, 상황과 정부안 포함 여부를 바꿔 가며 조회해 확인합니다.
 - 8번에서 칸에 보이는 것은 `Kind`입니다. 상태는 `Kind::State(ShownState)`로 담고, 상태의 `kind`와 한 마디는 `ShownState`의 `match` 한 곳에서 정합니다. 상태를 더하면 그곳을 고치기 전에는 컴파일되지 않습니다. 1번의 거래 불가도 `ShownState::Ineligible`을 씁니다.
-- 7번으로 갈 칸을 가리려고 기준이 금액에 곱하는 기준인지(`Base::multiplies_amount`)를 #106에서 먼저 정했습니다. `tests/non_rate.rs`가 금액에 곱하는 기준과 나머지 기준을 합친 목록이 스키마의 `base` 목록과 같은지, 각 기준이 그 갈래로 계산되는지 확인합니다. 나머지를 얹히는 기준과 다른 세액에 곱하는 기준으로 나누는 것은 #107의 몫입니다.
+- 기준의 세 종류는 `Base::role`이 `BaseRole::Amount`, `Stacked`, `OtherTax`로 정합니다. `match`라서 기준을 더하면 종류를 정하기 전에는 컴파일되지 않습니다. `tests/base.rs`가 세 종류를 합친 목록이 스키마의 `base` 목록과 같은지, 기준마다 그 종류대로 계산되는지 확인합니다.
+- 7번의 묶음마다의 가장 작은 값과 큰 값은 `Decimal`의 크기 비교(`Ord`)로 고릅니다. 비교는 자릿수를 글자로 견주므로 넘치지 않습니다. 더하기와 곱하기가 `None`이면 칸은 빈칸입니다. `Matrix::new`가 받은 데이터에서는 일어나지 않고(아래 "소수"), 틀린 숫자를 보이는 것보다 빈칸이 낫기 때문입니다.
+- 계산에 쓴 건은 포인터로 가립니다(`std::ptr::eq`). 같은 값의 건이 둘이어도 각주로 갈 건을 하나씩 구분하기 위해서입니다.
 - 건의 규칙의 `situation`은 `Matrix::rule`로 읽습니다. 정부안인지는 `Matrix::pending(id)`로 묻습니다. 칸 조회가 고를 때 쓰는 `is_pending` 판정 그대로라, 고르기와 `pending` 표시가 어긋나지 않습니다.
 - 건은 읽을 때 `Item`으로 바꿉니다. 스키마가 허락하지 않는 상태나 값은 미확인으로 읽어 5번에서 뺍니다. 스키마를 통과한 데이터에서는 일어나지 않습니다.
-- 외국 세금의 세목(`foreign_withholding_tax`, `foreign_tax_credit`), 기준의 말, 상태의 한 마디, 고를 수 있는 상황은 CELL_VALUE.md가 이름을 부르는 값이라 소스에 적습니다. 계좌와 상품의 ID가 아니므로 REPOSITORY.md 규칙 5에 걸리지 않습니다.
-- 계약 사례 가운데 기대 `kind`가 `rate`가 아닌 `display` 사례를 `tests/contract.rs`가 모두 돌립니다. #107에서 이 거르기를 지웁니다.
+- 외국 세금의 세목(`foreign_withholding_tax`, `foreign_tax_credit`), 기준의 ID와 말과 종류, 상태의 한 마디, 고를 수 있는 상황은 CELL_VALUE.md가 이름을 부르는 값이라 소스에 적습니다. REPOSITORY.md 규칙 5가 막는 것은 `data/`의 경로와 계좌, 상품의 ID이므로 규칙 5의 예외도 아닙니다. 계좌와 상품의 ID는 적지 않습니다.
+- `tests/contract.rs`가 `display` 계약 사례를 거르지 않고 모두 돌립니다.
 
 ## 도구
 
