@@ -56,9 +56,9 @@ element('legend').innerHTML = [
 ].join(' ');
 
 const theme = params.get('theme') === 'light' ? 'light' : 'dark';
-const background = params.get('background') === 'transparent' ? 'transparent' : 'filled';
+const background = params.get('background') === 'filled' ? 'filled' : 'transparent';
 document.documentElement.dataset.theme = theme;
-document.documentElement.dataset.background = background;
+if (params.get('backdrop') === 'stripes') document.documentElement.dataset.backdrop = 'stripes';
 document.documentElement.style.setProperty('--selected', THEME_COLORS[theme].selected);
 
 const result = engine.attach(canvas, { theme, background });
