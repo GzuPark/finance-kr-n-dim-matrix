@@ -1,5 +1,5 @@
 /** The text height a label has when the cell has room, in cube units. */
-export const PREFERRED = 0.3;
+export const PREFERRED = 0.22;
 /** Two lines have to make the text this much larger than one line to be worth it. */
 const GAIN = 1.25;
 /** A text with no number is cut in the middle only from this length, so a short word stays whole. */
