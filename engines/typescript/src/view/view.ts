@@ -5,7 +5,7 @@ import type { CellDisplay, CellInput, CubeAxisName, CubeModel, CubeView, Display
 import { layoutCube } from './cube.ts';
 import { readSlicing, readView } from './cube-view.ts';
 import { keepRuled } from './input.ts';
-import { fillSlice, planSlice } from './slice-table.ts';
+import { coordinateKey, fillSlice, planSlice } from './slice-table.ts';
 import type { Coordinate } from './slice-table.ts';
 import { reduceCell } from './reduce.ts';
 import { numberFootnotes } from './table.ts';
@@ -58,8 +58,6 @@ export type View = {
 
 /** The fields of a table query that every cell query shares. */
 const SHARED_KEYS = ['date', 'include_pending', 'include_unverified'] as const;
-
-const coordinateKey = ({ account, product, metric }: Coordinate): string => JSON.stringify([account, product ?? null, metric]);
 
 /** What one entry holds, as the reduction reads it. */
 function toItemValue(entry: Entry): ItemValue {

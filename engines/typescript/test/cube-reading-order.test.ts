@@ -36,18 +36,12 @@ function screen(cube: CubeModel) {
   };
 }
 
-/**
- * The cells of the slice's tables in the order a front view reads them. The cube always runs accounts across, so the
- * product and metric slices read the table `view.slice` makes with its rows and columns swapped.
- */
+/** The cells of the slice's tables in the order a front view reads them: each table row by row, as `view.slice` gives it. */
 function reading<Item>(slice: Slice, pick: (row: string, column: string, one: SliceTable, cell: SliceTable['cells'][number][number]) => Item): Item[] {
-  const swapped = slice.axis !== 'account';
   return [slice.combination, slice.account].flatMap((one) => {
     if (one === undefined) return [];
     const at = (row: number, column: number) => pick(one.rows[row]!.id, one.columns[column]!.id, one, one.cells[row]![column]!);
-    const rows = one.rows.map((_, row) => row);
-    const columns = one.columns.map((_, column) => column);
-    return swapped ? columns.flatMap((column) => rows.map((row) => at(row, column))) : rows.flatMap((row) => columns.map((column) => at(row, column)));
+    return one.rows.flatMap((_, row) => one.columns.map((_column, column) => at(row, column)));
   });
 }
 
@@ -93,17 +87,17 @@ for (const [name, axis, id, toward, up] of SLICES) {
     });
   } else if (axis === 'product') {
     test(`${name}: 행 이름은 위에서 아래로 항목 순서이고 열 이름은 왼쪽에서 오른쪽으로 계좌 순서이다`, () => {
-      assert.deepStrictEqual(names(headersAt('metric', [-right[0], -right[1], -right[2]]), topToBottom), slice.combination?.columns.map((column) => column.id));
-      assert.deepStrictEqual(names(headersAt('account', up), leftToRight), slice.combination?.rows.map((row) => row.id));
+      assert.deepStrictEqual(names(headersAt('metric', [-right[0], -right[1], -right[2]]), topToBottom), slice.combination?.rows.map((row) => row.id));
+      assert.deepStrictEqual(names(headersAt('account', up), leftToRight), slice.combination?.columns.map((column) => column.id));
     });
   } else if (slice.combination !== undefined) {
     test(`${name}: 행 이름은 위에서 아래로 상품 순서이고 열 이름은 왼쪽에서 오른쪽으로 계좌 순서이다`, () => {
-      assert.deepStrictEqual(names(headersAt('product', [-right[0], -right[1], -right[2]]), topToBottom), slice.combination?.columns.map((column) => column.id));
-      assert.deepStrictEqual(names(headersAt('account', up), leftToRight), slice.combination?.rows.map((row) => row.id));
+      assert.deepStrictEqual(names(headersAt('product', [-right[0], -right[1], -right[2]]), topToBottom), slice.combination?.rows.map((row) => row.id));
+      assert.deepStrictEqual(names(headersAt('account', up), leftToRight), slice.combination?.columns.map((column) => column.id));
     });
   } else {
-    test(`${name}: 한 줄로 놓여 계좌가 왼쪽에서 오른쪽으로 2D 표의 행 순서대로 이름이 붙는다`, () => {
-      assert.deepStrictEqual(names(headersAt('account', up), leftToRight), slice.account?.rows.map((row) => row.id));
+    test(`${name}: 한 줄로 놓여 계좌가 왼쪽에서 오른쪽으로 2D 표의 열 순서대로 이름이 붙는다`, () => {
+      assert.deepStrictEqual(names(headersAt('account', up), leftToRight), slice.account?.columns.map((column) => column.id));
     });
   }
 }

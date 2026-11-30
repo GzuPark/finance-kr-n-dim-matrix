@@ -2,6 +2,7 @@ import { fullView } from './cube-view.ts';
 import { keepRuled } from './input.ts';
 import { focusOn, headersOn, label } from './front.ts';
 import { notInCube, pullOut } from './slice.ts';
+import { planSlice, readingOrder } from './slice-table.ts';
 import type { CubeInput, CubeSlot } from './input.ts';
 import type { AxisEdge, CellDisplay, CubeAxis, CubeCell, CubeModel, CubeTone, CubeView, DisplayKind, Point } from './model.ts';
 import { AXIS_TITLES } from './vocabulary.ts';
@@ -61,7 +62,10 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
 
   const q = plate.metrics.length;
   const pulled = view.mode === 'full' ? placed : pullOut(placed, view, { right: (n - 1) / 2, top: (m - 1) / 2, front: (p - 1) / 2, plateFront: (q - 1) / 2 });
-  const cells = view.mode === 'front' ? label(pulled, slots.map((slot) => slot.display)) : pulled;
+  const cells =
+    view.mode === 'front'
+      ? label(pulled, slots.map((slot) => slot.display), readingOrder(planSlice(view.axis, view.id, { accounts, products, combination: combination.metrics, plate: plate.metrics })))
+      : pulled;
   const sliced = cells.filter((cell) => !cell.dimmed);
   const focus = view.mode === 'front' ? focusOn(view.axis, sliced) : undefined;
   const headers = view.mode === 'front' ? headersOn(view.axis, sliced, input.names) : [];

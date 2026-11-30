@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createMatrix, createView } from '../src/index.ts';
-import type { CubeModel, CubeView } from '../src/index.ts';
+import type { CubeModel, CubeView, DisplayTableCell } from '../src/index.ts';
 import { DATE, fakeSource, RATE, stated, valued } from './support/cube-source.ts';
 import type { Axes } from './support/cube-source.ts';
 import { readContractInput } from './support/datasets.ts';
@@ -66,8 +66,9 @@ test('정부안으로 정한 칸은 같은 각주를 같은 번호로 단다', (
   assert.deepStrictEqual(front.cells.map((cell) => cell.label?.marks), [undefined, [1]]);
 });
 
+const key = (at: { account?: string; product?: string; metric?: string }) => `${at.account}/${at.product ?? '-'}/${at.metric}`;
 const contract = createView(createMatrix(await readContractInput()));
-const REAL: readonly CubeView[] = [
+const REAL: readonly { mode: 'front'; axis: 'account' | 'product' | 'metric'; id: string }[] = [
   { mode: 'front', axis: 'account', id: 'sample_account_e' },
   { mode: 'front', axis: 'metric', id: 'sample_display' },
   { mode: 'front', axis: 'metric', id: 'sample_limit' },
@@ -75,15 +76,22 @@ const REAL: readonly CubeView[] = [
 ];
 
 for (const shown of REAL) {
-  test(`${JSON.stringify(shown)} 의 글자와 각주 번호는 2D 표와 같다`, () => {
+  test(`${JSON.stringify(shown)} 의 칸마다 글자와 각주 번호는 2D 단면의 같은 자리와 같다`, () => {
     const query = { date: '2026-06-01', include_pending: true } as const;
     const cube = contract.cube({ ...query, view: shown });
-    const slice = cube.cells.filter((cell) => !cell.dimmed);
-    const table = contract.displayTable({ ...query, cells: slice.map(({ account, product, metric }) => ({ account, ...(product !== undefined && { product }), metric })) });
+    const slice = contract.slice({ ...query, axis: shown.axis, id: shown.id });
+    const inTable = new Map(
+      [slice.combination, slice.account].flatMap((one) =>
+        one === undefined ? [] : one.rows.flatMap((row, r) => one.columns.map((column, c) => [key({ [slice.axis]: slice.id, [one.rowAxis]: row.id, [one.columnAxis]: column.id }), one.cells[r]![c]!] as const)),
+      ),
+    );
+    const cells = cube.cells.filter((cell) => !cell.dimmed);
+    const labelOf = (cell: DisplayTableCell) => (cell.text === '' ? undefined : { text: cell.text, ...(cell.kind !== 'blank' && cell.marks !== undefined && { marks: cell.marks }) });
 
+    assert.strictEqual(cells.length, inTable.size);
     assert.deepStrictEqual(
-      slice.map((cell) => cell.label),
-      table.cells.map((cell) => (cell.text === '' ? undefined : { text: cell.text, ...(cell.kind !== 'blank' && cell.marks !== undefined && { marks: cell.marks }) })),
+      cells.map((cell) => cell.label),
+      cells.map((cell) => labelOf(inTable.get(key(cell))!)),
     );
   });
 }

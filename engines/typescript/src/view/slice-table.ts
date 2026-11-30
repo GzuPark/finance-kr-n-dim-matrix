@@ -13,6 +13,9 @@ export type Shape = {
 /** The grid position of a cell. */
 export type Coordinate = { readonly account: string; readonly product?: string; readonly metric: string };
 
+/** The same cell has the same key whichever table or cube places it. */
+export const coordinateKey = ({ account, product, metric }: Coordinate): string => JSON.stringify([account, product ?? null, metric]);
+
 type TablePlan = {
   readonly part: 'combination' | 'account';
   readonly rowAxis: CubeAxisName;
@@ -37,21 +40,26 @@ const PLANS: Record<CubeAxisName, (id: string, shape: Shape) => TablePlan[]> = {
       : [],
   product: (id, shape) =>
     shape.products.includes(id)
-      ? table({ part: 'combination', rowAxis: 'account', columnAxis: 'metric', rows: shape.accounts, columns: shape.combination, at: (account, metric) => ({ account, product: id, metric }) })
+      ? table({ part: 'combination', rowAxis: 'metric', columnAxis: 'account', rows: shape.combination, columns: shape.accounts, at: (metric, account) => ({ account, product: id, metric }) })
       : [],
   metric: (id, shape) => {
     if (shape.combination.includes(id)) {
-      return table({ part: 'combination', rowAxis: 'account', columnAxis: 'product', rows: shape.accounts, columns: shape.products, at: (account, product) => ({ account, product, metric: id }) });
+      return table({ part: 'combination', rowAxis: 'product', columnAxis: 'account', rows: shape.products, columns: shape.accounts, at: (product, account) => ({ account, product, metric: id }) });
     }
-    return shape.plate.includes(id) ? table({ part: 'account', rowAxis: 'account', columnAxis: 'metric', rows: shape.accounts, columns: [id], at: (account, metric) => ({ account, metric }) }) : [];
+    return shape.plate.includes(id) ? table({ part: 'account', rowAxis: 'metric', columnAxis: 'account', rows: [id], columns: shape.accounts, at: (metric, account) => ({ account, metric }) }) : [];
   },
 };
 
-/** The tables of the slice. Throws `QueryError` when the cube has no such slice. */
+/** The tables of the slice, always with accounts across when the slice has them, as the front view stands. Throws `QueryError` when the cube has no such slice. */
 export function planSlice(axis: CubeAxisName, id: string, shape: Shape): SlicePlan {
   const tables = PLANS[axis](id, shape);
   if (tables.length === 0) throw notInCube({ mode: 'slice', axis, id });
   return { axis, id, tables };
+}
+
+/** The coordinates of the plan's cells in reading order: each table in turn, row by row. This is the order footnotes are numbered in. */
+export function readingOrder(plan: SlicePlan): Coordinate[] {
+  return plan.tables.flatMap((one) => one.rows.flatMap((row) => one.columns.map((column) => one.at(row, column))));
 }
 
 /** Reads each cell of the plan once, numbers the footnotes as one table, and names the rows and columns. */

@@ -1,4 +1,6 @@
 import type { CellDisplay, CubeAxisName, CubeCell, CubeFocus, CubeHeader, Point } from './model.ts';
+import { coordinateKey } from './slice-table.ts';
+import type { Coordinate } from './slice-table.ts';
 import { numberFootnotes } from './table.ts';
 
 type Facing = { readonly toward: Point; readonly up: Point };
@@ -43,9 +45,11 @@ export function focusOn(axis: CubeAxisName, slice: readonly CubeCell[]): CubeFoc
   return { center: [x, y, z], ...facing, width: extent(rightOf(facing)), height: extent(facing.up) };
 }
 
-/** The text of the slice's cells numbered as one table, in the order of `cells`. Cells that show nothing, and cells that are dimmed, get none. */
-export function label(cells: readonly CubeCell[], displays: readonly CellDisplay[]): CubeCell[] {
-  const shown = cells.flatMap((cell, index) => (cell.dimmed ? [] : [index]));
+/** The text of the slice's cells numbered as one table, in `reading` order. Cells that show nothing, and cells that are dimmed, get none. */
+export function label(cells: readonly CubeCell[], displays: readonly CellDisplay[], reading: readonly Coordinate[]): CubeCell[] {
+  const position = new Map(reading.map((at, order) => [coordinateKey(at), order]));
+  const orderOf = (index: number) => position.get(coordinateKey(cells[index] as CubeCell))!;
+  const shown = cells.flatMap((cell, index) => (cell.dimmed ? [] : [index])).sort((a, b) => orderOf(a) - orderOf(b));
   const table = numberFootnotes(shown.map((index) => displays[index] as CellDisplay));
   const labelOf = new Map(shown.map((index, order) => [index, table.cells[order]]));
   return cells.map((cell, index) => {
