@@ -161,3 +161,77 @@ fn an_empty_account_list_selects_no_account() {
         json!({"accounts": [], "combination": [], "account": []})
     );
 }
+
+fn default_grid(
+    matrix: &Matrix,
+    include_pending: bool,
+    include_unverified: bool,
+) -> Result<Value, String> {
+    grid(
+        matrix,
+        &GridQuery {
+            date: "2026-01-01",
+            accounts: None,
+            slice: None,
+            include_pending,
+            include_unverified,
+        },
+    )
+}
+
+#[test]
+fn by_default_only_accounts_with_a_rule_in_effect_that_is_not_pending_are_selected() {
+    let files = support::files("data").unwrap();
+    let matrix = Matrix::new(&files.input()).unwrap();
+    let in_effect: Vec<Value> = files
+        .recorded_rules()
+        .unwrap()
+        .into_iter()
+        .filter(|rule| {
+            let text = |key: &str| rule[key].as_str().unwrap_or_default().to_owned();
+            text("effective_from").as_str() <= "2026-01-01"
+                && rule["effective_to"]
+                    .as_str()
+                    .is_none_or(|end| "2026-01-01" < end)
+                && !["proposed", "passed"].contains(&text("legal_status").as_str())
+        })
+        .collect();
+    let expected: Vec<&str> = all_accounts(&matrix)
+        .into_iter()
+        .filter(|account| {
+            in_effect
+                .iter()
+                .any(|rule| ids(&rule["accounts"]).contains(account))
+        })
+        .collect();
+
+    assert!(!expected.is_empty() && expected.len() < all_accounts(&matrix).len());
+    for (include_pending, include_unverified) in [(false, false), (true, true)] {
+        let result = default_grid(&matrix, include_pending, include_unverified).unwrap();
+        assert_eq!(ids(&result["accounts"]), expected);
+    }
+}
+
+#[test]
+fn an_account_with_only_a_pending_rule_is_not_selected_by_default() {
+    let files = support::files("tests/contract/data").unwrap();
+    let text = support::rules_file(&[
+        support::rule("current", json!({"accounts": ["general"]})),
+        support::rule(
+            "pending",
+            json!({"accounts": ["isa_brokerage"], "legal_status": "proposed"}),
+        ),
+        support::rule(
+            "ended",
+            json!({"accounts": ["sample_account_a"], "effective_to": "2026-01-01"}),
+        ),
+    ]);
+    let mut input = files.input();
+    input.rules = vec![("rules.json", &text)];
+    let matrix = Matrix::new(&input).unwrap();
+
+    for (include_pending, include_unverified) in [(false, false), (true, true)] {
+        let result = default_grid(&matrix, include_pending, include_unverified).unwrap();
+        assert_eq!(ids(&result["accounts"]), ["general"]);
+    }
+}
