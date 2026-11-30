@@ -5,6 +5,10 @@ import type { Point } from '../view/index.ts';
 /** Seen from the front, a little to the right and above. */
 const VIEW_DIRECTION = new Vector3(1, 1, 1.2).normalize();
 
+const UP = new Vector3(0, 1, 0);
+/** Room left around the model, as a share of the distance. */
+const MARGIN = 1.05;
+
 function boundsOf(points: readonly Point[]): Box3 {
   return new Box3().setFromPoints(points.map((point) => new Vector3(...point)));
 }
@@ -24,6 +28,21 @@ export function startView(points: readonly Point[], aspect: number, fovDegrees: 
   const radius = Math.max(bounds.getSize(new Vector3()).length() / 2, 1);
   const halfVertical = MathUtils.degToRad(fovDegrees) / 2;
   const halfHorizontal = Math.atan(Math.tan(halfVertical) * aspect);
-  const distance = radius / Math.sin(Math.min(halfVertical, halfHorizontal));
+  const right = new Vector3().crossVectors(UP, VIEW_DIRECTION).normalize();
+  const up = new Vector3().crossVectors(VIEW_DIRECTION, right);
+  const { min, max } = bounds;
+  let distance = 0;
+  if (!bounds.isEmpty()) {
+    for (const x of [min.x, max.x]) {
+      for (const y of [min.y, max.y]) {
+        for (const z of [min.z, max.z]) {
+          const corner = new Vector3(x, y, z).sub(target);
+          const towards = corner.dot(VIEW_DIRECTION);
+          distance = Math.max(distance, towards + Math.abs(corner.dot(up)) / Math.tan(halfVertical), towards + Math.abs(corner.dot(right)) / Math.tan(halfHorizontal));
+        }
+      }
+    }
+  }
+  distance = Math.max(distance * MARGIN, 1);
   return { target, position: target.clone().addScaledVector(VIEW_DIRECTION, distance), radius };
 }
