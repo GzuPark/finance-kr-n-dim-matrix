@@ -45,6 +45,33 @@ fn reading_order(shown: &Slice) -> Vec<TableCell<'_>> {
         .collect()
 }
 
+/// The rows and columns of each table of the slice, the combination one
+/// first, as DISPLAY.md lays a slice out. A table without rows or columns
+/// is left out.
+fn expected_layout<'a>(
+    at: GridSlice<'a>,
+    accounts: &[&'a str],
+    products: &[&'a str],
+    combination: &[&'a str],
+    plate: &[&'a str],
+) -> (Vec<Vec<&'a str>>, Vec<Vec<&'a str>>) {
+    let tables: Vec<(Vec<&str>, Vec<&str>)> = match at {
+        GridSlice::Account(id) => vec![
+            (products.to_vec(), combination.to_vec()),
+            (vec![id], plate.to_vec()),
+        ],
+        GridSlice::Product(_) => vec![(combination.to_vec(), accounts.to_vec())],
+        GridSlice::Metric(id) if combination.contains(&id) => {
+            vec![(products.to_vec(), accounts.to_vec())]
+        }
+        GridSlice::Metric(id) => vec![(vec![id], accounts.to_vec())],
+    };
+    tables
+        .into_iter()
+        .filter(|(rows, columns)| !rows.is_empty() && !columns.is_empty())
+        .unzip()
+}
+
 #[test]
 fn every_slice_the_data_offers_shows_the_values_and_numbers_of_its_table() {
     let files = support::files("data").unwrap();
@@ -78,6 +105,21 @@ fn every_slice_the_data_offers_shows_the_values_and_numbers_of_its_table() {
                     metric.id() == *id && metric.scope() == matrix_query::Scope::Combination
                 })
             });
+            let of_scope = |scope| -> Vec<&str> {
+                taxonomy
+                    .metrics()
+                    .iter()
+                    .filter(|metric| metric.scope() == scope && metrics.contains(&metric.id()))
+                    .map(|metric| metric.id())
+                    .collect()
+            };
+            let combination = of_scope(matrix_query::Scope::Combination);
+            let plate = of_scope(matrix_query::Scope::Account);
+            let all_products: Vec<&str> = taxonomy
+                .products()
+                .iter()
+                .map(|product| product.id())
+                .collect();
             let products: Vec<&str> = if has_combination {
                 taxonomy
                     .products()
@@ -122,6 +164,24 @@ fn every_slice_the_data_offers_shows_the_values_and_numbers_of_its_table() {
                         .cloned()
                         .collect();
 
+                    let (rows, columns) =
+                        expected_layout(at, &accounts, &all_products, &combination, &plate);
+                    let layout: Vec<(Vec<&str>, Vec<&str>)> = shown
+                        .combination()
+                        .into_iter()
+                        .chain(shown.account())
+                        .map(|one| {
+                            (
+                                one.rows().iter().map(|row| row.id()).collect(),
+                                one.columns().iter().map(|column| column.id()).collect(),
+                            )
+                        })
+                        .collect();
+                    assert_eq!(
+                        layout,
+                        rows.into_iter().zip(columns).collect::<Vec<_>>(),
+                        "{date} {at:?}"
+                    );
                     assert!(!cells.is_empty(), "{date} {at:?}");
                     assert_eq!(marked, numbered.cells(), "{date} {at:?} {situation:?}");
                     assert_eq!(shown.footnotes(), numbered.footnotes(), "{date} {at:?}");
