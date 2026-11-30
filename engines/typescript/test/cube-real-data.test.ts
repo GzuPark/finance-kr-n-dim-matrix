@@ -33,38 +33,30 @@ for (const [name, cube] of cubes) {
     assert.equal(new Set(keys).size, keys.length);
   });
 
-  test(`실제 데이터의 큐브(${name})의 모든 축의 후보는 유한하고 블록들의 바깥에 놓인다`, () => {
-    assert.ok(cube.axes.length > 0);
-    for (const { text, edges } of cube.axes) {
-      for (const { from, to, away } of edges) {
-        assert.ok([...from, ...to, ...away].every(Number.isFinite), `${text} 의 좌표가 유한하지 않다`);
-        const outward = away.findIndex((part) => part !== 0);
-        const sign = away[outward] ?? 0;
-        assert.ok(blocksOf(cube).every((cell) => (from[outward]! - cell.at[outward]!) * sign > 0), `${text} 가 블록의 바깥에 있지 않다`);
-      }
+  test(`실제 데이터의 큐브(${name})의 틀은 유한하다`, () => {
+    const { frame } = cube;
+    assert.ok(frame !== undefined);
+    assert.ok([...frame.min, ...frame.max].every(Number.isFinite));
+  });
+
+  test(`실제 데이터의 큐브(${name})의 틀은 모든 블록을 감싼다`, () => {
+    const { frame } = cube;
+    assert.ok(frame !== undefined);
+    for (const block of blocksOf(cube)) {
+      assert.ok(block.at.every((value, axis) => value > frame.min[axis]! && value < frame.max[axis]!), `${block.account}/${block.product}/${block.metric}`);
     }
   });
 }
 
-const AXIS_DISTANCE = 0.7;
-
-test('실제 데이터의 큐브는 모든 축의 선이 보이는 블록의 가장자리에 붙어 있다', () => {
+test('실제 데이터의 큐브는 틀이 보이는 블록의 가장자리에서 여백만큼 떨어져 있다', () => {
   const cube = view.cube({ date: '2026-11-30' });
+  const { frame } = cube;
   const blocks = blocksOf(cube);
-  assert.ok(blocks.length > 0);
+  assert.ok(frame !== undefined && blocks.length > 0);
 
-  for (const { text, edges } of cube.axes) {
-    for (const { from, to } of edges) {
-      const own = [0, 1, 2].find((index) => from[index] !== to[index])!;
-      for (const other of [0, 1, 2].filter((index) => index !== own)) {
-        const centres = blocks.map((block) => block.at[other]!);
-        const [low, high] = [Math.min(...centres), Math.max(...centres)];
-        const gap = from[other]! < low ? low - from[other]! : from[other]! > high ? from[other]! - high : 0;
-        const onEdge = from[other] === low || from[other] === high;
-        assert.ok(Math.abs(gap - AXIS_DISTANCE) < 1e-9 || (gap === 0 && onEdge), `${text} 선이 ${other}축에서 블록 가장자리에 붙지 않았다 (${from[other]}, 블록 ${low}~${high})`);
-      }
-      const centres = blocks.map((block) => block.at[own]!);
-      assert.deepStrictEqual([from[own]!, to[own]!].sort((a, b) => a - b), [Math.min(...centres) - 0.5, Math.max(...centres) + 0.5], `${text} 선이 블록의 줄을 덮는다`);
-    }
+  for (const axis of [0, 1, 2] as const) {
+    const centres = blocks.map((block) => block.at[axis]);
+    assert.ok(Math.abs(Math.min(...centres) - frame.min[axis] - 0.6) < 1e-9, `${axis}축 아래쪽`);
+    assert.ok(Math.abs(frame.max[axis] - Math.max(...centres) - 0.6) < 1e-9, `${axis}축 위쪽`);
   }
 });

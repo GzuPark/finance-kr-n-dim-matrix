@@ -12,9 +12,8 @@ import type { DiscPool } from './overlap.ts';
 import { THEME_COLORS } from './palette.ts';
 import type { Theme } from './palette.ts';
 import { buildPill } from './pill.ts';
-import { outwardOf, PILL_HEIGHT, placePill } from './pill-spot.ts';
-import { boxesOverlap, boxTouchesDisc } from './title.ts';
-import type { ScreenBox } from './title.ts';
+import { boxesOverlap, boxTouchesDisc, outwardOf, PILL_HEIGHT, placePill } from './pill-spot.ts';
+import type { ScreenBox } from './pill-spot.ts';
 
 /** World distance from the end of a bar to its pill, and how much further out the pill may be pushed to clear a block. */
 const PILL_GAP = 0.12;

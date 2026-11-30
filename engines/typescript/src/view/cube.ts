@@ -4,7 +4,7 @@ import { focusOn, headersOn, label } from './front.ts';
 import { notInCube, pullOut, withSlice } from './slice.ts';
 import { planSlice, readingOrder, sliceableIn } from './slice-table.ts';
 import type { CubeInput, CubeSlot } from './input.ts';
-import type { AxisEdge, CellDisplay, CubeAxis, CubeCell, CubeFrame, CubeModel, CubeTone, CubeView, DisplayKind, Point } from './model.ts';
+import type { CellDisplay, CubeAxis, CubeCell, CubeFrame, CubeModel, CubeTone, CubeView, DisplayKind } from './model.ts';
 import { AXIS_TITLES } from './vocabulary.ts';
 
 type Appearance = { readonly shape: 'block'; readonly tone: CubeTone } | { readonly shape: 'empty' };
@@ -30,9 +30,6 @@ function look(display: CellDisplay): Appearance {
   if (tone === 'empty') return { shape: 'empty' };
   return { shape: 'block', tone: 'pending' in display && display.pending ? 'pending' : tone };
 }
-
-/** How far an axis line lies from the centre of the outermost block, in each direction it is offset in. */
-const AXIS_DISTANCE = 0.7;
 
 /** How far the frame lies from the centre of the outermost block, in every direction: half a block (0.4) and a hand of air, so no edge touches a face. */
 const FRAME_MARGIN = 0.6;
@@ -89,43 +86,7 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
   const focus = view.mode === 'front' ? focusOn(view.axis, sliced) : undefined;
   const headers = view.mode === 'front' ? headersOn(view.axis, sliced, input.names) : [];
   const blocks = grid.filter((cell) => cell.shape === 'block');
-  const reach = (axis: 0 | 1 | 2): readonly [number, number] => {
-    const centres = blocks.map((cell) => cell.at[axis]);
-    return [Math.min(...centres), Math.max(...centres)];
-  };
-  const [lengthX, lengthY, lengthZ] = [reach(0), reach(1), reach(2)];
-  const [[left, right], [bottom, top], [back, front]] = [lengthX, lengthY, lengthZ];
-  const [up, toLeft, toRight]: readonly [Point, Point, Point] = [[0, 1, 0], [-1, 0, 0], [1, 0, 0]];
-  /** A line along `axis` from the first block's row to the last, half a unit past each, at the other two coordinates of `at`. */
-  const edge = (axis: 0 | 1 | 2, [low, high]: readonly [number, number], direction: 1 | -1, at: Point, away: Point): AxisEdge => {
-    const end = (value: number): Point => at.map((other, i) => (i === axis ? value : other)) as unknown as Point;
-    return direction === 1 ? { from: end(low - 0.5), to: end(high + 0.5), away } : { from: end(high + 0.5), to: end(low - 0.5), away };
-  };
-  const [outLeft, outRight, outTop] = [left - AXIS_DISTANCE, right + AXIS_DISTANCE, top + AXIS_DISTANCE];
   const frame = view.mode === 'front' || blocks.length === 0 ? undefined : frameAround(blocks);
-  const axes: CubeAxis[] = [];
-  if (frame !== undefined) {
-    axes.push({ axis: 'account', text: AXIS_TITLES.account, edges: [edge(0, lengthX, 1, [0, outTop, back], up), edge(0, lengthX, 1, [0, outTop, front], up)] });
-    axes.push({
-      axis: 'product',
-      text: AXIS_TITLES.product,
-      edges: [
-        edge(1, lengthY, -1, [outLeft, 0, front], toLeft),
-        edge(1, lengthY, -1, [outRight, 0, front], toRight),
-        edge(1, lengthY, -1, [outLeft, 0, back], toLeft),
-        edge(1, lengthY, -1, [outRight, 0, back], toRight),
-      ],
-    });
-    axes.push({
-      axis: 'metric',
-      text: AXIS_TITLES.metric,
-      edges: [
-        edge(2, lengthZ, 1, [outLeft, outTop, 0], toLeft),
-        edge(2, lengthZ, 1, [outRight, bottom, 0], toRight),
-        edge(2, lengthZ, 1, [outRight, outTop, 0], toRight),
-        edge(2, lengthZ, 1, [outLeft, bottom, 0], toLeft),
-      ],
-    });
-  }
+  const axes: CubeAxis[] = frame === undefined ? [] : (['account', 'product', 'metric'] as const).map((axis) => ({ axis, text: AXIS_TITLES[axis] }));
   return { accounts: [...accounts], cells, axes, ...(frame && { frame }), view, sliceable, ...(focus && { focus }), headers };
 }
