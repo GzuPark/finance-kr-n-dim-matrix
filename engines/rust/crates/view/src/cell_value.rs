@@ -4,6 +4,7 @@ use serde::ser::{Serialize, SerializeMap, Serializer};
 use crate::footnote::sentence;
 use crate::item::{Item, ItemValue, Live, ShownState};
 use crate::situation::Situation;
+use crate::text::{amount_text, duration_text};
 
 /// The footnote of a value that comes from a rule not in force yet.
 const PENDING_FOOTNOTE: &str = "시행되지 않은 안";
@@ -28,6 +29,9 @@ pub struct Shown {
 enum Kind {
     NotApplicable,
     State(ShownState),
+    Amount(u64),
+    Duration(u64),
+    Requirement,
 }
 
 impl Kind {
@@ -36,7 +40,10 @@ impl Kind {
     fn of(value: &Live<'_>) -> Option<Kind> {
         match value {
             Live::State(state) => Some(Kind::State(*state)),
-            Live::Rate { .. } | Live::Amount(_) | Live::Duration(_) | Live::Text(_) => None,
+            Live::Amount(amount) => Some(Kind::Amount(*amount)),
+            Live::Duration(years) => Some(Kind::Duration(*years)),
+            Live::Text(_) => Some(Kind::Requirement),
+            Live::Rate { .. } => None,
         }
     }
 
@@ -44,6 +51,9 @@ impl Kind {
         match self {
             Kind::NotApplicable => "not_applicable",
             Kind::State(state) => state.id(),
+            Kind::Amount(_) => "amount",
+            Kind::Duration(_) => "duration",
+            Kind::Requirement => "requirement",
         }
     }
 
@@ -51,6 +61,9 @@ impl Kind {
         match self {
             Kind::NotApplicable => "—".to_owned(),
             Kind::State(state) => state.word().to_owned(),
+            Kind::Amount(amount) => amount_text(amount),
+            Kind::Duration(years) => duration_text(years),
+            Kind::Requirement => "요건 있음".to_owned(),
         }
     }
 }
@@ -207,13 +220,13 @@ fn settle(items: &[Item<'_>], pending: bool) -> Option<CellValue> {
     )))
 }
 
-/// CELL_VALUE.md 계산 순서 8: the first state, else `None` while the other
-/// values are still to come.
+/// CELL_VALUE.md 계산 순서 8: the first state, else the first amount,
+/// duration, or sentence. `None` when only rates remain, which 8-3 answers.
 fn choose<'a, 'm>(candidates: &[&'a Live<'m>]) -> Option<&'a Live<'m>> {
-    candidates
-        .iter()
-        .copied()
-        .find(|value| matches!(value, Live::State(_)))
+    let first =
+        |wanted: fn(&Live<'_>) -> bool| candidates.iter().copied().find(|value| wanted(value));
+    first(|value| matches!(value, Live::State(_)))
+        .or_else(|| first(|value| !matches!(value, Live::Rate { .. })))
 }
 
 /// CELL_VALUE.md 계산 순서 4. Each situation entry removes the default

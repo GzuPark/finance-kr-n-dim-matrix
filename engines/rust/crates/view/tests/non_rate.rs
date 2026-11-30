@@ -117,3 +117,81 @@ fn a_domestic_rate_on_an_amount_is_left_to_the_rate_step() {
 
     assert_ne!(cell(entries).unwrap()["kind"], json!("exempt"));
 }
+
+fn duration(years: u64) -> Value {
+    json!({ "state": "value", "value": { "type": "duration", "years": years } })
+}
+
+fn sentence(text: &str) -> Value {
+    json!({ "state": "value", "value": { "type": "text", "text": text } })
+}
+
+fn with_conditions(mut fields: Value, conditions: &[&str]) -> Value {
+    if let Some(fields) = fields.as_object_mut() {
+        fields.insert("conditions".to_owned(), json!(conditions));
+    }
+    fields
+}
+
+#[test]
+fn the_first_amount_is_shown_without_adding_and_the_others_are_footnoted() {
+    let entries = vec![
+        with_conditions(amount(0, None), &["조건 가"]),
+        with_conditions(amount(300_000_000, None), &["조건 나"]),
+    ];
+
+    assert_eq!(
+        cell(entries).unwrap(),
+        json!({ "kind": "amount", "text": "0원", "footnotes": ["3억원 (조건 나)"] })
+    );
+}
+
+#[test]
+fn a_duration_is_shown_in_years() {
+    assert_eq!(
+        cell(vec![duration(6)]).unwrap(),
+        json!({ "kind": "duration", "text": "6년" })
+    );
+}
+
+#[test]
+fn a_sentence_shows_a_requirement_and_not_its_text() {
+    assert_eq!(
+        cell(vec![sentence("가상 요건")]).unwrap(),
+        json!({ "kind": "requirement", "text": "요건 있음" })
+    );
+}
+
+#[test]
+fn the_first_of_an_amount_a_duration_and_a_sentence_is_shown() {
+    let entries = vec![
+        with_conditions(duration(9), &["조건 가"]),
+        amount(3_000_000, Some("income_tax")),
+        sentence("가상 요건"),
+    ];
+
+    assert_eq!(
+        cell(entries).unwrap(),
+        json!({
+            "kind": "duration",
+            "text": "9년",
+            "footnotes": ["가상 요건", "소득세 300만원"]
+        })
+    );
+}
+
+#[test]
+fn an_amount_is_shown_before_a_rate_that_is_not_summed() {
+    let mut stacked = rate("0.08", "withheld_income_tax");
+    stacked["component"] = json!("income_tax");
+    let entries = vec![stacked, amount(3_600_000, Some("local_income_tax"))];
+
+    assert_eq!(
+        cell(entries).unwrap(),
+        json!({
+            "kind": "amount",
+            "text": "360만원",
+            "footnotes": ["소득세 원천징수하는 소득세의 8%"]
+        })
+    );
+}
