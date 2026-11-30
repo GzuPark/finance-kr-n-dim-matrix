@@ -11,9 +11,9 @@ test('짧은 글자는 한 줄에 기본 크기로 적는다', () => {
 });
 
 test('조금 긴 글자는 한 줄에 칸의 너비까지 줄여 적는다', () => {
-  const fit = fitLabel('비과세', undefined, measure, { width: 0.4, height: 0.64 });
+  const fit = fitLabel('비과세', undefined, measure, { width: 0.3, height: 0.64 });
   assert.deepEqual(fit.lines, ['비과세']);
-  assert.ok(Math.abs(fit.size - 0.4 / 1.5) < 1e-9);
+  assert.ok(Math.abs(fit.size - 0.3 / 1.5) < 1e-9);
 });
 
 test('한 줄로는 읽기 힘들 만큼 작아지면 두 줄로 나누어 더 크게 적는다', () => {
@@ -40,8 +40,9 @@ test('적은 글자는 어떤 경우에도 칸의 너비와 높이를 넘지 않
 });
 
 test('각주 번호가 있으면 그 너비만큼 글자가 줄어든다', () => {
-  const plain = fitLabel('비과세', undefined, measure, BOX);
-  const marked = fitLabel('비과세', '1,2', measure, BOX);
+  const narrow = { width: 0.3, height: 0.64 };
+  const plain = fitLabel('비과세', undefined, measure, narrow);
+  const marked = fitLabel('비과세', '1,2', measure, narrow);
   assert.ok(marked.size < plain.size);
 });
 

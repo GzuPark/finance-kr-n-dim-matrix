@@ -13,11 +13,11 @@ import { fontOf, measureText, TEXT_DENSITY } from './text-canvas.ts';
 const FACE = CELL_EDGE / 2 + 0.004;
 /** Room kept at the cell's edge for its rounded corners. */
 const CELL_PADDING = 0.06;
-const HEADER_SIZE = 0.28;
+const HEADER_SIZE = 0.2;
 const HEADER_PADDING = 0.04;
 /** A longer header name is made smaller to this width, so the whole view is not shrunk for one name. */
 const HEADER_MAX_WIDTH = 3.2;
-const HEADER_MIN_SIZE = 0.18;
+const HEADER_MIN_SIZE = 0.15;
 const LINE_HEIGHT = 1.15;
 const TEXT_ORDER = 2;
 
