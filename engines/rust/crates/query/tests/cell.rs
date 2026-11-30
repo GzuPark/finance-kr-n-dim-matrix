@@ -196,6 +196,50 @@ fn eligibility_is_skipped_for_eligibility_itself_for_allowed_and_without_a_produ
     );
 }
 
+#[test]
+fn entries_list_by_component_order_then_current_before_pending_then_rule_id() {
+    let matrix = matrix(&[
+        support::rule("a_rural", json!({"component": "rural_special_tax"})),
+        support::rule(
+            "z_securities",
+            json!({"component": "securities_transaction_tax"}),
+        ),
+        support::rule("m_none", json!({})),
+        support::rule("b_pending_none", json!({"legal_status": "proposed"})),
+        support::rule("c_none", json!({})),
+    ])
+    .unwrap();
+    let mut cell = query("general", None, "sell_transaction_tax");
+    cell.include_pending = true;
+
+    assert_eq!(
+        rule_ids(&answer(&matrix, &cell).unwrap()),
+        [
+            "c_none",
+            "m_none",
+            "b_pending_none",
+            "z_securities",
+            "a_rural"
+        ]
+    );
+}
+
+#[test]
+fn the_eligibility_rule_is_the_first_ineligible_rule_in_listing_order() {
+    let mut pending = eligibility("a_pending_no", "ineligible");
+    if let Some(fields) = pending.as_object_mut() {
+        fields.insert("legal_status".to_owned(), json!("proposed"));
+    }
+    let matrix = matrix(&[pending, eligibility("b_no", "ineligible")]).unwrap();
+    let mut cell = query("general", Some("kr_stock_kospi"), "sell_transaction_tax");
+    cell.include_pending = true;
+
+    assert_eq!(
+        answer(&matrix, &cell).unwrap().get("eligibility_rule"),
+        Some(&json!("b_no"))
+    );
+}
+
 fn rule_ids(answer: &Value) -> Vec<String> {
     answer
         .get("entries")

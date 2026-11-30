@@ -17,7 +17,10 @@ pub struct DatasetText<'a> {
 
 pub struct Matrix {
     taxonomy: Taxonomy,
-    rules: BTreeMap<String, Rule>,
+    /// In listing order: no component first, then the taxonomy's component
+    /// order, current before pending, then rule ID.
+    rules: Vec<Rule>,
+    rule_index: BTreeMap<String, usize>,
     sources: BTreeMap<String, Value>,
 }
 
@@ -78,13 +81,19 @@ impl Matrix {
             return Err(DataError::new(problems));
         };
 
+        let taxonomy = Taxonomy::from_lists(taxonomy);
+        let rules = in_listing_order(
+            &taxonomy,
+            rule_lists.into_iter().flat_map(|(_, rules)| rules),
+        );
         Ok(Matrix {
-            taxonomy: Taxonomy::from_lists(taxonomy),
-            rules: rule_lists
-                .into_iter()
-                .flat_map(|(_, rules)| rules)
-                .map(|rule| (rule.id.clone(), rule))
+            rule_index: rules
+                .iter()
+                .enumerate()
+                .map(|(index, rule)| (rule.id.clone(), index))
                 .collect(),
+            rules,
+            taxonomy,
             sources: source_list
                 .into_iter()
                 .map(|record| (record.id, record.value))
@@ -98,7 +107,10 @@ impl Matrix {
 
     /// The rule with this ID, as recorded in its file.
     pub fn rule(&self, id: &str) -> Option<&Value> {
-        self.rules.get(id).map(|rule| &rule.recorded)
+        self.rule_index
+            .get(id)
+            .and_then(|index| self.rules.get(*index))
+            .map(|rule| &rule.recorded)
     }
 
     /// The source with this ID, as recorded in the sources file.
@@ -108,7 +120,7 @@ impl Matrix {
 
     /// The rules that apply to one cell, as `docs/data/QUERY.md` selects them.
     pub fn cell(&self, query: &CellQuery<'_>) -> CellResult {
-        resolve(self.rules.values(), query)
+        resolve(self.rules.iter(), query)
     }
 }
 
@@ -123,6 +135,31 @@ impl Record {
         let id = value.get("id")?.as_str()?.to_owned();
         Some(Record { id, value })
     }
+}
+
+/// `docs/data/QUERY.md`'s listing order, which every query keeps.
+fn in_listing_order(taxonomy: &Taxonomy, rules: impl Iterator<Item = Rule>) -> Vec<Rule> {
+    let rank: BTreeMap<&str, usize> = taxonomy
+        .components()
+        .iter()
+        .enumerate()
+        .map(|(index, component)| (component.id(), index))
+        .collect();
+    let mut rules: Vec<Rule> = rules.collect();
+    rules.sort_by(|left, right| {
+        let key = |rule: &Rule| {
+            (
+                rule.component
+                    .as_deref()
+                    .and_then(|component| rank.get(component).copied()),
+                rule.pending,
+            )
+        };
+        key(left)
+            .cmp(&key(right))
+            .then_with(|| left.id.cmp(&right.id))
+    });
+    rules
 }
 
 /// The read value, or `None` after moving its problems into `problems`.
