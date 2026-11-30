@@ -14,6 +14,7 @@ pub(crate) struct Rule {
     /// `YYYY-MM-DD`, so text order is date order.
     pub(crate) effective_from: String,
     pub(crate) effective_to: Option<String>,
+    pub(crate) pending: bool,
     pub(crate) recorded: Value,
 }
 
@@ -49,9 +50,16 @@ impl Rule {
                 Some(Value::String(end)) => Some(end.clone()),
                 Some(_) => return None,
             },
+            pending: is_pending(&text(&recorded, "legal_status")?),
             recorded,
         })
     }
+}
+
+/// A proposal or a passed bill that is not yet law. The one place that
+/// decides it, for both selecting and listing.
+fn is_pending(legal_status: &str) -> bool {
+    matches!(legal_status, "proposed" | "passed")
 }
 
 fn text(value: &Value, key: &str) -> Option<String> {

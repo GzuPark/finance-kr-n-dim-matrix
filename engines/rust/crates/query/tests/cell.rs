@@ -98,6 +98,39 @@ fn a_rule_applies_from_its_start_date_up_to_but_not_on_its_end_date() {
 }
 
 #[test]
+fn proposed_and_passed_rules_count_only_when_pending_rules_are_included() {
+    let matrix = matrix(&[
+        support::rule("a_enacted", json!({"legal_status": "enacted"})),
+        support::rule("b_notice", json!({"legal_status": "notice"})),
+        support::rule("c_proposed", json!({"legal_status": "proposed"})),
+        support::rule("d_passed", json!({"legal_status": "passed"})),
+    ])
+    .unwrap();
+    let ids = |include_pending: bool| -> Vec<String> {
+        let mut cell = query("general", None, "sell_transaction_tax");
+        cell.include_pending = include_pending;
+        rule_ids(&answer(&matrix, &cell).unwrap())
+    };
+
+    assert_eq!(ids(false), ["a_enacted", "b_notice"]);
+    assert_eq!(
+        ids(true),
+        ["a_enacted", "b_notice", "c_proposed", "d_passed"]
+    );
+}
+
+fn rule_ids(answer: &Value) -> Vec<String> {
+    answer
+        .get("entries")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| entry.get("rule_id").and_then(Value::as_str))
+        .map(str::to_owned)
+        .collect()
+}
+
+#[test]
 fn a_cell_without_rules_is_unknown() {
     let matrix = matrix(&[support::rule("elsewhere", json!({"accounts": ["isa"]}))]).unwrap();
 

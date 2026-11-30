@@ -59,6 +59,7 @@ fn targets(rule: &Rule, query: &CellQuery<'_>) -> bool {
         && rule.accounts.iter().any(|account| account == query.account)
         && product
         && in_period(rule, query.date)
+        && (query.include_pending || !rule.pending)
 }
 
 /// The start date is in the period and the end date is not.
