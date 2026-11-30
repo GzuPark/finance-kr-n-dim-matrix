@@ -19,7 +19,7 @@ import type { CameraPose, Frame, Movement } from './motion.ts';
 import { THEME_COLORS, appearanceOf } from './palette.ts';
 import type { Appearance } from './palette.ts';
 import { mayRotate } from './rotation.ts';
-import { buildScene, EXPOSURE, getWebGL2, pinUnstyledSize } from './scene.ts';
+import { addHeadlight, buildScene, EXPOSURE, getWebGL2, pinUnstyledSize } from './scene.ts';
 
 /** The block under the pointer, and where the pointer is in CSS pixels from the canvas's top-left. */
 export type Hit = { readonly cell: CubeCell; readonly x: number; readonly y: number };
@@ -78,6 +78,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   gl.toneMappingExposure = EXPOSURE;
   const scene = buildScene(gl, appearance);
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 1000);
+  addHeadlight(scene, camera);
   let model: CubeModel | undefined;
   let drawn: Group | undefined;
   let axes: Axes | undefined;

@@ -1,5 +1,5 @@
 import { AmbientLight, DirectionalLight, PMREMGenerator, Scene } from 'three';
-import type { WebGLRenderer } from 'three';
+import type { Camera, WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import { backgroundOf } from './background.ts';
@@ -52,4 +52,17 @@ export function buildScene(gl: WebGLRenderer, { theme, background }: Required<Ap
   rim.position.set(-4, 2, -5);
   scene.add(rim);
   return scene;
+}
+
+const HEADLIGHT_INTENSITY = 0.9;
+
+/**
+ * A light that travels with the camera and shines where it looks. The key and rim lights are fixed in the world,
+ * so a face they do not reach, such as a slice seen from the left, would otherwise be lit by the ambient light alone.
+ */
+export function addHeadlight(scene: Scene, camera: Camera): void {
+  const headlight = new DirectionalLight(0xffffff, HEADLIGHT_INTENSITY);
+  headlight.target.position.set(0, 0, -1);
+  camera.add(headlight, headlight.target);
+  scene.add(camera);
 }
