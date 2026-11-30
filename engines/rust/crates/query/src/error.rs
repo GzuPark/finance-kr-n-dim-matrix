@@ -73,7 +73,7 @@ impl fmt::Display for DataProblem {
             DataProblem::DuplicateId { kind, id, inputs } => {
                 write!(
                     formatter,
-                    "{kind:?} id {id} appears in {}",
+                    "{}: {kind} id {id} appears more than once",
                     inputs.join(", ")
                 )
             }
@@ -112,4 +112,17 @@ pub enum IdKind {
     Component,
     Source,
     Rule,
+}
+
+impl fmt::Display for IdKind {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(match self {
+            IdKind::Account => "account",
+            IdKind::Product => "product",
+            IdKind::Metric => "metric",
+            IdKind::Component => "component",
+            IdKind::Source => "source",
+            IdKind::Rule => "rule",
+        })
+    }
 }

@@ -75,6 +75,21 @@ fn a_rule_id_in_two_files_names_both_files_in_either_order() {
 }
 
 #[test]
+fn a_duplicate_id_reads_as_its_inputs_then_what_repeats() {
+    let files = support::files("tests/contract/data").unwrap();
+    let rules = r#"{"schema_version": 1, "rules": [{"id": "shared"}]}"#;
+    let mut input = files.input();
+    input.rules = vec![("a.json", rules), ("b.json", rules)];
+
+    let message = Matrix::new(&input).err().unwrap().to_string();
+
+    assert_eq!(
+        message,
+        "a.json, b.json: rule id shared appears more than once"
+    );
+}
+
+#[test]
 fn ids_repeated_within_one_kind_are_duplicates_of_that_kind() {
     let files = support::files("tests/contract/data").unwrap();
     let mut input = files.input();
