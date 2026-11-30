@@ -420,3 +420,25 @@ fn a_grid_can_be_read_without_serializing_it() {
         ask(None, metric)
     );
 }
+
+#[test]
+fn a_grid_query_can_be_reused_and_printed() {
+    let matrix = matrix("tests/contract/data").unwrap();
+    let slice = GridSlice::Metric("sample_limit");
+    let query = GridQuery {
+        date: "2026-01-01",
+        accounts: None,
+        slice: Some(slice),
+        include_pending: false,
+        include_unverified: false,
+    };
+    let pending = GridQuery {
+        include_pending: true,
+        ..query
+    };
+
+    assert!(matrix.grid(&query).is_ok());
+    assert!(matrix.grid(&pending).is_ok());
+    assert!(matches!(slice, GridSlice::Metric("sample_limit")));
+    assert!(format!("{query:?}").contains("sample_limit"));
+}
