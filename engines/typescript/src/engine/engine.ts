@@ -1,4 +1,6 @@
 import type { Matrix } from '../query/index.ts';
+import { createRenderer } from '../renderer/index.ts';
+import type { Renderer } from '../renderer/index.ts';
 import { createView } from '../view/index.ts';
 import type { CubeModel } from '../view/index.ts';
 
@@ -34,11 +36,17 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
   const { date } = options;
   let cube = view.cube({ date });
   let state: EngineState = { date, accounts: cube.accounts, autoRotate: false };
+  let renderer: Renderer | undefined;
   const listeners = new Set<(state: EngineState) => void>();
 
   const change = (next: EngineState): void => {
     state = next;
     for (const listener of [...listeners]) listener(state);
+  };
+
+  const dispose = (): void => {
+    renderer?.dispose();
+    renderer = undefined;
   };
 
   return {
@@ -52,19 +60,30 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
       const next = view.cube({ date, accounts });
       if (next.accounts.join() === state.accounts.join()) return;
       cube = next;
+      renderer?.show(cube);
       change({ ...state, accounts: next.accounts });
     },
     setAutoRotate(on) {
-      if (on !== state.autoRotate) change({ ...state, autoRotate: on });
+      if (on === state.autoRotate) return;
+      renderer?.setAutoRotate(on);
+      change({ ...state, autoRotate: on });
     },
-    resetCamera() {},
+    resetCamera() {
+      renderer?.resetCamera();
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    attach() {
-      return { ok: false, reason: 'webgl_unavailable' };
+    attach(canvas) {
+      dispose();
+      const result = createRenderer(canvas);
+      if (!result.ok) return result;
+      renderer = result.renderer;
+      renderer.setAutoRotate(state.autoRotate);
+      renderer.show(cube);
+      return { ok: true };
     },
-    dispose() {},
+    dispose,
   };
 }
