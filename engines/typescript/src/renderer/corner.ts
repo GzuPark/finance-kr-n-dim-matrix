@@ -5,9 +5,9 @@ export type Sign = -1 | 1;
 export type Corner = readonly [x: Sign, y: Sign, z: Sign];
 
 /** Between two corners equally near the camera, the one on the screen's left wins, by this much of a unit of nearness. */
-const LEFT_WEIGHT = 0.2;
+const LEFT_WEIGHT = 0.05;
 /** How much better another corner has to score before the corner moves. A small turn then never flips it back and forth. */
-const HYSTERESIS = 0.3;
+const HYSTERESIS = 0.2;
 /** A face counts as turned toward the camera when the view direction leans this far onto it. */
 const FACING = 0.02;
 /** Looking this close to straight up or down, there is no screen-left side to read from the direction. */

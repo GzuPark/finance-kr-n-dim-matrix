@@ -8,8 +8,8 @@ import { FONT_FAMILY } from './text-canvas.ts';
 /** Canvas pixels per unit below, which is a pixel of the badge at one-to-one size. */
 const SCALE = 3;
 const HEIGHT = 64;
-const FONT_SIZE = 34;
-const PADDING = 26;
+const FONT_SIZE = 37;
+const PADDING = 28;
 const BORDER = 1.4;
 
 export type Pill = {

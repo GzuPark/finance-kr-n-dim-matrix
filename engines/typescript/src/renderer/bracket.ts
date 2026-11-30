@@ -6,9 +6,9 @@ import type { Corner } from './corner.ts';
 import type { AxesLook, Theme } from './palette.ts';
 
 /** Half the thickness of a bar, a little more than a frame edge so the three stand out from the cage. */
-const BAR_RADIUS = 0.035;
-const JOINT_RADIUS = 0.09;
-const GLOW_SIZE = 0.55;
+const BAR_RADIUS = 0.03;
+const JOINT_RADIUS = 0.065;
+const GLOW_SIZE = 0.42;
 const UP = new Vector3(0, 1, 0);
 
 /** The point of the frame at `corner`. */
