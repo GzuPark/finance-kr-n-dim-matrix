@@ -4,8 +4,8 @@ import type { CubeCell, CubeModel, Point } from '../view/index.ts';
 import { CELL_EDGE, cellKey } from './cells.ts';
 import type { Placed } from './motion.ts';
 
-/** Two boxes one inside the other, so the line reads thicker than the hover outline, which is a single box. */
-const OUTLINE_EDGES = [CELL_EDGE * 1.16, CELL_EDGE * 1.22];
+/** Boxes one inside the other, so the line reads thick (a WebGL line is one pixel wide) and not like the hover outline, which is a single box. */
+const OUTLINE_EDGES = [1.12, 1.17, 1.22, 1.27, 1.32].map((scale) => CELL_EDGE * scale);
 
 export type Selection = {
   /** Hangs in the scene. Hidden while no cell is selected. */
@@ -18,9 +18,15 @@ export type Selection = {
 
 /** `color` is the outline colour. */
 export function createSelection(color: string): Selection {
-  const material = new LineBasicMaterial({ color: new Color(color), toneMapped: false });
+  // Not depth tested, so the selected cell can be found even when blocks in front hide it.
+  // Not depth tested, so the selected cell can be found even when blocks in front hide it.
+  const material = new LineBasicMaterial({ color: new Color(color), toneMapped: false, depthTest: false });
   const outline = new Group();
-  for (const edge of OUTLINE_EDGES) outline.add(new LineSegments(new EdgesGeometry(new BoxGeometry(edge, edge, edge)), material));
+  for (const edge of OUTLINE_EDGES) {
+    const lines = new LineSegments(new EdgesGeometry(new BoxGeometry(edge, edge, edge)), material);
+    lines.renderOrder = 2;
+    outline.add(lines);
+  }
   outline.visible = false;
   let selected: { readonly key: string; readonly at: Point } | undefined;
   return {

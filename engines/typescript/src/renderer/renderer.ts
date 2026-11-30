@@ -42,7 +42,7 @@ export type Renderer = {
   /**
    * The one listener told what a press on the canvas landed on: the solid block under it, or `undefined` for empty
    * space. A press that moved, so that it turned or zoomed the cube, is not a pick, and neither is a press while
-   * the blocks are moving. A dimmed block is not under the pointer, as in `onHover`.
+   * the blocks are moving. A dimmed block is not picked, as in `onHover`, and a press on one tells nothing.
    */
   onPick(listener: (cell: CubeCell | undefined) => void): void;
   /** Back to the starting viewpoint. */
@@ -133,7 +133,10 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   });
   let pickListener: ((cell: CubeCell | undefined) => void) | undefined;
   const click = createClick(canvas, (x, y) => {
-    if (motion === undefined) pickListener?.(hover.cellAt(x, y));
+    if (motion !== undefined) return;
+    const cell = hover.cellAt(x, y);
+    // A dimmed block is not pickable and is not empty space either, so a press on it leaves the pick as it is.
+    if (cell !== undefined || !hover.ghostAt(x, y)) pickListener?.(cell);
   });
   let interacting = false;
   controls.addEventListener('start', () => {
