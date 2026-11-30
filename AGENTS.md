@@ -32,6 +32,7 @@ The structure is in the documents under `docs/architecture/`. This file does not
 - Issue comments are the decision record. After you commit, leave a comment on the issue with the result: what was done, what differs from the plan or the issue, and why.
 - Before you commit, comment only for a major change of direction or a critical problem. Do not comment on work in progress.
 - Do each task in its own git worktree. Do not work in the main checkout.
+- Create each worktree under `.worktree/` at the repository root. Name its folder after the branch, with `/` replaced by `-`. For example, `git worktree add .worktree/doc-1-initial-docs -b doc/1-initial-docs origin/main`. Git ignores `.worktree/`.
 - Keep changes small. Do not create structure or files that were not requested.
 - Put documents under `docs/`, in a subdirectory for each purpose, such as `docs/plan/`. Write document file names in uppercase, such as `DATA_COLLECTION.md`.
 - Do not state unverified financial figures as facts. Never commit personal account data, personal tax data, or credentials.
