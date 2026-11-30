@@ -1,5 +1,5 @@
 use std::collections::{BTreeSet, HashMap};
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 
 #[derive(serde::Deserialize)]
 pub struct Metadata {
@@ -128,7 +128,10 @@ pub fn crate_violations(metadata: &Metadata) -> Vec<Violation> {
         .packages
         .iter()
         .filter(|package| package.source.is_none())
-        .filter(|package| !Path::new(&package.manifest_path).starts_with(&metadata.workspace_root))
+        .filter(|package| {
+            !normalize(Path::new(&package.manifest_path))
+                .starts_with(normalize(Path::new(&metadata.workspace_root)))
+        })
         .map(|package| Violation::OutsideWorkspace {
             package: package.name.clone(),
             manifest_path: package.manifest_path.clone(),
@@ -182,4 +185,18 @@ fn reachable(from: &str, deps: &HashMap<&str, &[NodeDep]>) -> BTreeSet<String> {
         }
     }
     seen
+}
+
+fn normalize(path: &Path) -> PathBuf {
+    let mut normal = PathBuf::new();
+    for component in path.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                normal.pop();
+            }
+            other => normal.push(other),
+        }
+    }
+    normal
 }
