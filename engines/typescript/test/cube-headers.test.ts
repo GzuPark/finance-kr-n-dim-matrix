@@ -3,10 +3,10 @@ import { test } from 'node:test';
 
 import { createView } from '../src/index.ts';
 import type { CubeHeader, CubeModel, Point } from '../src/index.ts';
-import { DATE, fakeSource, RATE, stated, UNKNOWN, valued } from './support/cube-source.ts';
+import { DATE, fakeSource, plateY, RATE, stated, UNKNOWN, valued } from './support/cube-source.ts';
 import type { Axes } from './support/cube-source.ts';
 
-/** Three accounts and products, four cube metrics and two plate metrics. right = 1, top = 1, front = 1.5, plate row at y = -3. */
+/** Three accounts and products, four cube metrics and two plate metrics. right = 1, top = 1, front = 1.5, plate row directly under the lowest product row. */
 const AXES: Axes = { accounts: ['a', 'b', 'c'], products: ['p', 'q', 'r'], combination: ['m', 'n', 'o', 'x'], plate: ['fee', 'cap'] };
 const view = createView(fakeSource(AXES, () => valued(RATE)));
 const front = (axis: 'account' | 'product' | 'metric', id: string, source = view): CubeModel => source.cube({ date: DATE, view: { mode: 'front', axis, id } });
@@ -25,9 +25,9 @@ test('큐브 항목의 단면은 왼쪽에 상품, 위에 계좌의 이름이 �
 
 test('계좌 단위 항목의 단면은 위에 계좌의 이름만 놓인다', () => {
   assert.deepStrictEqual(summary(front('metric', 'cap').headers), [
-    ['account', 'a', 'a 이름', '-1,-2,2.5', '0,1,0'],
-    ['account', 'b', 'b 이름', '0,-2,2.5', '0,1,0'],
-    ['account', 'c', 'c 이름', '1,-2,2.5', '0,1,0'],
+    ['account', 'a', 'a 이름', `-1,${plateY(3) + 1},2.5`, '0,1,0'],
+    ['account', 'b', 'b 이름', `0,${plateY(3) + 1},2.5`, '0,1,0'],
+    ['account', 'c', 'c 이름', `1,${plateY(3) + 1},2.5`, '0,1,0'],
   ]);
 });
 
@@ -40,8 +40,8 @@ test('계좌의 단면은 왼쪽에 상품, 위에 큐브 항목, 판의 아래�
     ['metric', 'n', 'n 이름', '-3,2,-0.5', '0,1,0'],
     ['metric', 'o', 'o 이름', '-3,2,0.5', '0,1,0'],
     ['metric', 'x', 'x 이름', '-3,2,1.5', '0,1,0'],
-    ['metric', 'fee', 'fee 이름', '-3,-4,-0.5', '0,-1,0'],
-    ['metric', 'cap', 'cap 이름', '-3,-4,0.5', '0,-1,0'],
+    ['metric', 'fee', 'fee 이름', `-3,${plateY(3) - 1},-0.5`, '0,-1,0'],
+    ['metric', 'cap', 'cap 이름', `-3,${plateY(3) - 1},0.5`, '0,-1,0'],
   ]);
 });
 
