@@ -57,10 +57,10 @@ for (const [name, bad] of MALFORMED) {
   });
 }
 
-test('보기가 잘못되어도 격자를 읽기 전에 알린다', () => {
+test('보기가 잘못되면 격자를 읽어 본 뒤 보기의 문제를 알린다', () => {
   const asked: unknown[] = [];
   const source = fakeSource(SMALL, () => valued(RATE), asked as never);
 
-  assert.throws(() => createView(source).cube({ date: DATE, view: null } as unknown as CubeQuery), QueryError);
-  assert.deepStrictEqual(asked, []);
+  assert.throws(() => createView(source).cube({ date: DATE, view: null } as unknown as CubeQuery), (error) => error instanceof QueryError && error.problems.length === 1 && error.problems[0]?.code === 'invalid_argument' && 'key' in error.problems[0] && error.problems[0].key === 'view');
+  assert.deepStrictEqual(asked, [{ date: DATE }]);
 });

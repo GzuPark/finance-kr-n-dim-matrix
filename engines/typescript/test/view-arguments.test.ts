@@ -110,3 +110,18 @@ test('Matrix 가 아닌 가짜 원천으로도 만들 수 있다', () => {
 
   assert.deepStrictEqual(createView(fake).display(cell), { kind: 'rate', text: '50%' });
 });
+
+const VIEW_PROBLEM = { code: 'invalid_argument', key: 'view', kind: undefined };
+const DATE_PROBLEM = { code: 'invalid_date', key: 'date', kind: undefined };
+
+test('큐브의 날짜와 보기가 함께 틀리면 오류 하나에 날짜의 문제와 보기의 문제가 차례로 담긴다', () => {
+  const query = { date: 'not-a-date', view: { mode: 'slice', axis: 'x', id: 1 } } as unknown as Parameters<typeof view.cube>[0];
+
+  assert.deepStrictEqual(problemsOf(() => view.cube(query)), [DATE_PROBLEM, VIEW_PROBLEM]);
+});
+
+test('단면의 날짜와 축과 상황이 함께 틀리면 날짜, 보기, 상황의 문제가 차례로 담긴다', () => {
+  const query = { date: 'not-a-date', axis: 'x', id: 1, situation: 'nope' } as unknown as Parameters<typeof view.slice>[0];
+
+  assert.deepStrictEqual(problemsOf(() => view.slice(query)), [DATE_PROBLEM, VIEW_PROBLEM, SITUATION_PROBLEM]);
+});
