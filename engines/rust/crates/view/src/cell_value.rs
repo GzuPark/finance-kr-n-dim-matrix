@@ -97,6 +97,7 @@ pub fn cell_value(
             if !pending {
                 items.retain(|item| !item.pending);
             }
+            replace_defaults(&mut items);
             items.retain(|item| !matches!(item.value, ItemValue::Unknown));
             if items.is_empty() {
                 Some(CellValue::Blank)
@@ -123,6 +124,22 @@ fn settle(items: &[Item<'_>], pending: bool) -> Option<CellValue> {
         .collect();
     (all_domestic_not_applicable || live.is_empty())
         .then(|| CellValue::Shown(Shown::new(Kind::NotApplicable, live, pending)))
+}
+
+/// CELL_VALUE.md 계산 순서 4. Each situation entry removes the default
+/// entries of its component and rate base, whatever their conditions.
+fn replace_defaults(items: &mut Vec<Item<'_>>) {
+    let replaced: Vec<_> = items
+        .iter()
+        .filter(|item| item.situation.is_some())
+        .filter_map(|item| Some((item.component_id(), item.rate_base()?)))
+        .collect();
+    items.retain(|item| {
+        item.situation.is_some()
+            || item
+                .rate_base()
+                .is_none_or(|base| !replaced.contains(&(item.component_id(), base)))
+    });
 }
 
 /// CELL_VALUE.md 계산 순서 2. An entry of the default assumption, or of the

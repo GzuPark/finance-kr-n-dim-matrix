@@ -38,7 +38,7 @@ pub(crate) enum ShownState {
 }
 
 /// A rate base of `schemas/rules.schema.json`.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Base {
     SaleProceeds,
     TradeAmount,
@@ -78,6 +78,17 @@ impl<'m> Item<'m> {
                 .and_then(Value::as_str),
             pending: rule.is_some_and(is_pending),
             value: read_value(entry),
+        }
+    }
+
+    pub(crate) fn component_id(&self) -> Option<&'m str> {
+        self.component.map(Member::id)
+    }
+
+    pub(crate) fn rate_base(&self) -> Option<Base> {
+        match self.value {
+            ItemValue::Live(Live::Rate { base, .. }) => Some(base),
+            _ => None,
         }
     }
 
