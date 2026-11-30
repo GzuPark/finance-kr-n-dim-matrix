@@ -125,8 +125,8 @@ impl Shown {
 }
 
 /// The one value of a cell and its footnotes, CELL_VALUE.md "계산 순서".
-/// `None` for a cell with live entries after step 6, which steps 7 and 8
-/// (#106, #107) answer. A query the document calls 잘못된 입력 is a
+/// `None` for a cell that shows a rate, which steps 7 and 8-3 (#107)
+/// answer. A query the document calls 잘못된 입력 is a
 /// `QueryError`; an unselectable situation cannot reach here.
 pub fn cell_value(
     matrix: &Matrix,
