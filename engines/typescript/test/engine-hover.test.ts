@@ -3,23 +3,14 @@ import { test } from 'node:test';
 
 import { createEngine, createMatrix, createView } from '../src/index.ts';
 import { hoverNamer, valueText } from '../src/engine/hover.ts';
-import type { CubeCell } from '../src/index.ts';
+import type { CellRef } from '../src/index.ts';
 import { readContractInput } from './support/datasets.ts';
 
 const matrix = createMatrix(await readContractInput());
 const { accounts, products, metrics } = matrix.taxonomy;
 const name = hoverNamer(matrix.taxonomy, ({ metric }) => `값 ${metric}`);
 
-const block = (account: string, product: string | undefined, metric: string): CubeCell => ({
-  account,
-  ...(product !== undefined && { product }),
-  metric,
-  at: [0, 0, 0],
-  dimmed: false,
-  selected: false,
-  shape: 'block',
-  tone: 'value',
-});
+const block = (account: string, product: string | undefined, metric: string): CellRef => ({ account, ...(product !== undefined && { product }), metric });
 
 test('가리킨 칸은 계좌, 상품, 항목의 ID 와 분류의 이름을 담고 포인터의 자리를 그대로 담는다', () => {
   const [account, product, metric] = [accounts[0]!, products[0]!, metrics[0]!];

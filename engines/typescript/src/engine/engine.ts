@@ -168,7 +168,7 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
         const hover = hit === undefined ? undefined : nameHover(hit);
         for (const listener of [...hoverListeners]) listener(hover);
       });
-      renderer.onPick((picked) => select(picked === undefined ? undefined : refOf(picked)));
+      renderer.onPick(select);
       renderer.setAutoRotate(state.autoRotate);
       renderer.setFrontLocked(state.frontLocked);
       renderer.show(cube);
