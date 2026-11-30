@@ -101,6 +101,25 @@ fn rules_left_out_by_the_cell_query_do_not_count() {
 }
 
 #[test]
+fn pending_and_unverified_rules_count_once_the_query_includes_them() {
+    let matrix = matrix(&[
+        support::rule("proposed", json!({"legal_status": "proposed"})),
+        support::rule(
+            "unverified",
+            json!({"metric": "enrollment_requirement", "review_status": "unverified"}),
+        ),
+    ])
+    .unwrap();
+    let mut pending = query(None, "sample_limit");
+    pending.include_pending = true;
+    let mut unverified = query(None, "enrollment_requirement");
+    unverified.include_unverified = true;
+
+    assert!(matrix.ruled(&pending).unwrap());
+    assert!(matrix.ruled(&unverified).unwrap());
+}
+
+#[test]
 fn an_invalid_query_is_the_cell_query_error() {
     let matrix = matrix(&[]).unwrap();
     let invalid = query(None, "sample_fee");
