@@ -178,6 +178,23 @@ fn a_browser_crate_reached_only_through_a_dev_dependency_is_not_a_violation() {
 }
 
 #[test]
+fn a_local_package_that_climbs_out_of_the_workspace_with_dot_dot_is_a_violation() {
+    let mut metadata = fake::workspace(&[("matrix-query", &["matrix-typescript"])]);
+    metadata.packages.push(fake::local_package(
+        "matrix-typescript",
+        "/engines/rust/../typescript/Cargo.toml",
+    ));
+
+    assert_eq!(
+        crate_violations(&metadata),
+        vec![Violation::OutsideWorkspace {
+            package: "matrix-typescript".to_owned(),
+            manifest_path: "/engines/rust/../typescript/Cargo.toml".to_owned(),
+        }]
+    );
+}
+
+#[test]
 fn a_browser_crate_reached_only_through_a_build_dependency_is_not_a_violation() {
     let metadata = fake::graph(
         &[("matrix-query", &["build:codegen"])],
