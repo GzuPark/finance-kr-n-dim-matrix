@@ -64,3 +64,13 @@ fn a_cell_of_entries_of_an_unchosen_situation_only_is_blank() {
         json!({ "kind": "blank", "text": "" })
     );
 }
+
+#[test]
+fn a_cell_of_unknown_entries_only_is_blank() {
+    let unknown = rule("tax_a001", json!({ "state": "unknown" }));
+
+    assert_eq!(
+        shown(&[unknown], None).unwrap(),
+        json!({ "kind": "blank", "text": "" })
+    );
+}
