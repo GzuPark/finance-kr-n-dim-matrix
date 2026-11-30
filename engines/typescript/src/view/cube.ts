@@ -1,4 +1,5 @@
-import type { CellDisplay, CubeCell, CubeModel, CubeTone, DisplayKind } from './model.ts';
+import type { AxisEdge, CellDisplay, CubeAxis, CubeCell, CubeModel, CubeTone, DisplayKind, Point } from './model.ts';
+import { AXIS_TITLES } from './vocabulary.ts';
 
 /** One cell of the grid, already reduced to what it shows. */
 export type CubeSlot = {
@@ -78,7 +79,47 @@ export function layoutCube(input: CubeInput): CubeModel {
     ...combination.kept.map((slot) => cell(slot, down(products.indexOf(slot.product ?? ''), m), down(combination.metrics.indexOf(slot.metric), p))),
     ...plate.kept.map((slot) => cell(slot, plateY, down(plate.metrics.indexOf(slot.metric), plate.metrics.length))),
   ];
-  if (n === 0) return { accounts: [], cells: [] };
+  if (n === 0) return { accounts: [], cells: [], axes: [] };
 
-  return { accounts, cells };
+
+  const front = (p - 1) / 2;
+  const back = -front;
+  const right = (n - 1) / 2 + 1;
+  const left = -right;
+  const top = (m - 1) / 2;
+  const bottom = -top;
+  const [up, toLeft, toRight]: readonly [Point, Point, Point] = [[0, 1, 0], [-1, 0, 0], [1, 0, 0]];
+  /** An arrow along `axis` from the first row to the last, half a unit past each, at the other two coordinates of `at`. */
+  const edge = (axis: 0 | 1 | 2, count: number, direction: 1 | -1, at: Point, away: Point): AxisEdge => {
+    const end = (sign: 1 | -1): Point => at.map((value, i) => (i === axis ? (sign * direction * count) / 2 : value)) as unknown as Point;
+    return { from: end(-1), to: end(1), away };
+  };
+  const axes: CubeAxis[] = [];
+  if (p > 0 || plate.metrics.length > 0) {
+    axes.push({ axis: 'account', plate: false, text: AXIS_TITLES.account, edges: [edge(0, n, 1, [0, top + 1, back], up), edge(0, n, 1, [0, top + 1, front], up)] });
+  }
+  if (p > 0) {
+    axes.push({
+      axis: 'product',
+      plate: false,
+      text: AXIS_TITLES.product,
+      edges: [
+        edge(1, m, -1, [left, 0, front], toLeft),
+        edge(1, m, -1, [right, 0, front], toRight),
+        edge(1, m, -1, [left, 0, back], toLeft),
+        edge(1, m, -1, [right, 0, back], toRight),
+      ],
+    });
+    axes.push({
+      axis: 'metric',
+      plate: false,
+      text: AXIS_TITLES.metric,
+      edges: [edge(2, p, -1, [left, top + 1, 0], toLeft), edge(2, p, -1, [right, bottom, 0], toRight), edge(2, p, -1, [right, top + 1, 0], toRight), edge(2, p, -1, [left, bottom, 0], toLeft)],
+    });
+  }
+  if (plate.metrics.length > 0) {
+    const q = plate.metrics.length;
+    axes.push({ axis: 'metric', plate: true, text: AXIS_TITLES.plateMetric, edges: [edge(2, q, -1, [right, plateY, 0], toRight), edge(2, q, -1, [left, plateY, 0], toLeft)] });
+  }
+  return { accounts, cells, axes };
 }

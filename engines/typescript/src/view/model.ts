@@ -84,8 +84,29 @@ export type CubeCell = {
   readonly at: Point;
 } & ({ readonly shape: 'block'; readonly tone: CubeTone } | { readonly shape: 'empty' });
 
+/** One edge an axis title may sit on. */
+export type AxisEdge = {
+  /** The arrow runs from the first member's row to the last member's row, parallel to the axis, outside the cells. */
+  readonly from: Point;
+  readonly to: Point;
+  /** Unit vector along another axis, pointing away from the cells. The title sits on this side of the arrow. */
+  readonly away: Point;
+};
+
+export type CubeAxis = {
+  readonly axis: 'account' | 'product' | 'metric';
+  /** The plate's axis of account-scope metrics, as opposed to the cube's. */
+  readonly plate: boolean;
+  /** The title, a fixed word. */
+  readonly text: string;
+  /** Most preferred first. Never empty. */
+  readonly edges: readonly [AxisEdge, ...AxisEdge[]];
+};
+
 export type CubeModel = {
   /** The accounts in the cube, in taxonomy order. */
   readonly accounts: readonly string[];
   readonly cells: readonly CubeCell[];
+  /** In the order account, product, cube metric, plate metric. An axis with no members is absent. */
+  readonly axes: readonly CubeAxis[];
 };
