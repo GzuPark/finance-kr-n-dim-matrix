@@ -6,7 +6,10 @@ export const MOVEMENT_MS = 450;
 /** Where the camera stands: the point it looks at, the unit vector from that point to the camera, and how far away. */
 export type CameraPose = { readonly target: Point; readonly direction: Point; readonly distance: number };
 
-/** One block as it is drawn. `fade` is 0 for a solid block, 1 for a faint one and 2 for one that is not drawn. */
+/** `Placed.fade` of a block that is not drawn at all. */
+export const GONE_FADE = 2;
+
+/** One block as it is drawn. `fade` is 0 for a solid block, 1 for a faint one and `GONE_FADE` for one that is not drawn. */
 export type Placed = { readonly at: Point; readonly fade: number };
 
 /** Everything a movement changes, with the blocks by their identity. */
@@ -59,16 +62,20 @@ function poseAt(from: CameraPose, to: CameraPose, t: number): CameraPose {
 }
 
 /**
- * The frame at `now`. A block in both frames moves and fades between them. A block only in `to` is there from the
- * start, and one only in `from` is gone, so the result has the blocks of `to`.
+ * The frame at `now`. A block in both frames moves and fades between them. A block only in `to` fades in at its
+ * place from not drawn, and one only in `from` fades out at its place, so while the movement runs the result has
+ * the blocks of both. When it is over it has the blocks of `to`.
  */
 export function frameAt({ from, to, start, duration }: Movement, now: number): Frame {
   const t = duration <= 0 ? 1 : ease((now - start) / duration);
   if (t >= 1) return to;
   const cells = new Map<string, Placed>();
   for (const [key, target] of to.cells) {
-    const origin = from.cells.get(key);
-    cells.set(key, origin === undefined ? target : { at: mixPoint(origin.at, target.at, t), fade: mix(origin.fade, target.fade, t) });
+    const origin = from.cells.get(key) ?? { at: target.at, fade: GONE_FADE };
+    cells.set(key, { at: mixPoint(origin.at, target.at, t), fade: mix(origin.fade, target.fade, t) });
+  }
+  for (const [key, origin] of from.cells) {
+    if (!to.cells.has(key)) cells.set(key, { at: origin.at, fade: mix(origin.fade, GONE_FADE, t) });
   }
   return { cells, pose: poseAt(from.pose, to.pose, t) };
 }

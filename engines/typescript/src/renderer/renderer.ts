@@ -5,7 +5,7 @@ import type { CubeCell, CubeModel, Point } from '../view/index.ts';
 import { boundsKey, frontView, poseOf, positionOf, reframe, startView } from './camera.ts';
 import { buildAxes } from './axes.ts';
 import type { Axes } from './axes.ts';
-import { blockCells, cellExtent, createBlocks, placedOf } from './cells.ts';
+import { blockCells, cellExtent, cellKey, createBlocks, placedOf } from './cells.ts';
 import type { Blocks, BlockCell } from './cells.ts';
 import { disposeTree } from './dispose.ts';
 import { buildFront } from './front.ts';
@@ -14,7 +14,7 @@ import { createFrameLoop } from './frame-loop.ts';
 import { createHighlight } from './highlight.ts';
 import { createHover } from './hover.ts';
 import type { Highlight } from './highlight.ts';
-import { begin, finished, frameAt, MOVEMENT_MS, retarget } from './motion.ts';
+import { begin, finished, frameAt, GONE_FADE, MOVEMENT_MS, retarget } from './motion.ts';
 import type { CameraPose, Frame, Movement } from './motion.ts';
 import { THEME_COLORS, appearanceOf } from './palette.ts';
 import type { Appearance } from './palette.ts';
@@ -56,6 +56,13 @@ type Saved = { readonly pose: CameraPose; readonly key: string };
 
 /** The pose to take. `fresh` is a new fit of the view, as opposed to the pose the user has now. `limits` is what the zoom limits follow. */
 type Target = { readonly pose: CameraPose; readonly fresh: boolean; readonly limits: { readonly radius: number; readonly distance: number }; readonly aim: () => CameraPose };
+
+/** The blocks of the old drawing that are still showing in `before` and that `next` does not have. They fade out in the new drawing. */
+function leaving(before: Frame | undefined, next: readonly CubeCell[], old: Blocks | undefined): readonly BlockCell[] {
+  if (before === undefined || old === undefined) return [];
+  const kept = new Set(next.map(cellKey));
+  return old.cells.filter((cell) => !kept.has(cellKey(cell)) && (before.cells.get(cellKey(cell))?.fade ?? GONE_FADE) < GONE_FADE);
+}
 
 export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance): RendererResult {
   const appearance = appearanceOf(options);
@@ -272,7 +279,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
         const shown = blockCells(next.cells);
         axes = buildAxes(next.axes, shown.map(({ at }) => at), label, shown.filter(({ dimmed }) => !dimmed).map(({ at }) => at));
         highlight = createHighlight(label);
-        blocks = createBlocks(next.cells);
+        blocks = createBlocks([...next.cells, ...leaving(before, next.cells, blocks)]);
         front = buildFront(next, label);
         drawn = new Group().add(blocks.group, axes.group, highlight.outline);
         if (front !== undefined) drawn.add(front.group);
