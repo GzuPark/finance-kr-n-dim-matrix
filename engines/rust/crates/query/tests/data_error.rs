@@ -22,3 +22,31 @@ fn text_that_is_not_json_is_invalid_json() {
         "{problems:?}"
     );
 }
+
+#[test]
+fn a_file_whose_schema_version_is_not_1_reports_only_that() {
+    let files = support::files("tests/contract/data").unwrap();
+    let newer_taxonomy = r#"{"schema_version": 2, "accounts": "unread"}"#;
+    let newer_sources = r#"{"schema_version": 2, "sources": "unread"}"#;
+    let newer_rules = r#"{"schema_version": 2, "rules": "unread"}"#;
+
+    let mut taxonomy = files.input();
+    taxonomy.taxonomy = newer_taxonomy;
+    let mut sources = files.input();
+    sources.sources = newer_sources;
+    let mut rules = files.input();
+    rules.rules = vec![("newer.json", newer_rules)];
+
+    for (input, name) in [
+        (taxonomy, "taxonomy"),
+        (sources, "sources"),
+        (rules, "newer.json"),
+    ] {
+        assert_eq!(
+            problems_of(&input),
+            vec![DataProblem::UnsupportedVersion {
+                input: name.to_owned()
+            }]
+        );
+    }
+}
