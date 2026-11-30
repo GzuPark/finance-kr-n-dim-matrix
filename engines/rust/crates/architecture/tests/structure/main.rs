@@ -6,6 +6,56 @@ mod workspace;
 use crates::{Violation, crate_violations};
 
 #[test]
+fn engine_sources_have_no_data_paths() {
+    let root = workspace::root();
+    let mut found = Vec::new();
+    for file in sources::engine_files(&root).unwrap() {
+        let source = std::fs::read_to_string(&file).unwrap();
+        for path in sources::data_paths(&source).unwrap() {
+            let name = file.strip_prefix(&root).unwrap().display().to_string();
+            found.push(format!("{name}: {path}"));
+        }
+    }
+
+    assert_eq!(found, Vec::<String>::new());
+}
+
+#[test]
+fn engine_files_are_the_sources_and_build_scripts_of_every_crate() {
+    let root = std::env::temp_dir().join(format!("matrix-architecture-{}", std::process::id()));
+    for file in [
+        "crates/a/build.rs",
+        "crates/a/src/lib.rs",
+        "crates/a/src/cube/mod.rs",
+        "crates/a/src/notes.md",
+        "crates/a/tests/rules.rs",
+        "crates/b/src/lib.rs",
+    ] {
+        let path = root.join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "").unwrap();
+    }
+
+    let files = sources::engine_files(&root).unwrap();
+    std::fs::remove_dir_all(&root).unwrap();
+
+    let relative: Vec<_> = files
+        .iter()
+        .map(|file| file.strip_prefix(&root).unwrap().to_owned())
+        .collect();
+    assert_eq!(
+        relative,
+        [
+            "crates/a/build.rs",
+            "crates/a/src/cube/mod.rs",
+            "crates/a/src/lib.rs",
+            "crates/b/src/lib.rs",
+        ]
+        .map(std::path::PathBuf::from)
+    );
+}
+
+#[test]
 fn a_string_with_a_data_path_is_a_violation() {
     let source = r#"
         // data/rules/isa.json in a comment is not a string

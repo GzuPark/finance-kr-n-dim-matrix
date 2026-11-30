@@ -1,5 +1,44 @@
+use std::path::{Path, PathBuf};
+
 use proc_macro2::{TokenStream, TokenTree};
 use syn::visit::Visit;
+
+pub fn engine_files(root: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut files = Vec::new();
+    for krate in entries(&root.join("crates"))? {
+        let build = krate.join("build.rs");
+        if build.is_file() {
+            files.push(build);
+        }
+        let src = krate.join("src");
+        if src.is_dir() {
+            rust_files(&src, &mut files)?;
+        }
+    }
+    files.sort();
+    Ok(files)
+}
+
+fn rust_files(dir: &Path, files: &mut Vec<PathBuf>) -> Result<(), String> {
+    for path in entries(dir)? {
+        if path.is_dir() {
+            rust_files(&path, files)?;
+        } else if path.extension().is_some_and(|extension| extension == "rs") {
+            files.push(path);
+        }
+    }
+    Ok(())
+}
+
+fn entries(dir: &Path) -> Result<Vec<PathBuf>, String> {
+    std::fs::read_dir(dir)
+        .and_then(|entries| {
+            entries
+                .map(|entry| entry.map(|entry| entry.path()))
+                .collect()
+        })
+        .map_err(|error| format!("{}: {error}", dir.display()))
+}
 
 pub fn data_paths(source: &str) -> Result<Vec<String>, String> {
     let file = syn::parse_file(source).map_err(|error| error.to_string())?;
