@@ -38,6 +38,23 @@ fn a_dependency_the_table_does_not_allow_is_a_violation() {
 }
 
 #[test]
+fn a_local_package_outside_the_rust_workspace_is_a_violation() {
+    let mut metadata = fake::workspace(&[("matrix-query", &["matrix-typescript"])]);
+    metadata.packages.push(fake::local_package(
+        "matrix-typescript",
+        "/engines/typescript/Cargo.toml",
+    ));
+
+    assert_eq!(
+        crate_violations(&metadata),
+        vec![Violation::OutsideWorkspace {
+            package: "matrix-typescript".to_owned(),
+            manifest_path: "/engines/typescript/Cargo.toml".to_owned(),
+        }]
+    );
+}
+
+#[test]
 fn a_crate_that_must_not_know_the_browser_reaching_a_browser_crate_is_a_violation() {
     let metadata = fake::graph(
         &[
