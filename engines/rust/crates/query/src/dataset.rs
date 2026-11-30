@@ -111,6 +111,15 @@ impl Matrix {
             .map(|rule| &rule.recorded)
     }
 
+    /// Whether the rule with this ID is a proposal or a passed bill, as
+    /// `cell` decides it. `None` for an unknown ID.
+    pub fn pending(&self, id: &str) -> Option<bool> {
+        self.rule_index
+            .get(id)
+            .and_then(|index| self.rules.get(*index))
+            .map(|rule| rule.pending)
+    }
+
     /// The source with this ID, as recorded in the sources file.
     pub fn source(&self, id: &str) -> Option<&Value> {
         self.sources.get(id)

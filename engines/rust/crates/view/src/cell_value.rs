@@ -2,7 +2,7 @@ use matrix_query::{CellQuery, CellResult, Matrix, QueryError};
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
 use crate::footnote::sentence;
-use crate::item::{Item, ItemValue, is_pending};
+use crate::item::{Item, ItemValue};
 use crate::situation::Situation;
 
 /// The footnote of a value that comes from a rule not in force yet.
@@ -80,7 +80,7 @@ pub fn cell_value(
         CellResult::Ineligible {
             eligibility_rule, ..
         } => {
-            let pending = matrix.rule(&eligibility_rule).is_some_and(is_pending);
+            let pending = matrix.pending(&eligibility_rule).unwrap_or(false);
             Some(CellValue::Shown(Shown::new(
                 Kind::Ineligible,
                 Vec::new(),

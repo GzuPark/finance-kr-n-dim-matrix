@@ -157,3 +157,34 @@ fn axis_ids(matrix: &Matrix) -> Vec<String> {
     ]
     .concat()
 }
+
+#[test]
+fn a_rule_is_pending_exactly_when_it_is_proposed_or_passed() {
+    let rules: Vec<Value> = ["proposed", "passed", "enacted", "notice"]
+        .iter()
+        .map(|status| {
+            support::rule(
+                &format!("rule_{status}"),
+                serde_json::json!({ "legal_status": status }),
+            )
+        })
+        .collect();
+    let files = support::files("tests/contract/data").unwrap();
+    let rules_text = support::rules_file(&rules);
+    let matrix = Matrix::new(&matrix_query::DatasetText {
+        taxonomy: &files.taxonomy,
+        sources: &files.sources,
+        rules: vec![("rules.json", &rules_text)],
+    })
+    .unwrap();
+
+    let pending: Vec<Option<bool>> = ["proposed", "passed", "enacted", "notice", "missing"]
+        .iter()
+        .map(|status| matrix.pending(&format!("rule_{status}")))
+        .collect();
+
+    assert_eq!(
+        pending,
+        [Some(true), Some(true), Some(false), Some(false), None]
+    );
+}
