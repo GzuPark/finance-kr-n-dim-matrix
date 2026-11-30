@@ -46,6 +46,29 @@ pub struct Entry {
     value: Option<Value>,
 }
 
+impl Entry {
+    pub fn rule_id(&self) -> &str {
+        &self.rule_id
+    }
+
+    pub fn component(&self) -> Option<&str> {
+        self.component.as_deref()
+    }
+
+    pub fn conditions(&self) -> Option<&[String]> {
+        self.conditions.as_deref()
+    }
+
+    pub fn state(&self) -> &str {
+        &self.state
+    }
+
+    /// The recorded value, present exactly when `state` is `value`.
+    pub fn value(&self) -> Option<&Value> {
+        self.value.as_ref()
+    }
+}
+
 pub(crate) fn resolve<'a>(
     rules: impl Iterator<Item = &'a Rule> + Clone,
     query: &CellQuery<'_>,
