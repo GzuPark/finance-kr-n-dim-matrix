@@ -279,6 +279,29 @@ engine.dispose();
 - `cube`는 엔진의 바인딩을 처음 만드는 #117에서 생깁니다. 그때부터 `pnpm test`가 두 빌드를 모두 빌드하고 테스트합니다.
 - 두 빌드를 모두 패키지에 넣을지는 #115에서 정합니다. 렌더러가 정해지는(#124) 전에는 두 빌드의 크기 차이를 잴 수 없습니다.
 
+## 데이터를 합치는 방법
+
+이슈 [#97](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/97)에서 만들었습니다. 코드는 `matrix-query`의 `src/dataset.rs`와 `src/taxonomy.rs`에 있습니다.
+
+```rust
+let matrix = Matrix::new(&DatasetText {
+    taxonomy: &taxonomy_text,
+    sources: &sources_text,
+    rules: vec![("isa.json", &isa_text), ("fees.json", &fees_text)],
+})?;
+matrix.taxonomy().accounts(); // 분류 파일의 순서
+matrix.rule(id);              // 기록된 규칙
+matrix.source(id);            // 기록된 출처
+```
+
+- `Matrix::new`는 파일의 글자를 받습니다. `rules`는 부르는 쪽이 고른 이름(보통 파일 이름)과 그 파일의 글자의 짝입니다. 이름은 오류를 알릴 때만 씁니다.
+- 규칙과 출처는 ID로 색인합니다. 규칙 파일을 넘기는 순서는 결과를 바꾸지 않습니다.
+- `taxonomy()`는 계좌, 상품, 항목, 세목을 분류 파일에 적힌 순서로 돌려줍니다. 이 순서가 축의 순서입니다. 지금은 `id`와 `name`만 읽습니다.
+- `rule(id)`와 `source(id)`는 파일에 기록된 그대로의 JSON 값(`serde_json::Value`)을 돌려줍니다. 없는 ID이면 `None`입니다. 없는 ID를 `QueryError`로 알릴지는 #100에서 정합니다.
+- 규칙의 필드를 타입으로 읽는 일은 그 필드를 쓰는 칸 조회(#99)에서 합니다. 이 이슈에는 그 타입을 요구하는 테스트가 없습니다.
+- 안에 무엇을 어떻게 저장하는지는 밖에 보이지 않습니다. 부르는 쪽은 위 메서드로 묻기만 합니다.
+- 합칠 수 없는 데이터는 `DataError`로 돌려줍니다. 지금은 어느 입력에서 무엇이 잘못됐는지만 담습니다. 문제의 종류, 모든 문제를 한 번에 알리는 것, 겹치는 ID는 #98에서 정합니다.
+
 ## 도구
 
 | 항목 | 결정 |
