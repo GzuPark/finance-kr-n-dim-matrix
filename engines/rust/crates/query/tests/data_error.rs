@@ -152,6 +152,20 @@ fn components_are_not_checked_against_a_taxonomy_that_could_not_be_read() {
 }
 
 #[test]
+fn rule_files_sharing_a_name_report_problems_in_the_same_order_either_way() {
+    let files = support::files("tests/contract/data").unwrap();
+    let broken = "not json";
+    let newer = r#"{"schema_version": 2}"#;
+
+    let mut first = files.input();
+    first.rules = vec![("r.json", broken), ("r.json", newer)];
+    let mut second = files.input();
+    second.rules = vec![("r.json", newer), ("r.json", broken)];
+
+    assert_eq!(problems_of(&first), problems_of(&second));
+}
+
+#[test]
 fn a_file_that_is_not_an_object_is_malformed() {
     let files = support::files("tests/contract/data").unwrap();
     let mut input = files.input();

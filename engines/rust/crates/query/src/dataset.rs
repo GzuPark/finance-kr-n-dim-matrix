@@ -39,7 +39,7 @@ impl Matrix {
             &mut problems,
         );
         let mut rule_files: Vec<&(&str, &str)> = input.rules.iter().collect();
-        rule_files.sort_by(|left, right| left.0.cmp(right.0));
+        rule_files.sort();
         let rule_lists: Vec<(&str, Vec<Value>)> = rule_files
             .into_iter()
             .filter_map(|(name, text)| {
