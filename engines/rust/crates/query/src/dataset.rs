@@ -24,16 +24,19 @@ impl Matrix {
     pub fn new(input: &DatasetText<'_>) -> Result<Matrix, DataError> {
         let mut rules = BTreeMap::new();
         for (name, text) in &input.rules {
-            index(name, records(name, text, "rules")?, &mut rules)?;
+            let [items] = read_lists(name, text, ["rules"])?;
+            index(name, items, &mut rules)?;
         }
         let mut sources = BTreeMap::new();
-        index(
-            "sources",
-            records("sources", input.sources, "sources")?,
-            &mut sources,
+        let [items] = read_lists("sources", input.sources, ["sources"])?;
+        index("sources", items, &mut sources)?;
+        let lists = read_lists(
+            "taxonomy",
+            input.taxonomy,
+            ["accounts", "products", "metrics", "components"],
         )?;
-        let taxonomy = Taxonomy::parse(input.taxonomy)
-            .map_err(|parse| error("taxonomy", &parse.to_string()))?;
+        let taxonomy = Taxonomy::from_lists(lists)
+            .ok_or_else(|| error("taxonomy", "a member has no string id or name"))?;
         Ok(Matrix {
             taxonomy,
             rules,
@@ -79,17 +82,31 @@ fn index(
     Ok(())
 }
 
-fn records(name: &str, text: &str, key: &str) -> Result<Vec<Value>, DataError> {
+/// Reads one file and takes out the lists under `keys`.
+fn read_lists<const N: usize>(
+    input: &str,
+    text: &str,
+    keys: [&str; N],
+) -> Result<[Vec<Value>; N], DataError> {
     let mut file: Value = serde_json::from_str(text).map_err(|parse| {
         DataError::new(vec![DataProblem::InvalidJson {
-            input: name.to_owned(),
+            input: input.to_owned(),
             message: parse.to_string(),
         }])
     })?;
-    match file.get_mut(key).map(Value::take) {
-        Some(Value::Array(items)) => Ok(items),
-        _ => Err(error(name, &format!("no {key} list"))),
+    if file.get("schema_version") != Some(&Value::from(1)) {
+        return Err(DataError::new(vec![DataProblem::UnsupportedVersion {
+            input: input.to_owned(),
+        }]));
     }
+    let lists = keys.map(|key| match file.get_mut(key).map(Value::take) {
+        Some(Value::Array(items)) => Some(items),
+        _ => None,
+    });
+    if let Some((key, _)) = keys.iter().zip(&lists).find(|(_, list)| list.is_none()) {
+        return Err(error(input, &format!("no {key} list")));
+    }
+    Ok(lists.map(Option::unwrap_or_default))
 }
 
 fn error(input: &str, message: &str) -> DataError {

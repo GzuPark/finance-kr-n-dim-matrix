@@ -30,6 +30,7 @@ impl std::error::Error for DataError {}
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DataProblem {
     InvalidJson { input: String, message: String },
+    UnsupportedVersion { input: String },
     Unreadable { input: String, message: String },
 }
 
@@ -38,6 +39,9 @@ impl fmt::Display for DataProblem {
         match self {
             DataProblem::InvalidJson { input, message } => {
                 write!(formatter, "{input}: not JSON: {message}")
+            }
+            DataProblem::UnsupportedVersion { input } => {
+                write!(formatter, "{input}: schema_version is not 1")
             }
             DataProblem::Unreadable { input, message } => write!(formatter, "{input}: {message}"),
         }

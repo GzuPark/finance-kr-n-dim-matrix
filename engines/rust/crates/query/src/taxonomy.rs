@@ -1,4 +1,4 @@
-use serde::Deserialize;
+use serde_json::Value;
 
 /// The axes of the matrix, each in the order the taxonomy file lists them.
 pub struct Taxonomy {
@@ -9,21 +9,15 @@ pub struct Taxonomy {
 }
 
 impl Taxonomy {
-    pub(crate) fn parse(text: &str) -> Result<Taxonomy, serde_json::Error> {
-        let file: TaxonomyFile = serde_json::from_str(text)?;
-        let members = |list: Vec<MemberRecord>| {
-            list.into_iter()
-                .map(|record| Member {
-                    id: record.id,
-                    name: record.name,
-                })
-                .collect()
-        };
-        Ok(Taxonomy {
-            accounts: members(file.accounts),
-            products: members(file.products),
-            metrics: members(file.metrics),
-            components: members(file.components),
+    /// Builds the axes from the accounts, products, metrics and components
+    /// lists. `None` when a member has no string `id` or `name`.
+    pub(crate) fn from_lists(lists: [Vec<Value>; 4]) -> Option<Taxonomy> {
+        let [accounts, products, metrics, components] = lists.map(members);
+        Some(Taxonomy {
+            accounts: accounts?,
+            products: products?,
+            metrics: metrics?,
+            components: components?,
         })
     }
 
@@ -59,16 +53,13 @@ impl Member {
     }
 }
 
-#[derive(Deserialize)]
-struct TaxonomyFile {
-    accounts: Vec<MemberRecord>,
-    products: Vec<MemberRecord>,
-    metrics: Vec<MemberRecord>,
-    components: Vec<MemberRecord>,
-}
-
-#[derive(Deserialize)]
-struct MemberRecord {
-    id: String,
-    name: String,
+fn members(list: Vec<Value>) -> Option<Vec<Member>> {
+    list.iter()
+        .map(|item| {
+            Some(Member {
+                id: item.get("id")?.as_str()?.to_owned(),
+                name: item.get("name")?.as_str()?.to_owned(),
+            })
+        })
+        .collect()
 }
