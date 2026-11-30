@@ -58,7 +58,7 @@ pub fn rule(id: &str, fields: Value) -> Value {
     let mut rule = serde_json::json!({
         "id": id,
         "accounts": ["general"],
-        "metric": "sell_transaction_tax",
+        "metric": "sample_limit",
         "state": "unknown",
         "effective_from": "2020-01-01",
         "effective_to": null,
