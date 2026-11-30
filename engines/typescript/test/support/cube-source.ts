@@ -14,10 +14,12 @@ export type Answer = (account: string, product: string | undefined, metric: stri
 
 export const UNKNOWN: CellResult = { status: 'unknown', entries: [] };
 export const valued = (value: Value, rule_id = 'now'): CellResult => ({ status: 'resolved', entries: [{ rule_id, state: 'value', value }] });
-export const stated = (state: 'exempt' | 'deferred' | 'unlimited' | 'no_enrollment_requirement' | 'allowed' | 'not_applicable', rule_id = 'now'): CellResult => ({
+export const stated = (state: 'exempt' | 'deferred' | 'unlimited' | 'no_enrollment_requirement' | 'allowed' | 'not_applicable' | 'ineligible', rule_id = 'now'): CellResult => ({
   status: 'resolved',
   entries: [{ rule_id, state }],
 });
+/** A combination the eligibility rule makes untradable: the metric asked has no rule of its own here. */
+export const INHERITED: CellResult = { status: 'ineligible', entries: [], eligibility_rule: 'now' };
 export const RATE: Value = { type: 'rate', rate: '0.001', base: 'sale_proceeds' };
 
 const member = (id: string) => ({ id, name: `${id} 이름` });

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { createView, QueryError } from '../src/index.ts';
 import type { CellResult, CubeView, GridQuery, Point, ViewSource } from '../src/index.ts';
-import { DATE, fakeSource, plateY, RATE, stated, UNKNOWN, valued } from './support/cube-source.ts';
+import { DATE, fakeSource, INHERITED, plateY, RATE, stated, UNKNOWN, valued } from './support/cube-source.ts';
 import type { Answer, Axes } from './support/cube-source.ts';
 
 const ONE: Axes = { accounts: ['a'], products: ['p'], combination: ['m'] };
@@ -11,6 +11,9 @@ const cubeOf = (axes: Axes, answer: Answer, view?: CubeView) => createView(fakeS
 const ON_A = { mode: 'slice', axis: 'account', id: 'a' } as const;
 const onlyCell = (result: CellResult, include_pending = false) =>
   createView(fakeSource(ONE, () => result)).cube({ date: DATE, include_pending }).cells[0];
+/** Account a's cell, kept in the cube by a rule that answers account b on the same metric. */
+const besideRuled = (result: CellResult, include_pending = false) =>
+  createView(fakeSource({ ...ONE, accounts: ['a', 'b'] }, (account) => (account === 'a' ? result : valued(RATE)))).cube({ date: DATE, include_pending }).cells[0];
 
 const SHOWN: readonly (readonly [string, CellResult, string])[] = [
   ['비율', valued(RATE), 'value'],
@@ -30,16 +33,13 @@ for (const [name, result, tone] of SHOWN) {
   });
 }
 
-const EMPTY: readonly (readonly [string, CellResult])[] = [
-  ['불가', { status: 'ineligible', entries: [], eligibility_rule: 'now' }],
-  ['해당 없음', stated('not_applicable')],
-];
+test('해당 없음 칸은 빈칸이다', () => {
+  assert.deepStrictEqual(onlyCell(stated('not_applicable')), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], dimmed: false, selected: false, shape: 'empty' });
+});
 
-for (const [name, result] of EMPTY) {
-  test(`${name} 칸은 빈칸이다`, () => {
-    assert.deepStrictEqual(onlyCell(result), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], dimmed: false, selected: false, shape: 'empty' });
-  });
-}
+test('불가 칸은 빈칸이다', () => {
+  assert.deepStrictEqual(besideRuled(INHERITED), { account: 'a', product: 'p', metric: 'm', at: [-0.5, 0, 0], dimmed: false, selected: false, shape: 'empty' });
+});
 
 test('정부안으로 정한 블록은 pending 색이다', () => {
   assert.deepStrictEqual(onlyCell(valued(RATE, 'later'), true), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], dimmed: false, selected: false, shape: 'block', tone: 'pending' });
@@ -50,7 +50,7 @@ test('정부안으로 정한 비과세도 pending 색이다', () => {
 });
 
 test('정부안으로 정한 불가 칸은 빈칸 그대로이다', () => {
-  assert.deepStrictEqual(onlyCell({ status: 'ineligible', entries: [], eligibility_rule: 'later' }, true)?.shape, 'empty');
+  assert.deepStrictEqual(besideRuled({ status: 'ineligible', entries: [], eligibility_rule: 'later' }, true)?.shape, 'empty');
 });
 
 test('격자는 한 번만 읽고 날짜만 넘긴다', () => {
@@ -153,10 +153,33 @@ test('규칙 없는 칸이 섞인 항목은 모든 칸을 두고 규칙 없는 �
   ]);
 });
 
-test('불가나 해당 없음뿐인 항목은 규칙이 있는 것이므로 빠지지 않는다', () => {
+test('해당 없음뿐인 항목은 규칙이 있는 것이므로 빠지지 않는다', () => {
   const cube = cubeOf(ONE, () => stated('not_applicable'));
 
   assert.deepStrictEqual(cube.cells.map((cell) => cell.shape), ['empty']);
+});
+
+test('거래 불가를 물려받은 칸과 규칙 없는 칸뿐인 항목은 큐브에서 빠진다', () => {
+  const cube = cubeOf({ ...ONE, products: ['p', 'q'], combination: ['m', 'idle'] }, (_a, product, metric) => (metric !== 'idle' ? valued(RATE) : product === 'p' ? INHERITED : UNKNOWN));
+
+  assert.deepStrictEqual([...new Set(cube.cells.map((cell) => cell.metric))], ['m']);
+});
+
+test('자기 규칙이 불가라고 답한 칸뿐인 항목은 빠지지 않는다', () => {
+  const cube = cubeOf(ONE, () => stated('ineligible'));
+
+  assert.deepStrictEqual(cube.cells.map((cell) => cell.metric), ['m']);
+});
+
+test('거래 불가를 물려받은 칸 사이에 규칙이 답한 칸이 하나라도 있으면 항목은 모든 칸을 둔다', () => {
+  const cube = cubeOf(SMALL, (account, product, metric) => (metric === 'n' && !(account === 'a' && product === 'p') ? INHERITED : valued(RATE)));
+
+  assert.deepStrictEqual(cube.cells.filter((cell) => cell.metric === 'n').map((cell) => [cell.account, cell.product]), [
+    ['a', 'p'],
+    ['a', 'q'],
+    ['b', 'p'],
+    ['b', 'q'],
+  ]);
 });
 
 const PLATED: Axes = { ...SMALL, plate: ['fee', 'cap'] };
