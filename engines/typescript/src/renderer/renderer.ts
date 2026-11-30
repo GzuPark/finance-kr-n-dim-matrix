@@ -12,7 +12,7 @@ import { blockCells, buildCells, cellExtent } from './cells.ts';
 import type { BlockCell } from './cells.ts';
 import { disposeTree } from './dispose.ts';
 import { frameSeconds } from './spin.ts';
-import { createHighlight } from './highlight.ts';
+import { createHighlight, hoverNotice } from './highlight.ts';
 import type { Highlight } from './highlight.ts';
 import { THEME_COLORS, appearanceOf } from './palette.ts';
 import type { Appearance } from './palette.ts';
@@ -138,18 +138,18 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     return raycaster.intersectObject(blocks)[0]?.instanceId;
   };
   /** Lights the block under the pointer and tells the listener. Draws only when the block changed. */
-  const updateHover = (): void => {
+  const updateHover = (pointerMoved: boolean): void => {
     if (pointer === undefined || blocks === undefined) return;
     const index = pick(pointer.x, pointer.y);
-    const changed = index !== hovered;
-    hovered = index;
-    if (changed) {
+    const notice = hoverNotice(hovered, index, pointerMoved);
+    if (index !== hovered) {
       highlight?.light(index === undefined ? undefined : blocks, index);
+      hovered = index;
       render();
     }
     const cell = index === undefined ? undefined : blockOf[index];
-    if (cell !== undefined) hoverListener?.({ cell, x: pointer.x, y: pointer.y });
-    else if (changed) hoverListener?.(undefined);
+    if (notice === 'hit' && cell !== undefined) hoverListener?.({ cell, x: pointer.x, y: pointer.y });
+    else if (notice === 'none') hoverListener?.(undefined);
   };
   const clearHover = (): void => {
     pointer = undefined;
@@ -163,7 +163,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     if (event.pointerType === 'touch' || event.buttons !== 0) return clearHover();
     const box = canvas.getBoundingClientRect();
     pointer = { x: event.clientX - box.left, y: event.clientY - box.top };
-    updateHover();
+    updateHover(true);
   };
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerleave', clearHover);
@@ -178,7 +178,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   controls.addEventListener('change', () => {
     if (interacting) moved = true;
     render();
-    updateHover();
+    updateHover(false);
   });
   let frame: number | undefined;
   let lastFrame: number | undefined;

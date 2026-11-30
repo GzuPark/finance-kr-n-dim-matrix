@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { Color, InstancedMesh } from 'three';
 
 import { buildCells } from '../src/renderer/cells.ts';
-import { createHighlight } from '../src/renderer/highlight.ts';
+import { createHighlight, hoverNotice } from '../src/renderer/highlight.ts';
 import { TONE_COLOR } from '../src/renderer/palette.ts';
 import type { CubeCell } from '../src/view/index.ts';
 
@@ -55,4 +55,25 @@ test('같은 블록을 거듭 가리켜도 그치면 원래 색으로 돌아온�
   light(undefined, undefined);
 
   assert.equal(colorOf(mesh, 0).getHex(), TONE_COLOR.value);
+});
+
+test('포인터가 움직이면 같은 블록 위여도 알린다', () => {
+  assert.equal(hoverNotice(1, 1, true), 'hit');
+});
+
+test('포인터는 그대로이고 시점만 바뀌어 같은 블록이면 알리지 않는다', () => {
+  assert.equal(hoverNotice(1, 1, false), 'silent');
+});
+
+test('시점이 바뀌어 포인터 밑에 다른 블록이 오면 알린다', () => {
+  assert.equal(hoverNotice(1, 2, false), 'hit');
+});
+
+test('블록을 떠나면 가리킨 칸이 없다고 알린다', () => {
+  assert.equal(hoverNotice(1, undefined, true), 'none');
+  assert.equal(hoverNotice(1, undefined, false), 'none');
+});
+
+test('블록 밖에서 움직이면 알리지 않는다', () => {
+  assert.equal(hoverNotice(undefined, undefined, true), 'silent');
 });
