@@ -8,7 +8,7 @@ import { createHighlight, hoverNotice } from '../src/renderer/highlight.ts';
 import { TONE_COLOR } from '../src/renderer/palette.ts';
 import type { CubeCell } from '../src/view/index.ts';
 
-const cell = (at: CubeCell['at']): CubeCell => ({ account: 'a', product: 'p', metric: 'm', at, shape: 'block', tone: 'value' });
+const cell = (at: CubeCell['at']): CubeCell => ({ account: 'a', product: 'p', metric: 'm', at, dimmed: false, shape: 'block', tone: 'value' });
 const meshOf = (cells: readonly CubeCell[]): InstancedMesh => buildCells(cells).children.find((child): child is InstancedMesh => child instanceof InstancedMesh)!;
 const colorOf = (mesh: InstancedMesh, index: number) => mesh.getColorAt(index, new Color()) ?? new Color();
 

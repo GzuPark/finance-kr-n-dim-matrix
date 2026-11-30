@@ -42,7 +42,7 @@ export type QueryProblem = { readonly message: string } & (
   | { readonly code: 'invalid_date'; readonly key: DateKey; readonly date: string }
   | { readonly code: 'unknown_id'; readonly kind: QueryItemKind; readonly id: string }
   /** The value of a key has the wrong type, which a caller who ignores the types can pass. */
-  | { readonly code: 'invalid_argument'; readonly key: QueryKey | 'situation'; readonly expected: 'string' | 'boolean' | 'situation' | 'string[]' | 'slice' }
+  | { readonly code: 'invalid_argument'; readonly key: QueryKey | 'situation' | 'view'; readonly expected: 'string' | 'boolean' | 'situation' | 'string[]' | 'slice' | 'view' }
   /** An account-scope metric was asked with a product. */
   | { readonly code: 'product_not_allowed'; readonly metric: string; readonly product: string }
   /** A combination-scope metric was asked without a product. */
