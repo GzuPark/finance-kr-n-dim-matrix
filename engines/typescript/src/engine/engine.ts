@@ -2,7 +2,7 @@ import type { Matrix } from '../query/index.ts';
 import { createRenderer } from '../renderer/index.ts';
 import type { Appearance, Renderer } from '../renderer/index.ts';
 import { createView } from '../view/index.ts';
-import type { CubeModel, CubeView, SelectableSituation, Slice } from '../view/index.ts';
+import type { ChangedCell, CubeModel, CubeView, SelectableSituation, Slice } from '../view/index.ts';
 import { hoverNamer } from './hover.ts';
 import type { CubeHover } from './hover.ts';
 import { sameView, stepBack } from './view-state.ts';
@@ -10,6 +10,8 @@ import { sameView, stepBack } from './view-state.ts';
 export type EngineState = {
   /** The day the cube shows. */
   readonly date: string;
+  /** The day cells are compared with. Absent when nothing is compared. */
+  readonly compareDate?: string;
   /** The accounts in the cube, in taxonomy order. */
   readonly accounts: readonly string[];
   readonly autoRotate: boolean;
@@ -31,6 +33,13 @@ export type Engine = {
    * day. Throws `QueryError` for a date the query rejects and then changes nothing.
    */
   setDate(date: string): void;
+  /**
+   * Compares the cube with another day, and cells the two-date query finds a change in are marked `changed`.
+   * `undefined` stops comparing. Throws `QueryError` for a date the query rejects and then changes nothing.
+   */
+  setCompareDate(date: string | undefined): void;
+  /** The cells that changed between the comparison date and the date, for the accounts in the cube. Empty without a comparison date. */
+  changes(): readonly ChangedCell[];
   /** Throws `QueryError` for an unknown account and then changes nothing. The chosen accounts stay when the date changes. */
   setAccounts(accounts: readonly string[]): void;
   /** Looks at the whole cube, a slice pulled out of it, or a slice head-on. Throws `QueryError` for a view the cube lacks and then changes nothing. */
@@ -58,13 +67,13 @@ export type Engine = {
 };
 
 /** What the cube is asked for. `chosen` is absent until the caller picks accounts, and then the picked accounts stay across dates. */
-type Settings = { readonly date: string; readonly chosen: readonly string[] | undefined };
+type Settings = { readonly date: string; readonly compare: string | undefined; readonly chosen: readonly string[] | undefined };
 
 /** Throws `QueryError` when `date` is not a day the query accepts. */
 export function createEngine(matrix: Matrix, options: { readonly date: string }): Engine {
   const view = createView(matrix);
-  const queryOf = ({ date, chosen }: Settings) => ({ date, ...(chosen !== undefined && { accounts: chosen }) });
-  let settings: Settings = { date: options.date, chosen: undefined };
+  const queryOf = ({ date, compare, chosen }: Settings) => ({ date, ...(compare !== undefined && { compare }), ...(chosen !== undefined && { accounts: chosen }) });
+  let settings: Settings = { date: options.date, compare: undefined, chosen: undefined };
   let cube = view.cube(queryOf(settings));
   let state: EngineState = { date: settings.date, accounts: cube.accounts, autoRotate: false, frontLocked: true, view: cube.view };
   let renderer: Renderer | undefined;
@@ -82,11 +91,13 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
     renderer = undefined;
   };
 
-  /** Shows the cube of `next` and tells the listeners. */
-  const show = (next: CubeModel, changes: Partial<EngineState>): void => {
-    cube = next;
+  /** Takes `next` and the cube it asked for as the new state and tells the listeners. */
+  const show = (shown: CubeModel, next: Settings): void => {
+    settings = next;
+    cube = shown;
     renderer?.show(cube);
-    change({ ...state, ...changes, view: next.view });
+    const { date, compare } = next;
+    change({ date, ...(compare !== undefined && { compareDate: compare }), accounts: shown.accounts, autoRotate: state.autoRotate, frontLocked: state.frontLocked, view: shown.view });
   };
 
   /** `whole` shown in `wanted`, or `undefined` when the cube no longer has that account, product or metric to slice. */
@@ -96,15 +107,13 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
   /** Shows the cube of `next` in the view that is looked at, or the whole cube when that view no longer stands. The cube is computed before anything changes, so a rejected `next` leaves everything as it was. */
   const settle = (next: Settings): void => {
     const whole = view.cube(queryOf(next));
-    const shown = keeping(whole, next, state.view) ?? whole;
-    settings = next;
-    show(shown, { date: next.date, accounts: shown.accounts });
+    show(keeping(whole, next, state.view) ?? whole, next);
   };
 
   const setView = (wanted: CubeView): void => {
     const next = view.cube({ ...queryOf(settings), accounts: state.accounts, view: wanted });
     if (sameView(next.view, state.view)) return;
-    show(next, {});
+    show(next, settings);
   };
 
   return {
@@ -118,12 +127,19 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
       if (date === settings.date) return;
       settle({ ...settings, date });
     },
+    setCompareDate(compare) {
+      if (compare === settings.compare) return;
+      settle({ ...settings, compare });
+    },
     setAccounts(accounts) {
-      const next = { ...settings, chosen: accounts };
-      const whole = view.cube(queryOf(next));
+      const whole = view.cube(queryOf({ ...settings, chosen: accounts }));
       settings = { ...settings, chosen: whole.accounts };
       if (whole.accounts.join() === state.accounts.join()) return;
-      show(keeping(whole, settings, state.view) ?? whole, { accounts: whole.accounts });
+      show(keeping(whole, settings, state.view) ?? whole, settings);
+    },
+    changes() {
+      const { date, compare } = settings;
+      return compare === undefined ? [] : view.changes({ date, compare, accounts: state.accounts });
     },
     setView,
     back() {
@@ -133,7 +149,8 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
     slice(options) {
       const { view: shown } = state;
       if (shown.mode === 'full') return undefined;
-      return view.slice({ date: state.date, accounts: state.accounts, axis: shown.axis, id: shown.id, ...options });
+      const { date, compare } = settings;
+      return view.slice({ date, ...(compare !== undefined && { compare }), accounts: state.accounts, axis: shown.axis, id: shown.id, ...options });
     },
     setAutoRotate(on) {
       if (on === state.autoRotate) return;
