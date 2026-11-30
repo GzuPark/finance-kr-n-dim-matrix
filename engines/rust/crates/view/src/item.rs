@@ -27,7 +27,7 @@ pub(crate) enum Live<'m> {
 }
 
 /// A state a cell can show for an entry without a value.
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ShownState {
     Exempt,
     Deferred,
@@ -147,6 +147,18 @@ impl ShownState {
             "ineligible" => ShownState::Ineligible,
             _ => return None,
         })
+    }
+
+    /// The `kind` a cell showing this state has, CELL_VALUE.md "결과".
+    pub(crate) fn id(self) -> &'static str {
+        match self {
+            ShownState::Exempt => "exempt",
+            ShownState::Deferred => "deferred",
+            ShownState::Unlimited => "unlimited",
+            ShownState::NoEnrollmentRequirement => "no_enrollment_requirement",
+            ShownState::Allowed => "allowed",
+            ShownState::Ineligible => "ineligible",
+        }
     }
 
     /// CELL_VALUE.md "상태의 한 마디".
