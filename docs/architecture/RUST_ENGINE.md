@@ -296,8 +296,8 @@ matrix.source(id);            // 기록된 출처
 
 - `Matrix::new`는 파일의 글자를 받습니다. `rules`는 부르는 쪽이 고른 이름(보통 파일 이름)과 그 파일의 글자의 짝입니다. 이름은 오류를 알릴 때만 씁니다.
 - 규칙과 출처는 ID로 색인합니다. 같은 ID가 두 번 나오면 파일을 가로질러도 `DataError`입니다. 어느 쪽을 쓸지 고르지 않으므로 규칙 파일을 넘기는 순서는 결과를 바꾸지 않습니다. 문제 목록의 순서도 넘기는 순서와 상관없이 같습니다.
-- `taxonomy()`는 계좌, 상품, 항목, 세목을 분류 파일에 적힌 순서로 돌려줍니다. 이 순서가 축의 순서입니다. 지금은 `id`와 `name`만 읽습니다.
-- `rule(id)`와 `source(id)`는 파일에 기록된 그대로의 JSON 값(`serde_json::Value`)을 돌려줍니다. 없는 ID이면 `None`입니다. 없는 ID를 `QueryError`로 알릴지는 #100에서 정합니다.
+- `taxonomy()`는 계좌, 상품, 항목, 세목을 분류 파일에 적힌 순서로 돌려줍니다. 이 순서가 축의 순서입니다. `id`와 `name`을 읽고, 항목(`Metric`)은 `scope`(`Scope::Combination`, `Scope::Account`)도 읽습니다.
+- `rule(id)`와 `source(id)`는 파일에 기록된 그대로의 JSON 값(`serde_json::Value`)을 돌려줍니다. 없는 ID이면 `None`입니다. #100은 칸 조회의 입력만 다뤘으므로 이 둘은 그대로 `None`을 돌려줍니다. JS에서 없는 ID를 어떻게 알릴지는 #116에서 정합니다.
 - 규칙은 합칠 때 칸 조회가 읽는 타입(`src/rule.rs`의 `Rule`)으로 읽고, 기록된 값도 함께 가집니다. #97에서는 미뤘고 칸 조회(#99)에서 더했습니다.
 - 안에 무엇을 어떻게 저장하는지는 밖에 보이지 않습니다. 부르는 쪽은 위 메서드로 묻기만 합니다.
 - 합칠 수 없는 데이터는 `DataError`로 돌려줍니다. 아래 "쓸 수 없는 데이터"입니다.
@@ -316,7 +316,7 @@ matrix.source(id);            // 기록된 출처
 | `DuplicateId` | 한 종류(`IdKind`) 안에서 ID가 겹침. 규칙은 파일을 가로질러 봄 | 종류, ID, 그 ID가 나온 입력을 나온 만큼 |
 | `UnknownComponent` | 규칙이 분류에 없는 세목을 씀. `component`가 문자열이 아니면(숫자, `null`) 그 값의 JSON 글자를 세목으로 적음. `component`가 없는 규칙은 보지 않음 | 입력, 규칙 ID, 세목 |
 
-- 꼭 필요한 필드는 출처의 `id`, 분류 항목의 `id`와 `name`, 규칙에서 칸 조회가 읽는 필드입니다. 규칙은 문자열 `id`, `metric`, `state`, `effective_from`, `legal_status`, `review_status`, 문자열 배열 `accounts`, 있으면 문자열 배열인 `products`와 `conditions`, 없거나 `null`이거나 문자열인 `effective_to`이고, `state`가 `value`이면 `null`이 아닌 `value`가 있어야 합니다. TypeScript 엔진은 `id`만 봅니다. Rust 엔진은 읽은 타입을 안쪽에서 믿으므로 읽을 때 거릅니다. 스키마를 통과한 데이터는 모두 읽힙니다.
+- 꼭 필요한 필드는 출처의 `id`, 분류 항목의 `id`와 `name`, 분류의 항목(`metrics`)에서는 `combination`이나 `account`인 `scope`, 규칙에서 칸 조회가 읽는 필드입니다. 규칙은 문자열 `id`, `metric`, `state`, `effective_from`, `legal_status`, `review_status`, 문자열 배열 `accounts`, 있으면 문자열 배열인 `products`와 `conditions`, 없거나 `null`이거나 문자열인 `effective_to`이고, `state`가 `value`이면 `null`이 아닌 `value`가 있어야 합니다. TypeScript 엔진은 `id`만 봅니다. Rust 엔진은 읽은 타입을 안쪽에서 믿으므로 읽을 때 거릅니다. 스키마를 통과한 데이터는 모두 읽힙니다.
 - 문제의 순서는 분류, 출처, 이름순(이름이 같으면 글자순)의 규칙 파일에서 나온 파일의 문제, 그다음 겹치는 ID(계좌, 상품, 항목, 세목, 출처, 규칙의 차례, 한 종류 안에서는 ID순), 그다음 분류에 없는 세목(규칙 ID순, TypeScript 엔진과 같음)입니다. 규칙 파일을 넘기는 순서와 상관없이 같습니다.
 - 문제가 있는 파일은 그 뒤의 검사에 아무것도 내지 않습니다. 그 파일의 ID는 겹침을 셀 때 빠지고, 분류를 읽지 못하면 세목은 견주지 않습니다. 그래서 한 파일의 문제 때문에 엉뚱한 두 번째 문제가 따라 생기지 않습니다. 읽을 수 있는 파일끼리의 겹침은 다른 파일의 문제와 함께 알립니다.
 - 나머지는 스키마와 `tools/check-dataset.mjs`가 이미 검사합니다. 엔진이 되풀이하면 두 곳의 규칙이 어긋납니다.
@@ -333,7 +333,7 @@ matrix.source(id);            // 기록된 출처
 
 ## 칸 조회
 
-이슈 [#99](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/99)에서 만들었습니다. 규칙은 [QUERY.md](../data/QUERY.md)가 정하고, 코드는 `matrix-query`의 `src/cell.rs`와 `src/rule.rs`에 있습니다.
+이슈 [#99](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/99)에서 만들고 [#100](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/100)에서 잘못된 입력을 더했습니다. 규칙은 [QUERY.md](../data/QUERY.md)가 정하고, 코드는 `matrix-query`의 `src/cell.rs`, `src/day.rs`, `src/rule.rs`에 있습니다.
 
 ```rust
 let result = matrix.cell(&CellQuery {
@@ -343,17 +343,38 @@ let result = matrix.cell(&CellQuery {
     metric: "sell_transaction_tax",
     include_pending: false,
     include_unverified: false,
-});
+})?;
 ```
 
+- `cell`은 `Result<CellResult, QueryError>`를 돌려줍니다. QUERY.md의 "잘못된 입력"은 조회하지 않고 `QueryError`로 알립니다. 아래 "잘못된 입력"입니다.
 - 결과 `CellResult`는 `Resolved { entries }`, `Unknown`, `Ineligible { eligibility_rule }` 가운데 하나입니다. `Unknown`과 `Ineligible`의 `entries`는 길이 0인 배열의 타입이라 비어 있지 않을 수 없습니다.
 - `CellResult`와 `Entry`는 `serde::Serialize`로 계약 사례와 같은 키를 냅니다. 건에는 `rule_id`와 `state`가 늘 있고, `component`, `conditions`, `value`는 규칙에 있을 때만 있습니다. 네이티브 계약 테스트가 이 직렬화를 `tests/contract/cases.json`의 기대 결과와 견줍니다.
 - 규칙의 결과는 `Outcome`입니다. `state`가 `value`이면 값을 반드시 가지므로, 값 없는 `value`는 합칠 때 걸러집니다.
 - 정부안(`proposed`, `passed`)인지는 규칙을 읽을 때 `is_pending` 한 곳에서 정합니다. 고를 때와 나열할 때 같은 판정을 씁니다.
-- 날짜는 스키마가 `YYYY-MM-DD`로 검사하므로 글자의 순서로 견줍니다. 조회의 날짜를 검사하는 일과 잘못된 입력은 #100입니다. 지금은 올바른 입력만 받는다고 봅니다. 형식이 틀린 날짜는 글자로 견주어 틀린 기간을 고르고, 없는 ID나 계좌 단위 항목에 준 상품은 `unknown`으로 답합니다. 그래서 #100 전에는 사용자의 입력이 `cell`에 닿지 않아야 합니다. 조회를 JS에 내보이는 #116은 #100에 막혀 있습니다.
+- 규칙의 날짜는 스키마가 `YYYY-MM-DD`로 검사하고, 조회의 날짜는 검사를 통과한 `Day`만 고르기에 닿습니다. 그래서 둘을 글자의 순서로 견줍니다.
 - 거래 가능 여부의 규칙도 다른 규칙과 같은 순서(대상, 기간, 법적 상태, 검토 상태)로 고릅니다. 그래서 `include_pending`을 켜면 정부안의 `ineligible`이 칸을 거래 불가로 만들고, 현재 규칙의 건은 나오지 않습니다. QUERY.md의 "거래 불가"가 "위 순서로 먼저 고릅니다"라고 정하고, 계약 사례 `display_ineligible_by_a_proposed_rule_is_pending`과 CELL_VALUE.md 계산 순서 1이 이 경우를 정부안의 거래 불가로 보이게 합니다. 두 엔진이 같습니다.
 - 규칙은 합칠 때 나열 순서로 한 번 정렬해 둡니다. 고르기는 이 순서를 그대로 지키므로 조회마다 다시 정렬하지 않고, 거래 불가의 근거도 이 순서의 첫 규칙입니다.
 - `eligibility` 항목과 `ineligible` 상태는 조회 규칙이 직접 이름을 부르는 값이라 소스에 적습니다. REPOSITORY.md 규칙 5의 예외입니다.
+
+### 잘못된 입력
+
+이슈 [#100](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/100)에서 정했습니다. 코드는 `matrix-query`의 `src/error.rs`, `src/cell.rs`, `src/day.rs`에 있습니다.
+
+`QueryError` 하나가 찾은 문제를 모두 담습니다. `problems()`는 비어 있는 일이 없습니다. 문제는 `QueryProblem` 열거형입니다. 계약 사례가 없으므로 `tests/query_error.rs`가 확인합니다.
+
+| `QueryProblem` | 경우 | 담는 것 |
+|---|---|---|
+| `InvalidDate` | `date`가 실제 달력에 있는 `YYYY-MM-DD`가 아님. 윤년을 따짐. 숫자는 ASCII만 | 받은 날짜 |
+| `UnknownId` | 분류에 없는 계좌, 항목, 상품 | 종류(`IdKind`), ID |
+| `ProductNotAllowed` | `scope`가 `account`인 항목에 `product`를 줌 | 항목, 상품 |
+| `ProductRequired` | `scope`가 `combination`인 항목에 `product`를 주지 않음 | 항목 |
+
+- 문제의 순서는 날짜, 계좌, 항목, 상품입니다. TypeScript 엔진과 같습니다.
+- 항목이 없으면 상품이 항목에 맞는지는 따지지 않고, 준 상품이 있는지만 따집니다.
+- 계좌 단위 항목에 상품을 주면 `ProductNotAllowed`만 알리고, 그 상품이 있는지는 따지지 않습니다.
+- 검사는 `ValidCell::parse` 한 곳에서 합니다. 고르기(`resolve`)는 `ValidCell`만 받으므로 검사를 거치지 않은 질의가 닿을 수 없습니다. 날짜는 `Day`로 받고, `Day`는 `Day::parse`만 만듭니다.
+- `QueryError`는 `std::error::Error`이고, 문제마다 한 줄로 보입니다. 글은 TypeScript 엔진의 `message`와 같습니다. 다만 따옴표 안의 ID를 Rust의 `Debug`로 적으므로 이스케이프는 다를 수 있습니다. JS에서의 모양(`name`, `problems`, `code`)은 #116에서 정합니다.
+- 규칙의 계좌와 상품은 검사하지 않습니다. 데이터의 참조가 있는지는 `tools/check-dataset.mjs`의 몫입니다.
 
 ## 도구
 
