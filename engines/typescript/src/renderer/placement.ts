@@ -18,6 +18,12 @@ export function chooseEdge(scores: readonly number[], previous: number | undefin
   return best;
 }
 
+/**
+ * How good an edge is, from its score against every block and its score against the undimmed blocks alone. The
+ * first decides, and the second only breaks ties, so an arrow that cannot clear everything at least stays off the slice that is pulled out.
+ */
+export const edgeRank = (all: 0 | 1 | 2, undimmed: 0 | 1 | 2): number => all * 3 + undimmed;
+
 /** What earlier axes already hold on the screen. */
 export type Placed = {
   readonly arrows: { readonly segment: readonly [ScreenPoint, ScreenPoint]; readonly halfThickness: number }[];

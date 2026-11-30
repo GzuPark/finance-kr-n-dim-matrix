@@ -5,7 +5,7 @@ import type { AxisEdge, CubeAxis, Point } from '../view/index.ts';
 import { CELL_EDGE } from './cells.ts';
 import { projectDiscs } from './overlap.ts';
 import type { DiscPool } from './overlap.ts';
-import { chooseEdge, fitEdge } from './placement.ts';
+import { chooseEdge, edgeRank, fitEdge } from './placement.ts';
 import type { Placed } from './placement.ts';
 
 /** World height of the title sprite. The text fills about seven tenths of it. */
@@ -87,10 +87,15 @@ const back = new Vector3();
 const right = new Vector3();
 const up = new Vector3();
 
-/** One arrow and one title per axis. `blocks` are the centres of the blocks a title or arrow must not cover, and `color` is the theme's text colour. */
-export function buildAxes(axes: readonly CubeAxis[], blocks: readonly Point[], color: string): Axes {
+/**
+ * One arrow and one title per axis. `blocks` are the centres of the blocks a title or arrow must not cover, and
+ * `color` is the theme's text colour. `solid` are the blocks among them that are not faint, which an arrow stays
+ * off first when it cannot stay off all.
+ */
+export function buildAxes(axes: readonly CubeAxis[], blocks: readonly Point[], color: string, solid: readonly Point[] = blocks): Axes {
   const group = new Group();
   const pool: DiscPool = [];
+  const solidPool: DiscPool = [];
   const built: Built[] = axes.map((axis) => {
     const arrow = arrowOf(lengthOf(axis.edges[0]), color);
     const { sprite, width } = titleOf(axis.text, color);
@@ -108,12 +113,14 @@ export function buildAxes(axes: readonly CubeAxis[], blocks: readonly Point[], c
       camera.updateMatrixWorld();
       camera.matrixWorld.extractBasis(right, up, back);
       const count = projectDiscs(blocks, BLOCK_REACH, camera, pool);
+      const solidCount = solid === blocks ? count : projectDiscs(solid, BLOCK_REACH, camera, solidPool);
       const placed: Placed = { arrows: [], boxes: [] };
       for (const item of built) {
         const { axis, arrow, sprite, width } = item;
         const sizes = { title: { width, height: TITLE_HEIGHT }, gap: TITLE_GAP, clearance: TITLE_CLEARANCE, arrowReach: HEAD_RADIUS };
         const fits = axis.edges.map((edge) => fitEdge(edge, sizes, camera, pool, count, placed));
-        const chosen = chooseEdge(fits.map(({ score }) => score), item.previous);
+        const solidFits = solid === blocks ? fits : axis.edges.map((edge) => fitEdge(edge, sizes, camera, solidPool, solidCount, placed));
+        const chosen = chooseEdge(fits.map(({ score }, index) => edgeRank(score, solidFits[index]!.score)), item.previous);
         item.previous = chosen;
         const edge = axis.edges[chosen]!;
         const fit = fits[chosen]!;
