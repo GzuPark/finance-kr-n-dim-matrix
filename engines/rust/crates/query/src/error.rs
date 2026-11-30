@@ -156,8 +156,8 @@ impl std::error::Error for QueryError {}
 /// One mistake in a query, with the input it is about.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum QueryProblem {
-    /// `date` is not a real calendar day written `YYYY-MM-DD`.
-    InvalidDate { date: String },
+    /// The date under `key` is not a real calendar day written `YYYY-MM-DD`.
+    InvalidDate { key: DateKey, date: String },
     /// The data has no account, product, or metric with this ID.
     UnknownId { kind: IdKind, id: String },
     /// A product was given for a metric asked per account.
@@ -169,10 +169,10 @@ pub enum QueryProblem {
 impl fmt::Display for QueryProblem {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            QueryProblem::InvalidDate { date } => {
+            QueryProblem::InvalidDate { key, date } => {
                 write!(
                     formatter,
-                    "date {} is not a calendar day in YYYY-MM-DD",
+                    "{key} {} is not a calendar day in YYYY-MM-DD",
                     quoted(date)
                 )
             }
@@ -189,6 +189,20 @@ impl fmt::Display for QueryProblem {
                 "metric {metric} is per product, so a product is required"
             ),
         }
+    }
+}
+
+/// The query key a date was given under.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DateKey {
+    Date,
+}
+
+impl fmt::Display for DateKey {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(match self {
+            DateKey::Date => "date",
+        })
     }
 }
 
