@@ -31,6 +31,7 @@ name = "matrix-view"
 version = "0.0.0"
 dependencies = [
  "matrix-query",
+ "serde",
  "serde_json",
 ]
 
