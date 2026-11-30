@@ -25,3 +25,15 @@ fn a_read_rate_equals_only_the_same_value() {
     assert_ne!(read("3.25"), read("325"));
     assert_ne!(read("0.000000000000001"), read("0"));
 }
+
+#[test]
+fn adding_keeps_every_place_of_both_rates() {
+    let read = |text| Decimal::parse(text).unwrap();
+
+    assert_eq!(read("0.1") + read("0.25"), read("0.35"));
+    assert_eq!(
+        read("12") + read("0.000000000000001"),
+        read("12.000000000000001")
+    );
+    assert_eq!(read("0.5") + read("0.5"), read("1"));
+}

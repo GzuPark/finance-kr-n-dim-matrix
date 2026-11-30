@@ -1,3 +1,5 @@
+use std::ops::Add;
+
 /// A non-negative decimal held exactly as `units` times 10 to the power of
 /// minus `scale`.
 #[derive(Debug, Clone, Copy)]
@@ -32,6 +34,24 @@ impl Decimal {
             units,
             scale: u32::try_from(fraction.len()).ok()?,
         })
+    }
+
+    /// The units when held with `scale` places, which is at least `self.scale`.
+    fn at(self, scale: u32) -> u128 {
+        self.units * 10u128.pow(scale - self.scale)
+    }
+}
+
+/// The exact sum, held with the places of the finer of the two.
+impl Add for Decimal {
+    type Output = Decimal;
+
+    fn add(self, other: Decimal) -> Decimal {
+        let scale = self.scale.max(other.scale);
+        Decimal {
+            units: self.at(scale) + other.at(scale),
+            scale,
+        }
     }
 }
 
