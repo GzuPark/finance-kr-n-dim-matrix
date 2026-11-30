@@ -96,3 +96,39 @@ test('자동 회전이 이미 그 값이면 알리지 않는다', () => {
   engine.setAutoRotate(false);
   assert.deepEqual(heard, []);
 });
+
+function canvasWithoutWebGL(): { canvas: HTMLCanvasElement; asked: string[] } {
+  const asked: string[] = [];
+  const canvas = {
+    getContext: (kind: string) => {
+      asked.push(kind);
+      return null;
+    },
+  } as unknown as HTMLCanvasElement;
+  return { canvas, asked };
+}
+
+test('WebGL 을 얻지 못하면 붙이기는 실패를 값으로 돌려준다', () => {
+  const { canvas, asked } = canvasWithoutWebGL();
+  assert.deepEqual(engineWith().attach(canvas), { ok: false, reason: 'webgl_unavailable' });
+  assert.deepEqual(asked, ['webgl2']);
+});
+
+test('붙이기가 실패해도 엔진은 계좌와 자동 회전을 계속 바꾼다', () => {
+  const engine = engineWith();
+  engine.attach(canvasWithoutWebGL().canvas);
+  engine.setAccounts([ALL[0]!]);
+  engine.setAutoRotate(true);
+  engine.resetCamera();
+  assert.deepEqual(engine.cube.accounts, [ALL[0]]);
+  assert.equal(engine.state.autoRotate, true);
+});
+
+test('붙이지 않은 엔진의 정리와 시점 초기화는 아무 일도 하지 않고 정리는 여러 번 해도 된다', () => {
+  const engine = engineWith();
+  engine.resetCamera();
+  engine.dispose();
+  engine.dispose();
+  engine.setAccounts([ALL[0]!]);
+  assert.deepEqual(engine.state.accounts, [ALL[0]]);
+});
