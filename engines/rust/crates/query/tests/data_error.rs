@@ -134,6 +134,31 @@ fn a_rule_whose_component_the_taxonomy_lacks_is_reported() {
 }
 
 #[test]
+fn unknown_components_are_reported_in_rule_id_order() {
+    let files = support::files("tests/contract/data").unwrap();
+    let mut input = files.input();
+    input.rules = vec![
+        (
+            "a.json",
+            r#"{"schema_version": 1, "rules": [{"id": "z", "component": "x"}, {"id": "b", "component": "x"}]}"#,
+        ),
+        (
+            "b.json",
+            r#"{"schema_version": 1, "rules": [{"id": "a", "component": "x"}]}"#,
+        ),
+    ];
+
+    let rules: Vec<String> = problems_of(&input)
+        .into_iter()
+        .filter_map(|problem| match problem {
+            DataProblem::UnknownComponent { rule, .. } => Some(rule),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(rules, ["a", "b", "z"]);
+}
+
+#[test]
 fn components_are_not_checked_against_a_taxonomy_that_could_not_be_read() {
     let files = support::files("tests/contract/data").unwrap();
     let mut input = files.input();
