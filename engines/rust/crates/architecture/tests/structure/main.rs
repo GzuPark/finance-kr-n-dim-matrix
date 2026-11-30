@@ -178,6 +178,16 @@ fn a_browser_crate_reached_only_through_a_dev_dependency_is_not_a_violation() {
 }
 
 #[test]
+fn a_browser_crate_reached_only_through_a_build_dependency_is_not_a_violation() {
+    let metadata = fake::graph(
+        &[("matrix-query", &["build:codegen"])],
+        &[("codegen", &["wasm-bindgen"]), ("wasm-bindgen", &[])],
+    );
+
+    assert_eq!(crate_violations(&metadata), vec![]);
+}
+
+#[test]
 fn a_crate_that_must_not_know_the_browser_reaching_a_browser_crate_is_a_violation() {
     let metadata = fake::graph(
         &[
