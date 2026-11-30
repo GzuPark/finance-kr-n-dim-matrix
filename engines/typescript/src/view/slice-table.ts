@@ -50,6 +50,16 @@ const PLANS: Record<CubeAxisName, (id: string, shape: Shape) => TablePlan[]> = {
   },
 };
 
+/** The ids of each axis that have a slice, in the order the shape lists them. */
+export function sliceableIn(shape: Shape): Record<CubeAxisName, string[]> {
+  const has = (axis: CubeAxisName) => (id: string) => PLANS[axis](id, shape).length > 0;
+  return {
+    account: shape.accounts.filter(has('account')),
+    product: shape.products.filter(has('product')),
+    metric: [...shape.combination, ...shape.plate].filter(has('metric')),
+  };
+}
+
 /** The tables of the slice, always with accounts across when the slice has them, as the front view stands. Throws `QueryError` when the cube has no such slice. */
 export function planSlice(axis: CubeAxisName, id: string, shape: Shape): SlicePlan {
   const tables = PLANS[axis](id, shape);

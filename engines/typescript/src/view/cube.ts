@@ -2,7 +2,7 @@ import { fullView } from './cube-view.ts';
 import { keepRuled } from './input.ts';
 import { focusOn, headersOn, label } from './front.ts';
 import { notInCube, pullOut } from './slice.ts';
-import { planSlice, readingOrder } from './slice-table.ts';
+import { planSlice, readingOrder, sliceableIn } from './slice-table.ts';
 import type { CubeInput, CubeSlot } from './input.ts';
 import type { AxisEdge, CellDisplay, CubeAxis, CubeCell, CubeModel, CubeTone, CubeView, DisplayKind, Point } from './model.ts';
 import { AXIS_TITLES } from './vocabulary.ts';
@@ -55,16 +55,18 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
     ...combination.kept.map((slot) => cell(slot, down(products.indexOf(slot.product ?? ''), m), across(combination.metrics.indexOf(slot.metric), p))),
     ...plate.kept.map((slot) => cell(slot, plateY, across(plate.metrics.indexOf(slot.metric), plate.metrics.length))),
   ];
+  const shape = { accounts, products, combination: combination.metrics, plate: plate.metrics };
+  const sliceable = sliceableIn(shape);
   if (n === 0) {
     if (view.mode !== 'full') throw notInCube(view);
-    return { accounts: [], cells: [], axes: [], view: fullView(), headers: [] };
+    return { accounts: [], cells: [], axes: [], view: fullView(), sliceable, headers: [] };
   }
 
   const q = plate.metrics.length;
   const pulled = view.mode === 'full' ? placed : pullOut(placed, view, { right: (n - 1) / 2, top: (m - 1) / 2, front: (p - 1) / 2, plateFront: (q - 1) / 2 });
   const cells =
     view.mode === 'front'
-      ? label(pulled, slots.map((slot) => slot.display), readingOrder(planSlice(view.axis, view.id, { accounts, products, combination: combination.metrics, plate: plate.metrics })))
+      ? label(pulled, slots.map((slot) => slot.display), readingOrder(planSlice(view.axis, view.id, shape)))
       : pulled;
   const sliced = cells.filter((cell) => !cell.dimmed);
   const focus = view.mode === 'front' ? focusOn(view.axis, sliced) : undefined;
@@ -109,5 +111,5 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
   if (q > 0) {
     axes.push({ axis: 'metric', plate: true, text: AXIS_TITLES.plateMetric, edges: [edge(2, q, 1, [right, plateY, 0], toRight), edge(2, q, 1, [left, plateY, 0], toLeft)] });
   }
-  return { accounts: [...accounts], cells, axes: view.mode === 'front' ? [] : axes, view, ...(focus && { focus }), headers };
+  return { accounts: [...accounts], cells, axes: view.mode === 'front' ? [] : axes, view, sliceable, ...(focus && { focus }), headers };
 }
