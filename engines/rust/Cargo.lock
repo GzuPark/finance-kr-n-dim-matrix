@@ -21,6 +21,9 @@ dependencies = [
 [[package]]
 name = "matrix-query"
 version = "0.0.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "memchr"
