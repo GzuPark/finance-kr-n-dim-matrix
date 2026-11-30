@@ -51,7 +51,7 @@ export function afterShow(state: CameraState, { mode, key, drawn }: Shown): { re
   if (wasFront) {
     const back = state.returnTo;
     if (back !== undefined && back.key === key) return next({ kind: 'pose', pose: back.pose }, back.intent, undefined);
-    return next(fitFrom((back?.pose ?? now).direction), 'fitted', undefined);
+    return next(fitFrom(back?.pose.direction), 'fitted', undefined);
   }
   if (key !== state.key) return next(fitFrom(now.direction), 'fitted', undefined);
   return next({ kind: 'pose', pose: now }, state.intent, undefined);
