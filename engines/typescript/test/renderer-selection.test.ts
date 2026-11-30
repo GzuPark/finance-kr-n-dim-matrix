@@ -5,6 +5,7 @@ import { Color } from 'three';
 
 import { cellKey, placedOf } from '../src/renderer/cells.ts';
 import { THEME_COLORS, TONE_COLOR } from '../src/renderer/palette.ts';
+import { begin, frameAt } from '../src/renderer/motion.ts';
 import { createSelection, onlySelectionDiffers } from '../src/renderer/selection.ts';
 import type { CubeCell, CubeModel } from '../src/view/index.ts';
 
@@ -68,7 +69,18 @@ test('블록이 없는 빈 칸에도 윤곽선이 놓이고 움직임을 따른�
 
   assert.equal(outline.visible, true);
   assert.deepEqual(outline.position.toArray(), [4, 0, 0]);
-  assert.equal(placedOf([picked], 'full').get(cellKey(picked))?.fade, 0);
+  assert.deepEqual(placedOf([picked], 'full').get(cellKey(picked))?.at, [4, 0, 0]);
+});
+
+test('움직이는 중에 고른 빈 칸의 윤곽선도 움직임을 따라간다', () => {
+  const pose = { target: [0, 0, 0], direction: [0, 0, 1], distance: 10, up: [0, 1, 0] } as const;
+  const movement = begin({ cells: placedOf([empty([0, 0, 0], { metric: 'm' })], 'full'), pose }, { cells: placedOf([empty([4, 0, 0], { metric: 'm' })], 'slice'), pose }, 0, 100);
+  const { outline, select, follow } = createSelection('#ff0000');
+
+  select(empty([4, 0, 0], { metric: 'm', selected: true }));
+  follow(frameAt(movement, 50).cells);
+
+  assert.deepEqual(outline.position.toArray(), [2, 0, 0]);
 });
 
 test('칸의 자리를 모를 때는 선택한 칸의 자리에 놓인다', () => {
