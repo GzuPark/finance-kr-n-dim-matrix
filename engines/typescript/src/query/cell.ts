@@ -74,15 +74,20 @@ export function compareForListing(componentOrder: readonly string[]): Comparison
 
 const ELIGIBILITY = 'eligibility';
 
+const targetOf = (cell: ValidCell): Target => ({
+  date: cell.date,
+  account: cell.account.id,
+  product: cell.product?.id,
+  metric: cell.metric.id,
+  includePending: cell.includePending,
+  includeUnverified: cell.includeUnverified,
+});
+
+/** Whether a rule of the cell's own metric applies, even where an eligibility rule makes `resolveCell` answer `ineligible`. */
+export const hasOwnRule = (cell: ValidCell, source: CellSource): boolean => select(source.rules, targetOf(cell)).length > 0;
+
 export function resolveCell(cell: ValidCell, source: CellSource): Resolution {
-  const target: Target = {
-    date: cell.date,
-    account: cell.account.id,
-    product: cell.product?.id,
-    metric: cell.metric.id,
-    includePending: cell.includePending,
-    includeUnverified: cell.includeUnverified,
-  };
+  const target = targetOf(cell);
   const listing = compareForListing(source.componentOrder);
   if (cell.product !== undefined && target.metric !== ELIGIBILITY) {
     const [because] = select(source.rules, { ...target, metric: ELIGIBILITY })

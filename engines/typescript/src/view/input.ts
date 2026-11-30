@@ -7,7 +7,7 @@ export type CubeSlot = {
   readonly product?: string;
   readonly metric: string;
   readonly display: CellDisplay;
-  /** A rule of the cell's own metric answered it. */
+  /** A rule of the cell's metric answers some cell of the grid. See `ruledMetrics`. */
   readonly ruled: boolean;
 };
 
@@ -23,11 +23,21 @@ export type CubeInput = {
   readonly names: Readonly<Record<CubeAxisName, ReadonlyMap<string, string>>>;
 };
 
+type GridCell = { readonly account: string; readonly product?: string; readonly metric: string; readonly result: CellResult };
+
 /**
- * Whether a rule of the cell's own metric answered it. An `ineligible` result does not count: the query gives it only to
- * the other metrics of an untradable combination, while the eligibility metric's own answer comes back `resolved`.
+ * The metrics some rule of their own answers in the cells. A `resolved` cell counts. An `ineligible` cell counts only
+ * when `hasOwnRule` says a rule of its metric applies there: the query gives every metric of an untradable combination
+ * `ineligible`, so the status alone does not tell an inherited answer from a shadowed rule. `hasOwnRule` is asked only
+ * for metrics no `resolved` cell keeps.
  */
-export const isRuled = (result: CellResult): boolean => result.status === 'resolved';
+export function ruledMetrics(cells: readonly GridCell[], hasOwnRule: (cell: GridCell) => boolean): ReadonlySet<string> {
+  const ruled = new Set(cells.filter((cell) => cell.result.status === 'resolved').map((cell) => cell.metric));
+  for (const cell of cells) {
+    if (!ruled.has(cell.metric) && cell.result.status === 'ineligible' && hasOwnRule(cell)) ruled.add(cell.metric);
+  }
+  return ruled;
+}
 
 /** The slots of the metrics that some rule of their own answers, and those metrics in the order they first appear. */
 export function keepRuled<Slot extends Pick<CubeSlot, 'metric' | 'ruled'>>(slots: readonly Slot[]): { readonly kept: readonly Slot[]; readonly metrics: readonly string[] } {

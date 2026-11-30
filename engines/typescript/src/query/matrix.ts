@@ -2,7 +2,7 @@ import { diffGrid, grid } from './grid.ts';
 import type { GridResult } from './grid.ts';
 import { parseCellQuery, parseDiffQuery, parseGridQuery, parseDiffGridQuery, QueryError, unknownId } from './arguments.ts';
 import type { CellQuery, DiffQuery, DiffGridQuery, GridQuery, QueryItemKind } from './arguments.ts';
-import { resolveCell, toCellResult } from './cell.ts';
+import { hasOwnRule, resolveCell, toCellResult } from './cell.ts';
 import type { CellResult } from './cell.ts';
 import { diffCell } from './diff.ts';
 import type { DiffResult } from './diff.ts';
@@ -27,6 +27,11 @@ export type Matrix = {
   readonly taxonomy: Taxonomy;
   /** QUERY.md "칸 조회". Throws `QueryError` for arguments the caller can fix. */
   cell(query: CellQuery): CellResult;
+  /**
+   * Whether a rule of the queried metric itself applies to the cell on that date, chosen as `cell` chooses rules, even
+   * where `cell` answers `ineligible` because an eligibility rule makes the combination untradable. Throws as `cell` does.
+   */
+  ruled(query: CellQuery): boolean;
   grid(query: GridQuery): GridResult<CellResult>;
   diffGrid(query: DiffGridQuery): GridResult<DiffResult>;
   /** QUERY.md "두 날짜 비교". Throws `QueryError` for arguments the caller can fix. */
@@ -57,6 +62,7 @@ export function createMatrix(input: DatasetInput): Matrix {
       });
     },
     cell: (query) => toCellResult(resolveCell(parseCellQuery(dataset, query), source)),
+    ruled: (query) => hasOwnRule(parseCellQuery(dataset, query), source),
     diffGrid: (query) => diffGrid(parseDiffGridQuery(dataset, query), dataset, source),
     grid: (query) => grid(parseGridQuery(dataset, query), dataset, source),
     diff: (query) => diffCell(parseDiffQuery(dataset, query), source),

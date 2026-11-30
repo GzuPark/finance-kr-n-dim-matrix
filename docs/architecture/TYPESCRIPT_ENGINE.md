@@ -150,6 +150,7 @@ createMatrix({ taxonomy, sources, rules: { 'isa.json': isa, 'fees.json': fees } 
 |---|---|
 | `taxonomy` | 계좌, 상품, 항목, 세목을 분류 파일에 적힌 순서로 돌려줌. 축의 순서입니다. 읽을 때마다 새로 복사합니다 |
 | `cell(query)` | 칸 조회 |
+| `ruled(query)` | 그 칸에 조회한 항목 자신의 규칙이 있는지. 거래 불가에 가린 규칙도 셉니다 |
 | `diff(query)` | 한 칸을 두 날짜에 견주어 달라진 건을 알림 |
 | `grid(query)` | 전체 또는 한 축을 고정한 단면의 칸을 조회 |
 | `diffGrid(query)` | 전체 또는 단면의 모든 칸을 두 날짜에 견줌 |
@@ -216,6 +217,7 @@ if (result.status === 'resolved') for (const entry of result.entries) matrix.rul
 - `cell`의 키는 [QUERY.md](../data/QUERY.md)와 `tests/contract/cases.json`의 `query`(`type` 제외)와 같습니다. 이름을 바꿔 옮기는 코드가 없습니다. `include_pending`과 `include_unverified`의 기본은 `false`입니다.
 - 결과는 `status`로 나뉘는 합 타입입니다. `resolved`는 건이 하나 이상이고, `unknown`은 비어 있고, `ineligible`은 비어 있으면서 `eligibility_rule`을 가집니다. 건에 없는 키는 없는 채로 두며 `undefined`로 채우지 않습니다.
 - 건에 없는 정보(출처, 법적 상태, 날짜 기준)는 `matrix.rule(entry.rule_id)`로 읽습니다.
+- `ruled`는 `cell`과 같은 인자를 받고 같은 `QueryError`를 던집니다. `cell`이 규칙을 고르는 단계(대상, 기간, `include_pending`, `include_unverified`)를 그대로 거쳐 조회한 항목의 규칙이 하나라도 남으면 `true`입니다. `cell`과 달리 `eligibility`의 불가를 먼저 보지 않습니다. 그래서 `cell`이 `ineligible`로 답하는 칸에서도 그 항목 자신의 규칙이 있는지 알 수 있습니다. `cell`, `diff`, `grid`, `diffGrid`의 결과는 바뀌지 않습니다. `ruled`는 계약 사례에 없는 TypeScript 엔진의 질문이고, 화면이 항목을 남길지 정할 때 씁니다(아래 "큐브 API").
 - 정부안은 법적 상태가 `proposed`나 `passed`인 규칙입니다. 걸러내는 단계와 나열 순서가 같은 판정을 씁니다.
 - `state`, `legal_status`, `review_status`, `situation`, 비율의 `base`의 허용 값은 `src/query/rule.ts`의 목록에서 타입을 만들고, `test/vocabulary.test.ts`가 그 목록이 `schemas/rules.schema.json`과 같은지 검사합니다.
 
@@ -317,7 +319,7 @@ view.display({ date: '2026-01-01', account: 'general', product: 'kr_stock_kospi'
 view.displayTable({ date: '2026-01-01', cells: [{ account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' }] });
 ```
 
-- `createView(source)`는 `View`를 돌려줍니다. `source`는 `Matrix`의 `cell`, `grid`, `rule`, `taxonomy`만 있으면 됩니다. `grid`는 큐브가 씁니다. `Matrix`가 그대로 들어가고, 테스트는 같은 모양의 가짜 객체를 넣을 수 있습니다. `view`가 `source`를 부르는 곳은 `view.ts` 한 파일입니다.
+- `createView(source)`는 `View`를 돌려줍니다. `source`는 `Matrix`의 `cell`, `grid`, `rule`, `ruled`, `taxonomy`만 있으면 됩니다. `grid`와 `ruled`는 큐브와 단면이 씁니다. `Matrix`가 그대로 들어가고, 테스트는 같은 모양의 가짜 객체를 넣을 수 있습니다. `view`가 `source`를 부르는 곳은 `view.ts` 한 파일입니다.
 - `display(query)`는 칸 하나의 `CellDisplay`를, `displayTable(query)`는 칸의 목록을 읽는 순서로 받아 각주 번호를 매긴 `DisplayTable`을 돌려줍니다. 계약 사례의 `display`와 `display_table`이 두 함수에 대응합니다.
 - `display`의 입력은 칸 조회의 입력에 `situation`을 더한 것입니다. `displayTable`은 `date`, `situation`, `include_pending`, `include_unverified`를 칸들이 함께 쓰고, 칸마다 `account`, `product`, `metric`을 받습니다.
 - `View.situations`는 화면에서 고를 수 있는 상황의 목록입니다. 읽을 때마다 새로 복사합니다.
@@ -373,7 +375,7 @@ engine.dispose();
 - `CubeModel`은 `accounts`(큐브에 든 계좌), `cells`, `axes`, `view`, `headers`입니다. 칸은 좌표의 ID, 자리 `at`, 모양(`block` 또는 `empty`)을 가지고, 블록만 색의 이름 `tone`을 가집니다. 빈칸에 색이 있는 상태는 타입이 막습니다. 빈칸도 자리와 함께 모델에 남습니다.
 - 자리는 칸 하나가 1인 단위이고 큐브의 가운데가 원점입니다. 계좌는 x, 상품은 y, 항목은 z입니다. 첫 상품이 위, 첫 항목이 뒤입니다. 항목은 z가 커지는 쪽으로 분류의 순서대로 놓이고 계좌 단위 항목도 같습니다. 계좌 단위 항목의 칸은 단면에 딸려 올 때만 있고, 가장 아래 상품 줄 바로 아래(칸의 4분의 1만큼 틈을 둔 높이, `src/view/cube.ts`의 `PLATE_DROP`)에서 계좌와 x를 함께 씁니다.
 - 표시의 종류에서 모양과 색으로 가는 길은 `DisplayKind`를 키로 하는 표 하나입니다. 종류를 더하면 표에 적기 전에는 컴파일되지 않습니다.
-- 그 항목의 규칙이 답한 칸(`status: 'resolved'`)이 하나도 없는 항목은 모델에서 빠집니다. 규칙 없음(`status: 'unknown'`)과 거래 불가(`status: 'ineligible'`)는 그 항목의 답이 아닙니다. 거래 불가는 거래할 수 없는 조합의 다른 항목이 `eligibility` 규칙에서 물려받는 결과이기 때문입니다. `eligibility` 자신의 불가는 `resolved`의 `ineligible` 건으로 오므로 항목을 남깁니다. 해당 없음이나 다른 상태의 건도 규칙이 있는 것이므로 항목을 남깁니다. 판정은 `src/view/input.ts`의 `isRuled` 하나이고, 큐브의 칸, `sliceable`, 단면의 표가 모두 이것을 씁니다.
+- 그 항목 자신의 규칙이 답한 칸이 하나도 없는 항목은 모델에서 빠집니다. `status: 'resolved'`인 칸은 그 항목의 규칙이 답한 것입니다. `eligibility` 자신의 불가도 `resolved`의 `ineligible` 건으로 오고, 해당 없음이나 다른 상태의 건도 규칙이 있는 것이므로 항목을 남깁니다. 규칙 없음(`status: 'unknown'`)은 답이 아닙니다. 거래 불가(`status: 'ineligible'`)는 거래할 수 없는 조합의 모든 항목이 `eligibility` 규칙에서 물려받는 결과라서 상태만으로는 답인지 알 수 없습니다. 그래서 `Matrix.ruled`가 그 칸에 항목 자신의 규칙이 있다고 할 때만 답으로 셉니다. 거래 불가에 가린 규칙은 `tools/check-dataset.mjs`가 `data/`에서 막지만 `createMatrix`는 막지 않기 때문입니다. `ruled`는 `resolved` 칸으로 이미 남은 항목에는 묻지 않습니다. 판정은 `src/view/input.ts`의 `ruledMetrics` 하나이고, 큐브의 칸, `sliceable`, 단면의 표가 모두 이것을 씁니다.
 - 축(`CubeAxis`)은 큐브에 이름이 없는 대신 축마다 제목과 화살표 하나를 놓으려고 모델이 내놓는 것입니다. 계좌, 상품, 조합 항목의 차례입니다. 조합 항목이 하나도 없으면 축이 모델에 없고, 계좌 단위 항목에는 어느 보기에서도 축이 없습니다(한 줄 위의 화살표는 길이가 칸 하나라서 정보가 없습니다). 제목 `text`는 고정된 낱말(`vocabulary.ts`의 `AXIS_TITLES`)입니다. 축은 후보 `edges`를 하나 이상, 앞쪽이 더 바람직한 차례로 가집니다. 후보는 화살표의 `from`과 `to`, 칸에서 바깥을 가리키는 방향 `away`입니다. 화살표는 축과 나란하고, 축의 차례대로 첫 칸의 줄에서 마지막 칸의 줄까지 양쪽으로 칸 반 개씩 더 뻗습니다. 칸이 하나뿐인 축도 길이가 한 칸입니다. 제목은 화살표에서 `away` 쪽에 놓입니다. 계좌의 후보는 큐브 위의 뒤쪽과 앞쪽, 상품은 큐브의 네 세로 모서리, 조합 항목은 왼쪽 위와 오른쪽 아래를 비롯한 네 곳입니다. 어느 후보를 쓸지는 렌더러가 화면에서 보고 정합니다.
 - 칸은 좌표로 가리킵니다. 좌표는 바뀌지 않으므로 따로 ID를 만들지 않고 `CellRef`(`account`, 있으면 `product`, `metric`)가 칸의 ID입니다. `view.cube`는 `selection`(`CellRef`)을 받아 그 칸의 `selected`를 `true`로 둡니다. 흐려진 칸, 모델에 없는 칸(넣지 않은 계좌, 뺀 항목, 보기에 나오지 않는 판의 칸), 모양이 틀린 값은 어느 칸도 선택하지 않으며 오류도 아닙니다. 블록이 없는 빈 칸은 고를 수 있습니다. 계산은 `src/view/selection.ts`의 함수 하나입니다.
 - 렌더러가 알아야 하는 것은 이 모델이 전부입니다. 렌더러에는 계좌 이름도 축의 크기도 없습니다.

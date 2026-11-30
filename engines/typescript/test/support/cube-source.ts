@@ -24,7 +24,7 @@ export const RATE: Value = { type: 'rate', rate: '0.001', base: 'sale_proceeds' 
 
 const member = (id: string) => ({ id, name: `${id} 이름` });
 
-/** A source whose grid has the given axes and whose cells come from `answer`. It follows the real grid order. */
+/** A source whose grid has the given axes and whose cells come from `answer`. It follows the real grid order. No `ineligible` answer hides a rule of its own metric. */
 export function fakeSource(axes: Axes, answer: Answer, asked: GridQuery[] = []): ViewSource {
   const metrics = [
     ...axes.combination.map((id) => ({ ...member(id), scope: 'combination' as const })),
@@ -51,6 +51,7 @@ export function fakeSource(axes: Axes, answer: Answer, asked: GridQuery[] = []):
       return result;
     },
     rule: (id) => ({ legal_status: id === 'later' ? 'proposed' : 'enacted' }) as Rule,
+    ruled: () => false,
   };
 }
 
