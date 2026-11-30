@@ -20,6 +20,14 @@ pub struct DataError {
     pub message: String,
 }
 
+impl std::fmt::Display for DataError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "{}: {}", self.input, self.message)
+    }
+}
+
+impl std::error::Error for DataError {}
+
 pub struct Matrix {
     taxonomy: Taxonomy,
     rules: BTreeMap<String, Value>,
