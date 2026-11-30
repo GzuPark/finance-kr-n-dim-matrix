@@ -26,7 +26,7 @@ pub(crate) struct ValidCell<'a> {
 }
 
 /// The account, product, and metric of a query, checked against the
-/// taxonomy. Only `Target::check` makes one.
+/// taxonomy. Only `Target::check` and `Target::of` make one.
 #[derive(Clone, Copy)]
 pub(crate) struct Target<'a> {
     account: &'a str,
@@ -75,6 +75,20 @@ impl<'a> ValidCell<'a> {
 }
 
 impl<'a> Target<'a> {
+    /// A target taken from the taxonomy itself, so it needs no check. The
+    /// product is given exactly when the metric's scope is `combination`.
+    pub(crate) fn of(
+        account: &'a Member,
+        product: Option<&'a Member>,
+        metric: &'a Metric,
+    ) -> Target<'a> {
+        Target {
+            account: account.id(),
+            product: product.map(Member::id),
+            metric: metric.id(),
+        }
+    }
+
     /// The target, or `None` after reporting every problem in the order
     /// account, metric, product.
     pub(crate) fn check(

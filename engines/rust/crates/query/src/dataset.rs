@@ -5,6 +5,7 @@ use serde_json::{Map, Value};
 use crate::cell::{CellQuery, CellResult, ValidCell, resolve, select};
 use crate::diff::{self, DiffQuery, DiffResult};
 use crate::error::{DataError, DataProblem, IdKind, Place, QueryError};
+use crate::grid::{self, GridQuery, GridResult};
 use crate::rule::Rule;
 use crate::taxonomy::{Member, Metric, Taxonomy};
 
@@ -119,6 +120,11 @@ impl Matrix {
             &self.rules,
             &ValidCell::parse(&self.taxonomy, query)?,
         )))
+    }
+
+    /// Many cells of one date at once, each as `cell` answers it.
+    pub fn grid(&self, query: &GridQuery<'_>) -> Result<GridResult, QueryError> {
+        grid::grid(&self.taxonomy, &self.rules, query)
     }
 
     /// How one cell differs between two dates, as `docs/data/QUERY.md`
