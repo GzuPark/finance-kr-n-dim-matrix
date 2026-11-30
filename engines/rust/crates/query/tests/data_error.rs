@@ -192,12 +192,29 @@ fn a_component_that_is_not_a_string_is_unknown() {
 }
 
 #[test]
-fn a_schema_version_written_as_1_0_is_version_1() {
+fn a_schema_version_that_json_reads_as_1_is_version_1() {
+    let files = support::files("tests/contract/data").unwrap();
+    for version in ["1.0", "1e0", "1.0000000000000001"] {
+        let text = format!(r#"{{"schema_version": {version}, "rules": []}}"#);
+        let mut input = files.input();
+        input.rules = vec![("a.json", &text)];
+
+        assert_eq!(problems_of(&input), vec![], "{version}");
+    }
+}
+
+#[test]
+fn a_schema_version_near_but_not_1_is_unsupported() {
     let files = support::files("tests/contract/data").unwrap();
     let mut input = files.input();
-    input.rules = vec![("a.json", r#"{"schema_version": 1.0, "rules": []}"#)];
+    input.rules = vec![("a.json", r#"{"schema_version": 1.1, "rules": []}"#)];
 
-    assert_eq!(problems_of(&input), vec![]);
+    assert_eq!(
+        problems_of(&input),
+        vec![DataProblem::UnsupportedVersion {
+            input: "a.json".to_owned()
+        }]
+    );
 }
 
 #[test]

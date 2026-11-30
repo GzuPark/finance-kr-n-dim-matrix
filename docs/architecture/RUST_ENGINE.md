@@ -311,7 +311,7 @@ matrix.source(id);            // 기록된 출처
 | `DataProblem` | 경우 | 담는 것 |
 |---|---|---|
 | `InvalidJson` | 글자가 JSON이 아님 | 입력, 파서의 메시지 |
-| `UnsupportedVersion` | 파일의 `schema_version`이 1이 아님. `1.0`은 1로 봄. 목록은 보지 않음 | 입력 |
+| `UnsupportedVersion` | 파일의 `schema_version`이 1이 아님. JSON의 수로 읽어 1이면 1로 봄. `1.0`, `1e0`, 부동소수로 1로 반올림되는 `1.0000000000000001`이 여기에 들고, `JSON.parse`를 쓰는 TypeScript 엔진과 데이터 검사(ajv의 `const: 1`)도 같게 봄. 목록은 보지 않음 | 입력 |
 | `MalformedFile` | 파일이 객체가 아님(`Place::File`). 목록이 없거나 배열이 아님(`Place::List`). 항목이 객체가 아니거나 꼭 필요한 문자열 필드가 없음(`Place::Item`, 목록마다 처음 하나만) | 입력, 자리 |
 | `DuplicateId` | 한 종류(`IdKind`) 안에서 ID가 겹침. 규칙은 파일을 가로질러 봄 | 종류, ID, 그 ID가 나온 입력을 나온 만큼 |
 | `UnknownComponent` | 규칙이 분류에 없는 세목을 씀. `component`가 문자열이 아니면(숫자, `null`) 그 값의 JSON 글자를 세목으로 적음. `component`가 없는 규칙은 보지 않음 | 입력, 규칙 ID, 세목 |

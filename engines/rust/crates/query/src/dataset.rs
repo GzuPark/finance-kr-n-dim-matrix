@@ -208,7 +208,8 @@ fn read_lists<const N: usize>(
     }
 }
 
-/// JSON has one kind of number, so `1.0` is the same version as `1`.
+/// Reads the version as a JSON number, like `JSON.parse` and the schema
+/// check do, so `1.0` and values that round to 1 are version 1.
 fn is_one(version: &Value) -> bool {
     version.as_f64() == Some(1.0)
 }
