@@ -1,3 +1,5 @@
+use crate::error::{DateKey, QueryProblem};
+
 /// A real calendar day written `YYYY-MM-DD`. Only `Day::parse` makes one, so
 /// a query never selects by a date that is not a day.
 #[derive(Clone, Copy)]
@@ -19,6 +21,22 @@ impl<'a> Day<'a> {
         (1..=days_in(year, month)?)
             .contains(&day)
             .then_some(Day(text))
+    }
+
+    /// The day, or `None` after reporting the text given under `key`.
+    pub(crate) fn check(
+        key: DateKey,
+        text: &'a str,
+        problems: &mut Vec<QueryProblem>,
+    ) -> Option<Day<'a>> {
+        let day = Day::parse(text);
+        if day.is_none() {
+            problems.push(QueryProblem::InvalidDate {
+                key,
+                date: text.to_owned(),
+            });
+        }
+        day
     }
 
     /// `YYYY-MM-DD`, so text order is date order.

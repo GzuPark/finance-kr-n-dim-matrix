@@ -17,14 +17,21 @@ pub struct CellQuery<'a> {
 }
 
 /// A query whose inputs passed the checks of `docs/data/QUERY.md`
-/// "잘못된 입력". Only `ValidCell::parse` makes one.
+/// "잘못된 입력". Only `ValidCell::parse` and `ValidCell::on` make one.
 pub(crate) struct ValidCell<'a> {
     date: Day<'a>,
+    target: Target<'a>,
+    include_pending: bool,
+    include_unverified: bool,
+}
+
+/// The account, product, and metric of a query, checked against the
+/// taxonomy. Only `Target::check` makes one.
+#[derive(Clone, Copy)]
+pub(crate) struct Target<'a> {
     account: &'a str,
     product: Option<&'a str>,
     metric: &'a str,
-    include_pending: bool,
-    include_unverified: bool,
 }
 
 impl<'a> ValidCell<'a> {
@@ -33,43 +40,75 @@ impl<'a> ValidCell<'a> {
         query: &CellQuery<'a>,
     ) -> Result<ValidCell<'a>, QueryError> {
         let mut problems = Vec::new();
-        let date = Day::parse(query.date);
-        if date.is_none() {
-            problems.push(QueryProblem::InvalidDate {
-                key: DateKey::Date,
-                date: query.date.to_owned(),
-            });
-        }
-        let account = find(
-            taxonomy.accounts(),
-            Member::id,
-            IdKind::Account,
+        let date = Day::check(DateKey::Date, query.date, &mut problems);
+        let target = Target::check(
+            taxonomy,
             query.account,
-            &mut problems,
-        );
-        let metric = find(
-            taxonomy.metrics(),
-            Metric::id,
-            IdKind::Metric,
+            query.product,
             query.metric,
             &mut problems,
         );
-        let fits = product_fits(
-            taxonomy.products(),
-            metric.map(Metric::scope),
-            query,
-            &mut problems,
-        );
-        let (Some(date), Some(_), true) = (date, account, fits) else {
+        let (Some(date), Some(target)) = (date, target) else {
             return Err(QueryError::new(problems));
         };
-        Ok(ValidCell {
+        Ok(ValidCell::on(
             date,
-            account: query.account,
-            product: query.product,
-            metric: query.metric,
-            include_pending: query.include_pending,
-            include_unverified: query.include_unverified,
+            target,
+            query.include_pending,
+            query.include_unverified,
+        ))
+    }
+
+    pub(crate) fn on(
+        date: Day<'a>,
+        target: Target<'a>,
+        include_pending: bool,
+        include_unverified: bool,
+    ) -> ValidCell<'a> {
+        ValidCell {
+            date,
+            target,
+            include_pending,
+            include_unverified,
+        }
+    }
+}
+
+impl<'a> Target<'a> {
+    /// The target, or `None` after reporting every problem in the order
+    /// account, metric, product.
+    pub(crate) fn check(
+        taxonomy: &Taxonomy,
+        account: &'a str,
+        product: Option<&'a str>,
+        metric: &'a str,
+        problems: &mut Vec<QueryProblem>,
+    ) -> Option<Target<'a>> {
+        let known_account = find(
+            taxonomy.accounts(),
+            Member::id,
+            IdKind::Account,
+            account,
+            problems,
+        );
+        let known_metric = find(
+            taxonomy.metrics(),
+            Metric::id,
+            IdKind::Metric,
+            metric,
+            problems,
+        );
+        let fits = product_fits(
+            taxonomy.products(),
+            known_metric.map(Metric::scope),
+            metric,
+            product,
+            problems,
+        );
+        (known_account.is_some() && fits).then_some(Target {
+            account,
+            product,
+            metric,
         })
     }
 }
@@ -80,13 +119,14 @@ impl<'a> ValidCell<'a> {
 fn product_fits(
     products: &[Member],
     scope: Option<Scope>,
-    query: &CellQuery<'_>,
+    metric: &str,
+    product: Option<&str>,
     problems: &mut Vec<QueryProblem>,
 ) -> bool {
     let exists = |product, problems: &mut Vec<QueryProblem>| {
         find(products, Member::id, IdKind::Product, product, problems).is_some()
     };
-    match (scope, query.product) {
+    match (scope, product) {
         (None, Some(product)) => {
             exists(product, problems);
             false
@@ -94,14 +134,14 @@ fn product_fits(
         (None, None) => false,
         (Some(Scope::Account), Some(product)) => {
             problems.push(QueryProblem::ProductNotAllowed {
-                metric: query.metric.to_owned(),
+                metric: metric.to_owned(),
                 product: product.to_owned(),
             });
             false
         }
         (Some(Scope::Combination), None) => {
             problems.push(QueryProblem::ProductRequired {
-                metric: query.metric.to_owned(),
+                metric: metric.to_owned(),
             });
             false
         }
@@ -188,7 +228,8 @@ pub(crate) fn resolve<'a>(
     rules: impl Iterator<Item = &'a Rule> + Clone,
     query: &ValidCell<'_>,
 ) -> CellResult {
-    if query.product.is_some() && query.metric != ELIGIBILITY {
+    let target = query.target;
+    if target.product.is_some() && target.metric != ELIGIBILITY {
         let ineligible = rules
             .clone()
             .filter(|rule| targets(rule, query, ELIGIBILITY))
@@ -201,7 +242,7 @@ pub(crate) fn resolve<'a>(
         }
     }
     let entries: Vec<Entry> = rules
-        .filter(|rule| targets(rule, query, query.metric))
+        .filter(|rule| targets(rule, query, target.metric))
         .map(entry)
         .collect();
     if entries.is_empty() {
@@ -213,13 +254,16 @@ pub(crate) fn resolve<'a>(
 
 /// Whether `rule` is selected for the query's cell, asked about `metric`.
 fn targets(rule: &Rule, query: &ValidCell<'_>, metric: &str) -> bool {
-    let product = match (query.product, &rule.products) {
+    let product = match (query.target.product, &rule.products) {
         (None, None) => true,
         (Some(product), Some(products)) => products.iter().any(|item| item == product),
         _ => false,
     };
     rule.metric == metric
-        && rule.accounts.iter().any(|account| account == query.account)
+        && rule
+            .accounts
+            .iter()
+            .any(|account| account == query.target.account)
         && product
         && in_period(rule, query.date)
         && (query.include_pending || !rule.pending)
