@@ -9,8 +9,28 @@ export const TONE_COLOR: Record<CubeTone, number> = {
   pending: 0xcc79a7,
 };
 
-export const BACKGROUND = 0x11151c;
-export const BACKGROUND_TOP = '#16213a';
-export const BACKGROUND_BOTTOM = '#05070b';
-export const BACKGROUND_GLOW = 'rgba(70, 100, 190, 0.28)';
-export const LABEL_COLOR = '#e8edf3';
+/** Which kind of page the cube sits on, and whether the page shows through behind it. */
+export type Appearance = {
+  /** Sets the label colour and the colours of a filled background. Default `'dark'`. */
+  readonly theme?: 'dark' | 'light';
+  /** `'transparent'` lets the page behind the canvas show through. Default `'filled'`. */
+  readonly background?: 'filled' | 'transparent';
+};
+
+export type Theme = NonNullable<Appearance['theme']>;
+
+export function appearanceOf(appearance: Appearance | undefined): Required<Appearance> {
+  return { theme: appearance?.theme ?? 'dark', background: appearance?.background ?? 'filled' };
+}
+
+/** A new theme has to fill every field before the code compiles. */
+export const THEME_COLORS: Record<Theme, { readonly label: string; readonly background: { readonly flat: number; readonly top: string; readonly bottom: string; readonly glow: string; readonly glowEdge: string } }> = {
+  dark: {
+    label: '#e8edf3',
+    background: { flat: 0x11151c, top: '#16213a', bottom: '#05070b', glow: 'rgba(70, 100, 190, 0.28)', glowEdge: 'rgba(70, 100, 190, 0)' },
+  },
+  light: {
+    label: '#1a2233',
+    background: { flat: 0xf3f6fa, top: '#ffffff', bottom: '#e6ebf3', glow: 'rgba(255, 255, 255, 0.9)', glowEdge: 'rgba(255, 255, 255, 0)' },
+  },
+};

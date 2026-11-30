@@ -114,6 +114,11 @@ test('WebGL 을 얻지 못하면 붙이기는 실패를 값으로 돌려준다',
   assert.deepEqual(asked, ['webgl2']);
 });
 
+test('모습을 골라서 붙여도 WebGL 을 얻지 못하면 실패를 값으로 돌려준다', () => {
+  const { canvas } = canvasWithoutWebGL();
+  assert.deepEqual(engineWith().attach(canvas, { theme: 'light', background: 'transparent' }), { ok: false, reason: 'webgl_unavailable' });
+});
+
 test('붙이기가 실패해도 엔진은 계좌와 자동 회전을 계속 바꾼다', () => {
   const engine = engineWith();
   engine.attach(canvasWithoutWebGL().canvas);
