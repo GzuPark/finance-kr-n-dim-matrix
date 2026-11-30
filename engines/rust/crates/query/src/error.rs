@@ -196,12 +196,16 @@ impl fmt::Display for QueryProblem {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DateKey {
     Date,
+    From,
+    To,
 }
 
 impl fmt::Display for DateKey {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
             DateKey::Date => "date",
+            DateKey::From => "from",
+            DateKey::To => "to",
         })
     }
 }
