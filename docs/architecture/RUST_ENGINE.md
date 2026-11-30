@@ -423,7 +423,7 @@ let result = matrix.grid(&GridQuery {
 
 ## 항목 자신의 규칙
 
-이슈 [#103](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/103)에서 만들었습니다. 큐브와 표에 남길 항목을 정합니다([DISPLAY.md](../view/DISPLAY.md)의 "표의 모양"). 코드는 `matrix-query`에 있습니다. 판단이 규칙만 보므로 조회 crate에 두고, 큐브, 표, 고를 수 있는 단면의 목록이 모두 이것을 씁니다.
+이슈 [#103](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/103)에서 만들었습니다. 큐브와 표에 남길 항목을 정합니다([DISPLAY.md](../view/DISPLAY.md)의 "표의 모양"). 코드는 `matrix-query`에 있습니다. 판단이 규칙만 보므로 조회 crate에 둡니다. 아직 부르는 곳은 없습니다. 단면의 값(#109)과 화면 모델(#110)이 이것을 불러, 큐브, 표, 고를 수 있는 단면의 목록이 같은 판단 하나를 쓰게 합니다.
 
 ```rust
 let ruled = matrix.ruled(&cell_query)?;
@@ -440,7 +440,7 @@ let metrics = matrix.ruled_metrics(&RuledMetricsQuery {
 - `RuledMetricsQuery`에는 단면이 없습니다. 항목이 남는지는 넣은 계좌의 모든 상품을 보고 정하므로, 단면이 이 판단을 바꾸지 못하게 타입에서 뺐습니다. 계좌를 고르는 규칙과 오류는 `grid`와 같고, 두 조회가 같은 함수를 씁니다.
 - TypeScript 엔진은 화면 쪽(`ruledMetrics`)에서 격자의 칸 상태를 보고 `resolved`가 아닌 칸에만 `ruled`를 묻습니다. Rust는 판단을 조회 안에 두므로 칸마다 바로 규칙을 봅니다. `resolved`인 칸은 자신의 규칙이 있는 칸이고 `unknown`인 칸은 없는 칸이라 결과는 같습니다.
 - `cell`, `grid`, `diff`의 결과는 바뀌지 않습니다. 두 조회는 계약 사례에 없습니다.
-- `tests/ruled.rs`가 고정된 데이터에 규칙을 넣어 경우마다 확인하고, 실제 데이터에서 남는 항목을 규칙 파일에서 구한 기대값과 견줍니다. 실제 데이터에서 빠지는 항목이 있는지도 봅니다.
+- `tests/ruled.rs`가 고정된 데이터에 규칙을 넣어 경우마다 확인하고, 실제 데이터에서 남는 항목을 규칙 파일에서 구한 기대값과 견줍니다. 빠지는 항목이 있다는 단언은 두지 않습니다. 데이터가 모든 항목의 규칙을 갖추면 엔진이 그대로여도 실패하기 때문입니다.
 
 ## 도구
 
