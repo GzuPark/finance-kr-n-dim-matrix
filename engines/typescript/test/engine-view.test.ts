@@ -247,3 +247,42 @@ test('넣은 계좌가 바뀌면 단면의 값도 새 계좌로 읽는다', () =
 
   assert.deepStrictEqual(engine.slice()?.combination?.columns.map((column) => column.id), [A]);
 });
+
+test('정면의 회전 잠금은 처음에 켜져 있다', () => {
+  assert.equal(createEngine(matrix, { date: DATE }).state.frontLocked, true);
+});
+
+test('회전 잠금을 바꾸면 상태가 바뀌고 한 번 알린다', () => {
+  const { engine, heard } = engineWithHeard();
+
+  engine.setFrontLocked(false);
+
+  assert.equal(engine.state.frontLocked, false);
+  assert.deepStrictEqual(heard.map((state) => state.frontLocked), [false]);
+  assert.equal(heard[0], engine.state);
+});
+
+test('같은 회전 잠금을 다시 정하면 알리지 않는다', () => {
+  const { engine, heard } = engineWithHeard();
+
+  engine.setFrontLocked(true);
+  engine.setFrontLocked(false);
+  engine.setFrontLocked(false);
+
+  assert.equal(heard.length, 1);
+});
+
+test('회전 잠금은 보기를 바꾸고 되돌려도 그대로이다', () => {
+  const { engine } = engineWithHeard();
+  engine.setFrontLocked(false);
+
+  engine.setView(front('metric', M));
+  engine.back();
+  engine.back();
+  assert.equal(engine.state.frontLocked, false);
+
+  engine.setFrontLocked(true);
+  engine.setView(front('account', A));
+  engine.back();
+  assert.equal(engine.state.frontLocked, true);
+});
