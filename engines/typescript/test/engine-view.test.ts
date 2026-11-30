@@ -245,5 +245,5 @@ test('넣은 계좌가 바뀌면 단면의 값도 새 계좌로 읽는다', () =
   engine.setView(slice('metric', kept));
   engine.setAccounts([A]);
 
-  assert.deepStrictEqual(engine.slice()?.combination?.rows.map((row) => row.id), [A]);
+  assert.deepStrictEqual(engine.slice()?.combination?.columns.map((column) => column.id), [A]);
 });

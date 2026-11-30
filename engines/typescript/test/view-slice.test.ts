@@ -89,25 +89,25 @@ test('계좌의 단면은 상품 × 조합 항목의 표와 한 줄짜리 계좌
   assert.deepStrictEqual(footnotes, []);
 });
 
-test('상품의 단면은 계좌 × 조합 항목의 표뿐이다', () => {
+test('상품의 단면은 조합 항목 × 계좌의 표뿐이다', () => {
   const slice = fake().slice({ date: DATE, axis: 'product', id: 'q' });
 
   assert.ok(slice.account === undefined && !('account' in slice));
-  assert.deepStrictEqual([slice.combination?.rowAxis, slice.combination?.columnAxis, ids(slice.combination!.rows), ids(slice.combination!.columns)], ['account', 'metric', ['a', 'b'], ['m', 'n']]);
+  assert.deepStrictEqual([slice.combination?.rowAxis, slice.combination?.columnAxis, ids(slice.combination!.rows), ids(slice.combination!.columns)], ['metric', 'account', ['m', 'n'], ['a', 'b']]);
 });
 
-test('조합 항목의 단면은 계좌 × 상품의 표뿐이다', () => {
+test('조합 항목의 단면은 상품 × 계좌의 표뿐이다', () => {
   const slice = fake().slice({ date: DATE, axis: 'metric', id: 'n' });
 
   assert.ok(!('account' in slice));
-  assert.deepStrictEqual([slice.combination?.rowAxis, slice.combination?.columnAxis, ids(slice.combination!.rows), ids(slice.combination!.columns)], ['account', 'product', ['a', 'b'], ['p', 'q', 'r']]);
+  assert.deepStrictEqual([slice.combination?.rowAxis, slice.combination?.columnAxis, ids(slice.combination!.rows), ids(slice.combination!.columns)], ['product', 'account', ['p', 'q', 'r'], ['a', 'b']]);
 });
 
-test('계좌 단위 항목의 단면은 계좌 × 그 항목의 표뿐이다', () => {
+test('계좌 단위 항목의 단면은 그 항목 한 줄에 계좌가 열인 표뿐이다', () => {
   const slice = fake().slice({ date: DATE, axis: 'metric', id: 'cap' });
 
   assert.ok(!('combination' in slice));
-  assert.deepStrictEqual([slice.account?.rowAxis, slice.account?.columnAxis, ids(slice.account!.rows), ids(slice.account!.columns)], ['account', 'metric', ['a', 'b'], ['cap']]);
+  assert.deepStrictEqual([slice.account?.rowAxis, slice.account?.columnAxis, ids(slice.account!.rows), ids(slice.account!.columns)], ['metric', 'account', ['cap'], ['a', 'b']]);
 });
 
 test('행과 열의 이름은 분류의 이름이다', () => {
@@ -121,7 +121,7 @@ test('칸은 행과 열의 자리에 있다', () => {
   const view = fake((account, product, metric) => (metric === 'gone' ? UNKNOWN : valued({ type: 'amount', amount: account === 'a' ? 1000 : 2000, currency: 'KRW' })));
   const { combination } = view.slice({ date: DATE, axis: 'metric', id: 'm' });
 
-  assert.deepStrictEqual(combination?.cells.map((row) => row.map((cell) => cell.text)), [['1,000원', '1,000원', '1,000원'], ['2,000원', '2,000원', '2,000원']]);
+  assert.deepStrictEqual(combination?.cells.map((row) => row.map((cell) => cell.text)), [['1,000원', '2,000원'], ['1,000원', '2,000원'], ['1,000원', '2,000원']]);
 });
 
 test('규칙이 없는 항목은 단면에서도 빠지고 그 칸이 규칙 없음인 계좌의 단면에도 항목이 남는다', () => {
@@ -131,8 +131,8 @@ test('규칙이 없는 항목은 단면에서도 빠지고 그 칸이 규칙 없
   assert.deepStrictEqual(view.slice({ date: DATE, axis: 'account', id: 'a' }).combination?.cells.map((row) => row[1]?.kind), ['blank', 'blank', 'blank']);
 });
 
-test('넣은 계좌만 표의 행이 된다', () => {
-  assert.deepStrictEqual(ids(fake().slice({ date: DATE, accounts: ['b'], axis: 'metric', id: 'm' }).combination!.rows), ['b']);
+test('넣은 계좌만 표의 열이 된다', () => {
+  assert.deepStrictEqual(ids(fake().slice({ date: DATE, accounts: ['b'], axis: 'metric', id: 'm' }).combination!.columns), ['b']);
 });
 
 test('각주 번호는 두 표를 하나로 이어 조합 표가 먼저이다', () => {
