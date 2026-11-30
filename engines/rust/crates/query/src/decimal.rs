@@ -1,5 +1,3 @@
-use std::ops::{Add, Mul};
-
 /// The most places after the point a rate may have.
 const MAX_RATE_SCALE: u32 = 15;
 
@@ -58,9 +56,30 @@ impl Decimal {
         self.scale
     }
 
+    /// The exact sum, held with the places of the finer of the two. `None`
+    /// when it does not fit in `u128`; data that `Matrix::new` accepts never
+    /// gets there by the steps of CELL_VALUE.md.
+    pub fn checked_add(self, other: Decimal) -> Option<Decimal> {
+        let scale = self.scale.max(other.scale);
+        Some(Decimal {
+            units: self.at(scale)?.checked_add(other.at(scale)?)?,
+            scale,
+        })
+    }
+
+    /// The exact product, held with the places of both together. `None` as
+    /// for `checked_add`.
+    pub fn checked_mul(self, other: Decimal) -> Option<Decimal> {
+        Some(Decimal {
+            units: self.units.checked_mul(other.units)?,
+            scale: self.scale.checked_add(other.scale)?,
+        })
+    }
+
     /// The units when held with `scale` places, which is at least `self.scale`.
-    fn at(self, scale: u32) -> u128 {
-        self.units * 10u128.pow(scale - self.scale)
+    fn at(self, scale: u32) -> Option<u128> {
+        self.units
+            .checked_mul(10u128.checked_pow(scale.checked_sub(self.scale)?)?)
     }
 }
 
@@ -80,31 +99,6 @@ impl RateSum {
 
     pub(crate) fn within_limit(&self) -> bool {
         self.0 <= MAX_CELL_RATE_SUM * 10u128.pow(MAX_RATE_SCALE)
-    }
-}
-
-/// The exact sum, held with the places of the finer of the two.
-impl Add for Decimal {
-    type Output = Decimal;
-
-    fn add(self, other: Decimal) -> Decimal {
-        let scale = self.scale.max(other.scale);
-        Decimal {
-            units: self.at(scale) + other.at(scale),
-            scale,
-        }
-    }
-}
-
-/// The exact product, held with the places of both together.
-impl Mul for Decimal {
-    type Output = Decimal;
-
-    fn mul(self, other: Decimal) -> Decimal {
-        Decimal {
-            units: self.units * other.units,
-            scale: self.scale + other.scale,
-        }
     }
 }
 
