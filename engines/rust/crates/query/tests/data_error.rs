@@ -1,6 +1,7 @@
 mod support;
 
 use matrix_query::{DataProblem, DatasetText, IdKind, Matrix, Place};
+use serde_json::json;
 
 fn malformed(input: &str, place: Place) -> DataProblem {
     DataProblem::MalformedFile {
@@ -58,12 +59,12 @@ fn duplicate(kind: IdKind, id: &str, inputs: &[&str]) -> DataProblem {
 #[test]
 fn a_rule_id_in_two_files_names_both_files_in_either_order() {
     let files = support::files("tests/contract/data").unwrap();
-    let a = r#"{"schema_version": 1, "rules": [{"id": "shared"}]}"#;
-    let b = r#"{"schema_version": 1, "rules": [{"id": "shared"}]}"#;
+    let a = support::rules_file(&[support::rule("shared", json!({}))]);
+    let b = a.clone();
 
     for rules in [
-        vec![("a.json", a), ("b.json", b)],
-        vec![("b.json", b), ("a.json", a)],
+        vec![("a.json", a.as_str()), ("b.json", b.as_str())],
+        vec![("b.json", b.as_str()), ("a.json", a.as_str())],
     ] {
         let mut input = files.input();
         input.rules = rules;
@@ -77,9 +78,9 @@ fn a_rule_id_in_two_files_names_both_files_in_either_order() {
 #[test]
 fn a_duplicate_id_reads_as_its_inputs_then_what_repeats() {
     let files = support::files("tests/contract/data").unwrap();
-    let rules = r#"{"schema_version": 1, "rules": [{"id": "shared"}]}"#;
+    let rules = support::rules_file(&[support::rule("shared", json!({}))]);
     let mut input = files.input();
-    input.rules = vec![("a.json", rules), ("b.json", rules)];
+    input.rules = vec![("a.json", &rules), ("b.json", &rules)];
 
     let message = Matrix::new(&input).err().unwrap().to_string();
 
@@ -115,10 +116,10 @@ fn ids_repeated_within_one_kind_are_duplicates_of_that_kind() {
 #[test]
 fn duplicates_among_readable_files_are_reported_next_to_other_problems() {
     let files = support::files("tests/contract/data").unwrap();
-    let good = r#"{"schema_version": 1, "rules": [{"id": "shared"}]}"#;
-    let broken = r#"{"schema_version": 1, "rules": [{"id": "shared"}, {}]}"#;
+    let good = support::rules_file(&[support::rule("shared", json!({}))]);
+    let broken = support::rules_file(&[support::rule("shared", json!({})), json!({})]);
     let mut input = files.input();
-    input.rules = vec![("a.json", good), ("b.json", good), ("c.json", broken)];
+    input.rules = vec![("a.json", &good), ("b.json", &good), ("c.json", &broken)];
 
     assert_eq!(
         problems_of(&input),
@@ -133,10 +134,11 @@ fn duplicates_among_readable_files_are_reported_next_to_other_problems() {
 fn a_rule_whose_component_the_taxonomy_lacks_is_reported() {
     let files = support::files("tests/contract/data").unwrap();
     let mut input = files.input();
-    input.rules = vec![(
-        "a.json",
-        r#"{"schema_version": 1, "rules": [{"id": "r", "component": "no_such_component"}]}"#,
-    )];
+    let rules = support::rules_file(&[support::rule(
+        "r",
+        json!({"component": "no_such_component"}),
+    )]);
+    input.rules = vec![("a.json", &rules)];
 
     assert_eq!(
         problems_of(&input),
@@ -152,16 +154,12 @@ fn a_rule_whose_component_the_taxonomy_lacks_is_reported() {
 fn unknown_components_are_reported_in_rule_id_order() {
     let files = support::files("tests/contract/data").unwrap();
     let mut input = files.input();
-    input.rules = vec![
-        (
-            "a.json",
-            r#"{"schema_version": 1, "rules": [{"id": "z", "component": "x"}, {"id": "b", "component": "x"}]}"#,
-        ),
-        (
-            "b.json",
-            r#"{"schema_version": 1, "rules": [{"id": "a", "component": "x"}]}"#,
-        ),
-    ];
+    let first = support::rules_file(&[
+        support::rule("z", json!({"component": "x"})),
+        support::rule("b", json!({"component": "x"})),
+    ]);
+    let second = support::rules_file(&[support::rule("a", json!({"component": "x"}))]);
+    input.rules = vec![("a.json", &first), ("b.json", &second)];
 
     let rules: Vec<String> = problems_of(&input)
         .into_iter()
@@ -178,10 +176,11 @@ fn components_are_not_checked_against_a_taxonomy_that_could_not_be_read() {
     let files = support::files("tests/contract/data").unwrap();
     let mut input = files.input();
     input.taxonomy = r#"{"schema_version": 2}"#;
-    input.rules = vec![(
-        "a.json",
-        r#"{"schema_version": 1, "rules": [{"id": "r", "component": "no_such_component"}]}"#,
-    )];
+    let rules = support::rules_file(&[support::rule(
+        "r",
+        json!({"component": "no_such_component"}),
+    )]);
+    input.rules = vec![("a.json", &rules)];
 
     assert_eq!(
         problems_of(&input),
@@ -209,10 +208,11 @@ fn rule_files_sharing_a_name_report_problems_in_the_same_order_either_way() {
 fn a_component_that_is_not_a_string_is_unknown() {
     let files = support::files("tests/contract/data").unwrap();
     let mut input = files.input();
-    input.rules = vec![(
-        "a.json",
-        r#"{"schema_version": 1, "rules": [{"id": "n", "component": 5}, {"id": "z", "component": null}]}"#,
-    )];
+    let rules = support::rules_file(&[
+        support::rule("n", json!({"component": 5})),
+        support::rule("z", json!({"component": null})),
+    ]);
+    input.rules = vec![("a.json", &rules)];
 
     assert_eq!(
         problems_of(&input),
