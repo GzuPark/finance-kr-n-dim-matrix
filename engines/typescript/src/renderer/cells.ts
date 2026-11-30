@@ -2,6 +2,7 @@ import { Color, Group, InstancedBufferAttribute, InstancedMesh, MeshPhysicalMate
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 import type { CubeCell, CubeView, Point } from '../view/index.ts';
+import { GONE_FADE } from './motion.ts';
 import type { Placed } from './motion.ts';
 import { TONE_COLOR } from './palette.ts';
 
@@ -11,8 +12,7 @@ export const CELL_EDGE = 0.8;
 /** How much of a block shows once it is faint. */
 export const FAINT_OPACITY = 0.12;
 
-/** `Placed.fade` of a block that is not drawn at all. Between `FAINT_FADE` and this, a block is fainter than faint. */
-export const GONE_FADE = 2;
+/** Between `FAINT_FADE` and `GONE_FADE`, a block is fainter than faint. */
 const FAINT_FADE = 1;
 
 /** How much of a block shows at `fade`: all of it at 0, `FAINT_OPACITY` at 1 and nothing at `GONE_FADE`. */
@@ -59,6 +59,8 @@ export function placedOf(cells: readonly CubeCell[], mode: CubeView['mode']): Ma
 
 export type Blocks = {
   readonly group: Group;
+  /** The blocks it can draw, in the order of the instances. */
+  readonly cells: readonly BlockCell[];
   readonly solid: InstancedMesh;
   readonly faint: InstancedMesh;
   /**
@@ -90,6 +92,7 @@ export function createBlocks(cells: readonly CubeCell[]): Blocks {
   const color = new Color();
   return {
     group,
+    cells: all,
     solid,
     faint,
     place(placed) {

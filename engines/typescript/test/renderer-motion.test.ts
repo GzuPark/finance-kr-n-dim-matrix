@@ -54,10 +54,49 @@ test('시간이 0이면 곧바로 마지막 모습이다', () => {
   assert.equal(finished(movement, 100), true);
 });
 
-test('새 칸은 처음부터 마지막 자리에 있고 사라진 칸은 나오지 않는다', () => {
-  const to = frame({ a: { at: [0, 0, 4], fade: 0 }, c: { at: [5, 5, 5], fade: 1 } });
-  const now = frameAt(begin(FROM, to, 0, DURATION), 100);
-  assert.deepEqual(now.cells.get('c'), { at: [5, 5, 5], fade: 1 });
+const GONE = 2;
+const PLAIN = frame({ a: { at: [0, 0, 0], fade: 0 } });
+
+test('새 칸은 마지막 자리에서 보이지 않는 데서 시작해 서서히 나타난다', () => {
+  const to = frame({ a: { at: [0, 0, 0], fade: 0 }, c: { at: [5, 5, 5], fade: 0 } });
+  const movement = begin(PLAIN, to, 0, DURATION);
+
+  assert.deepEqual(frameAt(movement, 0).cells.get('c'), { at: [5, 5, 5], fade: GONE });
+  assert.deepEqual(frameAt(movement, DURATION / 2).cells.get('c'), { at: [5, 5, 5], fade: GONE / 2 });
+  assert.deepEqual(frameAt(movement, DURATION).cells.get('c'), { at: [5, 5, 5], fade: 0 });
+});
+
+test('사라지는 칸은 제자리에서 서서히 옅어지다 끝나면 나오지 않는다', () => {
+  const from = frame({ a: { at: [0, 0, 0], fade: 0 }, b: { at: [1, 0, 0], fade: 0 } });
+  const movement = begin(from, PLAIN, 0, DURATION);
+
+  assert.deepEqual(frameAt(movement, 0).cells.get('b'), { at: [1, 0, 0], fade: 0 });
+  assert.deepEqual(frameAt(movement, DURATION / 2).cells.get('b'), { at: [1, 0, 0], fade: GONE / 2 });
+  assert.equal(frameAt(movement, DURATION).cells.has('b'), false);
+});
+
+test('이미 흐린 칸이 사라질 때는 그 흐림에서 이어서 옅어진다', () => {
+  const from = frame({ b: { at: [1, 0, 0], fade: 1 } });
+  const middle = frameAt(begin(from, frame({}), 0, DURATION), DURATION / 2);
+
+  assert.equal(middle.cells.get('b')?.fade, 1.5);
+});
+
+test('반쯤 나타난 칸이 새 목표에 없으면 그 불투명도에서 사라지기 시작한다', () => {
+  const first = begin(PLAIN, frame({ a: { at: [0, 0, 0], fade: 0 }, c: { at: [5, 5, 5], fade: 0 } }), 0, DURATION);
+  const seen = frameAt(first, DURATION / 2).cells.get('c');
+  const second = retarget(first, DURATION / 2, PLAIN, DURATION);
+
+  assert.deepEqual(frameAt(second, DURATION / 2).cells.get('c'), seen);
+  assert.ok((frameAt(second, DURATION / 2 + 100).cells.get('c')?.fade ?? 0) > (seen?.fade ?? 0));
+  assert.equal(frameAt(second, DURATION / 2 + DURATION).cells.has('c'), false);
+});
+
+test('시간이 0이면 나타나는 칸은 곧바로 있고 사라지는 칸은 곧바로 없다', () => {
+  const movement = begin(frame({ b: { at: [1, 0, 0], fade: 0 } }), frame({ c: { at: [5, 5, 5], fade: 0 } }), 0, 0);
+  const now = frameAt(movement, 0);
+
+  assert.deepEqual(now.cells.get('c'), { at: [5, 5, 5], fade: 0 });
   assert.equal(now.cells.has('b'), false);
 });
 
