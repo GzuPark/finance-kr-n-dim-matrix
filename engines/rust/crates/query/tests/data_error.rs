@@ -258,6 +258,42 @@ fn a_schema_version_near_but_not_1_is_unsupported() {
 }
 
 #[test]
+fn a_rule_without_the_fields_a_query_reads_is_malformed() {
+    let files = support::files("tests/contract/data").unwrap();
+    let mut no_metric = support::rule("no_metric", json!({}));
+    if let Some(fields) = no_metric.as_object_mut() {
+        fields.remove("metric");
+    }
+    let broken = [
+        ("a.json", no_metric),
+        (
+            "b.json",
+            support::rule("no_value", json!({"state": "value"})),
+        ),
+        (
+            "c.json",
+            support::rule("bad_products", json!({"products": "kr_stock_kospi"})),
+        ),
+    ];
+    let texts: Vec<(&str, String)> = broken
+        .iter()
+        .map(|(name, rule)| (*name, support::rules_file(std::slice::from_ref(rule))))
+        .collect();
+    let mut input = files.input();
+    input.rules = texts
+        .iter()
+        .map(|(name, text)| (*name, text.as_str()))
+        .collect();
+
+    assert_eq!(
+        problems_of(&input),
+        ["a.json", "b.json", "c.json"]
+            .map(|name| malformed(name, item("rules", 0)))
+            .to_vec()
+    );
+}
+
+#[test]
 fn a_file_that_is_not_an_object_is_malformed() {
     let files = support::files("tests/contract/data").unwrap();
     let mut input = files.input();

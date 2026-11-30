@@ -1,0 +1,65 @@
+use serde_json::Value;
+
+/// A rule as a query reads it, next to the rule as recorded.
+pub(crate) struct Rule {
+    pub(crate) id: String,
+    pub(crate) accounts: Vec<String>,
+    pub(crate) products: Option<Vec<String>>,
+    pub(crate) metric: String,
+    /// Only a string component is kept. A rule whose `component` is another
+    /// value never reaches a query, because merging reports it as unknown.
+    pub(crate) component: Option<String>,
+    pub(crate) outcome: Outcome,
+    pub(crate) conditions: Option<Vec<String>>,
+    pub(crate) recorded: Value,
+}
+
+/// What a rule says about its cell. A `value` state always carries its value.
+pub(crate) enum Outcome {
+    Value(Value),
+    State(String),
+}
+
+impl Rule {
+    /// Reads a recorded rule, only if every field a query reads has its type.
+    pub(crate) fn read(recorded: Value) -> Option<Rule> {
+        let state = text(&recorded, "state")?;
+        let outcome = if state == "value" {
+            Outcome::Value(recorded.get("value")?.clone())
+        } else {
+            Outcome::State(state)
+        };
+        Some(Rule {
+            id: text(&recorded, "id")?,
+            accounts: texts(recorded.get("accounts")?)?,
+            products: optional(&recorded, "products", texts)?,
+            metric: text(&recorded, "metric")?,
+            component: recorded
+                .get("component")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            outcome,
+            conditions: optional(&recorded, "conditions", texts)?,
+            recorded,
+        })
+    }
+}
+
+fn text(value: &Value, key: &str) -> Option<String> {
+    value.get(key)?.as_str().map(str::to_owned)
+}
+
+fn texts(list: &Value) -> Option<Vec<String>> {
+    list.as_array()?
+        .iter()
+        .map(|item| item.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// `Some(None)` when the key is absent, `None` when it is present but unreadable.
+fn optional<T>(value: &Value, key: &str, read: fn(&Value) -> Option<T>) -> Option<Option<T>> {
+    match value.get(key) {
+        None => Some(None),
+        Some(field) => read(field).map(Some),
+    }
+}

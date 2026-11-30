@@ -2,7 +2,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
+use crate::cell::{CellQuery, CellResult, resolve};
 use crate::error::{DataError, DataProblem, IdKind, Place};
+use crate::rule::Rule;
 use crate::taxonomy::{Member, Taxonomy};
 
 /// The files the caller read, as text. `rules` pairs a name the caller chose
@@ -15,7 +17,7 @@ pub struct DatasetText<'a> {
 
 pub struct Matrix {
     taxonomy: Taxonomy,
-    rules: BTreeMap<String, Value>,
+    rules: BTreeMap<String, Rule>,
     sources: BTreeMap<String, Value>,
 }
 
@@ -40,14 +42,11 @@ impl Matrix {
         );
         let mut rule_files: Vec<&(&str, &str)> = input.rules.iter().collect();
         rule_files.sort();
-        let rule_lists: Vec<(&str, Vec<Record>)> = rule_files
+        let rule_lists: Vec<(&str, Vec<Rule>)> = rule_files
             .into_iter()
             .filter_map(|(name, text)| {
-                keep(
-                    read_lists(name, text, ["rules"], Record::read),
-                    &mut problems,
-                )
-                .map(|[records]| (*name, records))
+                keep(read_lists(name, text, ["rules"], Rule::read), &mut problems)
+                    .map(|[rules]| (*name, rules))
             })
             .collect();
         if let Some(lists) = &taxonomy {
@@ -66,11 +65,9 @@ impl Matrix {
         }
         problems.extend(duplicates(
             IdKind::Rule,
-            rule_lists.iter().flat_map(|(name, records)| {
-                records
-                    .iter()
-                    .map(move |record| (*name, record.id.as_str()))
-            }),
+            rule_lists
+                .iter()
+                .flat_map(|(name, rules)| rules.iter().map(move |rule| (*name, rule.id.as_str()))),
         ));
         if let Some([_, _, _, components]) = &taxonomy {
             problems.extend(unknown_components(components, &rule_lists));
@@ -83,8 +80,15 @@ impl Matrix {
 
         Ok(Matrix {
             taxonomy: Taxonomy::from_lists(taxonomy),
-            rules: by_id(rule_lists.into_iter().flat_map(|(_, records)| records)),
-            sources: by_id(source_list),
+            rules: rule_lists
+                .into_iter()
+                .flat_map(|(_, rules)| rules)
+                .map(|rule| (rule.id.clone(), rule))
+                .collect(),
+            sources: source_list
+                .into_iter()
+                .map(|record| (record.id, record.value))
+                .collect(),
         })
     }
 
@@ -94,17 +98,21 @@ impl Matrix {
 
     /// The rule with this ID, as recorded in its file.
     pub fn rule(&self, id: &str) -> Option<&Value> {
-        self.rules.get(id)
+        self.rules.get(id).map(|rule| &rule.recorded)
     }
 
     /// The source with this ID, as recorded in the sources file.
     pub fn source(&self, id: &str) -> Option<&Value> {
         self.sources.get(id)
     }
+
+    /// The rules that apply to one cell, as `docs/data/QUERY.md` selects them.
+    pub fn cell(&self, query: &CellQuery<'_>) -> CellResult {
+        resolve(self.rules.values(), query)
+    }
 }
 
-/// A rule or source as recorded, read only if it is an object with a string
-/// `id`.
+/// A source as recorded, read only if it is an object with a string `id`.
 struct Record {
     id: String,
     value: Value,
@@ -120,13 +128,6 @@ impl Record {
 /// The read value, or `None` after moving its problems into `problems`.
 fn keep<T>(read: Result<T, Vec<DataProblem>>, problems: &mut Vec<DataProblem>) -> Option<T> {
     read.map_err(|found| problems.extend(found)).ok()
-}
-
-fn by_id(records: impl IntoIterator<Item = Record>) -> BTreeMap<String, Value> {
-    records
-        .into_iter()
-        .map(|record| (record.id, record.value))
-        .collect()
 }
 
 /// Each ID that appears more than once among `ids`, with every input it
@@ -149,27 +150,24 @@ fn duplicates<'a>(kind: IdKind, ids: impl Iterator<Item = (&'a str, &'a str)>) -
 
 /// Each rule whose `component` is not one of the taxonomy's components, in
 /// rule ID order.
-fn unknown_components(
-    components: &[Member],
-    rule_lists: &[(&str, Vec<Record>)],
-) -> Vec<DataProblem> {
+fn unknown_components(components: &[Member], rule_lists: &[(&str, Vec<Rule>)]) -> Vec<DataProblem> {
     let known: BTreeSet<&str> = components.iter().map(Member::id).collect();
-    let mut rules: Vec<(&str, &Record)> = rule_lists
+    let mut rules: Vec<(&str, &Rule)> = rule_lists
         .iter()
-        .flat_map(|(name, records)| records.iter().map(move |record| (*name, record)))
+        .flat_map(|(name, rules)| rules.iter().map(move |rule| (*name, rule)))
         .collect();
-    rules.sort_by_key(|(name, record)| (record.id.as_str(), *name));
+    rules.sort_by_key(|(name, rule)| (rule.id.as_str(), *name));
     rules
         .into_iter()
-        .filter_map(|(name, record)| {
-            let component = match record.value.get("component")? {
+        .filter_map(|(name, rule)| {
+            let component = match rule.recorded.get("component")? {
                 Value::String(text) if known.contains(text.as_str()) => return None,
                 Value::String(text) => text.clone(),
                 other => other.to_string(),
             };
             Some(DataProblem::UnknownComponent {
                 input: name.to_owned(),
-                rule: record.id.clone(),
+                rule: rule.id.clone(),
                 component,
             })
         })
