@@ -6,6 +6,8 @@ export type CubeSlot = {
   readonly product?: string;
   readonly metric: string;
   readonly display: CellDisplay;
+  /** No rule answered the cell. Its display is blank, as is the display of a cell with entries that show nothing. */
+  readonly unknown: boolean;
 };
 
 export type CubeInput = {
@@ -40,10 +42,12 @@ function look(display: CellDisplay): Appearance {
 
 export function layoutCube(input: CubeInput): CubeModel {
   const { accounts, products } = input;
-  const metrics = [...new Set(input.combination.map((slot) => slot.metric))];
+  const answered = new Set(input.combination.filter((slot) => !slot.unknown).map((slot) => slot.metric));
+  const ruled = input.combination.filter((slot) => answered.has(slot.metric));
+  const metrics = [...new Set(ruled.map((slot) => slot.metric))];
   const across = (index: number, count: number) => index - (count - 1) / 2;
   const down = (index: number, count: number) => (count - 1) / 2 - index;
-  const cells = input.combination.map((slot): CubeCell => ({
+  const cells = ruled.map((slot): CubeCell => ({
     account: slot.account,
     ...(slot.product !== undefined && { product: slot.product }),
     metric: slot.metric,

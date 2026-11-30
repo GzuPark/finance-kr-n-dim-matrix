@@ -137,3 +137,71 @@ test('돌려받은 큐브를 고쳐도 다음 큐브에 영향이 없다', () =>
   assert.deepStrictEqual(view.cube({ date: DATE }).cells.length, 1);
   assert.deepStrictEqual(view.cube({ date: DATE }).accounts, ['a']);
 });
+
+const SMALL: Axes = { accounts: ['a', 'b'], products: ['p', 'q'], combination: ['m', 'n'] };
+const positions = (cube: ReturnType<typeof cubeOf>) => cube.cells.map(({ account, product, metric, at }) => [account, product, metric, ...at]);
+
+test('계좌는 가로, 상품은 세로, 항목은 앞뒤로 놓고 큐브의 가운데가 원점이다', () => {
+  const cube = cubeOf(SMALL, () => valued(RATE));
+
+  assert.deepStrictEqual(positions(cube), [
+    ['a', 'p', 'm', -0.5, 0.5, 0.5],
+    ['a', 'p', 'n', -0.5, 0.5, -0.5],
+    ['a', 'q', 'm', -0.5, -0.5, 0.5],
+    ['a', 'q', 'n', -0.5, -0.5, -0.5],
+    ['b', 'p', 'm', 0.5, 0.5, 0.5],
+    ['b', 'p', 'n', 0.5, 0.5, -0.5],
+    ['b', 'q', 'm', 0.5, -0.5, 0.5],
+    ['b', 'q', 'n', 0.5, -0.5, -0.5],
+  ]);
+});
+
+test('칸이 셋씩이면 가운데 칸이 원점에 놓인다', () => {
+  const cube = cubeOf({ accounts: ['a', 'b', 'c'], products: ['p', 'q', 'r'], combination: ['m', 'n', 'o'] }, () => valued(RATE));
+
+  assert.deepStrictEqual(cube.cells.find((cell) => cell.account === 'b' && cell.product === 'q' && cell.metric === 'n')?.at, [0, 0, 0]);
+});
+
+test('큐브의 계좌는 격자가 알린 계좌이다', () => {
+  assert.deepStrictEqual(cubeOf(SMALL, () => valued(RATE)).accounts, ['a', 'b']);
+});
+
+test('넣을 계좌를 정하면 그 계좌만 놓는다', () => {
+  const cube = createView(fakeSource(SMALL, () => valued(RATE))).cube({ date: DATE, accounts: ['b'] });
+
+  assert.deepStrictEqual(cube.accounts, ['b']);
+  assert.deepStrictEqual(new Set(cube.cells.map((cell) => cell.account)), new Set(['b']));
+  assert.deepStrictEqual(cube.cells.find((cell) => cell.product === 'p' && cell.metric === 'm')?.at, [0, 0.5, 0.5]);
+});
+
+test('계좌를 하나도 넣지 않으면 큐브가 비어 있다', () => {
+  const cube = createView(fakeSource(SMALL, () => valued(RATE))).cube({ date: DATE, accounts: [] });
+
+  assert.deepStrictEqual(cube, { accounts: [], cells: [], labels: [] });
+});
+
+test('모든 칸이 규칙 없음인 항목은 큐브에서 빠지고 남은 항목이 다시 자리를 잡는다', () => {
+  const cube = cubeOf({ ...ONE, combination: ['m', 'empty', 'n'] }, (_a, _p, metric) => (metric === 'empty' ? UNKNOWN : valued(RATE)));
+
+  assert.deepStrictEqual(positions(cube), [
+    ['a', 'p', 'm', 0, 0, 0.5],
+    ['a', 'p', 'n', 0, 0, -0.5],
+  ]);
+});
+
+test('규칙 없는 칸이 섞인 항목은 모든 칸을 두고 규칙 없는 칸은 빈 틀이다', () => {
+  const cube = cubeOf(SMALL, (account, _p, metric) => (metric === 'n' && account === 'a' ? UNKNOWN : valued(RATE)));
+
+  assert.deepStrictEqual(cube.cells.filter((cell) => cell.metric === 'n').map((cell) => [cell.account, cell.shape]), [
+    ['a', 'frame'],
+    ['a', 'frame'],
+    ['b', 'block'],
+    ['b', 'block'],
+  ]);
+});
+
+test('불가나 해당 없음뿐인 항목은 규칙이 있는 것이므로 빠지지 않는다', () => {
+  const cube = cubeOf(ONE, () => stated('not_applicable'));
+
+  assert.deepStrictEqual(cube.cells.map((cell) => cell.shape), ['frame']);
+});
