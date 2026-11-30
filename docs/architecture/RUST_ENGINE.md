@@ -467,6 +467,28 @@ Situation::selectable(); // 화면에서 고를 수 있는 상황
 - 외국 세금의 세목(`foreign_withholding_tax`, `foreign_tax_credit`), 기준의 ID와 말과 종류, 상태의 한 마디, 고를 수 있는 상황은 CELL_VALUE.md가 이름을 부르는 값이라 소스에 적습니다. REPOSITORY.md 규칙 5가 막는 것은 `data/`의 경로와 계좌, 상품의 ID이므로 규칙 5의 예외도 아닙니다. 계좌와 상품의 ID는 적지 않습니다.
 - `tests/contract.rs`가 `display` 계약 사례를 거르지 않고 모두 돌립니다.
 
+## 표의 각주 번호
+
+이슈 [#108](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/108)에서 만들었습니다. 규칙은 [CELL_VALUE.md](../view/CELL_VALUE.md)의 "표의 각주 번호"가 정하고, 코드는 `matrix-view`의 `src/table.rs`에 있습니다.
+
+```rust
+let numbered = table(&matrix, &TableQuery {
+    date: "2026-01-01",
+    situation: None,
+    include_pending: false,
+    include_unverified: false,
+    cells: &[TableCell { account: "general", product: Some("kr_stock_kospi"), metric: "sell_transaction_tax" }],
+})?;
+numbered.cells()[0].marks(); // 그 칸의 각주 번호
+numbered.footnotes();        // 번호 순서의 문장
+```
+
+- 칸의 값은 `cell_value`를 그대로 부릅니다. 표는 각주 문장에 번호를 매기기만 합니다.
+- 칸의 목록은 읽는 순서(왼쪽에서 오른쪽, 위에서 아래)로 받습니다. 단면에서 이 목록을 만드는 일은 #109입니다.
+- 결과 `Table`은 `cells()`와 `footnotes()`를 가집니다. 칸마다의 `MarkedCell`은 `value()`(값 하나)와 `marks()`(1부터의 번호)를 가집니다. `serde::Serialize`로 계약 사례와 같은 키를 냅니다. 칸에는 `kind`, `text`가 늘 있고 `pending`과 `marks`는 있을 때만 있습니다. 문장은 `footnotes`에 한 번만 있으므로 칸에는 적지 않습니다.
+- 칸 하나라도 잘못된 입력이면 표를 만들지 않고, 잘못된 첫 칸의 `QueryError`를 그대로 돌려줍니다. 뒤의 칸은 조회하지 않습니다. `situation`은 `Situation`으로 받으므로 고를 수 없는 상황은 여기에 닿지 않습니다.
+- `tests/contract.rs`가 `display_table` 계약 사례를 모두 돌립니다.
+
 ## 도구
 
 | 항목 | 결정 |
