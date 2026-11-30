@@ -1,0 +1,75 @@
+use serde::Serialize;
+use serde_json::Value;
+
+use crate::rule::{Outcome, Rule};
+
+/// One cell to look up, with the keys of `docs/data/QUERY.md`.
+pub struct CellQuery<'a> {
+    pub date: &'a str,
+    pub account: &'a str,
+    pub product: Option<&'a str>,
+    pub metric: &'a str,
+    pub include_pending: bool,
+    pub include_unverified: bool,
+}
+
+/// The answer for one cell. Only `resolved` has entries.
+#[derive(Debug, Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum CellResult {
+    Resolved { entries: Vec<Entry> },
+    Unknown { entries: [Entry; 0] },
+}
+
+/// One selected rule, with the keys the rule has.
+#[derive(Debug, Serialize)]
+pub struct Entry {
+    rule_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    component: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    conditions: Option<Vec<String>>,
+    state: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    value: Option<Value>,
+}
+
+pub(crate) fn resolve<'a>(
+    rules: impl Iterator<Item = &'a Rule>,
+    query: &CellQuery<'_>,
+) -> CellResult {
+    let entries: Vec<Entry> = rules
+        .filter(|rule| targets(rule, query))
+        .map(entry)
+        .collect();
+    if entries.is_empty() {
+        CellResult::Unknown { entries: [] }
+    } else {
+        CellResult::Resolved { entries }
+    }
+}
+
+fn targets(rule: &Rule, query: &CellQuery<'_>) -> bool {
+    let product = match (query.product, &rule.products) {
+        (None, None) => true,
+        (Some(product), Some(products)) => products.iter().any(|item| item == product),
+        _ => false,
+    };
+    rule.metric == query.metric
+        && rule.accounts.iter().any(|account| account == query.account)
+        && product
+}
+
+fn entry(rule: &Rule) -> Entry {
+    let (state, value) = match &rule.outcome {
+        Outcome::Value(value) => ("value".to_owned(), Some(value.clone())),
+        Outcome::State(state) => (state.clone(), None),
+    };
+    Entry {
+        rule_id: rule.id.clone(),
+        component: rule.component.clone(),
+        conditions: rule.conditions.clone(),
+        state,
+        value,
+    }
+}
