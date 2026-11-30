@@ -34,6 +34,7 @@ export type {
   CellDisplay,
   CubeCell,
   CubeLabel,
+  CubeLabelRun,
   CubeModel,
   CubeQuery,
   CubeTone,
