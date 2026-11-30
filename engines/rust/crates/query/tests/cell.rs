@@ -76,6 +76,28 @@ fn rules_of_the_account_product_and_metric_answer_the_cell() {
 }
 
 #[test]
+fn a_rule_applies_from_its_start_date_up_to_but_not_on_its_end_date() {
+    let matrix = matrix(&[
+        support::rule("starts_today", json!({"effective_from": "2026-01-01"})),
+        support::rule("ends_today", json!({"effective_to": "2026-01-01"})),
+        support::rule("starts_tomorrow", json!({"effective_from": "2026-01-02"})),
+        support::rule("open_ended", json!({"effective_to": null})),
+    ])
+    .unwrap();
+
+    assert_eq!(
+        answer(&matrix, &query("general", None, "sell_transaction_tax")).unwrap(),
+        json!({
+            "status": "resolved",
+            "entries": [
+                {"rule_id": "open_ended", "state": "unknown"},
+                {"rule_id": "starts_today", "state": "unknown"}
+            ]
+        })
+    );
+}
+
+#[test]
 fn a_cell_without_rules_is_unknown() {
     let matrix = matrix(&[support::rule("elsewhere", json!({"accounts": ["isa"]}))]).unwrap();
 

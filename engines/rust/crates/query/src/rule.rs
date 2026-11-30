@@ -11,6 +11,9 @@ pub(crate) struct Rule {
     pub(crate) component: Option<String>,
     pub(crate) outcome: Outcome,
     pub(crate) conditions: Option<Vec<String>>,
+    /// `YYYY-MM-DD`, so text order is date order.
+    pub(crate) effective_from: String,
+    pub(crate) effective_to: Option<String>,
     pub(crate) recorded: Value,
 }
 
@@ -40,6 +43,12 @@ impl Rule {
                 .map(str::to_owned),
             outcome,
             conditions: optional(&recorded, "conditions", texts)?,
+            effective_from: text(&recorded, "effective_from")?,
+            effective_to: match recorded.get("effective_to") {
+                None | Some(Value::Null) => None,
+                Some(Value::String(end)) => Some(end.clone()),
+                Some(_) => return None,
+            },
             recorded,
         })
     }
