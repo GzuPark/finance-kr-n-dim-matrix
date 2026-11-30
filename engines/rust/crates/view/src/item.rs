@@ -194,6 +194,25 @@ impl Base {
         })
     }
 
+    /// Whether the rate multiplies an amount, CELL_VALUE.md 계산 순서 7.
+    pub(crate) fn multiplies_amount(self) -> bool {
+        match self {
+            Base::SaleProceeds
+            | Base::TradeAmount
+            | Base::CapitalGain
+            | Base::FundSaleGain
+            | Base::Dividend
+            | Base::IncomeOverAllowance
+            | Base::Contribution
+            | Base::TaxableWithdrawal
+            | Base::AccountBalance => true,
+            Base::WithheldIncomeTax
+            | Base::IncomeTaxCredit
+            | Base::RetirementIncomeTax
+            | Base::ForeignTaxPaid => false,
+        }
+    }
+
     /// CELL_VALUE.md "기준의 말".
     pub(crate) fn word(self) -> &'static str {
         match self {

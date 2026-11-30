@@ -2,7 +2,7 @@ use matrix_query::{CellQuery, CellResult, Matrix, QueryError};
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
 use crate::footnote::sentence;
-use crate::item::{Item, ItemValue, ShownState};
+use crate::item::{Item, ItemValue, Live, ShownState};
 use crate::situation::Situation;
 
 /// The footnote of a value that comes from a rule not in force yet.
@@ -31,6 +31,15 @@ enum Kind {
 }
 
 impl Kind {
+    /// What a cell shows for this value, CELL_VALUE.md 계산 순서 8. `None`
+    /// for a rate, which #107 answers.
+    fn of(value: &Live<'_>) -> Option<Kind> {
+        match value {
+            Live::State(state) => Some(Kind::State(*state)),
+            Live::Rate { .. } | Live::Amount(_) | Live::Duration(_) | Live::Text(_) => None,
+        }
+    }
+
     fn id(self) -> &'static str {
         match self {
             Kind::NotApplicable => "not_applicable",
@@ -144,21 +153,67 @@ pub fn cell_value(
     })
 }
 
-/// CELL_VALUE.md 계산 순서 6, for a cell with known entries, `pending` when
-/// they are all proposals. `None` when live entries remain.
+/// CELL_VALUE.md 계산 순서 6 and 8, for a cell with known entries,
+/// `pending` when they are all proposals. `None` for a cell that steps 7 and
+/// 8-3 answer (#107).
 fn settle(items: &[Item<'_>], pending: bool) -> Option<CellValue> {
-    let mut domestic = items.iter().filter(|item| !item.is_foreign()).peekable();
-    let all_domestic_not_applicable = domestic.peek().is_some()
-        && domestic.all(|item| matches!(item.value, ItemValue::NotApplicable));
-    let live: Vec<String> = items
+    let alive: Vec<(&Item<'_>, &Live<'_>)> = items
         .iter()
         .filter_map(|item| match &item.value {
-            ItemValue::Live(value) => Some(sentence(item, value)),
+            ItemValue::Live(value) => Some((item, value)),
             ItemValue::Unknown | ItemValue::NotApplicable => None,
         })
         .collect();
-    (all_domestic_not_applicable || live.is_empty())
-        .then(|| CellValue::Shown(Shown::new(Kind::NotApplicable, live, pending)))
+    let mut domestic = items.iter().filter(|item| !item.is_foreign()).peekable();
+    let all_domestic_not_applicable = domestic.peek().is_some()
+        && domestic.all(|item| matches!(item.value, ItemValue::NotApplicable));
+    if all_domestic_not_applicable || alive.is_empty() {
+        let footnoted = alive
+            .iter()
+            .map(|(item, value)| sentence(item, value))
+            .collect();
+        return Some(CellValue::Shown(Shown::new(
+            Kind::NotApplicable,
+            footnoted,
+            pending,
+        )));
+    }
+    let sums_rates = alive.iter().any(|(item, value)| {
+        !item.is_foreign() && matches!(value, Live::Rate { base, .. } if base.multiplies_amount())
+    });
+    if sums_rates {
+        return None;
+    }
+    let foreign_only = alive.iter().all(|(item, _)| item.is_foreign());
+    let candidates: Vec<&Live<'_>> = alive
+        .iter()
+        .filter(|(item, _)| foreign_only || !item.is_foreign())
+        .map(|(_, value)| *value)
+        .collect();
+    let shown = choose(&candidates)?;
+    let counted = |item: &Item<'_>, value: &Live<'_>| match (shown, value) {
+        (Live::State(shown), Live::State(other)) => shown == other && !item.is_foreign(),
+        _ => std::ptr::eq(shown, value),
+    };
+    let footnoted = alive
+        .iter()
+        .filter(|(item, value)| foreign_only || !counted(item, value))
+        .map(|(item, value)| sentence(item, value))
+        .collect();
+    Some(CellValue::Shown(Shown::new(
+        Kind::of(shown)?,
+        footnoted,
+        pending,
+    )))
+}
+
+/// CELL_VALUE.md 계산 순서 8: the first state, else `None` while the other
+/// values are still to come.
+fn choose<'a, 'm>(candidates: &[&'a Live<'m>]) -> Option<&'a Live<'m>> {
+    candidates
+        .iter()
+        .copied()
+        .find(|value| matches!(value, Live::State(_)))
 }
 
 /// CELL_VALUE.md 계산 순서 4. Each situation entry removes the default
