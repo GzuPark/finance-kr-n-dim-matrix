@@ -82,7 +82,7 @@ export type CubeCell = {
   readonly product?: string;
   readonly metric: string;
   readonly at: Point;
-} & ({ readonly shape: 'block'; readonly tone: CubeTone } | { readonly shape: 'frame' });
+} & ({ readonly shape: 'block'; readonly tone: CubeTone } | { readonly shape: 'empty' });
 
 export type CubeLabel = {
   readonly axis: 'account' | 'product' | 'metric';

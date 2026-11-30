@@ -46,7 +46,7 @@ function framesOf(cells: readonly CubeCell[]): LineSegments {
 /** One instanced mesh for every block and one line set for every frame. */
 export function buildCells(cells: readonly CubeCell[]): Group {
   const blocks = cells.filter((cell): cell is CubeCell & { shape: 'block' } => cell.shape === 'block');
-  const frames = cells.filter((cell) => cell.shape === 'frame');
+  const frames = cells.filter((cell) => cell.shape === 'empty');
   const group = new Group();
   if (blocks.length > 0) group.add(blocksOf(blocks));
   if (frames.length > 0) group.add(framesOf(frames));
