@@ -183,3 +183,60 @@ fn an_unknown_metric_still_checks_that_its_product_exists() {
     );
     assert_eq!(ask(None), vec![unknown(IdKind::Metric, "no_such_metric")]);
 }
+
+#[test]
+fn every_problem_is_reported_in_date_account_metric_product_order() {
+    let matrix = matrix().unwrap();
+
+    assert_eq!(
+        problems(
+            &matrix,
+            &query(
+                "2025-02-30",
+                "no_such_account",
+                Some("no_such_product"),
+                "no_such_metric"
+            )
+        ),
+        vec![
+            invalid_date("2025-02-30"),
+            unknown(IdKind::Account, "no_such_account"),
+            unknown(IdKind::Metric, "no_such_metric"),
+            unknown(IdKind::Product, "no_such_product"),
+        ]
+    );
+    assert_eq!(
+        problems(
+            &matrix,
+            &query("2025-1-1", "no_such_account", None, "sell_transaction_tax")
+        ),
+        vec![
+            invalid_date("2025-1-1"),
+            unknown(IdKind::Account, "no_such_account"),
+            QueryProblem::ProductRequired {
+                metric: "sell_transaction_tax".to_owned(),
+            },
+        ]
+    );
+}
+
+#[test]
+fn a_product_not_allowed_is_not_also_checked_for_existence() {
+    let matrix = matrix().unwrap();
+
+    assert_eq!(
+        problems(
+            &matrix,
+            &query(
+                "2026-01-01",
+                "general",
+                Some("no_such_product"),
+                "sample_limit"
+            )
+        ),
+        vec![QueryProblem::ProductNotAllowed {
+            metric: "sample_limit".to_owned(),
+            product: "no_such_product".to_owned(),
+        }]
+    );
+}
