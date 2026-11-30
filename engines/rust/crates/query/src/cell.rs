@@ -280,6 +280,14 @@ pub(crate) fn select<'r>(rules: &'r [Rule], query: &ValidCell<'_>) -> Selection<
     )
 }
 
+/// Whether a rule of the query's own metric applies to its cell, without
+/// looking at `eligibility` first as `select` does.
+pub(crate) fn has_own_rule(rules: &[Rule], query: &ValidCell<'_>) -> bool {
+    rules
+        .iter()
+        .any(|rule| targets(rule, query, query.target.metric))
+}
+
 pub(crate) fn resolve(selection: Selection<'_>) -> CellResult {
     match selection {
         Selection::Ineligible(rule) => CellResult::Ineligible {
