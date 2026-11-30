@@ -151,3 +151,99 @@ test('붙이지 않은 엔진도 보기를 바꾼다', () => {
 
   assert.deepStrictEqual(engine.state.view, front('product', PRODUCT));
 });
+
+const reading = createView(matrix);
+const metricsOf = (accounts: readonly string[]) => new Set(reading.cube({ date: DATE, accounts }).cells.map((cell) => cell.metric));
+const DEFAULT_ACCOUNTS = probe.state.accounts;
+const LOST = DEFAULT_ACCOUNTS.flatMap((only) => [...metricsOf(DEFAULT_ACCOUNTS)].filter((metric) => !metricsOf([only]).has(metric)).map((metric) => ({ only, metric })))[0]!;
+
+test('시험 데이터에는 계좌를 줄이면 규칙이 없어 빠지는 항목이 있다', () => {
+  assert.ok(LOST !== undefined);
+});
+
+test('넣을 계좌가 바뀌어도 단면의 계좌가 남아 있으면 보기를 그대로 두고 한 번만 알린다', () => {
+  const { engine, heard } = engineWithHeard();
+  engine.setView(front('account', A));
+  heard.length = 0;
+
+  engine.setAccounts([A]);
+
+  assert.deepStrictEqual(engine.state.view, front('account', A));
+  assert.deepStrictEqual(engine.cube.view, front('account', A));
+  assert.deepStrictEqual(heard.map((state) => [state.accounts, state.view]), [[[A], front('account', A)]]);
+});
+
+test('단면의 계좌를 빼면 보기가 전체로 돌아가고 한 번만 알린다', () => {
+  const { engine, heard } = engineWithHeard();
+  engine.setView(slice('account', A));
+  heard.length = 0;
+
+  engine.setAccounts([B]);
+
+  assert.deepStrictEqual(engine.state.view, { mode: 'full' });
+  assert.deepStrictEqual(engine.cube.view, { mode: 'full' });
+  assert.deepStrictEqual(engine.cube.accounts, [B]);
+  assert.ok(engine.cube.cells.every((cell) => !cell.dimmed));
+  assert.deepStrictEqual(heard.map((state) => [state.accounts, state.view]), [[[B], { mode: 'full' }]]);
+});
+
+test('정면의 항목이 규칙이 없어 빠지면 단면이 아니라 전체로 돌아간다', () => {
+  const { engine, heard } = engineWithHeard();
+  engine.setView(front('metric', LOST.metric));
+  heard.length = 0;
+
+  engine.setAccounts([LOST.only]);
+
+  assert.deepStrictEqual(engine.state.view, { mode: 'full' });
+  assert.equal(heard.length, 1);
+});
+
+test('계좌를 모두 빼면 상품의 단면도 전체로 돌아간다', () => {
+  const engine = createEngine(matrix, { date: DATE });
+  engine.setView(slice('product', PRODUCT));
+
+  engine.setAccounts([]);
+
+  assert.deepStrictEqual(engine.state.view, { mode: 'full' });
+  assert.deepStrictEqual(engine.cube.cells, []);
+});
+
+test('계좌를 다시 넣어도 돌아간 보기는 전체로 남는다', () => {
+  const engine = createEngine(matrix, { date: DATE });
+  engine.setView(slice('account', A));
+  engine.setAccounts([B]);
+
+  engine.setAccounts([A, B]);
+
+  assert.deepStrictEqual(engine.state.view, { mode: 'full' });
+});
+
+test('모르는 계좌는 던지고 보기도 그대로이다', () => {
+  const { engine, heard } = engineWithHeard();
+  engine.setView(slice('account', A));
+  const { state, cube } = engine;
+
+  assert.throws(() => engine.setAccounts(['nope']), QueryError);
+
+  assert.equal(engine.state, state);
+  assert.equal(engine.cube, cube);
+  assert.equal(heard.length, 1);
+});
+
+test('같은 계좌를 다시 정하면 보기가 있어도 알리지 않는다', () => {
+  const { engine, heard } = engineWithHeard();
+  engine.setView(slice('account', A));
+
+  engine.setAccounts([...engine.state.accounts].reverse());
+
+  assert.equal(heard.length, 1);
+});
+
+test('넣은 계좌가 바뀌면 단면의 값도 새 계좌로 읽는다', () => {
+  const engine = createEngine(matrix, { date: DATE });
+  const kept = reading.cube({ date: DATE, accounts: [A] }).cells.find((cell) => cell.product !== undefined)!.metric;
+  engine.setView(slice('metric', kept));
+  engine.setAccounts([A]);
+
+  assert.deepStrictEqual(engine.slice()?.combination?.rows.map((row) => row.id), [A]);
+});

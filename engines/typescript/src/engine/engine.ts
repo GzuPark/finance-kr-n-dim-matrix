@@ -1,3 +1,4 @@
+import { QueryError } from '../query/index.ts';
 import type { Matrix } from '../query/index.ts';
 import { createRenderer } from '../renderer/index.ts';
 import type { Appearance, Renderer } from '../renderer/index.ts';
@@ -75,6 +76,17 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
     change({ ...state, ...changes, view: next.view });
   };
 
+  /** The cube of `accounts` in `wanted`, or `undefined` when the cube no longer has that account, product or metric. */
+  const keeping = (accounts: readonly string[], wanted: CubeView): CubeModel | undefined => {
+    if (wanted.mode === 'full') return undefined;
+    try {
+      return view.cube({ date, accounts, view: wanted });
+    } catch (error) {
+      if (error instanceof QueryError) return undefined;
+      throw error;
+    }
+  };
+
   const setView = (wanted: CubeView): void => {
     const next = view.cube({ date, accounts: state.accounts, view: wanted });
     if (sameView(next.view, state.view)) return;
@@ -89,9 +101,9 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
       return cube;
     },
     setAccounts(accounts) {
-      const next = view.cube({ date, accounts });
-      if (next.accounts.join() === state.accounts.join()) return;
-      show(next, { accounts: next.accounts });
+      const whole = view.cube({ date, accounts });
+      if (whole.accounts.join() === state.accounts.join()) return;
+      show(keeping(whole.accounts, state.view) ?? whole, { accounts: whole.accounts });
     },
     setView,
     back() {
