@@ -354,7 +354,7 @@ wasm을 묶는 도구(wasm-pack 또는 wasm-bindgen CLI)와 `wasm-opt`는 #115�
 
 crate 표의 원본은 `crates/architecture/tests/structure/crates.rs`의 `TABLE`입니다. crate를 더하거나 의존 방향을 바꾸려면 `TABLE`과 위 "crate"의 표(쓸 수 있는 crate, 브라우저)를 함께 고칩니다. 표에 없는 crate는 workspace에 넣는 순간 검사가 실패합니다. 아직 없는 crate의 행은 그 crate가 생기면 바로 적용됩니다.
 
-`data/` 경로 검사는 소스를 `syn`으로 구문 분석해 문자열 리터럴을 읽습니다. 매크로(`include_str!` 등) 안의 문자열도 읽습니다. 문자열 하나가 `data/`로 시작하거나 `/data/`를 담으면 위반이고, `my-data/x`와 `metadata/kind`는 걸리지 않습니다. 주석은 보지 않습니다. 잡지 못하는 것이 있습니다.
+`data/` 경로 검사는 소스를 `syn`으로 구문 분석해 문자열 리터럴을 읽습니다. 매크로(`include_str!` 등) 안의 문자열도 읽습니다. 문자열 하나를 `/`로 나눈 조각 가운데 `data`가 있으면 위반입니다. `../../data`, `./data`처럼 끝에 `/`가 없는 경로와 `data` 하나만 있는 문자열도 위반입니다. `my-data/x`와 `metadata/kind`는 걸리지 않습니다. 주석과 문서 주석(`///`, `//!`, `#[doc]`)은 보지 않습니다. syn은 문서 주석을 `#[doc]` 속성의 문자열로 바꾸므로 이 속성은 건너뜁니다. 잡지 못하는 것이 있습니다.
 
 - 문자열을 이어 붙여 만든 경로(`concat!("da", "ta/")`, `format!`). 리뷰에서 봅니다.
 - 바이트 문자열(`b"data/"`).
