@@ -51,6 +51,7 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
     metric: slot.metric,
     at: [across(accounts.indexOf(slot.account), n), y, z],
     dimmed: false,
+    changed: slot.changed,
     ...look(slot.display),
   });
   const shape = { accounts, products, combination: combination.metrics, plate: plate.metrics };

@@ -8,6 +8,8 @@ export type CubeSlot = {
   readonly display: CellDisplay;
   /** No rule answered the cell. Its display is blank, as is the display of a cell with entries that show nothing. */
   readonly unknown: boolean;
+  /** The cell changed between the comparison date and the date. */
+  readonly changed: boolean;
 };
 
 export type CubeInput = {

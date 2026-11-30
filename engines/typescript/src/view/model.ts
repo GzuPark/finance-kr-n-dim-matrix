@@ -91,6 +91,8 @@ export type CubeCell = {
   readonly at: Point;
   /** Left in place while another slice is pulled out. */
   readonly dimmed: boolean;
+  /** The two-date query found a change in this cell between the comparison date and the date. Always false without a comparison date. */
+  readonly changed: boolean;
   /** Front mode only, on the cells of the slice that show something. Absent on dimmed cells. */
   readonly label?: { readonly text: string; readonly marks?: readonly number[] };
 } & ({ readonly shape: 'block'; readonly tone: CubeTone } | { readonly shape: 'empty' });

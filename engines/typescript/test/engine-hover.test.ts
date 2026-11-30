@@ -16,6 +16,7 @@ const block = (account: string, product: string | undefined, metric: string): Cu
   metric,
   at: [0, 0, 0],
   dimmed: false,
+  changed: false,
   shape: 'block',
   tone: 'value',
 });

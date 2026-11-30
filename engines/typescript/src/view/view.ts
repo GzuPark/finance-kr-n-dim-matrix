@@ -1,5 +1,5 @@
 import { isPending, QueryError } from '../query/index.ts';
-import type { CellQuery, CellResult, Entry, GridQuery, Matrix, QueryProblem } from '../query/index.ts';
+import type { CellQuery, CellResult, DiffResult, Entry, GridQuery, GridResult, Matrix, QueryProblem } from '../query/index.ts';
 import { parseDecimal } from './decimal.ts';
 import type { CellDisplay, CellInput, CubeAxisName, CubeModel, CubeView, DisplayTable, Item, ItemValue, Slice } from './model.ts';
 import { layoutCube } from './cube.ts';
@@ -13,7 +13,7 @@ import { SELECTABLE_SITUATIONS } from './vocabulary.ts';
 import type { SelectableSituation } from './vocabulary.ts';
 
 /** What a view reads. A `Matrix` satisfies it, and so does a fake in a test. */
-export type ViewSource = Pick<Matrix, 'cell' | 'grid' | 'rule' | 'taxonomy'>;
+export type ViewSource = Pick<Matrix, 'cell' | 'diffGrid' | 'grid' | 'rule' | 'taxonomy'>;
 
 /** A cell query and the situation the table is read in. */
 export type DisplayQuery = CellQuery & {
@@ -28,6 +28,8 @@ export type TableQuery = Pick<DisplayQuery, 'date' | 'situation' | 'include_pend
 
 /** The grid of the cube: the day, the accounts to put in, and whether a government proposal counts. */
 export type CubeQuery = Pick<GridQuery, 'date' | 'accounts' | 'include_pending'> & {
+  /** The day to compare with. Cells the two-date query finds a change in are marked changed. Absent means no comparison. */
+  readonly compare?: string;
   /** Absent means the whole cube. */
   readonly view?: CubeView;
 };
@@ -176,6 +178,26 @@ export function createView(source: ViewSource): View {
   const readGrid = ({ date, accounts, include_pending }: Pick<CubeQuery, 'date' | 'accounts' | 'include_pending'>) =>
     source.grid({ date, ...(accounts !== undefined && { accounts }), ...(include_pending !== undefined && { include_pending }) });
 
+  /**
+   * The grid, and with a comparison date the two-date answer for the same accounts. When the grid fails, the
+   * comparison date is still checked, so one `QueryError` carries the problems of the grid first and then those of `compare`.
+   */
+  const readCompared = (query: Pick<CubeQuery, 'date' | 'accounts' | 'include_pending' | 'compare'>): { readonly grid: GridResult<CellResult>; readonly changed: ReadonlySet<string> | undefined } => {
+    const { date, include_pending, compare } = query;
+    const read = attempt(() => readGrid(query));
+    if (compare === undefined) {
+      if (!read.ok) throw read.error;
+      return { grid: read.value, changed: undefined };
+    }
+    if (!read.ok) {
+      const own = attempt(() => source.diffGrid({ from: compare, to: compare, accounts: [] }));
+      throw new QueryError([...read.error.problems, ...(own.ok ? [] : own.error.problems.filter((problem) => 'key' in problem && problem.key === 'from'))]);
+    }
+    const diff: GridResult<DiffResult> = source.diffGrid({ from: compare, to: date, accounts: read.value.accounts, ...(include_pending !== undefined && { include_pending }) });
+    const changed = new Set([...diff.combination, ...diff.account].filter(({ result }) => result.changes.length > 0).map((cell) => coordinateKey(cell)));
+    return { grid: read.value, changed };
+  };
+
   return {
     get situations() {
       return [...SELECTABLE_SITUATIONS];
@@ -202,12 +224,13 @@ export function createView(source: ViewSource): View {
       const display = (at: Coordinate): CellDisplay => reduceCell(toInput(results.get(coordinateKey(at))!), chosen);
       return fillSlice(plan, display, memberNames);
     },
-    cube({ date, accounts, include_pending, view }) {
-      const [grid, shown] = readBoth(() => readGrid({ date, accounts, include_pending }), () => readView(view));
+    cube({ date, accounts, include_pending, compare, view }) {
+      const [{ grid, changed }, shown] = readBoth(() => readCompared({ date, accounts, include_pending, compare }), () => readView(view));
       const slot = ({ result, ...at }: { account: string; product?: string; metric: string; result: CellResult }) => ({
         ...at,
         display: reduceCell(toInput(result), undefined),
         unknown: result.status === 'unknown',
+        changed: changed?.has(coordinateKey(at)) ?? false,
       });
       return layoutCube({
         accounts: grid.accounts,
