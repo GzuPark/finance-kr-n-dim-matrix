@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createEngine, createMatrix, createView } from '../src/index.ts';
-import { hoverNamer, valueText } from '../src/engine/hover.ts';
+import { hoverNamer, hoverRelay, valueText } from '../src/engine/hover.ts';
 import type { CellRef } from '../src/index.ts';
 import { readContractInput } from './support/datasets.ts';
 
@@ -64,4 +64,37 @@ test('가리킨 칸의 값은 표가 쓰는 글과 같다', () => {
     const { account, product, metric } = cell;
     assert.equal(text(cell), view.display({ date, account, ...(product !== undefined && { product }), metric }).text);
   }
+});
+
+test('한 칸을 여러 번 가리켜도 그 칸의 값은 한 번만 조회한다', () => {
+  const view = createView(matrix);
+  let queries = 0;
+  const counting = { display: (query: Parameters<typeof view.display>[0]) => ((queries += 1), view.display(query)) };
+  const text = valueText(counting, '2026-06-01');
+  const cell = block(accounts[0]!.id, products[0]!.id, metrics[0]!.id);
+
+  for (let i = 0; i < 5; i += 1) text({ ...cell });
+  text(block(accounts[0]!.id, products[0]!.id, metrics[1]!.id));
+
+  assert.equal(queries, 2);
+});
+
+test('가리킴을 듣는 쪽이 없으면 칸에 이름을 붙이지 않는다', () => {
+  let named = 0;
+  const relay = hoverRelay((hit) => ((named += 1), name(hit)), new Set());
+
+  relay({ cell: block(accounts[0]!.id, products[0]!.id, metrics[0]!.id), x: 0, y: 0 });
+
+  assert.equal(named, 0);
+});
+
+test('가리킴을 듣는 쪽마다 같은 이름을 알리고 떠나면 undefined를 알린다', () => {
+  const heard: unknown[] = [];
+  const relay = hoverRelay(name, new Set([(hover: unknown) => heard.push(hover), (hover: unknown) => heard.push(hover)]));
+  const hit = { cell: block(accounts[0]!.id, products[0]!.id, metrics[0]!.id), x: 1, y: 2 };
+
+  relay(hit);
+  relay(undefined);
+
+  assert.deepEqual(heard, [name(hit), name(hit), undefined, undefined]);
 });
