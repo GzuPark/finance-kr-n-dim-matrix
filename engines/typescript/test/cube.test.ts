@@ -129,7 +129,7 @@ test('넣을 계좌를 정하면 그 계좌만 놓는다', () => {
 test('계좌를 하나도 넣지 않으면 큐브가 비어 있다', () => {
   const cube = createView(fakeSource(SMALL, () => valued(RATE))).cube({ date: DATE, accounts: [] });
 
-  assert.deepStrictEqual(cube, { accounts: [], cells: [], axes: [], view: { mode: 'full' }, headers: [] });
+  assert.deepStrictEqual(cube, { accounts: [], cells: [], axes: [], view: { mode: 'full' }, sliceable: { account: [], product: [], metric: [] }, headers: [] });
 });
 
 test('모든 칸이 규칙 없음인 항목은 큐브에서 빠지고 남은 항목이 다시 자리를 잡는다', () => {

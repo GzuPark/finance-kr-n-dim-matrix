@@ -142,6 +142,8 @@ export type CubeModel = {
   /** In the order account, product, cube metric, plate metric. An axis with no members is absent. Empty in front mode. */
   readonly axes: readonly CubeAxis[];
   readonly view: CubeView;
+  /** The ids a slice can be taken at, per axis, in taxonomy order. `metric` lists the cube's metrics and then the account-scope ones; a metric with no rule is in neither. */
+  readonly sliceable: { readonly account: readonly string[]; readonly product: readonly string[]; readonly metric: readonly string[] };
   readonly focus?: CubeFocus;
   /** Empty outside front mode. */
   readonly headers: readonly CubeHeader[];
