@@ -1,0 +1,107 @@
+import { AmbientLight, Color, DirectionalLight, Group, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+
+import type { CubeModel, Point } from '../view/index.ts';
+import { boundsKey, startView } from './camera.ts';
+import { buildCells, cellExtent } from './cells.ts';
+import { disposeTree } from './dispose.ts';
+import { BACKGROUND } from './palette.ts';
+
+export type Renderer = {
+  /** Replaces what is drawn. */
+  show(model: CubeModel): void;
+  setAutoRotate(on: boolean): void;
+  /** Back to the starting viewpoint. */
+  resetCamera(): void;
+  /** Frees every GPU and DOM resource. Calling it again does nothing. */
+  dispose(): void;
+};
+
+export type RendererResult =
+  | { readonly ok: true; readonly renderer: Renderer }
+  | { readonly ok: false; readonly reason: 'webgl_unavailable' };
+
+const FOV = 50;
+const MAX_PIXEL_RATIO = 2;
+
+function getWebGL2(canvas: HTMLCanvasElement): WebGL2RenderingContext | null {
+  try {
+    return canvas.getContext('webgl2');
+  } catch {
+    return null;
+  }
+}
+
+function buildScene(): Scene {
+  const scene = new Scene();
+  scene.background = new Color(BACKGROUND);
+  scene.add(new AmbientLight(0xffffff, 1.4));
+  const sun = new DirectionalLight(0xffffff, 2.2);
+  sun.position.set(3, 5, 4);
+  scene.add(sun);
+  return scene;
+}
+
+export function createRenderer(canvas: HTMLCanvasElement): RendererResult {
+  const context = getWebGL2(canvas);
+  if (context === null) return { ok: false, reason: 'webgl_unavailable' };
+
+  const gl = new WebGLRenderer({ canvas, context, antialias: true });
+  const scene = buildScene();
+  const camera = new PerspectiveCamera(FOV, 1, 0.1, 1000);
+  let drawn: Group | undefined;
+  let extent: readonly Point[] = [];
+  let fittedTo: string | undefined;
+  let disposed = false;
+
+  const render = () => gl.render(scene, camera);
+
+  const resize = () => {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (width === 0 || height === 0) return;
+    gl.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+    gl.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    render();
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  resize();
+
+  const resetCamera = () => {
+    const view = startView(extent, camera.aspect, FOV);
+    camera.position.copy(view.position);
+    camera.lookAt(view.target);
+    render();
+  };
+
+  return {
+    ok: true,
+    renderer: {
+      show: (model) => {
+        if (disposed) return;
+        if (drawn !== undefined) disposeTree(drawn);
+        drawn = buildCells(model.cells);
+        scene.add(drawn);
+        extent = cellExtent(model.cells);
+        const key = boundsKey(extent);
+        if (key !== fittedTo) {
+          fittedTo = key;
+          resetCamera();
+        } else render();
+      },
+      setAutoRotate: () => {},
+      resetCamera: () => {
+        if (!disposed) resetCamera();
+      },
+      dispose: () => {
+        if (disposed) return;
+        disposed = true;
+        observer.disconnect();
+        if (drawn !== undefined) disposeTree(drawn);
+        gl.dispose();
+      },
+    },
+  };
+}
