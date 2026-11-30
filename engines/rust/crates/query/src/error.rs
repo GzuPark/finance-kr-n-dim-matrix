@@ -144,6 +144,15 @@ impl QueryError {
     }
 }
 
+impl fmt::Display for QueryError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let lines: Vec<String> = self.problems.iter().map(ToString::to_string).collect();
+        formatter.write_str(&lines.join("\n"))
+    }
+}
+
+impl std::error::Error for QueryError {}
+
 /// One mistake in a query, with the input it is about.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum QueryProblem {
@@ -155,4 +164,28 @@ pub enum QueryProblem {
     ProductNotAllowed { metric: String, product: String },
     /// No product was given for a metric asked per account and product.
     ProductRequired { metric: String },
+}
+
+impl fmt::Display for QueryProblem {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            QueryProblem::InvalidDate { date } => {
+                write!(
+                    formatter,
+                    "date {date:?} is not a calendar day in YYYY-MM-DD"
+                )
+            }
+            QueryProblem::UnknownId { kind, id } => {
+                write!(formatter, "{kind} {id:?} does not exist")
+            }
+            QueryProblem::ProductNotAllowed { metric, product } => write!(
+                formatter,
+                "metric {metric} is per account, so a product ({product:?}) cannot be given"
+            ),
+            QueryProblem::ProductRequired { metric } => write!(
+                formatter,
+                "metric {metric} is per product, so a product is required"
+            ),
+        }
+    }
 }
