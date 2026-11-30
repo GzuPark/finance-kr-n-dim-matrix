@@ -377,3 +377,17 @@ test('조합 항목의 후보는 왼쪽 위, 오른쪽 아래, 오른쪽 위, �
 test('판의 항목의 후보는 판의 오른쪽 다음에 왼쪽이다', () => {
   assert.deepStrictEqual(find(cubeOf(PLATED, () => valued(RATE)), 'metric', true)!.edges.map(({ away }) => away.join()), ['1,0,0', '-1,0,0']);
 });
+
+test('조합 항목이 없고 판만 있으면 계좌 축은 판 옆에 놓인다', () => {
+  const cube = cubeOf({ accounts: ['a', 'b'], products: ['p', 'q', 'r'], combination: ['m'], plate: ['fee', 'cap', 'tax'] }, (_a, product) => (product === undefined ? valued(RATE) : UNKNOWN));
+  const plateY = cube.cells[0]!.at[1];
+  const plateZ = cube.cells.map((cell) => cell.at[2]);
+
+  for (const { from, to } of find(cube, 'account')!.edges) {
+    assert.ok(from[1] === to[1] && from[2] === to[2], '계좌 화살표는 x와 나란하다');
+    assert.ok(from[1] > plateY && from[1] - plateY <= 2, `계좌 화살표의 높이 ${from[1]}가 판의 높이 ${plateY} 바로 위이다`);
+    assert.ok(from[2] >= Math.min(...plateZ) && from[2] <= Math.max(...plateZ), '계좌 화살표는 판의 앞뒤 안에 있다');
+  }
+  const [back, front] = find(cube, 'account')!.edges.map(({ from }) => from[2]);
+  assert.ok(back! < front!, '계좌의 후보는 뒤쪽 다음에 앞쪽이다');
+});

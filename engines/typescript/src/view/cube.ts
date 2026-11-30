@@ -81,7 +81,7 @@ export function layoutCube(input: CubeInput): CubeModel {
   ];
   if (n === 0) return { accounts: [], cells: [], axes: [] };
 
-
+  const q = plate.metrics.length;
   const front = (p - 1) / 2;
   const back = -front;
   const right = (n - 1) / 2 + 1;
@@ -95,8 +95,10 @@ export function layoutCube(input: CubeInput): CubeModel {
     return { from: end(-1), to: end(1), away };
   };
   const axes: CubeAxis[] = [];
-  if (p > 0 || plate.metrics.length > 0) {
-    axes.push({ axis: 'account', plate: false, text: AXIS_TITLES.account, edges: [edge(0, n, 1, [0, top + 1, back], up), edge(0, n, 1, [0, top + 1, front], up)] });
+  if (p > 0 || q > 0) {
+    /** Over the cube's back and front rows, or over the plate's when the cube has no rows. */
+    const [lid, rows] = p > 0 ? [top + 1, front] : [plateY + 1, (q - 1) / 2];
+    axes.push({ axis: 'account', plate: false, text: AXIS_TITLES.account, edges: [edge(0, n, 1, [0, lid, -rows], up), edge(0, n, 1, [0, lid, rows], up)] });
   }
   if (p > 0) {
     axes.push({
@@ -117,8 +119,7 @@ export function layoutCube(input: CubeInput): CubeModel {
       edges: [edge(2, p, -1, [left, top + 1, 0], toLeft), edge(2, p, -1, [right, bottom, 0], toRight), edge(2, p, -1, [right, top + 1, 0], toRight), edge(2, p, -1, [left, bottom, 0], toLeft)],
     });
   }
-  if (plate.metrics.length > 0) {
-    const q = plate.metrics.length;
+  if (q > 0) {
     axes.push({ axis: 'metric', plate: true, text: AXIS_TITLES.plateMetric, edges: [edge(2, q, -1, [right, plateY, 0], toRight), edge(2, q, -1, [left, plateY, 0], toLeft)] });
   }
   return { accounts, cells, axes };
