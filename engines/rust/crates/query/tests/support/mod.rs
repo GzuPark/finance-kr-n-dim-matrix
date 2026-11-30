@@ -77,6 +77,21 @@ pub fn rules_file(rules: &[Value]) -> String {
     serde_json::json!({ "schema_version": 1, "rules": rules }).to_string()
 }
 
+/// The cases of `tests/contract/cases.json` whose query has this `type`.
+pub fn contract_cases(kind: &str) -> Result<Vec<Value>, String> {
+    let path = repository_root().join("tests/contract/cases.json");
+    let file = parse("cases.json", &read(&path)?)?;
+    Ok(list(&file, "cases", "cases.json")?
+        .into_iter()
+        .filter(|case| {
+            case.get("query")
+                .and_then(|query| query.get("type"))
+                .and_then(Value::as_str)
+                == Some(kind)
+        })
+        .collect())
+}
+
 pub fn files(dir: &str) -> Result<Files, String> {
     let root = repository_root().join(dir);
     let mut rules = Vec::new();
