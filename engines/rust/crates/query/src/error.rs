@@ -151,4 +151,6 @@ pub enum QueryProblem {
     InvalidDate { date: String },
     /// The data has no account, product, or metric with this ID.
     UnknownId { kind: IdKind, id: String },
+    /// A product was given for a metric asked per account.
+    ProductNotAllowed { metric: String, product: String },
 }

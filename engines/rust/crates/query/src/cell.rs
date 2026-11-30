@@ -4,7 +4,7 @@ use serde_json::Value;
 use crate::day::Day;
 use crate::error::{IdKind, QueryError, QueryProblem};
 use crate::rule::{Outcome, Rule};
-use crate::taxonomy::{Member, Metric, Taxonomy};
+use crate::taxonomy::{Member, Metric, Scope, Taxonomy};
 
 /// One cell to look up, with the keys of `docs/data/QUERY.md`.
 pub struct CellQuery<'a> {
@@ -53,7 +53,8 @@ impl<'a> ValidCell<'a> {
             query.metric,
             &mut problems,
         );
-        let (Some(date), Some(_), Some(_)) = (date, account, metric) else {
+        let fits = metric.is_some_and(|metric| product_fits(metric, query.product, &mut problems));
+        let (Some(date), Some(_), true) = (date, account, fits) else {
             return Err(QueryError::new(problems));
         };
         Ok(ValidCell {
@@ -64,6 +65,21 @@ impl<'a> ValidCell<'a> {
             include_pending: query.include_pending,
             include_unverified: query.include_unverified,
         })
+    }
+}
+
+/// Whether the query names a product exactly when the metric's scope needs
+/// one, after reporting why not.
+fn product_fits(metric: &Metric, product: Option<&str>, problems: &mut Vec<QueryProblem>) -> bool {
+    match (metric.scope(), product) {
+        (Scope::Account, Some(product)) => {
+            problems.push(QueryProblem::ProductNotAllowed {
+                metric: metric.id().to_owned(),
+                product: product.to_owned(),
+            });
+            false
+        }
+        _ => true,
     }
 }
 
