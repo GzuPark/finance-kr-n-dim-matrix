@@ -13,20 +13,27 @@ export type TitleSpot = {
 };
 
 /** The title is pushed this many gaps away at most before the spot is given up. */
-const MAX_PUSH = 4;
+const MAX_PUSH = 3;
 const PUSH_STEPS = 16;
 /** Below this share of the direction lying across the arrow, the side the title belongs on is not clear. */
 const MIN_ACROSS = 0.2;
 
+/** A direction this much steeper than the other axis counts as along that axis, and anything between is a diagonal. */
+const DIAGONAL_RATIO = 2;
+
 /**
  * Where on the sprite its position sits, so the text starts at the position and grows along `direction` on the
  * screen. Mostly sideways, the near end is held and the text is centred up and down. Mostly up or down, the
- * near edge is held and the text is centred across.
+ * near edge is held and the text is centred across. On a diagonal the near corner is held, so a wide text
+ * does not lie across the line it leaves.
  */
 export function titleAnchor(direction: ScreenPoint): [number, number] {
   const [dx, dy] = direction;
-  if (Math.abs(dx) >= Math.abs(dy)) return [dx >= 0 ? 0 : 1, 0.5];
-  return [0.5, dy >= 0 ? 0 : 1];
+  const horizontal = dx >= 0 ? 0 : 1;
+  const vertical = dy >= 0 ? 0 : 1;
+  if (Math.abs(dx) >= Math.abs(dy) * DIAGONAL_RATIO) return [horizontal, 0.5];
+  if (Math.abs(dy) >= Math.abs(dx) * DIAGONAL_RATIO) return [0.5, vertical];
+  return [horizontal, vertical];
 }
 
 export function boxOf(pivot: ScreenPoint, center: readonly [number, number], { width, height }: TitleSize): ScreenBox {
@@ -57,14 +64,15 @@ export function boxTouchesDisc(box: ScreenBox, { center, radius }: Disc): boolea
 /**
  * Where a title of `size` sits beside an arrow, on the side `away` points to. The title leaves from the middle of
  * the arrow across it, not along `away` itself, so it never slides along the arrow when the axis is foreshortened.
- * It starts `gap` off the arrow and moves further out until the box is `clearance` clear of the arrow.
- * `undefined` when the arrow has no length, or `away` lies along the arrow so that no side is clear.
+ * It starts `gap` off the arrow and moves further out until the box is `clearance` clear of the arrow and
+ * `free` accepts it. `undefined` when no spot within reach does, when the arrow has no length, or `away` lies along the arrow so that no side is clear.
  */
 export function placeTitle(
   arrow: readonly [ScreenPoint, ScreenPoint],
   away: ScreenPoint,
   size: TitleSize,
   { gap, clearance }: { readonly gap: number; readonly clearance: number },
+  free: (box: ScreenBox) => boolean = () => true,
 ): TitleSpot | undefined {
   const [[ax, ay], [bx, by]] = arrow;
   const length = Math.hypot(bx - ax, by - ay);
@@ -80,7 +88,7 @@ export function placeTitle(
     const distance = gap * (1 + ((MAX_PUSH - 1) * step) / PUSH_STEPS);
     const pivot: ScreenPoint = [middle[0] + side[0] * distance, middle[1] + side[1] * distance];
     const box = boxOf(pivot, center, size);
-    if (!boxTouchesSegment(box, arrow, clearance)) return { center, pivot, box };
+    if (!boxTouchesSegment(box, arrow, clearance) && free(box)) return { center, pivot, box };
   }
   return undefined;
 }

@@ -18,6 +18,12 @@ test('거의 세로로 뻗는 쪽에는 가까운 세로 끝을 자리에 두고
   assert.deepEqual(titleAnchor([-0.2, -1]), [0.5, 1]);
 });
 
+test('비스듬히 뻗는 쪽에는 가까운 모서리를 자리에 둔다', () => {
+  assert.deepEqual(titleAnchor([1, 1]), [0, 0]);
+  assert.deepEqual(titleAnchor([-1, 0.8]), [1, 0]);
+  assert.deepEqual(titleAnchor([1, -1]), [0, 1]);
+});
+
 test('상자는 자리에서 앵커의 반대쪽으로 자란다', () => {
   assert.deepEqual(boxOf([1, 1], [0, 0.5], SIZE), { minX: 1, minY: 0.75, maxX: 3, maxY: 1.25 });
   assert.deepEqual(boxOf([1, 1], [0.5, 1], SIZE), { minX: 0, minY: 0.5, maxX: 2, maxY: 1 });
@@ -100,4 +106,15 @@ test('상자는 반지름 안에 든 블록의 중심과 닿고 그 너머는 �
   assert.equal(boxTouchesDisc(box, { center: [2.4, 0.5], radius: 0.5 }), true);
   assert.equal(boxTouchesDisc(box, { center: [2.6, 0.5], radius: 0.5 }), false);
   assert.equal(boxTouchesDisc(box, { center: [2.5, 1.5], radius: 0.5 }), false);
+});
+
+test('여유가 없는 자리는 지나쳐 더 바깥에서 비어 있는 자리를 찾는다', () => {
+  const near = placeTitle(upright, [1, 0], SIZE, SPACING)!;
+  const spot = placeTitle(upright, [1, 0], SIZE, SPACING, (box) => box.minX > near.box.minX + 0.5)!;
+
+  assert.ok(spot.box.minX > near.box.minX + 0.5);
+});
+
+test('닿는 거리 안에 비어 있는 자리가 없으면 자리를 정하지 않는다', () => {
+  assert.equal(placeTitle(upright, [1, 0], SIZE, SPACING, () => false), undefined);
 });

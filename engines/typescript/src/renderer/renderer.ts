@@ -130,7 +130,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
       show: (model) => {
         if (disposed) return;
         if (drawn !== undefined) disposeTree(drawn);
-        axes = buildAxes(model.axes, THEME_COLORS[appearance.theme].label);
+        axes = buildAxes(model.axes, model.cells.filter(({ shape }) => shape === 'block').map(({ at }) => at), THEME_COLORS[appearance.theme].label);
         drawn = new Group().add(buildCells(model.cells), axes.group);
         scene.add(drawn);
         extent = [...cellExtent(model.cells), ...axes.extent];
