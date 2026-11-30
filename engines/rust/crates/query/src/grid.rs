@@ -131,33 +131,15 @@ pub(crate) fn grid(
     rules: &[Rule],
     query: &GridQuery<'_>,
 ) -> Result<GridResult, QueryError> {
-    let mut problems = Vec::new();
-    let date = Day::check(DateKey::Date, query.date, &mut problems);
-    if let Some(slice) = &query.slice {
-        check_slice(taxonomy, slice, &mut problems);
-    }
-    let mut given = BTreeSet::new();
-    for &id in query.accounts.unwrap_or_default() {
-        if given.insert(id) {
-            find(
-                taxonomy.accounts(),
-                Member::id,
-                IdKind::Account,
-                id,
-                &mut problems,
-            );
-        }
-    }
-    let (Some(date), true) = (date, problems.is_empty()) else {
-        return Err(QueryError::new(problems));
-    };
-    let accounts: Vec<&Member> = taxonomy
-        .accounts()
-        .iter()
-        .filter(|account| match query.accounts {
-            Some(_) => given.contains(account.id()),
-            None => in_effect(rules, account.id(), date),
-        })
+    let (date, accounts) = select_accounts(
+        taxonomy,
+        rules,
+        query.date,
+        query.slice.as_ref(),
+        query.accounts,
+    )?;
+    let accounts: Vec<&Member> = accounts
+        .into_iter()
         .filter(|account| keeps(query, Axis::Account, account.id()))
         .collect();
     let ask = |target| {
@@ -219,6 +201,46 @@ pub(crate) fn grid(
         combination,
         account: account_cells,
     })
+}
+
+/// The date and the accounts to include, in taxonomy order, after checking
+/// the date, the slice, and the given accounts in that order.
+fn select_accounts<'t, 'q>(
+    taxonomy: &'t Taxonomy,
+    rules: &[Rule],
+    date: &'q str,
+    slice: Option<&GridSlice<'_>>,
+    given: Option<&[&str]>,
+) -> Result<(Day<'q>, Vec<&'t Member>), QueryError> {
+    let mut problems = Vec::new();
+    let date = Day::check(DateKey::Date, date, &mut problems);
+    if let Some(slice) = slice {
+        check_slice(taxonomy, slice, &mut problems);
+    }
+    let mut unique = BTreeSet::new();
+    for &id in given.unwrap_or_default() {
+        if unique.insert(id) {
+            find(
+                taxonomy.accounts(),
+                Member::id,
+                IdKind::Account,
+                id,
+                &mut problems,
+            );
+        }
+    }
+    let (Some(date), true) = (date, problems.is_empty()) else {
+        return Err(QueryError::new(problems));
+    };
+    let accounts = taxonomy
+        .accounts()
+        .iter()
+        .filter(|account| match given {
+            Some(_) => unique.contains(account.id()),
+            None => in_effect(rules, account.id(), date),
+        })
+        .collect();
+    Ok((date, accounts))
 }
 
 /// Whether a rule of the account is in effect on `date`, not counting
