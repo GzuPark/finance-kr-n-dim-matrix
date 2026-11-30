@@ -1,5 +1,6 @@
 mod support;
 
+use matrix_query::{IdKind, QueryProblem};
 use matrix_view::{TableCell, TableQuery, table};
 use serde_json::{Value, json};
 use support::rule;
@@ -103,5 +104,29 @@ fn a_pending_cell_keeps_its_flag_beside_its_marks() {
             "cells": [{ "kind": "rate", "text": "10%", "pending": true, "marks": [1] }],
             "footnotes": ["시행되지 않은 안"]
         })
+    );
+}
+
+#[test]
+fn the_first_invalid_cell_stops_the_table_with_only_its_problems() {
+    let matrix = support::matrix(&[]).unwrap();
+    let cells = [
+        cell("stock"),
+        cell("nope"),
+        TableCell {
+            account: "nobody",
+            product: Some("stock"),
+            metric: "tax",
+        },
+    ];
+
+    let error = table(&matrix, &query(&cells)).unwrap_err();
+
+    assert_eq!(
+        error.problems(),
+        [QueryProblem::UnknownId {
+            kind: IdKind::Product,
+            id: "nope".to_owned()
+        }]
     );
 }
