@@ -1,11 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::cell::{CellQuery, CellResult, ValidCell, resolve};
 use crate::error::{DataError, DataProblem, IdKind, Place, QueryError};
 use crate::rule::Rule;
-use crate::taxonomy::{Member, Taxonomy};
+use crate::taxonomy::{Member, Metric, Taxonomy};
 
 /// The files the caller read, as text. `rules` pairs a name the caller chose
 /// (usually the file name) with that file's text.
@@ -24,23 +24,12 @@ pub struct Matrix {
     sources: BTreeMap<String, Value>,
 }
 
-const TAXONOMY_LISTS: [&str; 4] = ["accounts", "products", "metrics", "components"];
-const TAXONOMY_KINDS: [IdKind; 4] = [
-    IdKind::Account,
-    IdKind::Product,
-    IdKind::Metric,
-    IdKind::Component,
-];
-
 impl Matrix {
     pub fn new(input: &DatasetText<'_>) -> Result<Matrix, DataError> {
         let mut problems = Vec::new();
-        let taxonomy = keep(
-            read_lists("taxonomy", input.taxonomy, TAXONOMY_LISTS, Member::read),
-            &mut problems,
-        );
+        let taxonomy = keep(read_taxonomy(input.taxonomy), &mut problems);
         let source_list = keep(
-            read_lists("sources", input.sources, ["sources"], Record::read),
+            read_one("sources", input.sources, "sources", Record::read),
             &mut problems,
         );
         let mut rule_files: Vec<&(&str, &str)> = input.rules.iter().collect();
@@ -48,19 +37,24 @@ impl Matrix {
         let rule_lists: Vec<(&str, Vec<Rule>)> = rule_files
             .into_iter()
             .filter_map(|(name, text)| {
-                keep(read_lists(name, text, ["rules"], Rule::read), &mut problems)
-                    .map(|[rules]| (*name, rules))
+                keep(read_one(name, text, "rules", Rule::read), &mut problems)
+                    .map(|rules| (*name, rules))
             })
             .collect();
-        if let Some(lists) = &taxonomy {
-            for (kind, list) in TAXONOMY_KINDS.into_iter().zip(lists) {
-                problems.extend(duplicates(
-                    kind,
-                    list.iter().map(|member| ("taxonomy", member.id())),
-                ));
+        if let Some(taxonomy) = &taxonomy {
+            for (kind, ids) in [
+                (IdKind::Account, member_ids(taxonomy.accounts())),
+                (IdKind::Product, member_ids(taxonomy.products())),
+                (
+                    IdKind::Metric,
+                    taxonomy.metrics().iter().map(Metric::id).collect(),
+                ),
+                (IdKind::Component, member_ids(taxonomy.components())),
+            ] {
+                problems.extend(duplicates(kind, ids.into_iter().map(|id| ("taxonomy", id))));
             }
         }
-        if let Some([list]) = &source_list {
+        if let Some(list) = &source_list {
             problems.extend(duplicates(
                 IdKind::Source,
                 list.iter().map(|record| ("sources", record.id.as_str())),
@@ -72,16 +66,15 @@ impl Matrix {
                 .iter()
                 .flat_map(|(name, rules)| rules.iter().map(move |rule| (*name, rule.id.as_str()))),
         ));
-        if let Some([_, _, _, components]) = &taxonomy {
-            problems.extend(unknown_components(components, &rule_lists));
+        if let Some(taxonomy) = &taxonomy {
+            problems.extend(unknown_components(taxonomy.components(), &rule_lists));
         }
-        let (Some(taxonomy), Some([source_list]), true) =
+        let (Some(taxonomy), Some(source_list), true) =
             (taxonomy, source_list, problems.is_empty())
         else {
             return Err(DataError::new(problems));
         };
 
-        let taxonomy = Taxonomy::from_lists(taxonomy);
         let rules = in_listing_order(
             &taxonomy,
             rule_lists.into_iter().flat_map(|(_, rules)| rules),
@@ -166,6 +159,10 @@ fn in_listing_order(taxonomy: &Taxonomy, rules: impl Iterator<Item = Rule>) -> V
     rules
 }
 
+fn member_ids(members: &[Member]) -> Vec<&str> {
+    members.iter().map(Member::id).collect()
+}
+
 /// The read value, or `None` after moving its problems into `problems`.
 fn keep<T>(read: Result<T, Vec<DataProblem>>, problems: &mut Vec<DataProblem>) -> Option<T> {
     read.map_err(|found| problems.extend(found)).ok()
@@ -215,57 +212,101 @@ fn unknown_components(components: &[Member], rule_lists: &[(&str, Vec<Rule>)]) -
         .collect()
 }
 
-/// Reads one file and takes out the lists under `keys`, reading each item
-/// with `read`. The first item `read` rejects in a list is a problem.
-fn read_lists<T, const N: usize>(
+/// Reads the taxonomy file, reporting the first unreadable item of each list.
+fn read_taxonomy(text: &str) -> Result<Taxonomy, Vec<DataProblem>> {
+    const INPUT: &str = "taxonomy";
+    let mut file = read_file(INPUT, text)?;
+    let mut problems = Vec::new();
+    let accounts = keep(
+        read_list(INPUT, &mut file, "accounts", Member::read),
+        &mut problems,
+    );
+    let products = keep(
+        read_list(INPUT, &mut file, "products", Member::read),
+        &mut problems,
+    );
+    let metrics = keep(
+        read_list(INPUT, &mut file, "metrics", Metric::read),
+        &mut problems,
+    );
+    let components = keep(
+        read_list(INPUT, &mut file, "components", Member::read),
+        &mut problems,
+    );
+    match (accounts, products, metrics, components) {
+        (Some(accounts), Some(products), Some(metrics), Some(components)) => {
+            Ok(Taxonomy::new(accounts, products, metrics, components))
+        }
+        _ => Err(problems),
+    }
+}
+
+/// Reads a file that holds one list under `key`.
+fn read_one<T>(
     input: &str,
     text: &str,
-    keys: [&str; N],
+    key: &str,
     read: fn(Value) -> Option<T>,
-) -> Result<[Vec<T>; N], Vec<DataProblem>> {
-    let malformed = |place| DataProblem::MalformedFile {
-        input: input.to_owned(),
-        place,
-    };
+) -> Result<Vec<T>, Vec<DataProblem>> {
+    read_list(input, &mut read_file(input, text)?, key, read)
+}
+
+/// The file as a JSON object whose `schema_version` is 1.
+fn read_file(input: &str, text: &str) -> Result<Map<String, Value>, Vec<DataProblem>> {
     let file: Value = serde_json::from_str(text).map_err(|parse| {
         vec![DataProblem::InvalidJson {
             input: input.to_owned(),
             message: parse.to_string(),
         }]
     })?;
-    let Value::Object(mut file) = file else {
-        return Err(vec![malformed(Place::File)]);
+    let Value::Object(file) = file else {
+        return Err(vec![malformed(input, Place::File)]);
     };
     if !file.get("schema_version").is_some_and(is_one) {
         return Err(vec![DataProblem::UnsupportedVersion {
             input: input.to_owned(),
         }]);
     }
-    let mut problems = Vec::new();
-    let lists = keys.map(|key| {
-        let Some(Value::Array(items)) = file.remove(key) else {
-            problems.push(malformed(Place::List {
+    Ok(file)
+}
+
+/// Takes out the list under `key`, reading each item with `read`. The first
+/// item `read` rejects is the problem.
+fn read_list<T>(
+    input: &str,
+    file: &mut Map<String, Value>,
+    key: &str,
+    read: fn(Value) -> Option<T>,
+) -> Result<Vec<T>, Vec<DataProblem>> {
+    let Some(Value::Array(items)) = file.remove(key) else {
+        return Err(vec![malformed(
+            input,
+            Place::List {
                 key: key.to_owned(),
-            }));
-            return Vec::new();
-        };
-        let mut read_items = Vec::with_capacity(items.len());
-        for (index, item) in items.into_iter().enumerate() {
-            let Some(read_item) = read(item) else {
-                problems.push(malformed(Place::Item {
-                    key: key.to_owned(),
-                    index,
-                }));
-                break;
-            };
-            read_items.push(read_item);
-        }
-        read_items
-    });
-    if problems.is_empty() {
-        Ok(lists)
-    } else {
-        Err(problems)
+            },
+        )]);
+    };
+    items
+        .into_iter()
+        .enumerate()
+        .map(|(index, item)| {
+            read(item).ok_or_else(|| {
+                vec![malformed(
+                    input,
+                    Place::Item {
+                        key: key.to_owned(),
+                        index,
+                    },
+                )]
+            })
+        })
+        .collect()
+}
+
+fn malformed(input: &str, place: Place) -> DataProblem {
+    DataProblem::MalformedFile {
+        input: input.to_owned(),
+        place,
     }
 }
 

@@ -402,6 +402,31 @@ fn only_the_first_unreadable_item_of_each_list_is_reported() {
     );
 }
 
+#[test]
+fn a_metric_without_a_scope_the_engine_knows_is_malformed() {
+    let files = support::files("tests/contract/data").unwrap();
+    for (metrics, index) in [
+        (
+            r#"[{"id": "a", "name": "A", "scope": "account"}, {"id": "b", "name": "B"}]"#,
+            1,
+        ),
+        (r#"[{"id": "a", "name": "A", "scope": "cell"}]"#, 0),
+    ] {
+        let taxonomy = format!(
+            r#"{{"schema_version": 1, "accounts": [], "products": [], "metrics": {metrics}, "components": []}}"#
+        );
+        let mut input = files.input();
+        input.taxonomy = &taxonomy;
+        input.rules = vec![];
+
+        assert_eq!(
+            problems_of(&input),
+            vec![malformed("taxonomy", item("metrics", index))],
+            "{metrics}"
+        );
+    }
+}
+
 fn problems_of(input: &DatasetText<'_>) -> Vec<DataProblem> {
     Matrix::new(input)
         .err()

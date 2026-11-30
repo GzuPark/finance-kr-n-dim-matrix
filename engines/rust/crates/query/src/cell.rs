@@ -4,7 +4,7 @@ use serde_json::Value;
 use crate::day::Day;
 use crate::error::{IdKind, QueryError, QueryProblem};
 use crate::rule::{Outcome, Rule};
-use crate::taxonomy::{Member, Taxonomy};
+use crate::taxonomy::{Member, Metric, Taxonomy};
 
 /// One cell to look up, with the keys of `docs/data/QUERY.md`.
 pub struct CellQuery<'a> {
@@ -41,12 +41,14 @@ impl<'a> ValidCell<'a> {
         }
         let account = find(
             taxonomy.accounts(),
+            Member::id,
             IdKind::Account,
             query.account,
             &mut problems,
         );
         let metric = find(
             taxonomy.metrics(),
+            Metric::id,
             IdKind::Metric,
             query.metric,
             &mut problems,
@@ -65,14 +67,15 @@ impl<'a> ValidCell<'a> {
     }
 }
 
-/// The member with this ID, or `None` after reporting it as unknown.
-fn find<'m>(
-    members: &'m [Member],
+/// The item with this ID, or `None` after reporting it as unknown.
+fn find<'m, T>(
+    items: &'m [T],
+    id_of: fn(&T) -> &str,
     kind: IdKind,
     id: &str,
     problems: &mut Vec<QueryProblem>,
-) -> Option<&'m Member> {
-    let found = members.iter().find(|member| member.id() == id);
+) -> Option<&'m T> {
+    let found = items.iter().find(|item| id_of(item) == id);
     if found.is_none() {
         problems.push(QueryProblem::UnknownId {
             kind,

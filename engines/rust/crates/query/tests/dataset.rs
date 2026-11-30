@@ -1,6 +1,7 @@
 mod support;
 
-use matrix_query::Matrix;
+use matrix_query::{Matrix, Member, Scope};
+use serde_json::Value;
 
 const DATASETS: [&str; 2] = ["tests/contract/data", "data"];
 
@@ -26,20 +27,64 @@ fn the_taxonomy_lists_each_axis_in_file_order() {
         let matrix = Matrix::new(&files.input()).unwrap();
         let taxonomy = matrix.taxonomy();
 
-        for (key, members) in [
-            ("accounts", taxonomy.accounts()),
-            ("products", taxonomy.products()),
-            ("metrics", taxonomy.metrics()),
-            ("components", taxonomy.components()),
+        let pair = |id: &str, name: &str| (id.to_owned(), name.to_owned());
+        let members = |list: &[Member]| -> Vec<(String, String)> {
+            list.iter()
+                .map(|member| pair(member.id(), member.name()))
+                .collect()
+        };
+        for (key, read) in [
+            ("accounts", members(taxonomy.accounts())),
+            ("products", members(taxonomy.products())),
+            (
+                "metrics",
+                taxonomy
+                    .metrics()
+                    .iter()
+                    .map(|metric| pair(metric.id(), metric.name()))
+                    .collect(),
+            ),
+            ("components", members(taxonomy.components())),
         ] {
-            let read: Vec<(String, String)> = members
-                .iter()
-                .map(|member| (member.id().to_owned(), member.name().to_owned()))
-                .collect();
             let recorded = files.taxonomy_members(key).unwrap();
             assert!(!recorded.is_empty(), "{dir} {key}");
             assert_eq!(read, recorded, "{dir} {key}");
         }
+    }
+}
+
+#[test]
+fn each_metric_has_the_scope_its_taxonomy_records() {
+    for dir in DATASETS {
+        let files = support::files(dir).unwrap();
+        let matrix = Matrix::new(&files.input()).unwrap();
+        let taxonomy: Value = serde_json::from_str(&files.taxonomy).unwrap();
+
+        let read: Vec<(&str, &str)> = matrix
+            .taxonomy()
+            .metrics()
+            .iter()
+            .map(|metric| {
+                let scope = match metric.scope() {
+                    Scope::Combination => "combination",
+                    Scope::Account => "account",
+                };
+                (metric.id(), scope)
+            })
+            .collect();
+        let recorded: Vec<(&str, &str)> = taxonomy["metrics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|metric| {
+                (
+                    metric["id"].as_str().unwrap(),
+                    metric["scope"].as_str().unwrap(),
+                )
+            })
+            .collect();
+        assert!(read.iter().any(|(_, scope)| *scope == "account"), "{dir}");
+        assert_eq!(read, recorded, "{dir}");
     }
 }
 
@@ -94,13 +139,21 @@ fn a_data_error_is_a_standard_error_that_names_its_input() {
 
 fn axis_ids(matrix: &Matrix) -> Vec<String> {
     let taxonomy = matrix.taxonomy();
+    let ids = |members: &[Member]| {
+        members
+            .iter()
+            .map(|member| member.id().to_owned())
+            .collect::<Vec<_>>()
+    };
     [
-        taxonomy.accounts(),
-        taxonomy.products(),
-        taxonomy.metrics(),
-        taxonomy.components(),
+        ids(taxonomy.accounts()),
+        ids(taxonomy.products()),
+        taxonomy
+            .metrics()
+            .iter()
+            .map(|metric| metric.id().to_owned())
+            .collect(),
+        ids(taxonomy.components()),
     ]
-    .iter()
-    .flat_map(|members| members.iter().map(|member| member.id().to_owned()))
-    .collect()
+    .concat()
 }
