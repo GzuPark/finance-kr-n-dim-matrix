@@ -61,7 +61,7 @@ function spriteOf(label: CubeLabel): { readonly sprite: Sprite; readonly width: 
   const sprite = new Sprite(new SpriteMaterial({ map: texture, transparent: true }));
   const width = (LABEL_HEIGHT * canvas.width) / canvas.height;
   sprite.scale.set(width, LABEL_HEIGHT, 1);
-  sprite.position.set(...label.at);
+  sprite.position.set(...label.places[0].at);
   return { sprite, width };
 }
 
@@ -90,17 +90,17 @@ export function buildLabels(labels: readonly CubeLabel[], blocks: readonly Point
   for (const { sprite } of built) group.add(sprite);
   return {
     group,
-    extent: built.flatMap(({ label, width }) => labelSpan(label.at, label.away, width)),
+    extent: built.flatMap(({ label, width }) => labelSpan(label.places[0].at, label.places[0].away, width)),
     face(camera) {
       camera.updateMatrixWorld();
       const count = projectDiscs(blocks, BLOCK_REACH, camera, pool);
       for (const { label, sprite, width } of built) {
-        const [x, y, z] = label.at;
-        const tip: Point = [x + label.away[0], y + label.away[1], z + label.away[2]];
-        const { center, rotation } = anchorOf(projected(label.at, camera), projected(tip, camera), isSlanted(label.away));
+        const { at, away } = label.places[0];
+        const tip: Point = [at[0] + away[0], at[1] + away[1], at[2] + away[2]];
+        const { center, rotation } = anchorOf(projected(at, camera), projected(tip, camera), isSlanted(away));
         sprite.center.set(...center);
         sprite.material.rotation = rotation;
-        const scale = toScreen(label.at, camera, anchor);
+        const scale = toScreen(at, camera, anchor);
         sprite.visible = scale === undefined || !overlapsAny(textSegment(anchor, center, rotation, width * scale), TEXT_HALF_HEIGHT * scale, pool, count);
       }
     },

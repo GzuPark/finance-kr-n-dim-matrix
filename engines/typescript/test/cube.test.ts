@@ -270,46 +270,108 @@ test('라벨은 계좌, 상품, 조합 항목, 계좌 단위 항목의 차례로
   );
 });
 
-test('라벨은 자기 축의 자리가 그 칸들의 자리와 같다', () => {
+const ownCoordinate = (axis: 'account' | 'product' | 'metric', at: readonly [number, number, number]) => (axis === 'account' ? at[0] : axis === 'product' ? at[1] : at[2]);
+
+test('라벨의 모든 자리는 자기 축의 좌표가 그 칸들의 좌표와 같다', () => {
   const cube = cubeOf(PLATED, () => valued(RATE));
-  const along = (axis: 'account' | 'product' | 'metric', cell: (typeof cube.cells)[number]) =>
-    axis === 'account' ? cell.at[0] : axis === 'product' ? cell.at[1] : cell.at[2];
   const members = (label: (typeof cube.labels)[number]) =>
     cube.cells.filter((cell) => (label.axis === 'account' ? cell.account : label.axis === 'product' ? cell.product : cell.metric) === label.id);
 
   for (const label of cube.labels) {
-    const own = label.axis === 'account' ? label.at[0] : label.axis === 'product' ? label.at[1] : label.at[2];
     assert.ok(members(label).length > 0, `${label.id} 의 칸이 있다`);
-    assert.ok(members(label).every((cell) => along(label.axis, cell) === own), `${label.id} 라벨이 자기 축에서 칸과 같은 자리이다`);
+    for (const { at } of label.places) {
+      assert.ok(members(label).every((cell) => ownCoordinate(label.axis, cell.at) === ownCoordinate(label.axis, at)), `${label.id} 라벨이 자기 축에서 칸과 같은 자리이다`);
+    }
   }
 });
 
-test('라벨은 칸들의 바깥에 놓이고 글자는 바깥쪽으로 자란다', () => {
+test('라벨의 모든 자리는 칸들의 바깥에 놓이고 글자는 바깥쪽으로 자란다', () => {
   const cube = cubeOf(PLATED, () => valued(RATE));
   const extent = (axis: 0 | 1 | 2) => cube.cells.map((cell) => cell.at[axis]);
 
-  for (const { at, away, id } of cube.labels) {
-    assert.equal(Math.hypot(...away), 1, `${id} 의 방향은 단위 벡터이다`);
-    assert.equal(away.filter((part) => part !== 0).length, 1, `${id} 의 방향은 한 축을 따른다`);
-    const axis = away.findIndex((part) => part !== 0) as 0 | 1 | 2;
-    const sign = away[axis] ?? 0;
-    for (const coordinate of extent(axis)) assert.ok((at[axis] - coordinate) * sign > 0, `${id} 가 칸보다 바깥쪽이다`);
+  for (const { places, id } of cube.labels) {
+    for (const { at, away } of places) {
+      assert.equal(Math.hypot(...away), 1, `${id} 의 방향은 단위 벡터이다`);
+      assert.equal(away.filter((part) => part !== 0).length, 1, `${id} 의 방향은 한 축을 따른다`);
+      const axis = away.findIndex((part) => part !== 0) as 0 | 1 | 2;
+      const sign = away[axis] ?? 0;
+      for (const coordinate of extent(axis)) assert.ok((at[axis] - coordinate) * sign > 0, `${id} 가 칸보다 바깥쪽이다`);
+    }
   }
 });
 
-test('계좌 라벨은 위로, 상품과 조합 항목 라벨은 왼쪽으로, 판의 항목 라벨은 오른쪽으로 자란다', () => {
+test('모든 라벨은 자리를 하나 이상 가지고 자리는 서로 다르다', () => {
   const cube = cubeOf(PLATED, () => valued(RATE));
 
-  assert.deepStrictEqual(new Set(labelsOf(cube, 'account').map((label) => label.away.join())), new Set(['0,1,0']));
-  assert.deepStrictEqual(new Set(labelsOf(cube, 'product').map((label) => label.away.join())), new Set(['-1,0,0']));
-  assert.deepStrictEqual(labelsOf(cube, 'metric').map((label) => label.away.join()), ['-1,0,0', '-1,0,0', '1,0,0', '1,0,0']);
+  for (const { places, id } of cube.labels) {
+    assert.ok(places.length >= 1, `${id} 의 자리가 있다`);
+    assert.equal(new Set(places.map(({ at }) => at.join())).size, places.length, `${id} 의 자리가 겹치지 않는다`);
+  }
 });
 
-test('판의 항목 라벨은 판의 높이에 놓인다', () => {
+test('가장 먼저 쓸 자리는 계좌 라벨은 위, 상품과 조합 항목 라벨은 왼쪽, 판의 항목 라벨은 오른쪽으로 자란다', () => {
+  const cube = cubeOf(PLATED, () => valued(RATE));
+  const first = (axis: 'account' | 'product' | 'metric') => labelsOf(cube, axis).map((label) => label.places[0].away.join());
+
+  assert.deepStrictEqual(new Set(first('account')), new Set(['0,1,0']));
+  assert.deepStrictEqual(new Set(first('product')), new Set(['-1,0,0']));
+  assert.deepStrictEqual(first('metric'), ['-1,0,0', '-1,0,0', '1,0,0', '1,0,0']);
+});
+
+test('판의 항목 라벨의 자리는 모두 판의 높이에 놓이고 다른 라벨은 놓이지 않는다', () => {
   const cube = cubeOf(PLATED, () => valued(RATE));
   const plateY = cube.cells.find((cell) => cell.product === undefined)?.at[1];
 
-  assert.deepStrictEqual(labelsOf(cube, 'metric').map((label) => label.at[1] === plateY), [false, false, true, true]);
+  assert.deepStrictEqual(
+    labelsOf(cube, 'metric').map((label) => label.places.map(({ at }) => at[1] === plateY)),
+    [[false, false, false, false], [false, false, false, false], [true, true], [true, true]],
+  );
+});
+
+test('상품 라벨은 큐브의 네 세로 모서리에 자리 후보를 가진다', () => {
+  const cube = cubeOf(PLATED, () => valued(RATE));
+  const cells = cube.cells.filter((cell) => cell.product !== undefined);
+  const xs = cells.map((cell) => cell.at[0]);
+  const zs = cells.map((cell) => cell.at[2]);
+
+  for (const label of labelsOf(cube, 'product')) {
+    const corners = new Set(label.places.map(({ at }) => `${Math.sign(at[0] - (Math.min(...xs) + Math.max(...xs)) / 2)},${Math.sign(at[2] - (Math.min(...zs) + Math.max(...zs)) / 2)}`));
+    assert.equal(label.places.length, 4);
+    assert.deepStrictEqual(corners, new Set(['-1,1', '1,1', '-1,-1', '1,-1']));
+  }
+});
+
+test('상품 라벨의 첫 자리는 왼쪽 앞이고 다음은 오른쪽 앞, 왼쪽 뒤, 오른쪽 뒤이다', () => {
+  const cube = cubeOf(PLATED, () => valued(RATE));
+  const [label] = labelsOf(cube, 'product');
+
+  assert.deepStrictEqual(label!.places.map(({ away }) => away.join()), ['-1,0,0', '1,0,0', '-1,0,0', '1,0,0']);
+  const [a, b, c, d] = label!.places.map(({ at }) => at);
+  assert.ok(a![0] < 0 && a![2] > 0);
+  assert.ok(b![0] > 0 && b![2] === a![2]);
+  assert.ok(c![0] === a![0] && c![2] < 0);
+  assert.ok(d![0] === b![0] && d![2] === c![2]);
+});
+
+test('계좌 라벨은 큐브 위의 뒤쪽 다음에 앞쪽을 자리로 가진다', () => {
+  const cube = cubeOf(PLATED, () => valued(RATE));
+
+  for (const label of labelsOf(cube, 'account')) {
+    assert.equal(label.places.length, 2);
+    const [back, front] = label.places.map(({ at }) => at);
+    assert.ok(back![2] < 0 && front![2] > 0);
+    assert.equal(back![1], front![1]);
+  }
+});
+
+test('조합 항목 라벨은 왼쪽 위, 오른쪽 아래, 오른쪽 위, 왼쪽 아래의 차례로 자리를 가진다', () => {
+  const cube = cubeOf(PLATED, () => valued(RATE));
+  const [label] = labelsOf(cube, 'metric');
+
+  assert.deepStrictEqual(label!.places.map(({ away }) => away.join()), ['-1,0,0', '1,0,0', '1,0,0', '-1,0,0']);
+  const [a, b, c, d] = label!.places.map(({ at }) => at);
+  assert.ok(a![0] < 0 && c![0] > 0 && b![0] > 0 && d![0] < 0);
+  assert.ok(a![1] > b![1] && c![1] === a![1] && d![1] === b![1]);
 });
 
 test('조합 항목이 모두 빠지면 상품과 조합 항목 라벨이 없다', () => {
