@@ -240,3 +240,38 @@ fn a_product_not_allowed_is_not_also_checked_for_existence() {
         }]
     );
 }
+
+#[test]
+fn a_query_error_is_a_standard_error_with_a_line_per_problem() {
+    let matrix = matrix().unwrap();
+    let ask = |query: CellQuery<'_>| -> Result<(), Box<dyn std::error::Error>> {
+        matrix.cell(&query)?;
+        Ok(())
+    };
+
+    let message = ask(query(
+        "2025-02-30",
+        "no_such_account",
+        Some("kr_stock_kospi"),
+        "sample_limit",
+    ))
+    .err()
+    .unwrap()
+    .to_string();
+    assert_eq!(
+        message.lines().collect::<Vec<_>>(),
+        [
+            r#"date "2025-02-30" is not a calendar day in YYYY-MM-DD"#,
+            r#"account "no_such_account" does not exist"#,
+            r#"metric sample_limit is per account, so a product ("kr_stock_kospi") cannot be given"#,
+        ]
+    );
+    let required = ask(query("2026-01-01", "general", None, "sell_transaction_tax"))
+        .err()
+        .unwrap()
+        .to_string();
+    assert_eq!(
+        required,
+        "metric sell_transaction_tax is per product, so a product is required"
+    );
+}
