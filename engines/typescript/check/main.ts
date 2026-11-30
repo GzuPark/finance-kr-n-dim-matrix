@@ -41,7 +41,6 @@ element('legend').innerHTML = [
     const hex = TONE_COLOR[tone as CubeTone].toString(16).padStart(6, '0');
     return `<span><span class="swatch" style="background:#${hex}"></span>${name}</span>`;
   }),
-  '<span><span class="swatch frame"></span>빈 틀</span>',
 ].join(' ');
 
 const result = engine.attach(canvas);

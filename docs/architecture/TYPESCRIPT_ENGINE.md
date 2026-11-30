@@ -353,7 +353,7 @@ engine.dispose();
 `view.cube({ date, accounts, include_pending })`가 `CubeModel`을 돌려줍니다. 코드는 `src/view/cube.ts`와 `src/view/model.ts`에 있습니다.
 
 - `cube`는 `grid`를 한 번 부르고, 칸마다 값 하나 계산(`reduceCell`)을 기본 상황으로 거쳐 모양과 색을 정합니다. 배치는 `layoutCube`가 평범한 값만 받아 계산합니다.
-- `CubeModel`은 `accounts`(큐브에 든 계좌), `cells`, `labels`입니다. 칸은 좌표의 ID, 자리 `at`, 모양(`block` 또는 `frame`)을 가지고, 블록만 색의 이름 `tone`을 가집니다. 빈 틀에 색이 있는 상태는 타입이 막습니다.
+- `CubeModel`은 `accounts`(큐브에 든 계좌), `cells`, `labels`입니다. 칸은 좌표의 ID, 자리 `at`, 모양(`block` 또는 `empty`)을 가지고, 블록만 색의 이름 `tone`을 가집니다. 빈칸에 색이 있는 상태는 타입이 막습니다. 빈칸도 자리와 함께 모델에 남습니다.
 - 자리는 칸 하나가 1인 단위이고 큐브의 가운데가 원점입니다. 계좌는 x, 상품은 y, 항목은 z입니다. 첫 상품이 위, 첫 항목이 앞입니다. 계좌 단위 항목의 판은 큐브 아래에 떨어져 있고 계좌와 x를 함께 씁니다.
 - 표시의 종류에서 모양과 색으로 가는 길은 `DisplayKind`를 키로 하는 표 하나입니다. 종류를 더하면 표에 적기 전에는 컴파일되지 않습니다.
 - 모든 칸이 규칙 없음(`status: 'unknown'`)인 항목은 모델에서 빠집니다. 불가나 해당 없음은 규칙이 있는 것이므로 항목을 남깁니다.
@@ -365,13 +365,13 @@ engine.dispose();
 `createRenderer(canvas)`는 `src/renderer/`에 있고 공개 진입점에서 내보내지 않습니다. 엔진만 씁니다.
 
 - WebGL2 컨텍스트를 직접 얻어 보고, 얻지 못하면 `{ ok: false, reason: 'webgl_unavailable' }`를 돌려줍니다. 던지지 않습니다.
-- 블록은 `InstancedMesh` 하나, 빈 틀은 `LineSegments` 하나, 라벨은 칸마다가 아니라 이름마다 sprite 하나입니다.
+- 블록은 `InstancedMesh` 하나이고 빈칸은 아무것도 그리지 않습니다. 시점과 배치가 칸이 채워질 때 흔들리지 않도록 범위(`cellExtent`)는 빈칸도 덮습니다. 라벨은 칸마다가 아니라 이름마다 sprite 하나입니다.
 - 회전, 확대, 터치는 Three.js의 `OrbitControls`가 맡습니다.
 - 멈춰 있으면 다시 그리지 않습니다. 모델이 바뀔 때, 시점이 바뀔 때, 크기가 바뀔 때만 그립니다. 자동 회전을 켠 동안에만 프레임마다 그립니다.
 - canvas의 크기는 `ResizeObserver`로 따라가고, 픽셀 비율은 2를 넘기지 않습니다.
 - `show`는 모델의 범위가 바뀐 때에만 시점을 다시 맞춥니다. 같은 범위에서 칸만 바뀌면 보던 시점을 그대로 둡니다.
 - 색의 값은 `src/renderer/palette.ts`에 있습니다. 색각 차이에도 구분되는 Okabe-Ito 색에서 골랐습니다.
-- 파일마다 아는 것이 하나입니다. `cells.ts`는 블록과 틀, `labels.ts`는 라벨, `camera.ts`는 시작 시점, `dispose.ts`는 자원 풀기, `renderer.ts`는 이들을 잇는 일을 맡습니다.
+- 파일마다 아는 것이 하나입니다. `cells.ts`는 블록, `labels.ts`는 라벨, `camera.ts`는 시작 시점, `dispose.ts`는 자원 풀기, `renderer.ts`는 이들을 잇는 일을 맡습니다.
 
 ### 엔진
 
