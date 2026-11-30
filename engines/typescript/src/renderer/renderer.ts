@@ -15,6 +15,7 @@ import type { Front } from './front.ts';
 import { createFrameLoop } from './frame-loop.ts';
 import { createHighlight } from './highlight.ts';
 import { createHover } from './hover.ts';
+import { createClick } from './pick.ts';
 import type { Highlight } from './highlight.ts';
 import { begin, finished, frameAt, GONE_FADE, MOVEMENT_MS, retarget } from './motion.ts';
 import type { CameraPose, Frame, Movement } from './motion.ts';
@@ -38,6 +39,12 @@ export type Renderer = {
    * move over a block, and is not told of touch pointers or of moves while a button is down.
    */
   onHover(listener: (hit: Hit | undefined) => void): void;
+  /**
+   * The one listener told what a press on the canvas landed on: the solid block under it, or `undefined` for empty
+   * space. A press that moved, so that it turned or zoomed the cube, is not a pick, and neither is a press while
+   * the blocks are moving. A dimmed block is not under the pointer, as in `onHover`.
+   */
+  onPick(listener: (cell: CubeCell | undefined) => void): void;
   /** Back to the starting viewpoint. */
   resetCamera(): void;
   /** Frees every GPU and DOM resource. Calling it again does nothing. */
@@ -123,6 +130,10 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     highlight: () => highlight,
     moving: () => motion !== undefined,
     render,
+  });
+  let pickListener: ((cell: CubeCell | undefined) => void) | undefined;
+  const click = createClick(canvas, (x, y) => {
+    if (motion === undefined) pickListener?.(hover.cellAt(x, y));
   });
   let interacting = false;
   controls.addEventListener('start', () => {
@@ -319,6 +330,9 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
         moveTo(to, before, now);
       },
       onHover: hover.onHover,
+      onPick: (listener) => {
+        pickListener = listener;
+      },
       setAutoRotate: (on) => {
         if (disposed) return;
         wantsSpin = on;
@@ -352,6 +366,8 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
         loop.stop();
         hover.clear();
         hover.dispose();
+        click.dispose();
+        pickListener = undefined;
         controls.dispose();
         observer.disconnect();
         if (drawn !== undefined) disposeTree(drawn);

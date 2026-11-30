@@ -105,6 +105,16 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
     show(next, {});
   };
 
+  const select = (cell: CellRef | undefined): void => {
+    const next = view.cube({ date, accounts: state.accounts, view: state.view, ...(cell !== undefined && { selection: cell }) });
+    const selected = next.cells.find((candidate) => candidate.selected);
+    if (cell !== undefined && selected === undefined) {
+      throw new QueryError([{ code: 'invalid_argument', key: 'selection', expected: 'selection', message: 'selection must be a cell that is in the cube and not dimmed' }]);
+    }
+    const same = selected === undefined ? state.selection === undefined : state.selection !== undefined && sameCell(state.selection, selected);
+    if (!same) show(next, {});
+  };
+
   return {
     get state() {
       return state;
@@ -122,15 +132,7 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
       const previous = stepBack(state.view);
       if (previous !== state.view) setView(previous);
     },
-    select(cell) {
-      const next = view.cube({ date, accounts: state.accounts, view: state.view, ...(cell !== undefined && { selection: cell }) });
-      const selected = next.cells.find((candidate) => candidate.selected);
-      if (cell !== undefined && selected === undefined) {
-        throw new QueryError([{ code: 'invalid_argument', key: 'selection', expected: 'selection', message: 'selection must be a cell that is in the cube and not dimmed' }]);
-      }
-      const same = selected === undefined ? state.selection === undefined : state.selection !== undefined && sameCell(state.selection, selected);
-      if (!same) show(next, {});
-    },
+    select,
     slice(options) {
       const { view: shown } = state;
       if (shown.mode === 'full') return undefined;
@@ -166,6 +168,7 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
         const hover = hit === undefined ? undefined : nameHover(hit);
         for (const listener of [...hoverListeners]) listener(hover);
       });
+      renderer.onPick((picked) => select(picked === undefined ? undefined : refOf(picked)));
       renderer.setAutoRotate(state.autoRotate);
       renderer.setFrontLocked(state.frontLocked);
       renderer.show(cube);
