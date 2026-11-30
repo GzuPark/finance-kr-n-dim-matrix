@@ -85,7 +85,7 @@ export type CubeView =
 
 export type CubeCell = {
   readonly account: string;
-  /** Absent on the plate of account-scope metrics. */
+  /** Absent on a cell of an account-scope metric, which stands on a plate under the cube. The plate is only in a slice of its account or of its metric. */
   readonly product?: string;
   readonly metric: string;
   readonly at: Point;
@@ -106,8 +106,6 @@ export type AxisEdge = {
 
 export type CubeAxis = {
   readonly axis: CubeAxisName;
-  /** The plate's axis of account-scope metrics, as opposed to the cube's. */
-  readonly plate: boolean;
   /** The title, a fixed word. */
   readonly text: string;
   /** Most preferred first. Never empty. */
@@ -139,7 +137,7 @@ export type CubeModel = {
   /** The accounts in the cube, in taxonomy order. */
   readonly accounts: readonly string[];
   readonly cells: readonly CubeCell[];
-  /** In the order account, product, cube metric, plate metric. An axis with no members is absent. Empty in front mode. */
+  /** In the order account, product, metric. Empty when the cube has no combination metric, and in front mode. */
   readonly axes: readonly CubeAxis[];
   readonly view: CubeView;
   /** The ids a slice can be taken at, per axis, in taxonomy order. `metric` lists the cube's metrics and then the account-scope ones; a metric with no rule is in neither. */

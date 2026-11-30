@@ -1,6 +1,6 @@
 import { QueryError } from '../query/index.ts';
 import type { Slicing } from './cube-view.ts';
-import type { CubeAxisName, CubeCell, Point } from './model.ts';
+import type { CubeAxisName, CubeCell, CubeView, Point } from './model.ts';
 
 /** How far the cube reaches from its centre, in cube units. */
 export type Reach = {
@@ -20,6 +20,12 @@ const PULL_OUT: Record<CubeAxisName, (id: string, reach: Reach, cell: CubeCell) 
   product: (id, { top }, { product, at }) => (product === id ? [at[0], top + PULL, at[2]] : undefined),
   metric: (id, { front, plateFront }, { metric, product, at }) => (metric === id ? [at[0], at[1], (product === undefined ? plateFront : front) + PULL] : undefined),
 };
+
+/** Whether the cell of an account-scope metric is drawn with the slice. The plate has no place in the whole cube, and goes only with its account or its own metric. */
+export function withSlice(view: CubeView, { account, metric }: Pick<CubeCell, 'account' | 'metric'>): boolean {
+  if (view.mode === 'full') return false;
+  return (view.axis === 'account' && account === view.id) || (view.axis === 'metric' && metric === view.id);
+}
 
 export const notInCube = ({ axis, id }: Slicing): QueryError =>
   new QueryError([{ code: 'unknown_id', kind: axis, id, message: `${axis} ${JSON.stringify(id)} is not in the cube` }]);
