@@ -93,11 +93,11 @@ export function headersOn(axis: CubeAxisName, slice: readonly CubeCell[], names:
     }));
   };
   const left = cross(facing.toward, facing.up);
-  // The plate of an account slice stands apart below the cube, so its columns are named below it.
+  // The plate of an account slice stands apart below the cube, so its columns are named below it. A plate cell that shows nothing leaves its name off.
   const onPlate = (cell: CubeCell) => axis === 'account' && cell.product === undefined;
   return [
     ...along(rows, slice, left),
     ...along(columns, slice.filter((cell) => !onPlate(cell)), facing.up),
-    ...along(columns, slice.filter(onPlate), negate(facing.up)),
+    ...along(columns, slice.filter((cell) => onPlate(cell) && cell.label !== undefined), negate(facing.up)),
   ];
 }
