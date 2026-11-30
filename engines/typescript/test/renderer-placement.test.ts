@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { PerspectiveCamera } from 'three';
 
-import { chooseEdge, fitEdge } from '../src/renderer/placement.ts';
+import { chooseEdge, edgeRank, fitEdge } from '../src/renderer/placement.ts';
 import type { Placed } from '../src/renderer/placement.ts';
 import type { Disc, ScreenPoint } from '../src/renderer/overlap.ts';
 
@@ -112,4 +112,14 @@ test('방향이 화면에서 화살표와 나란하면 제목 자리가 없고 �
 
   assert.equal(fit.spot, undefined);
   assert.equal(fit.score, 1);
+});
+
+test('모든 블록을 비껴가는 정도가 같으면 단면의 블록을 더 비껴가는 모서리가 앞선다', () => {
+  assert.ok(edgeRank(0, 2) > edgeRank(0, 0));
+  assert.ok(edgeRank(1, 1) > edgeRank(1, 0));
+});
+
+test('모든 블록을 비껴가는 정도가 단면만 비껴가는 정도보다 먼저이다', () => {
+  assert.ok(edgeRank(1, 0) > edgeRank(0, 2));
+  assert.ok(edgeRank(2, 0) > edgeRank(1, 2));
 });
