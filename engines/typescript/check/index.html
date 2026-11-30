@@ -33,6 +33,9 @@
       }
       #tables h2 { font-size: 13px; margin: 6px 0 4px; }
       #tables table { border-collapse: collapse; margin-bottom: 8px; }
+      #picked { padding: 6px 12px; border-top: 1px solid var(--line); min-height: 1.4em; }
+      #tables td { cursor: pointer; }
+      #tables td.picked { outline: 2px solid var(--selected, #ff3b3b); outline-offset: -2px; font-weight: 600; }
       #tables th, #tables td { border: 1px solid var(--line); padding: 2px 8px; text-align: left; white-space: nowrap; }
       #tables ol { margin: 4px 0; padding-left: 22px; }
       .swatch { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; }
@@ -60,6 +63,7 @@
       </div>
       <div id="tables" hidden></div>
     </div>
+    <div id="picked"></div>
     <div id="foot">
       <span id="legend"></span>
       <span>연금소득이 기준금액 이하인 경우를 보입니다</span>
