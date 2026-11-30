@@ -212,8 +212,12 @@ fn settle(items: &[Item<'_>], pending: bool) -> CellValue {
             .filter(|(_, value)| !used(value))
             .map(|(item, value)| sentence(item, value))
             .collect();
-        // Data that `Matrix::new` accepts never overflows; a blank beats a wrong number.
-        return stack(&primary, &stacked).map_or(CellValue::Blank, |(low, high)| {
+        let value = stack(&primary, &stacked);
+        // Data that `Matrix::new` accepts never overflows. If a change to its
+        // limits breaks that, tests stop here; a release build shows a blank
+        // rather than a wrong number.
+        debug_assert!(value.is_some(), "the rates of a cell overflowed u128");
+        return value.map_or(CellValue::Blank, |(low, high)| {
             CellValue::Shown(Shown::new(Kind::Rate { low, high }, footnoted, pending))
         });
     }
