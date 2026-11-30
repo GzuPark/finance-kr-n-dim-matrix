@@ -6,7 +6,7 @@ export const MOVEMENT_MS = 450;
 /** Where the camera stands: the point it looks at, the unit vector from that point to the camera, and how far away. */
 export type CameraPose = { readonly target: Point; readonly direction: Point; readonly distance: number };
 
-/** One block as it is drawn. `fade` is 0 for a solid block and 1 for a faint one. */
+/** One block as it is drawn. `fade` is 0 for a solid block, 1 for a faint one and 2 for one that is not drawn. */
 export type Placed = { readonly at: Point; readonly fade: number };
 
 /** Everything a movement changes, with the blocks by their identity. */

@@ -377,7 +377,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
         model = next;
         const target = targetFor(wasFront, key, before);
         fittedTo = key;
-        const to: Frame = { cells: placedOf(next.cells), pose: target.pose };
+        const to: Frame = { cells: placedOf(next.cells, next.view.mode), pose: target.pose };
         pendingLimits = target.limits;
         aim = target.aim;
         if (target.fresh) {

@@ -12,7 +12,7 @@ const empty = (at: CubeCell['at']): CubeCell => ({ account: 'a', product: 'p', m
 
 function drawn(cells: readonly CubeCell[]) {
   const blocks = createBlocks(cells);
-  const solidCells = blocks.place(placedOf(cells));
+  const solidCells = blocks.place(placedOf(cells, 'slice'));
   return { blocks, solidCells };
 }
 
@@ -57,7 +57,7 @@ test('블록은 놓인 자리에 놓인다', () => {
 test('같은 칸을 다른 자리로 다시 놓으면 인스턴스가 그 자리로 옮겨진다', () => {
   const cells = [block([0, 0, 0], 'value')];
   const { blocks } = drawn(cells);
-  const moved = new Map(placedOf(cells));
+  const moved = new Map(placedOf(cells, 'slice'));
   for (const key of moved.keys()) moved.set(key, { at: [5, 0, 0], fade: 0 });
   blocks.place(moved);
   const matrix = new Matrix4();
@@ -68,7 +68,7 @@ test('같은 칸을 다른 자리로 다시 놓으면 인스턴스가 그 자리
 test('흐려지는 중인 블록은 옅은 쪽에 있고 그 흐림만큼 옅다', () => {
   const cells = [block([0, 0, 0], 'value')];
   const { blocks } = drawn(cells);
-  const halfway = new Map(placedOf(cells));
+  const halfway = new Map(placedOf(cells, 'slice'));
   for (const key of halfway.keys()) halfway.set(key, { at: [0, 0, 0], fade: 0.5 });
   const solidCells = blocks.place(halfway);
   assert.equal(solidCells.length, 0);
@@ -98,4 +98,36 @@ test('블록 칸은 인스턴스의 순서대로 나오고 빈칸은 빠진다',
   const cells = [block([0, 0, 0], 'value'), empty([1, 0, 0]), block([2, 0, 0], 'exempt')];
 
   assert.deepEqual(blockCells(cells).map(({ at }) => at), [[0, 0, 0], [2, 0, 0]]);
+});
+
+test('정면에서는 흐린 블록이 어느 물체에도 그려지지 않는다', () => {
+  const cells = [block([0, 0, 0], 'value'), block([1, 0, 0], 'exempt', true)];
+  const blocks = createBlocks(cells);
+  const solidCells = blocks.place(placedOf(cells, 'front'));
+
+  assert.equal(solidCells.length, 1);
+  assert.equal(blocks.solid.count, 1);
+  assert.equal(blocks.faint.count, 0);
+});
+
+test('전체와 단면에서는 흐린 블록이 옅게 남는다', () => {
+  for (const mode of ['full', 'slice'] as const) {
+    const cells = [block([1, 0, 0], 'exempt', true)];
+    const blocks = createBlocks(cells);
+    blocks.place(placedOf(cells, mode));
+
+    assert.equal(blocks.faint.count, 1);
+    assert.ok(Math.abs(alphaOf(blocks.faint, 0) - FAINT_OPACITY) < 1e-6);
+  }
+});
+
+test('단면에서 정면으로 가는 중에는 흐린 블록이 옅음에서 사라짐 사이만큼 옅다', () => {
+  const cells = [block([1, 0, 0], 'exempt', true)];
+  const blocks = createBlocks(cells);
+  const from = placedOf(cells, 'slice');
+  const to = placedOf(cells, 'front');
+  for (const key of from.keys()) blocks.place(new Map([[key, { at: [1, 0, 0], fade: ((from.get(key)?.fade ?? 0) + (to.get(key)?.fade ?? 0)) / 2 }]]));
+
+  assert.equal(blocks.faint.count, 1);
+  assert.ok(alphaOf(blocks.faint, 0) > 0.01 && alphaOf(blocks.faint, 0) < FAINT_OPACITY - 0.01);
 });
