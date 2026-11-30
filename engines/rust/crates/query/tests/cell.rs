@@ -168,6 +168,31 @@ fn an_ineligible_product_answers_every_other_metric_with_its_eligibility_rule() 
 }
 
 #[test]
+fn a_pending_ineligible_rule_makes_the_cell_ineligible_only_when_pending_rules_are_included() {
+    let mut proposed = eligibility("proposed_no", "ineligible");
+    if let Some(fields) = proposed.as_object_mut() {
+        fields.insert("legal_status".to_owned(), json!("proposed"));
+    }
+    let matrix = matrix(&[
+        eligibility("current_yes", "allowed"),
+        proposed,
+        support::rule("tax", json!({"products": ["kr_stock_kospi"]})),
+    ])
+    .unwrap();
+    let ask = |include_pending: bool| {
+        let mut cell = query("general", Some("kr_stock_kospi"), "sell_transaction_tax");
+        cell.include_pending = include_pending;
+        answer(&matrix, &cell).unwrap()
+    };
+
+    assert_eq!(
+        ask(true),
+        json!({"status": "ineligible", "entries": [], "eligibility_rule": "proposed_no"})
+    );
+    assert_eq!(rule_ids(&ask(false)), ["tax"]);
+}
+
+#[test]
 fn eligibility_is_skipped_for_eligibility_itself_for_allowed_and_without_a_product() {
     let matrix = matrix(&[
         eligibility("no", "ineligible"),
