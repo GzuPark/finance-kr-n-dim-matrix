@@ -9,6 +9,15 @@ export const TONE_COLOR: Record<CubeTone, number> = {
   pending: 0xcc79a7,
 };
 
+/** The text on a block of each tone, dark or light, whichever contrasts more with the tone. */
+export const TONE_INK: Record<CubeTone, string> = {
+  value: '#0d1520',
+  exempt: '#0d1520',
+  deferred: '#0d1520',
+  allowed: '#0d1520',
+  pending: '#0d1520',
+};
+
 /** Which kind of page the cube sits on, and whether the page shows through behind it. */
 export type Appearance = {
   /** Sets the label colour and the colours of a filled background. Default `'dark'`. */
