@@ -24,19 +24,38 @@ const TAXONOMY_LISTS: [&str; 4] = ["accounts", "products", "metrics", "component
 
 impl Matrix {
     pub fn new(input: &DatasetText<'_>) -> Result<Matrix, DataError> {
+        let mut problems = Vec::new();
+        let taxonomy = keep(
+            read_lists("taxonomy", input.taxonomy, TAXONOMY_LISTS, &["id", "name"]),
+            &mut problems,
+        );
+        let source_list = keep(
+            read_lists("sources", input.sources, ["sources"], &["id"]),
+            &mut problems,
+        );
+        let mut rule_files: Vec<&(&str, &str)> = input.rules.iter().collect();
+        rule_files.sort_by(|left, right| left.0.cmp(right.0));
+        let rule_lists: Vec<(&str, Vec<Value>)> = rule_files
+            .into_iter()
+            .filter_map(|(name, text)| {
+                keep(read_lists(name, text, ["rules"], &["id"]), &mut problems)
+                    .map(|[items]| (*name, items))
+            })
+            .collect();
+        let (Some(taxonomy), Some([source_list]), true) =
+            (taxonomy, source_list, problems.is_empty())
+        else {
+            return Err(DataError::new(problems));
+        };
+
         let mut rules = BTreeMap::new();
-        for (name, text) in &input.rules {
-            let [items] = read_lists(name, text, ["rules"], &["id"]).map_err(DataError::new)?;
+        for (name, items) in rule_lists {
             index(name, items, &mut rules)?;
         }
         let mut sources = BTreeMap::new();
-        let [items] =
-            read_lists("sources", input.sources, ["sources"], &["id"]).map_err(DataError::new)?;
-        index("sources", items, &mut sources)?;
-        let lists = read_lists("taxonomy", input.taxonomy, TAXONOMY_LISTS, &["id", "name"])
-            .map_err(DataError::new)?;
+        index("sources", source_list, &mut sources)?;
         Ok(Matrix {
-            taxonomy: Taxonomy::from_lists(lists),
+            taxonomy: Taxonomy::from_lists(taxonomy),
             rules,
             sources,
         })
@@ -55,6 +74,11 @@ impl Matrix {
     pub fn source(&self, id: &str) -> Option<&Value> {
         self.sources.get(id)
     }
+}
+
+/// The read value, or `None` after moving its problems into `problems`.
+fn keep<T>(read: Result<T, Vec<DataProblem>>, problems: &mut Vec<DataProblem>) -> Option<T> {
+    read.map_err(|found| problems.extend(found)).ok()
 }
 
 /// Indexes items whose string `id` was already checked.
