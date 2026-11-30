@@ -2,7 +2,7 @@ use matrix_query::{CellQuery, CellResult, Matrix, QueryError};
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
 use crate::footnote::sentence;
-use crate::item::{Item, ItemValue};
+use crate::item::{Item, ItemValue, ShownState};
 use crate::situation::Situation;
 
 /// The footnote of a value that comes from a rule not in force yet.
@@ -19,28 +19,29 @@ pub enum CellValue {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shown {
     kind: Kind,
+    text: String,
     footnotes: Vec<String>,
     pending: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Kind {
-    Ineligible,
     NotApplicable,
+    State(ShownState),
 }
 
 impl Kind {
     fn id(self) -> &'static str {
         match self {
-            Kind::Ineligible => "ineligible",
             Kind::NotApplicable => "not_applicable",
+            Kind::State(state) => state.id(),
         }
     }
 
-    fn text(self) -> &'static str {
+    fn text(self) -> String {
         match self {
-            Kind::Ineligible => "불가",
-            Kind::NotApplicable => "—",
+            Kind::NotApplicable => "—".to_owned(),
+            Kind::State(state) => state.word().to_owned(),
         }
     }
 }
@@ -58,7 +59,7 @@ impl CellValue {
     pub fn text(&self) -> &str {
         match self {
             CellValue::Blank => "",
-            CellValue::Shown(shown) => shown.kind.text(),
+            CellValue::Shown(shown) => &shown.text,
         }
     }
 
@@ -94,6 +95,7 @@ impl Shown {
         }
         Shown {
             kind,
+            text: kind.text(),
             footnotes,
             pending,
         }
@@ -116,7 +118,7 @@ pub fn cell_value(
         } => {
             let pending = matrix.pending(&eligibility_rule).unwrap_or(false);
             Some(CellValue::Shown(Shown::new(
-                Kind::Ineligible,
+                Kind::State(ShownState::Ineligible),
                 Vec::new(),
                 pending,
             )))
