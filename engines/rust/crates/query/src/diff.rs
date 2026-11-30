@@ -173,7 +173,7 @@ fn changed(before: &Rule, after: &Rule) -> Option<Kind> {
     let (from, to) = (Side::of(before), Side::of(after));
     if from.state != to.state {
         Some(Kind::StateChanged { from, to })
-    } else if from.value != to.value {
+    } else if !same_value(from.value.as_ref(), to.value.as_ref()) {
         Some(Kind::ValueChanged { from, to })
     } else {
         None
@@ -185,5 +185,25 @@ fn change(kind: Kind, rule: &Rule) -> Change {
         kind,
         component: rule.component.clone(),
         conditions: rule.conditions.clone(),
+    }
+}
+
+/// Text compares as written. A number compares by its value, so an amount or a
+/// duration written `1000` and `1000.0` is the same.
+fn same_value(left: Option<&Value>, right: Option<&Value>) -> bool {
+    match (left, right) {
+        (Some(Value::Number(left)), Some(Value::Number(right))) => {
+            match (left.as_u64(), right.as_u64()) {
+                (Some(left), Some(right)) => left == right,
+                _ => left.as_f64() == right.as_f64(),
+            }
+        }
+        (Some(Value::Object(left)), Some(Value::Object(right))) => {
+            left.len() == right.len()
+                && left
+                    .iter()
+                    .all(|(key, value)| same_value(Some(value), right.get(key)))
+        }
+        _ => left == right,
     }
 }
