@@ -51,10 +51,14 @@ export function blockCells(cells: readonly CubeCell[]): readonly BlockCell[] {
 /** What identifies a cell from one model to the next. */
 export const cellKey = ({ account, product, metric }: CubeCell): string => `${account}\u0000${product ?? ''}\u0000${metric}`;
 
-/** Where each block of the model stands and how faint it is. The dimmed blocks stay faint behind a slice and go in the front view, where they would show through the labels. */
+/** Where each block of the model stands and how faint it is, and the selected cell. The dimmed blocks stay faint behind a slice and go in the front view, where they would show through the labels. */
 export function placedOf(cells: readonly CubeCell[], mode: CubeView['mode']): Map<string, Placed> {
   const dimmed = mode === 'front' ? GONE_FADE : FAINT_FADE;
-  return new Map(blockCells(cells).map((cell) => [cellKey(cell), { at: cell.at, fade: cell.dimmed ? dimmed : 0 }]));
+  const placed = new Map(blockCells(cells).map((cell) => [cellKey(cell), { at: cell.at, fade: cell.dimmed ? dimmed : 0 }]));
+  // The selected cell has no block when it is empty, but its outline still goes with it through a movement.
+  const selected = cells.find((cell) => cell.selected);
+  if (selected !== undefined) placed.set(cellKey(selected), { at: selected.at, fade: 0 });
+  return placed;
 }
 
 export type Blocks = {
