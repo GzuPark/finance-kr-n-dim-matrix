@@ -1,5 +1,6 @@
 import { fullView } from './cube-view.ts';
 import { keepRuled } from './input.ts';
+import { focusOn, label } from './front.ts';
 import { notInCube, pullOut } from './slice.ts';
 import type { CubeInput, CubeSlot } from './input.ts';
 import type { AxisEdge, CellDisplay, CubeAxis, CubeCell, CubeModel, CubeTone, CubeView, DisplayKind, Point } from './model.ts';
@@ -48,6 +49,7 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
     dimmed: false,
     ...look(slot.display),
   });
+  const slots = [...combination.kept, ...plate.kept];
   const placed = [
     ...combination.kept.map((slot) => cell(slot, down(products.indexOf(slot.product ?? ''), m), down(combination.metrics.indexOf(slot.metric), p))),
     ...plate.kept.map((slot) => cell(slot, plateY, down(plate.metrics.indexOf(slot.metric), plate.metrics.length))),
@@ -58,7 +60,9 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
   }
 
   const q = plate.metrics.length;
-  const cells = view.mode === 'full' ? placed : pullOut(placed, view, { right: (n - 1) / 2, top: (m - 1) / 2, front: (p - 1) / 2, plateFront: (q - 1) / 2 });
+  const pulled = view.mode === 'full' ? placed : pullOut(placed, view, { right: (n - 1) / 2, top: (m - 1) / 2, front: (p - 1) / 2, plateFront: (q - 1) / 2 });
+  const cells = view.mode === 'front' ? label(pulled, slots.map((slot) => slot.display)) : pulled;
+  const focus = view.mode === 'front' ? focusOn(view.axis, cells.filter((cell) => !cell.dimmed)) : undefined;
   const front = (p - 1) / 2;
   const back = -front;
   const right = (n - 1) / 2 + 1;
@@ -99,5 +103,5 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
   if (q > 0) {
     axes.push({ axis: 'metric', plate: true, text: AXIS_TITLES.plateMetric, edges: [edge(2, q, -1, [right, plateY, 0], toRight), edge(2, q, -1, [left, plateY, 0], toLeft)] });
   }
-  return { accounts: [...accounts], cells, axes: view.mode === 'front' ? [] : axes, view, headers: [] };
+  return { accounts: [...accounts], cells, axes: view.mode === 'front' ? [] : axes, view, ...(focus && { focus }), headers: [] };
 }
