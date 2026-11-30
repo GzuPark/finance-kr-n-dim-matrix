@@ -12,6 +12,8 @@ export type EngineState = {
   readonly date: string;
   /** The day cells are compared with. Absent when nothing is compared. */
   readonly compareDate?: string;
+  /** Whether government proposals count, as `include_pending` of a query. Off at first. */
+  readonly includePending: boolean;
   /** The accounts in the cube, in taxonomy order. */
   readonly accounts: readonly string[];
   readonly autoRotate: boolean;
@@ -38,6 +40,8 @@ export type Engine = {
    * `undefined` stops comparing. Throws `QueryError` for a date the query rejects and then changes nothing.
    */
   setCompareDate(date: string | undefined): void;
+  /** Counts government proposals or not, and shows the cube again. Throws nothing. The same value does nothing. */
+  setIncludePending(on: boolean): void;
   /** The cells that changed between the comparison date and the date, for the accounts in the cube. Empty without a comparison date. */
   changes(): readonly ChangedCell[];
   /** Throws `QueryError` for an unknown account and then changes nothing. The chosen accounts stay when the date changes. */
@@ -67,15 +71,15 @@ export type Engine = {
 };
 
 /** What the cube is asked for. `chosen` is absent until the caller picks accounts, and then the picked accounts stay across dates. */
-type Settings = { readonly date: string; readonly compare: string | undefined; readonly chosen: readonly string[] | undefined };
+type Settings = { readonly date: string; readonly compare: string | undefined; readonly includePending: boolean; readonly chosen: readonly string[] | undefined };
 
 /** Throws `QueryError` when `date` is not a day the query accepts. */
 export function createEngine(matrix: Matrix, options: { readonly date: string }): Engine {
   const view = createView(matrix);
-  const queryOf = ({ date, compare, chosen }: Settings) => ({ date, ...(compare !== undefined && { compare }), ...(chosen !== undefined && { accounts: chosen }) });
-  let settings: Settings = { date: options.date, compare: undefined, chosen: undefined };
+  const queryOf = ({ date, compare, includePending, chosen }: Settings) => ({ date, include_pending: includePending, ...(compare !== undefined && { compare }), ...(chosen !== undefined && { accounts: chosen }) });
+  let settings: Settings = { date: options.date, compare: undefined, includePending: false, chosen: undefined };
   let cube = view.cube(queryOf(settings));
-  let state: EngineState = { date: settings.date, accounts: cube.accounts, autoRotate: false, frontLocked: true, view: cube.view };
+  let state: EngineState = { date: settings.date, includePending: false, accounts: cube.accounts, autoRotate: false, frontLocked: true, view: cube.view };
   let renderer: Renderer | undefined;
   const listeners = new Set<(state: EngineState) => void>();
   const hoverListeners = new Set<(hover: CubeHover | undefined) => void>();
@@ -96,8 +100,8 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
     settings = next;
     cube = shown;
     renderer?.show(cube);
-    const { date, compare } = next;
-    change({ date, ...(compare !== undefined && { compareDate: compare }), accounts: shown.accounts, autoRotate: state.autoRotate, frontLocked: state.frontLocked, view: shown.view });
+    const { date, compare, includePending } = next;
+    change({ date, ...(compare !== undefined && { compareDate: compare }), includePending, accounts: shown.accounts, autoRotate: state.autoRotate, frontLocked: state.frontLocked, view: shown.view });
   };
 
   /** `whole` shown in `wanted`, or `undefined` when the cube no longer has that account, product or metric to slice. */
@@ -131,6 +135,10 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
       if (compare === settings.compare) return;
       settle({ ...settings, compare });
     },
+    setIncludePending(on) {
+      if (on === settings.includePending) return;
+      settle({ ...settings, includePending: on });
+    },
     setAccounts(accounts) {
       const whole = view.cube(queryOf({ ...settings, chosen: accounts }));
       settings = { ...settings, chosen: whole.accounts };
@@ -138,8 +146,8 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
       show(keeping(whole, settings, state.view) ?? whole, settings);
     },
     changes() {
-      const { date, compare } = settings;
-      return compare === undefined ? [] : view.changes({ date, compare, accounts: state.accounts });
+      const { date, compare, includePending } = settings;
+      return compare === undefined ? [] : view.changes({ date, compare, include_pending: includePending, accounts: state.accounts });
     },
     setView,
     back() {
@@ -149,8 +157,8 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
     slice(options) {
       const { view: shown } = state;
       if (shown.mode === 'full') return undefined;
-      const { date, compare } = settings;
-      return view.slice({ date, ...(compare !== undefined && { compare }), accounts: state.accounts, axis: shown.axis, id: shown.id, ...options });
+      const { date, compare, includePending } = settings;
+      return view.slice({ date, include_pending: includePending, ...(compare !== undefined && { compare }), accounts: state.accounts, axis: shown.axis, id: shown.id, ...options });
     },
     setAutoRotate(on) {
       if (on === state.autoRotate) return;
