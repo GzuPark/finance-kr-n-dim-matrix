@@ -1,24 +1,24 @@
-import { ACESFilmicToneMapping, AmbientLight, DirectionalLight, Group, PerspectiveCamera, PMREMGenerator, Raycaster, Scene, Texture, Vector2, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, Group, PerspectiveCamera, Texture, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import type { CubeCell, CubeModel, Point } from '../view/index.ts';
 import { boundsKey, frontView, poseOf, positionOf, reframe, startView } from './camera.ts';
 import { buildAxes } from './axes.ts';
 import type { Axes } from './axes.ts';
-import { backgroundOf } from './background.ts';
 import { blockCells, cellExtent, createBlocks, placedOf } from './cells.ts';
 import type { Blocks, BlockCell } from './cells.ts';
 import { disposeTree } from './dispose.ts';
 import { buildFront } from './front.ts';
 import type { Front } from './front.ts';
-import { frameSeconds } from './spin.ts';
-import { createHighlight, hoverNotice } from './highlight.ts';
+import { createFrameLoop } from './frame-loop.ts';
+import { createHighlight } from './highlight.ts';
+import { createHover } from './hover.ts';
 import type { Highlight } from './highlight.ts';
 import { begin, finished, frameAt, MOVEMENT_MS, retarget } from './motion.ts';
 import type { CameraPose, Frame, Movement } from './motion.ts';
 import { THEME_COLORS, appearanceOf } from './palette.ts';
 import type { Appearance } from './palette.ts';
+import { buildScene, EXPOSURE, getWebGL2, pinUnstyledSize } from './scene.ts';
 
 /** The block under the pointer, and where the pointer is in CSS pixels from the canvas's top-left. */
 export type Hit = { readonly cell: CubeCell; readonly x: number; readonly y: number };
@@ -45,54 +45,6 @@ export type RendererResult =
 const FOV = 50;
 const MAX_PIXEL_RATIO = 2;
 const AUTO_ROTATE_SPEED = 2;
-
-function getWebGL2(canvas: HTMLCanvasElement): WebGL2RenderingContext | null {
-  try {
-    return canvas.getContext('webgl2');
-  } catch {
-    return null;
-  }
-}
-
-/**
- * A canvas the page gives no CSS size takes its layout size from its width and height attributes, and `setSize`
- * rewrites those at the pixel ratio, so each resize would grow it again. Each such dimension is fixed in CSS at
- * the size it has now. A dimension follows the attributes when changing the attribute moves the layout.
- */
-function pinUnstyledSize(canvas: HTMLCanvasElement): void {
-  for (const [attribute, client] of [['width', 'clientWidth'], ['height', 'clientHeight']] as const) {
-    const before = canvas[client];
-    const value = canvas[attribute];
-    canvas[attribute] = value + 1;
-    const follows = canvas[client] !== before;
-    canvas[attribute] = value;
-    if (follows) canvas.style[attribute] = `${before}px`;
-  }
-}
-
-const EXPOSURE = 0.8;
-const ENVIRONMENT_INTENSITY = 0.12;
-
-/** Reflections come from a studio room, so the glossy blocks have something to mirror. */
-function buildScene(gl: WebGLRenderer, { theme, background }: Required<Appearance>): Scene {
-  const scene = new Scene();
-  if (background === 'filled') scene.background = backgroundOf(theme);
-  const pmrem = new PMREMGenerator(gl);
-  const room = new RoomEnvironment();
-  scene.environment = pmrem.fromScene(room, 0.04).texture;
-  scene.environmentIntensity = ENVIRONMENT_INTENSITY;
-  // RoomEnvironment.dispose frees the geometries and materials but not its InstancedMesh's instance buffer.
-  disposeTree(room);
-  pmrem.dispose();
-  scene.add(new AmbientLight(0xffffff, 0.35));
-  const key = new DirectionalLight(0xffe3c4, 1.2);
-  key.position.set(5, 3, 6);
-  scene.add(key);
-  const rim = new DirectionalLight(0x8ab8ff, 1.4);
-  rim.position.set(-4, 2, -5);
-  scene.add(rim);
-  return scene;
-}
 
 const reducedMotion = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -123,9 +75,6 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   let front: Front | undefined;
   let blockOf: readonly BlockCell[] = [];
   let highlight: Highlight | undefined;
-  let hovered: number | undefined;
-  let pointer: { readonly x: number; readonly y: number } | undefined;
-  let hoverListener: ((hit: Hit | undefined) => void) | undefined;
   let extent: readonly Point[] = [];
   let fittedTo: string | undefined;
   /** The aspect the view was last framed for, `undefined` until the canvas has had a size. */
@@ -155,45 +104,13 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   controls.enablePan = false;
   controls.enableDamping = false;
   controls.autoRotateSpeed = AUTO_ROTATE_SPEED;
-  const raycaster = new Raycaster();
-  const ndc = new Vector2();
-  const pick = (x: number, y: number): number | undefined => {
-    if (blocks === undefined || canvas.clientWidth === 0 || canvas.clientHeight === 0) return undefined;
-    ndc.set((x / canvas.clientWidth) * 2 - 1, -(y / canvas.clientHeight) * 2 + 1);
-    raycaster.setFromCamera(ndc, camera);
-    return raycaster.intersectObject(blocks.solid)[0]?.instanceId;
-  };
-  /** Lights the block under the pointer and tells the listener. Draws only when the block changed. Does nothing during a movement. */
-  const updateHover = (pointerMoved: boolean): void => {
-    if (pointer === undefined || blocks === undefined || motion !== undefined) return;
-    const index = pick(pointer.x, pointer.y);
-    const notice = hoverNotice(hovered, index, pointerMoved);
-    if (index !== hovered) {
-      highlight?.light(index === undefined ? undefined : blocks.solid, index);
-      hovered = index;
-      render();
-    }
-    const cell = index === undefined ? undefined : blockOf[index];
-    if (notice === 'hit' && cell !== undefined) hoverListener?.({ cell, x: pointer.x, y: pointer.y });
-    else if (notice === 'none') hoverListener?.(undefined);
-  };
-  const clearHover = (): void => {
-    pointer = undefined;
-    if (hovered === undefined) return;
-    hovered = undefined;
-    highlight?.light(undefined, undefined);
-    hoverListener?.(undefined);
-    render();
-  };
-  const onPointerMove = (event: PointerEvent) => {
-    if (event.pointerType === 'touch' || event.buttons !== 0) return clearHover();
-    const box = canvas.getBoundingClientRect();
-    pointer = { x: event.clientX - box.left, y: event.clientY - box.top };
-    updateHover(true);
-  };
-  canvas.addEventListener('pointermove', onPointerMove);
-  canvas.addEventListener('pointerleave', clearHover);
-  canvas.addEventListener('pointerdown', clearHover);
+  const hover = createHover(canvas, camera, {
+    blocks: () => blocks,
+    pickable: () => blockOf,
+    highlight: () => highlight,
+    moving: () => motion !== undefined,
+    render,
+  });
   let interacting = false;
   controls.addEventListener('start', () => {
     interacting = true;
@@ -206,31 +123,20 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     if (applying) return;
     if (interacting) moved = true;
     render();
-    updateHover(false);
+    hover.update(false);
   });
 
-  let frame: number | undefined;
-  let lastFrame: number | undefined;
-  const loop = (now: number) => {
-    frame = undefined;
-    if (motion !== undefined) step(now);
-    else if (controls.autoRotate) controls.update(frameSeconds(lastFrame, now));
-    lastFrame = now;
-    if (motion !== undefined || controls.autoRotate) wake();
-    else lastFrame = undefined;
-  };
-  const wake = () => {
-    if (frame === undefined && !disposed && (motion !== undefined || controls.autoRotate)) frame = requestAnimationFrame(loop);
-  };
-  const stopLoop = () => {
-    if (frame !== undefined) cancelAnimationFrame(frame);
-    frame = undefined;
-    lastFrame = undefined;
-  };
+  const loop = createFrameLoop(
+    () => !disposed && (motion !== undefined || controls.autoRotate),
+    (now, seconds) => {
+      if (motion !== undefined) step(now);
+      else if (controls.autoRotate) controls.update(seconds);
+    },
+  );
   /** Auto-rotate turns only at rest, and not in the front view, where the slice has to stay faced. */
   const syncSpin = () => {
     controls.autoRotate = wantsSpin && model?.view.mode !== 'front' && motion === undefined;
-    wake();
+    loop.wake();
   };
 
   const applyPose = (pose: CameraPose): void => {
@@ -358,7 +264,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     renderer: {
       show: (next) => {
         if (disposed) return;
-        clearHover();
+        hover.clear();
         const now = performance.now();
         const before: Frame | undefined = motion !== undefined ? frameAt(motion, now) : model === undefined ? undefined : { cells: settled, pose: poseOf(controls.target, camera.position) };
         if (drawn !== undefined) disposeTree(drawn);
@@ -392,9 +298,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
         syncSpin();
         step(now);
       },
-      onHover: (listener) => {
-        hoverListener = listener;
-      },
+      onHover: hover.onHover,
       setAutoRotate: (on) => {
         if (disposed) return;
         wantsSpin = on;
@@ -406,12 +310,9 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
       dispose: () => {
         if (disposed) return;
         disposed = true;
-        stopLoop();
-        clearHover();
-        canvas.removeEventListener('pointermove', onPointerMove);
-        canvas.removeEventListener('pointerleave', clearHover);
-        canvas.removeEventListener('pointerdown', clearHover);
-        hoverListener = undefined;
+        loop.stop();
+        hover.clear();
+        hover.dispose();
         controls.dispose();
         observer.disconnect();
         if (drawn !== undefined) disposeTree(drawn);
