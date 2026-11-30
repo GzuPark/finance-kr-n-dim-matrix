@@ -33,6 +33,7 @@ export { createView } from './view/index.ts';
 export type {
   AxisEdge,
   CellDisplay,
+  ChangedCell,
   CubeAxis,
   CubeAxisName,
   CubeCell,

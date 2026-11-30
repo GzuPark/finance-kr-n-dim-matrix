@@ -1,4 +1,4 @@
-import type { RateBase, Situation } from '../query/index.ts';
+import type { DiffResult, RateBase, Situation } from '../query/index.ts';
 import type { Decimal } from './decimal.ts';
 import type { ShownState } from './vocabulary.ts';
 
@@ -170,4 +170,14 @@ export type Slice = {
   readonly account?: SliceTable;
   /** One numbering over both tables, the combination one first, each in row-major reading order. */
   readonly footnotes: readonly string[];
+};
+
+/** A cell of the grid that changed between the comparison date and the date. */
+export type ChangedCell = {
+  readonly account: string;
+  /** Absent for an account-scope metric. */
+  readonly product?: string;
+  readonly metric: string;
+  /** What `Matrix.diff` answers for this cell from the comparison date to the date. */
+  readonly diff: DiffResult;
 };

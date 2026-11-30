@@ -1,7 +1,7 @@
 import { isPending, QueryError } from '../query/index.ts';
 import type { CellQuery, CellResult, DiffResult, Entry, GridQuery, GridResult, Matrix, QueryProblem } from '../query/index.ts';
 import { parseDecimal } from './decimal.ts';
-import type { CellDisplay, CellInput, CubeAxisName, CubeModel, CubeView, DisplayTable, Item, ItemValue, Slice } from './model.ts';
+import type { CellDisplay, CellInput, ChangedCell, CubeAxisName, CubeModel, CubeView, DisplayTable, Item, ItemValue, Slice } from './model.ts';
 import { layoutCube } from './cube.ts';
 import { readSlicing, readView } from './cube-view.ts';
 import { keepRuled } from './input.ts';
@@ -56,6 +56,12 @@ export type View = {
    * cube, a view that is malformed, and a `situation`, as `display` does.
    */
   slice(query: SliceQuery): Slice;
+  /**
+   * The cells that changed between `compare` and `date`, combination cells first and then account-scope cells,
+   * each in grid order. It includes account-scope cells, which the whole cube does not draw. Throws `QueryError`
+   * for arguments the caller can fix, a bad `compare` among them.
+   */
+  changes(query: Pick<CubeQuery, 'date' | 'accounts' | 'include_pending'> & { readonly compare: string }): readonly ChangedCell[];
 };
 
 /** The fields of a table query that every cell query shares. */
@@ -178,25 +184,30 @@ export function createView(source: ViewSource): View {
   const readGrid = ({ date, accounts, include_pending }: Pick<CubeQuery, 'date' | 'accounts' | 'include_pending'>) =>
     source.grid({ date, ...(accounts !== undefined && { accounts }), ...(include_pending !== undefined && { include_pending }) });
 
+  type Compared<Diff> = { readonly grid: GridResult<CellResult>; readonly diff: Diff };
+
   /**
    * The grid, and with a comparison date the two-date answer for the same accounts. When the grid fails, the
    * comparison date is still checked, so one `QueryError` carries the problems of the grid first and then those of `compare`.
    */
-  const readCompared = (query: Pick<CubeQuery, 'date' | 'accounts' | 'include_pending' | 'compare'>): { readonly grid: GridResult<CellResult>; readonly changed: ReadonlySet<string> | undefined } => {
+  function readCompared(query: Pick<CubeQuery, 'date' | 'accounts' | 'include_pending'> & { readonly compare: string }): Compared<GridResult<DiffResult>>;
+  function readCompared(query: Pick<CubeQuery, 'date' | 'accounts' | 'include_pending' | 'compare'>): Compared<GridResult<DiffResult> | undefined>;
+  function readCompared(query: Pick<CubeQuery, 'date' | 'accounts' | 'include_pending' | 'compare'>): Compared<GridResult<DiffResult> | undefined> {
     const { date, include_pending, compare } = query;
     const read = attempt(() => readGrid(query));
     if (compare === undefined) {
       if (!read.ok) throw read.error;
-      return { grid: read.value, changed: undefined };
+      return { grid: read.value, diff: undefined };
     }
     if (!read.ok) {
       const own = attempt(() => source.diffGrid({ from: compare, to: compare, accounts: [] }));
       throw new QueryError([...read.error.problems, ...(own.ok ? [] : own.error.problems.filter((problem) => 'key' in problem && problem.key === 'from'))]);
     }
-    const diff: GridResult<DiffResult> = source.diffGrid({ from: compare, to: date, accounts: read.value.accounts, ...(include_pending !== undefined && { include_pending }) });
-    const changed = new Set([...diff.combination, ...diff.account].filter(({ result }) => result.changes.length > 0).map((cell) => coordinateKey(cell)));
-    return { grid: read.value, changed };
-  };
+    return { grid: read.value, diff: source.diffGrid({ from: compare, to: date, accounts: read.value.accounts, ...(include_pending !== undefined && { include_pending }) }) };
+  }
+
+  const changedIn = (diff: GridResult<DiffResult> | undefined): ReadonlySet<string> | undefined =>
+    diff && new Set([...diff.combination, ...diff.account].filter(({ result }) => result.changes.length > 0).map((cell) => coordinateKey(cell)));
 
   return {
     get situations() {
@@ -214,7 +225,8 @@ export function createView(source: ViewSource): View {
     },
     slice({ situation, axis, id, date, accounts, include_pending, compare }) {
       const [{ grid, plan }, chosen] = readInSituation(situation, () => {
-        const [{ grid: read, changed }, shown] = readBoth(() => readCompared({ date, accounts, include_pending, compare }), () => readSlicing({ mode: 'slice', axis, id }));
+        const [{ grid: read, diff }, shown] = readBoth(() => readCompared({ date, accounts, include_pending, compare }), () => readSlicing({ mode: 'slice', axis, id }));
+        const changed = changedIn(diff);
         const slot = (cell: Coordinate & { result: CellResult }) => ({ metric: cell.metric, unknown: cell.result.status === 'unknown', changed: changed?.has(coordinateKey(cell)) ?? false });
         const combination = keepRuled(read.combination.map(slot)).metrics;
         const plate = keepRuled(read.account.map(slot)).metrics;
@@ -225,8 +237,16 @@ export function createView(source: ViewSource): View {
       const display = (at: Coordinate): CellDisplay => reduceCell(toInput(results.get(coordinateKey(at))!), chosen);
       return fillSlice(plan, display, memberNames);
     },
+    changes(query) {
+      const { diff } = readCompared(query);
+      return [
+        ...diff.combination.map(({ account, product, metric, result }): ChangedCell => ({ account, product, metric, diff: result })),
+        ...diff.account.map(({ account, metric, result }): ChangedCell => ({ account, metric, diff: result })),
+      ].filter((cell) => cell.diff.changes.length > 0);
+    },
     cube({ date, accounts, include_pending, compare, view }) {
-      const [{ grid, changed }, shown] = readBoth(() => readCompared({ date, accounts, include_pending, compare }), () => readView(view));
+      const [{ grid, diff }, shown] = readBoth(() => readCompared({ date, accounts, include_pending, compare }), () => readView(view));
+      const changed = changedIn(diff);
       const slot = ({ result, ...at }: { account: string; product?: string; metric: string; result: CellResult }) => ({
         ...at,
         display: reduceCell(toInput(result), undefined),
