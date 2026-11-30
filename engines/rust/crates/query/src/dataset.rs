@@ -37,7 +37,7 @@ impl Matrix {
             records("sources", input.sources, "sources")?,
             &mut sources,
         )?;
-        let taxonomy = serde_json::from_str(input.taxonomy)
+        let taxonomy = Taxonomy::parse(input.taxonomy)
             .map_err(|parse| error("taxonomy", &parse.to_string()))?;
         Ok(Matrix {
             taxonomy,
