@@ -365,8 +365,9 @@ engine.dispose();
 `createRenderer(canvas)`는 `src/renderer/`에 있고 공개 진입점에서 내보내지 않습니다. 엔진만 씁니다.
 
 - WebGL2 컨텍스트를 직접 얻어 보고, 얻지 못하면 `{ ok: false, reason: 'webgl_unavailable' }`를 돌려줍니다. 던지지 않습니다.
-- 블록은 `InstancedMesh` 하나이고 빈칸은 아무것도 그리지 않습니다. 시점과 배치가 칸이 채워질 때 흔들리지 않도록 범위(`cellExtent`)는 빈칸도 덮습니다. 라벨은 칸마다가 아니라 이름마다 sprite 하나입니다.
+- 블록은 모서리를 둥글린 상자(`RoundedBoxGeometry`)에 `MeshPhysicalMaterial`을 입힌 `InstancedMesh` 하나이고 빈칸은 아무것도 그리지 않습니다. 시점과 배치가 칸이 채워질 때 흔들리지 않도록 범위(`cellExtent`)는 빈칸도 덮습니다. 라벨은 칸마다가 아니라 이름마다 sprite 하나입니다.
 - 이름표는 그릴 때마다 화면에서 읽는 방향을 다시 정하고, 화면에서 블록과 겹치면 숨깁니다. 이름표는 자리에서 글 끝까지의 선분이고, 블록은 투영한 중심의 원입니다. 둘 다 가로와 세로의 단위가 같은 화면 좌표에서 비교하며, 겹침 계산은 `overlap.ts`의 순수 함수가 맡습니다. 블록의 중심은 모델에서 받습니다.
+- 빛은 `RoomEnvironment`를 `PMREMGenerator`로 구운 환경광, 따뜻한 주광, 뒤쪽의 차가운 윤곽광, 약한 주변광입니다. 톤매핑은 ACES Filmic입니다. 환경 텍스처는 렌더러를 풀 때 함께 풉니다.
 - 회전, 확대, 터치는 Three.js의 `OrbitControls`가 맡습니다.
 - 멈춰 있으면 다시 그리지 않습니다. 모델이 바뀔 때, 시점이 바뀔 때, 크기가 바뀔 때만 그립니다. 자동 회전을 켠 동안에만 프레임마다 그립니다.
 - canvas의 크기는 `ResizeObserver`로 따라가고, 픽셀 비율은 2를 넘기지 않습니다.

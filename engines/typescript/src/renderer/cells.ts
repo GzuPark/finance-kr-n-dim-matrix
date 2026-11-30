@@ -1,4 +1,5 @@
-import { BoxGeometry, Color, Group, InstancedMesh, MeshLambertMaterial, Matrix4 } from 'three';
+import { Color, Group, InstancedMesh, MeshPhysicalMaterial, Matrix4 } from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 import type { CubeCell, Point } from '../view/index.ts';
 import { TONE_COLOR } from './palette.ts';
@@ -7,9 +8,15 @@ import { TONE_COLOR } from './palette.ts';
 export const CELL_EDGE = 0.8;
 
 const HALF = CELL_EDGE / 2;
+const BEVEL_RADIUS = 0.07;
+const BEVEL_SEGMENTS = 3;
+
+function blockMaterial(): MeshPhysicalMaterial {
+  return new MeshPhysicalMaterial({ roughness: 0.28, metalness: 0.12, clearcoat: 1, clearcoatRoughness: 0.12 });
+}
 
 function blocksOf(cells: readonly (CubeCell & { shape: 'block' })[]): InstancedMesh {
-  const mesh = new InstancedMesh(new BoxGeometry(CELL_EDGE, CELL_EDGE, CELL_EDGE), new MeshLambertMaterial(), cells.length);
+  const mesh = new InstancedMesh(new RoundedBoxGeometry(CELL_EDGE, CELL_EDGE, CELL_EDGE, BEVEL_SEGMENTS, BEVEL_RADIUS), blockMaterial(), cells.length);
   const matrix = new Matrix4();
   const color = new Color();
   cells.forEach((cell, index) => {

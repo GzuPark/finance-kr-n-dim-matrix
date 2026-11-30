@@ -1,5 +1,6 @@
-import { AmbientLight, Color, DirectionalLight, Group, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, AmbientLight, Color, DirectionalLight, Group, PerspectiveCamera, PMREMGenerator, Scene, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import type { CubeModel, Point } from '../view/index.ts';
 import { boundsKey, startView } from './camera.ts';
@@ -35,13 +36,26 @@ function getWebGL2(canvas: HTMLCanvasElement): WebGL2RenderingContext | null {
   }
 }
 
-function buildScene(): Scene {
+const EXPOSURE = 0.8;
+const ENVIRONMENT_INTENSITY = 0.4;
+
+/** Reflections come from a studio room, so the glossy blocks have something to mirror. */
+function buildScene(gl: WebGLRenderer): Scene {
   const scene = new Scene();
   scene.background = new Color(BACKGROUND);
-  scene.add(new AmbientLight(0xffffff, 1.4));
-  const sun = new DirectionalLight(0xffffff, 2.2);
-  sun.position.set(3, 5, 4);
-  scene.add(sun);
+  const pmrem = new PMREMGenerator(gl);
+  const room = new RoomEnvironment();
+  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  scene.environmentIntensity = ENVIRONMENT_INTENSITY;
+  room.dispose();
+  pmrem.dispose();
+  scene.add(new AmbientLight(0xffffff, 0.15));
+  const key = new DirectionalLight(0xffe3c4, 1.6);
+  key.position.set(3, 5, 4);
+  scene.add(key);
+  const rim = new DirectionalLight(0x8ab8ff, 2.2);
+  rim.position.set(-4, 2, -5);
+  scene.add(rim);
   return scene;
 }
 
@@ -50,7 +64,9 @@ export function createRenderer(canvas: HTMLCanvasElement): RendererResult {
   if (context === null) return { ok: false, reason: 'webgl_unavailable' };
 
   const gl = new WebGLRenderer({ canvas, context, antialias: true });
-  const scene = buildScene();
+  gl.toneMapping = ACESFilmicToneMapping;
+  gl.toneMappingExposure = EXPOSURE;
+  const scene = buildScene(gl);
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 1000);
   let drawn: Group | undefined;
   let labels: Labels | undefined;
@@ -136,6 +152,7 @@ export function createRenderer(canvas: HTMLCanvasElement): RendererResult {
         controls.dispose();
         observer.disconnect();
         if (drawn !== undefined) disposeTree(drawn);
+        scene.environment?.dispose();
         gl.dispose();
       },
     },
