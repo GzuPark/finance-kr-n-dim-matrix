@@ -148,3 +148,15 @@ test('계좌 단위 항목의 단면에는 칸이 비어도 모든 계좌의 이
 
   assert.deepStrictEqual(front('metric', 'cap', source).headers.filter((header) => header.axis === 'account').map((header) => header.id), ['a', 'b', 'c']);
 });
+
+test('계좌 단면의 아랫줄이 위의 칸보다 넓어도 이름은 자기 칸에서 한 칸 밖에 놓인다', () => {
+  const wide = createView(fakeSource({ ...AXES, combination: ['m', 'n'], plate: ['f1', 'f2', 'f3', 'f4', 'f5'] }, () => valued(RATE)));
+  const cube = front('account', 'a', wide);
+  const slice = cube.cells.filter((cell) => !cell.dimmed);
+
+  for (const header of cube.headers) {
+    const part = slice.filter((cell) => (header.axis === 'product' || header.away.join() === '0,1,0' ? cell.product !== undefined : cell.product === undefined));
+    const edge = Math.max(...part.map((cell) => dot(cell.at, header.away)));
+    assert.equal(dot(header.at, header.away) - edge, 1, `${header.axis} ${header.id}`);
+  }
+});

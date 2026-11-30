@@ -74,16 +74,16 @@ const negate = (vector: Point): Point => [-vector[0] || 0, -vector[1] || 0, -vec
 export function headersOn(axis: CubeAxisName, slice: readonly CubeCell[], names: Readonly<Record<CubeAxisName, ReadonlyMap<string, string>>>): CubeHeader[] {
   const { rows, columns } = LINES[axis];
   const facing = FACING[axis];
-  const points = slice.map((cell) => cell.at);
-  /** Of the slice's cells that name `own`, the members in order, each at its own coordinate and one unit past the cells toward `away`. */
+  /** Of the cells of `among` that name `own`, the members in order, each at its own coordinate and one unit past those cells toward `away`. */
   const along = (own: CubeAxisName, among: readonly CubeCell[], away: Point): CubeHeader[] => {
     const side = away.findIndex((part) => part !== 0);
-    const outside = (reach(points, away)[1] + 1) * (away[side] ?? 0);
     const firsts = new Map<string, CubeCell>();
     for (const cell of among) {
       const id = cell[own];
       if (id !== undefined && !firsts.has(id)) firsts.set(id, cell);
     }
+    if (firsts.size === 0) return [];
+    const outside = (reach(among.filter((cell) => cell[own] !== undefined).map((cell) => cell.at), away)[1] + 1) * (away[side] ?? 0);
     return [...firsts].map(([id, cell]) => ({
       axis: own,
       id,
