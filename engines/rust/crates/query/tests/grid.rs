@@ -344,3 +344,20 @@ fn a_metric_slice_keeps_only_the_cells_of_that_metric() {
         }
     }
 }
+
+#[test]
+fn an_account_with_only_an_unverified_rule_is_selected_by_default() {
+    let files = support::files("tests/contract/data").unwrap();
+    let text = support::rules_file(&[support::rule(
+        "unverified",
+        json!({"accounts": ["isa_brokerage"], "review_status": "unverified"}),
+    )]);
+    let mut input = files.input();
+    input.rules = vec![("rules.json", &text)];
+    let matrix = Matrix::new(&input).unwrap();
+
+    for include_unverified in [false, true] {
+        let result = default_grid(&matrix, false, include_unverified).unwrap();
+        assert_eq!(ids(&result["accounts"]), ["isa_brokerage"]);
+    }
+}
