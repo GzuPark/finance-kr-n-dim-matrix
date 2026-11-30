@@ -1,7 +1,7 @@
 import { createEngine, createMatrix, QueryError } from '../src/index.ts';
 // The one non-public import. The example (#55) will need a public way to get these colours.
 import { TONE_COLOR } from '../src/renderer/palette.ts';
-import type { CubeHover, CubeTone, CubeView, Slice, SliceTable } from '../src/index.ts';
+import type { CubeAxisName, CubeHover, CubeTone, CubeView, Slice, SliceTable } from '../src/index.ts';
 
 const TONE_NAME: Record<CubeTone, string> = {
   value: '값 있음',
@@ -110,7 +110,6 @@ function showHover(hover: CubeHover | undefined): void {
 
 engine.subscribeHover(showHover);
 
-type CubeAxisName = 'account' | 'product' | 'metric';
 const AXIS_NAME: Record<CubeAxisName, string> = { account: '계좌', product: '상품', metric: '항목' };
 const axisBox = element<HTMLSelectElement>('axis');
 const memberBox = element<HTMLSelectElement>('member');

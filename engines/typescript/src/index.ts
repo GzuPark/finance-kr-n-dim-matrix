@@ -34,6 +34,7 @@ export type {
   AxisEdge,
   CellDisplay,
   CubeAxis,
+  CubeAxisName,
   CubeCell,
   CubeFocus,
   CubeHeader,
