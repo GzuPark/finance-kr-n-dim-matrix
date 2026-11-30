@@ -1,13 +1,13 @@
 import { ACESFilmicToneMapping, Group, PerspectiveCamera, Texture, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-import type { CubeCell, CubeModel, Point } from '../view/index.ts';
+import type { CellRef, CubeCell, CubeModel, Point } from '../view/index.ts';
 import { boundsKey, frontView, poseOf, positionOf, startView } from './camera.ts';
 import { afterLock, afterReset, afterResize, afterShow, afterUserMove, START } from './camera-intent.ts';
 import type { CameraState, Placement } from './camera-intent.ts';
 import { buildAxes } from './axes.ts';
 import type { Axes } from './axes.ts';
-import { blockCells, cellExtent, cellKey, createBlocks, placedOf } from './cells.ts';
+import { blockCells, cellExtent, cellKey, createBlocks, placedOf, refOf } from './cells.ts';
 import type { Blocks, BlockCell } from './cells.ts';
 import { disposeTree } from './dispose.ts';
 import { buildFront } from './front.ts';
@@ -25,8 +25,8 @@ import { mayRotate } from './rotation.ts';
 import { createSelection, onlySelectionDiffers } from './selection.ts';
 import { addHeadlight, buildScene, EXPOSURE, getWebGL2, pinUnstyledSize } from './scene.ts';
 
-/** The block under the pointer, and where the pointer is in CSS pixels from the canvas's top-left. */
-export type Hit = { readonly cell: CubeCell; readonly x: number; readonly y: number };
+/** The cell of the block under the pointer, and where the pointer is in CSS pixels from the canvas's top-left. */
+export type Hit = { readonly cell: CellRef; readonly x: number; readonly y: number };
 
 export type Renderer = {
   /** Replaces what is drawn. */
@@ -40,11 +40,11 @@ export type Renderer = {
    */
   onHover(listener: (hit: Hit | undefined) => void): void;
   /**
-   * The one listener told what a press on the canvas landed on: the solid block under it, or `undefined` for empty
+   * The one listener told what a press on the canvas landed on: the cell of the solid block under it, or `undefined` for empty
    * space. A press that moved, so that it turned or zoomed the cube, is not a pick, and neither is a press that
    * began while the blocks were moving. A dimmed block is not picked, as in `onHover`, and a press on one tells nothing.
    */
-  onPick(listener: (cell: CubeCell | undefined) => void): void;
+  onPick(listener: (cell: CellRef | undefined) => void): void;
   /** Back to the starting viewpoint. */
   resetCamera(): void;
   /** Frees every GPU and DOM resource. Calling it again does nothing. */
@@ -131,7 +131,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     moving: () => motion !== undefined,
     render,
   });
-  let pickListener: ((cell: CubeCell | undefined) => void) | undefined;
+  let pickListener: ((cell: CellRef | undefined) => void) | undefined;
   /**
    * The press of the controls ended a movement. The controls hear `pointerdown` before or after the click does,
    * so the click asks this as well as whether a movement is running, and either way it hears that one was.
@@ -144,7 +144,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
       if (motion !== undefined) return;
       const block = hover.blockAt(x, y);
       // A dimmed block is not pickable and is not empty space either, so a press on it leaves the pick as it is.
-      if (block !== 'ghost') pickListener?.(block);
+      if (block !== 'ghost') pickListener?.(block === undefined ? undefined : refOf(block));
     },
   );
   let interacting = false;

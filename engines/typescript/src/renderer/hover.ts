@@ -1,6 +1,7 @@
 import { Raycaster, Vector2 } from 'three';
 import type { PerspectiveCamera } from 'three';
 
+import { refOf } from './cells.ts';
 import type { Blocks, BlockCell } from './cells.ts';
 import { hoverNotice } from './highlight.ts';
 import type { Highlight } from './highlight.ts';
@@ -66,7 +67,7 @@ export function createHover(canvas: HTMLCanvasElement, camera: PerspectiveCamera
       source.render();
     }
     const cell = index === undefined ? undefined : source.pickable()[index];
-    if (notice === 'hit' && cell !== undefined) listener?.({ cell, x: pointer.x, y: pointer.y });
+    if (notice === 'hit' && cell !== undefined) listener?.({ cell: refOf(cell), x: pointer.x, y: pointer.y });
     else if (notice === 'none') listener?.(undefined);
   };
   const blockAt = (x: number, y: number): BlockCell | 'ghost' | undefined => {

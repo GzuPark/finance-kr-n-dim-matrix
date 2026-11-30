@@ -1,7 +1,7 @@
 import { Color, Group, InstancedBufferAttribute, InstancedMesh, MeshPhysicalMaterial, Matrix4 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-import type { CubeCell, CubeView, Point } from '../view/index.ts';
+import type { CellRef, CubeCell, CubeView, Point } from '../view/index.ts';
 import { GONE_FADE } from './motion.ts';
 import type { Placed } from './motion.ts';
 import { TONE_COLOR } from './palette.ts';
@@ -47,6 +47,9 @@ export type BlockCell = CubeCell & { readonly shape: 'block' };
 export function blockCells(cells: readonly CubeCell[]): readonly BlockCell[] {
   return cells.filter((cell): cell is BlockCell => cell.shape === 'block');
 }
+
+/** The cell's coordinates alone, which stay true when a later model marks another cell as selected. */
+export const refOf = ({ account, product, metric }: CubeCell): CellRef => ({ account, ...(product !== undefined && { product }), metric });
 
 /** What identifies a cell from one model to the next. */
 export const cellKey = ({ account, product, metric }: CubeCell): string => `${account}\u0000${product ?? ''}\u0000${metric}`;
