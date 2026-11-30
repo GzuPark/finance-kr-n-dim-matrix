@@ -7,6 +7,8 @@ import { boundsKey, startView } from './camera.ts';
 import { backgroundOf } from './background.ts';
 import { buildCells, cellExtent } from './cells.ts';
 import { disposeTree } from './dispose.ts';
+import { THEME_COLORS, appearanceOf } from './palette.ts';
+import type { Appearance } from './palette.ts';
 import { buildLabels } from './labels.ts';
 import type { Labels } from './labels.ts';
 
@@ -40,9 +42,9 @@ const EXPOSURE = 0.8;
 const ENVIRONMENT_INTENSITY = 0.12;
 
 /** Reflections come from a studio room, so the glossy blocks have something to mirror. */
-function buildScene(gl: WebGLRenderer): Scene {
+function buildScene(gl: WebGLRenderer, { theme, background }: Required<Appearance>): Scene {
   const scene = new Scene();
-  scene.background = backgroundOf();
+  if (background === 'filled') scene.background = backgroundOf(theme);
   const pmrem = new PMREMGenerator(gl);
   const room = new RoomEnvironment();
   scene.environment = pmrem.fromScene(room, 0.04).texture;
@@ -59,14 +61,16 @@ function buildScene(gl: WebGLRenderer): Scene {
   return scene;
 }
 
-export function createRenderer(canvas: HTMLCanvasElement): RendererResult {
+export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance): RendererResult {
+  const appearance = appearanceOf(options);
   const context = getWebGL2(canvas);
   if (context === null) return { ok: false, reason: 'webgl_unavailable' };
 
-  const gl = new WebGLRenderer({ canvas, context, antialias: true });
+  const gl = new WebGLRenderer({ canvas, context, antialias: true, alpha: appearance.background === 'transparent' });
+  gl.setClearColor(0x000000, 0);
   gl.toneMapping = ACESFilmicToneMapping;
   gl.toneMappingExposure = EXPOSURE;
-  const scene = buildScene(gl);
+  const scene = buildScene(gl, appearance);
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 1000);
   let drawn: Group | undefined;
   let labels: Labels | undefined;
@@ -126,7 +130,11 @@ export function createRenderer(canvas: HTMLCanvasElement): RendererResult {
       show: (model) => {
         if (disposed) return;
         if (drawn !== undefined) disposeTree(drawn);
-        labels = buildLabels(model.labels, model.cells.filter(({ shape }) => shape === 'block').map(({ at }) => at));
+        labels = buildLabels(
+          model.labels,
+          model.cells.filter(({ shape }) => shape === 'block').map(({ at }) => at),
+          THEME_COLORS[appearance.theme].label,
+        );
         drawn = new Group().add(buildCells(model.cells), labels.group);
         scene.add(drawn);
         extent = [...cellExtent(model.cells), ...labels.extent];

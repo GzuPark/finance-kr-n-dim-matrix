@@ -1,6 +1,6 @@
 import type { Matrix } from '../query/index.ts';
 import { createRenderer } from '../renderer/index.ts';
-import type { Renderer } from '../renderer/index.ts';
+import type { Appearance, Renderer } from '../renderer/index.ts';
 import { createView } from '../view/index.ts';
 import type { CubeModel } from '../view/index.ts';
 
@@ -25,7 +25,7 @@ export type Engine = {
   /** Called after every state change with the new state. Returns the function that stops it. */
   subscribe(listener: (state: EngineState) => void): () => void;
   /** Starts drawing on the canvas. A failure is a value and leaves the rest of the engine usable. */
-  attach(canvas: HTMLCanvasElement): AttachResult;
+  attach(canvas: HTMLCanvasElement, appearance?: Appearance): AttachResult;
   /** Frees what drawing used. Calling it again does nothing. */
   dispose(): void;
 };
@@ -75,9 +75,9 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    attach(canvas) {
+    attach(canvas, appearance) {
       dispose();
-      const result = createRenderer(canvas);
+      const result = createRenderer(canvas, appearance);
       if (!result.ok) return result;
       renderer = result.renderer;
       renderer.setAutoRotate(state.autoRotate);

@@ -6,7 +6,7 @@ import { CELL_EDGE } from './cells.ts';
 import { overlapsAny, projectDiscs, segmentsOverlap, textSegment, toScreen } from './overlap.ts';
 import { choosePlace } from './placement.ts';
 import type { DiscPool, ScreenPoint } from './overlap.ts';
-import { LABEL_COLOR } from './palette.ts';
+
 
 /** World height of the label sprite. The text fills about four fifths of it. */
 const LABEL_HEIGHT = 0.45;
@@ -22,6 +22,8 @@ const isSlanted = (away: Point): boolean => away[1] !== 0;
 const TEXT_HALF_HEIGHT = LABEL_HEIGHT * 0.3;
 /** How far a block reaches from its centre on the screen, a little beyond the half diagonal of one face. */
 const BLOCK_REACH = CELL_EDGE * 0.6;
+/** Two labels keep this much more than touching apart, as a multiple of the letter height, so neighbours do not read as one. */
+const LABEL_CLEARANCE = 1.3;
 
 /**
  * Where on the sprite its position sits, so the text starts at the place and grows away from the cube as the
@@ -41,7 +43,7 @@ export function labelSpan(at: Point, away: Point, width: number): readonly [Poin
   return [at, [at[0] + away[0] * width, at[1] + away[1] * width, at[2] + away[2] * width]];
 }
 
-function drawText(text: string): HTMLCanvasElement {
+function drawText(text: string, color: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
   if (context === null) return canvas;
@@ -49,14 +51,14 @@ function drawText(text: string): HTMLCanvasElement {
   canvas.width = Math.ceil(context.measureText(text).width) + PADDING * 2;
   canvas.height = CANVAS_HEIGHT;
   context.font = FONT;
-  context.fillStyle = LABEL_COLOR;
+  context.fillStyle = color;
   context.textBaseline = 'middle';
   context.fillText(text, PADDING, CANVAS_HEIGHT / 2);
   return canvas;
 }
 
-function spriteOf(label: CubeLabel): { readonly sprite: Sprite; readonly width: number } {
-  const canvas = drawText(label.text);
+function spriteOf(label: CubeLabel, color: string): { readonly sprite: Sprite; readonly width: number } {
+  const canvas = drawText(label.text, color);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   const sprite = new Sprite(new SpriteMaterial({ map: texture, transparent: true }));
@@ -80,15 +82,15 @@ export type Labels = {
 
 type Placed = readonly [ScreenPoint, ScreenPoint];
 
-/** One sprite per label, and the points the labels cover. `blocks` are the centres of the blocks a label must not cover. */
-export function buildLabels(labels: readonly CubeLabel[], blocks: readonly Point[]): Labels {
+/** One sprite per label, and the points the labels cover. `blocks` are the centres of the blocks a label must not cover, and `color` is the text colour. */
+export function buildLabels(labels: readonly CubeLabel[], blocks: readonly Point[], color: string): Labels {
   const pool: DiscPool = [];
   const anchor: [number, number] = [0, 0];
   const tipAnchor: [number, number] = [0, 0];
   const tip: [number, number, number] = [0, 0, 0];
-  const placed: { segment: Placed; halfThickness: number }[] = [];
+  const placed: { segment: [[number, number], [number, number]]; halfThickness: number }[] = [];
   const group = new Group();
-  const built = labels.map((label) => ({ label, ...spriteOf(label), used: 0 }));
+  const built = labels.map((label) => ({ label, ...spriteOf(label, color), used: 0 }));
   for (const { sprite } of built) group.add(sprite);
   return {
     group,
@@ -114,7 +116,7 @@ export function buildLabels(labels: readonly CubeLabel[], blocks: readonly Point
           if (overlapsAny(segment, halfThickness, pool, count)) return false;
           for (let other = 0; other < taken; other += 1) {
             const { segment: against, halfThickness: againstHalf } = placed[other]!;
-            if (segmentsOverlap(segment, halfThickness, against, againstHalf)) return false;
+            if (segmentsOverlap(segment, halfThickness * LABEL_CLEARANCE, against, againstHalf * LABEL_CLEARANCE)) return false;
           }
           found = { center, rotation, segment, halfThickness };
           return true;
@@ -126,7 +128,12 @@ export function buildLabels(labels: readonly CubeLabel[], blocks: readonly Point
         sprite.position.set(...label.places[index]!.at);
         sprite.center.set(...found.center);
         sprite.material.rotation = found.rotation;
-        placed[taken] = { segment: found.segment, halfThickness: found.halfThickness };
+        const slot = (placed[taken] ??= { segment: [[0, 0], [0, 0]], halfThickness: 0 });
+        slot.segment[0][0] = found.segment[0][0];
+        slot.segment[0][1] = found.segment[0][1];
+        slot.segment[1][0] = found.segment[1][0];
+        slot.segment[1][1] = found.segment[1][1];
+        slot.halfThickness = found.halfThickness;
         taken += 1;
       }
     },

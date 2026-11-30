@@ -340,7 +340,7 @@ view.displayTable({ date: '2026-01-01', cells: [{ account: 'general', product: '
 
 ```ts
 const engine = createEngine(matrix, { date: '2026-01-01' });
-const attached = engine.attach(canvas);
+const attached = engine.attach(canvas, { theme: 'light', background: 'transparent' });
 if (!attached.ok) showTableOnly(attached.reason);
 engine.setAccounts(['general', 'irp']);
 engine.setAutoRotate(true);
@@ -362,13 +362,14 @@ engine.dispose();
 
 ### 렌더러
 
-`createRenderer(canvas)`는 `src/renderer/`에 있고 공개 진입점에서 내보내지 않습니다. 엔진만 씁니다.
+`createRenderer(canvas, appearance)`는 `src/renderer/`에 있고 공개 진입점에서 내보내지 않습니다. 엔진만 씁니다.
 
 - WebGL2 컨텍스트를 직접 얻어 보고, 얻지 못하면 `{ ok: false, reason: 'webgl_unavailable' }`를 돌려줍니다. 던지지 않습니다.
 - 블록은 모서리를 둥글린 상자(`RoundedBoxGeometry`)에 `MeshPhysicalMaterial`을 입힌 `InstancedMesh` 하나이고 빈칸은 아무것도 그리지 않습니다. 시점과 배치가 칸이 채워질 때 흔들리지 않도록 범위(`cellExtent`)는 빈칸도 덮습니다. 라벨은 칸마다가 아니라 이름마다 sprite 하나입니다.
 - 이름표는 그릴 때마다 모델의 순서대로 하나씩 자리를 정합니다. 라벨은 자기 자리 후보를 차례로 보되, 지난번에 쓴 자리를 가장 먼저 봅니다. 그래서 그 자리가 비어 있는 동안에는 이름표가 자리를 옮기지 않습니다. 후보의 글자가 화면에서 블록과도, 이미 자리를 잡은 이름표와도 겹치지 않고 자리가 카메라 앞에 있으면 그 자리가 비어 있는 것입니다. 비어 있는 첫 후보에 놓고, 하나도 없으면 숨깁니다. 고르는 순서는 `placement.ts`의 `choosePlace`가 맡습니다. 이름표는 자리에서 글 끝까지의 선분이고, 블록은 투영한 중심의 원입니다. 둘 다 가로와 세로의 단위가 같은 화면 좌표에서 비교하며, 겹침 계산은 `overlap.ts`의 순수 함수가 맡습니다. 블록의 중심은 모델에서 받습니다. 시점을 맞추는 범위는 첫 후보만 덮습니다.
 - 빛은 `RoomEnvironment`를 `PMREMGenerator`로 구운 환경광, 따뜻한 주광, 뒤쪽의 차가운 윤곽광, 약한 주변광입니다. 톤매핑은 ACES Filmic입니다. 환경 텍스처는 렌더러를 풀 때 함께 풉니다.
-- 배경은 세로로 어두워지는 남색과 큐브 뒤의 옅은 빛을 `CanvasTexture` 하나에 한 번 그린 것(`background.ts`)이고, 렌더러를 풀 때 함께 풉니다.
+- 모습(`Appearance`)은 테마와 배경 둘입니다. 테마는 `dark`(기본)와 `light`이고 이름표의 글자색과 채운 배경의 색을 정합니다. 배경은 `filled`(기본)와 `transparent`입니다. 테마별 색은 `palette.ts`의 표 하나에 있고 테마를 더하면 모든 칸을 채우기 전에는 컴파일되지 않습니다. 블록의 색은 테마와 상관없이 표 하나를 씁니다.
+- 채운 배경은 세로로 변하는 바탕과 큐브 뒤의 옅은 빛을 `CanvasTexture` 하나에 한 번 그린 것(`background.ts`)이고, 렌더러를 풀 때 함께 풉니다. `transparent`는 알파가 있는 컨텍스트에 투명으로 지우고 `scene.background`를 두지 않아 canvas 뒤의 페이지가 비칩니다. 환경광은 그대로 둡니다.
 - 회전, 확대, 터치는 Three.js의 `OrbitControls`가 맡습니다.
 - 멈춰 있으면 다시 그리지 않습니다. 모델이 바뀔 때, 시점이 바뀔 때, 크기가 바뀔 때만 그립니다. 자동 회전을 켠 동안에만 프레임마다 그립니다.
 - canvas의 크기는 `ResizeObserver`로 따라가고, 픽셀 비율은 2를 넘기지 않습니다.
@@ -388,7 +389,7 @@ engine.dispose();
 | `setAutoRotate(on)` | 자동 회전을 켜고 끔. 붙이기 전에 정해도 붙일 때 적용됨 |
 | `resetCamera()` | 시작 시점으로 되돌림. 붙이지 않았으면 아무 일도 없음 |
 | `subscribe(listener)` | 상태가 바뀔 때마다 새 상태로 부름. 멈추는 함수를 돌려줌 |
-| `attach(canvas)` | 그리기를 붙임. 실패는 `{ ok: false, reason }` 값이고 엔진의 나머지는 그대로 쓸 수 있음 |
+| `attach(canvas, appearance?)` | 그리기를 붙임. `appearance`는 `{ theme?, background? }`. 실패는 `{ ok: false, reason }` 값이고 엔진의 나머지는 그대로 쓸 수 있음 |
 | `dispose()` | 그리기에 쓴 자원을 풂. 여러 번 불러도 같음 |
 
 - 처음 넣는 계좌는 `grid`의 기본 선택, 곧 조회일에 시행 중인 규칙이 있는 계좌입니다.
@@ -398,7 +399,7 @@ engine.dispose();
 
 ### 확인 페이지
 
-`pnpm --filter matrix-engine-typescript check`가 Vite로 `check/`를 띄웁니다. 루트의 `data/`를 읽어 엔진에 넘기고, 계좌 체크박스, 자동 회전, 시점 초기화, 색의 범례를 둡니다. `?date=YYYY-MM-DD`로 조회일을 정하고 기본은 오늘입니다. 개발할 때 쓰는 페이지이고 예제가 아닙니다.
+`pnpm --filter matrix-engine-typescript check`가 Vite로 `check/`를 띄웁니다. 루트의 `data/`를 읽어 엔진에 넘기고, 계좌 체크박스, 자동 회전, 시점 초기화, 색의 범례를 둡니다. `?date=YYYY-MM-DD`로 조회일을 정하고 기본은 오늘입니다. `?theme=light|dark`와 `?background=transparent|filled`로 모습을 고르고 기본은 어두운 테마와 채운 배경입니다. 페이지 자신의 색도 테마를 따릅니다. 투명 배경일 때는 비치는 것이 보이도록 큐브를 담은 영역에 줄무늬를 깝니다. 개발할 때 쓰는 페이지이고 예제가 아닙니다.
 
 범례의 색은 `src/renderer/palette.ts`를 직접 가져옵니다. 색을 공개 API로 내보이는 방법은 예제(#55)에서 정합니다.
 
