@@ -107,10 +107,10 @@ export type CubeCell = {
 
 /** One edge an axis title may sit on. */
 export type AxisEdge = {
-  /** The arrow runs from the first member's row to the last member's row, parallel to the axis, outside the cells. */
+  /** The line runs from the first member's row to the last member's row, parallel to the axis, outside the cells. */
   readonly from: Point;
   readonly to: Point;
-  /** Unit vector along another axis, pointing away from the cells. The title sits on this side of the arrow. */
+  /** Unit vector along another axis, pointing away from the cells. The title sits on this side of the line. */
   readonly away: Point;
 };
 

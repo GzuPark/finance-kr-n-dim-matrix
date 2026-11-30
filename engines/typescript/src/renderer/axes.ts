@@ -1,4 +1,4 @@
-import { CanvasTexture, Color, ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial, SRGBColorSpace, Vector3 } from 'three';
+import { CanvasTexture, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, Sprite, SpriteMaterial, SRGBColorSpace, Vector3 } from 'three';
 import type { PerspectiveCamera } from 'three';
 
 import type { AxisEdge, CubeAxis, Point } from '../view/index.ts';
@@ -15,10 +15,9 @@ const FONT_SIZE = 56;
 const PADDING = 12;
 const FONT = `${FONT_SIZE}px "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif`;
 
-const SHAFT_RADIUS = 0.025;
-const HEAD_RADIUS = 0.11;
-const HEAD_LENGTH = 0.32;
-/** World distance from the arrow to the nearest edge of its title, and the least clear space around the arrow's head. */
+/** Half the thickness of an axis line. */
+const LINE_RADIUS = 0.025;
+/** World distance from the line to the nearest edge of its title, and the least clear space around the line. */
 const TITLE_GAP = 0.18;
 const TITLE_CLEARANCE = 0.1;
 
@@ -51,45 +50,41 @@ function titleOf(text: string, color: string): { readonly sprite: Sprite; readon
   return { sprite, width };
 }
 
-/** A unit-length arrow along +y, rescaled to `length`. It is turned and moved onto an edge by `lay`. */
-function arrowOf(length: number, color: string): Group {
-  const material = new MeshBasicMaterial({ color: new Color(color), toneMapped: false });
-  const shaftLength = Math.max(length - HEAD_LENGTH, 0);
-  const shaft = new Mesh(new CylinderGeometry(SHAFT_RADIUS, SHAFT_RADIUS, shaftLength, 8), material);
-  shaft.position.y = shaftLength / 2;
-  const head = new Mesh(new ConeGeometry(HEAD_RADIUS, HEAD_LENGTH, 20), material);
-  head.position.y = length - HEAD_LENGTH / 2;
-  return new Group().add(shaft, head);
+/** A line of `length` along +y from the origin. It is turned and moved onto an edge by `lay`. */
+function lineOf(length: number, color: string): Mesh {
+  const mesh = new Mesh(new CylinderGeometry(LINE_RADIUS, LINE_RADIUS, length, 8), new MeshBasicMaterial({ color: new Color(color), toneMapped: false }));
+  mesh.geometry.translate(0, length / 2, 0);
+  return mesh;
 }
 
 const lengthOf = ({ from, to }: AxisEdge): number => Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
 
-function lay(arrow: Group, { from, to }: AxisEdge): void {
-  arrow.position.set(...from);
-  arrow.quaternion.setFromUnitVectors(UP, new Vector3(to[0] - from[0], to[1] - from[1], to[2] - from[2]).normalize());
+function lay(line: Mesh, { from, to }: AxisEdge): void {
+  line.position.set(...from);
+  line.quaternion.setFromUnitVectors(UP, new Vector3(to[0] - from[0], to[1] - from[1], to[2] - from[2]).normalize());
 }
 
 export type Axes = {
   readonly group: Group;
-  /** The ends of every axis's first arrow and room for its title, which the start view fits. */
+  /** The ends of every axis's first line and room for its title, which the start view fits. */
   readonly extent: readonly Point[];
   /**
-   * Puts each arrow and title on one edge, as `camera` sees it. An axis takes the edge where its arrow and its
+   * Puts each line and title on one edge, as `camera` sees it. An axis takes the edge where its line and its
    * title both stay off the blocks and off the earlier axes, and keeps its edge until another scores higher.
-   * The arrow always shows. A title that has no clear spot on its edge is hidden. Call before every render.
+   * The line always shows. A title that has no clear spot on its edge is hidden. Call before every render.
    */
   face(camera: PerspectiveCamera): void;
 };
 
-type Built = { readonly axis: CubeAxis; readonly arrow: Group; readonly sprite: Sprite; readonly width: number; previous: number | undefined };
+type Built = { readonly axis: CubeAxis; readonly line: Mesh; readonly sprite: Sprite; readonly width: number; previous: number | undefined };
 
 const back = new Vector3();
 const right = new Vector3();
 const up = new Vector3();
 
 /**
- * One arrow and one title per axis. `blocks` are the centres of the blocks a title or arrow must not cover, and
- * `color` is the theme's text colour. `solid` are the blocks among them that are not faint, which an arrow stays
+ * One line and one title per axis. `blocks` are the centres of the blocks a title or line must not cover, and
+ * `color` is the theme's text colour. `solid` are the blocks among them that are not faint, which a line stays
  * off first when it cannot stay off all.
  */
 export function buildAxes(axes: readonly CubeAxis[], blocks: readonly Point[], color: string, solid: readonly Point[] = blocks): Axes {
@@ -97,10 +92,10 @@ export function buildAxes(axes: readonly CubeAxis[], blocks: readonly Point[], c
   const pool: DiscPool = [];
   const solidPool: DiscPool = [];
   const built: Built[] = axes.map((axis) => {
-    const arrow = arrowOf(lengthOf(axis.edges[0]), color);
+    const line = lineOf(lengthOf(axis.edges[0]), color);
     const { sprite, width } = titleOf(axis.text, color);
-    group.add(arrow, sprite);
-    return { axis, arrow, sprite, width, previous: undefined };
+    group.add(line, sprite);
+    return { axis, line, sprite, width, previous: undefined };
   });
   return {
     group,
@@ -114,18 +109,18 @@ export function buildAxes(axes: readonly CubeAxis[], blocks: readonly Point[], c
       camera.matrixWorld.extractBasis(right, up, back);
       const count = projectDiscs(blocks, BLOCK_REACH, camera, pool);
       const solidCount = solid === blocks ? count : projectDiscs(solid, BLOCK_REACH, camera, solidPool);
-      const placed: Placed = { arrows: [], boxes: [] };
+      const placed: Placed = { lines: [], boxes: [] };
       for (const item of built) {
-        const { axis, arrow, sprite, width } = item;
-        const sizes = { title: { width, height: TITLE_HEIGHT }, gap: TITLE_GAP, clearance: TITLE_CLEARANCE, arrowReach: HEAD_RADIUS };
+        const { axis, line, sprite, width } = item;
+        const sizes = { title: { width, height: TITLE_HEIGHT }, gap: TITLE_GAP, clearance: TITLE_CLEARANCE, lineReach: LINE_RADIUS };
         const fits = axis.edges.map((edge) => fitEdge(edge, sizes, camera, pool, count, placed));
         const solidFits = solid === blocks ? fits : axis.edges.map((edge) => fitEdge(edge, sizes, camera, solidPool, solidCount, placed));
         const chosen = chooseEdge(fits.map(({ score }, index) => edgeRank(score, solidFits[index]!.score)), item.previous);
         item.previous = chosen;
         const edge = axis.edges[chosen]!;
         const fit = fits[chosen]!;
-        lay(arrow, edge);
-        if (fit.segment !== undefined) placed.arrows.push({ segment: fit.segment, halfThickness: HEAD_RADIUS * fit.scale });
+        lay(line, edge);
+        if (fit.segment !== undefined) placed.lines.push({ segment: fit.segment, halfThickness: LINE_RADIUS * fit.scale });
         sprite.visible = fit.score === 2 && fit.spot !== undefined;
         if (!sprite.visible || fit.spot === undefined) continue;
         placed.boxes.push(fit.spot.box);

@@ -11,7 +11,7 @@ export type Reach = {
   readonly plateFront: number;
 };
 
-/** How many units past the cube's edge a pulled-out slice stands, so that it clears the arrows of the axes. */
+/** How many units past the cube's edge a pulled-out slice stands, so that it clears the lines of the axes. */
 const PULL = 2;
 
 /** For each axis, where one of its slices takes a cell out of the cube. Undefined for a cell that stays. */

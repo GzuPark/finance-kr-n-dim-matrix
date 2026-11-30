@@ -29,7 +29,7 @@ test('상자는 자리에서 앵커의 반대쪽으로 자란다', () => {
   assert.deepEqual(boxOf([1, 1], [0.5, 1], SIZE), { minX: 0, minY: 0.5, maxX: 2, maxY: 1 });
 });
 
-test('세로 화살표의 제목은 화살표 옆으로 간격을 두고 가운데 높이에 놓인다', () => {
+test('세로 선의 제목은 선 옆으로 간격을 두고 가운데 높이에 놓인다', () => {
   const spot = placeTitle(upright, [1, 0], SIZE, SPACING)!;
 
   assert.deepEqual(spot.center, [0, 0.5]);
@@ -37,38 +37,38 @@ test('세로 화살표의 제목은 화살표 옆으로 간격을 두고 가운�
   assert.ok(Math.abs((spot.box.minY + spot.box.maxY) / 2) < 1e-9);
 });
 
-test('가로 화살표의 제목은 화살표 위로 놓이고 아래쪽 방향이면 아래로 놓인다', () => {
+test('가로 선의 제목은 선 위로 놓이고 아래쪽 방향이면 아래로 놓인다', () => {
   const flat: readonly [ScreenPoint, ScreenPoint] = [[-2, 0], [2, 0]];
 
   assert.ok(placeTitle(flat, [0, 1], SIZE, SPACING)!.box.minY >= SPACING.gap - 1e-9);
   assert.ok(placeTitle(flat, [0, -1], SIZE, SPACING)!.box.maxY <= -SPACING.gap + 1e-9);
 });
 
-test('방향이 화살표에 비스듬해도 제목은 화살표에 수직인 쪽으로 밀려난다', () => {
+test('방향이 선에 비스듬해도 제목은 선에 수직인 쪽으로 밀려난다', () => {
   const spot = placeTitle(upright, [1, 2], SIZE, SPACING)!;
 
   assert.ok(spot.box.minX >= SPACING.gap - 1e-9);
 });
 
-test('방향이 화살표와 같은 쪽으로 누우면 자리를 정하지 않는다', () => {
+test('방향이 선와 같은 쪽으로 누우면 자리를 정하지 않는다', () => {
   assert.equal(placeTitle(upright, [0.05, 1], SIZE, SPACING), undefined);
   assert.equal(placeTitle(upright, [0, 0], SIZE, SPACING), undefined);
 });
 
-test('길이가 없는 화살표에는 자리를 정하지 않는다', () => {
+test('길이가 없는 선에는 자리를 정하지 않는다', () => {
   assert.equal(placeTitle([[1, 1], [1, 1]], [1, 0], SIZE, SPACING), undefined);
 });
 
-test('화살표가 어느 각도로 서 있고 방향이 어느 쪽이든 제목은 화살표에 닿지 않고 바깥쪽에 있다', () => {
+test('선가 어느 각도로 서 있고 방향이 어느 쪽이든 제목은 선에 닿지 않고 바깥쪽에 있다', () => {
   for (let angle = 0; angle < 360; angle += 15) {
     for (let turn = 0; turn < 360; turn += 15) {
       const [dx, dy] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
-      const arrow: readonly [ScreenPoint, ScreenPoint] = [[-dx * 2, -dy * 2], [dx * 2, dy * 2]];
+      const line: readonly [ScreenPoint, ScreenPoint] = [[-dx * 2, -dy * 2], [dx * 2, dy * 2]];
       const away: ScreenPoint = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)];
-      const spot = placeTitle(arrow, away, SIZE, SPACING);
+      const spot = placeTitle(line, away, SIZE, SPACING);
       if (spot === undefined) continue;
-      const label = `화살표 ${angle}도, 방향 ${turn}도`;
-      assert.equal(boxTouchesSegment(spot.box, arrow, SPACING.clearance - 1e-9), false, `${label} 에서 화살표에 닿는다`);
+      const label = `선 ${angle}도, 방향 ${turn}도`;
+      assert.equal(boxTouchesSegment(spot.box, line, SPACING.clearance - 1e-9), false, `${label} 에서 선에 닿는다`);
       const middle: ScreenPoint = [(spot.box.minX + spot.box.maxX) / 2, (spot.box.minY + spot.box.maxY) / 2];
       const side = -dy * middle[0] + dx * middle[1];
       assert.ok(side * (-dy * away[0] + dx * away[1]) > 0, `${label} 에서 제목이 반대쪽에 있다`);
@@ -76,11 +76,11 @@ test('화살표가 어느 각도로 서 있고 방향이 어느 쪽이든 제목
   }
 });
 
-test('제목 상자가 화살표를 가로지르면 화살표에 닿는다', () => {
+test('제목 상자가 선를 가로지르면 선에 닿는다', () => {
   assert.equal(boxTouchesSegment({ minX: -1, minY: -1, maxX: 1, maxY: 1 }, [[-3, 0], [3, 0]], 0), true);
 });
 
-test('제목 상자 안에 화살표의 한쪽 끝이 들어 있어도 닿는다', () => {
+test('제목 상자 안에 선의 한쪽 끝이 들어 있어도 닿는다', () => {
   assert.equal(boxTouchesSegment({ minX: -1, minY: -1, maxX: 1, maxY: 1 }, [[0, 0], [5, 5]], 0), true);
 });
 

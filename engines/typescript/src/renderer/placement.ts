@@ -20,31 +20,31 @@ export function chooseEdge(scores: readonly number[], previous: number | undefin
 
 /**
  * How good an edge is, from its score against every block and its score against the undimmed blocks alone. The
- * first decides, and the second only breaks ties, so an arrow that cannot clear everything at least stays off the slice that is pulled out.
+ * first decides, and the second only breaks ties, so a line that cannot clear everything at least stays off the slice that is pulled out.
  */
 export const edgeRank = (all: 0 | 1 | 2, undimmed: 0 | 1 | 2): number => all * 3 + undimmed;
 
 /** What earlier axes already hold on the screen. */
 export type Placed = {
-  readonly arrows: { readonly segment: readonly [ScreenPoint, ScreenPoint]; readonly halfThickness: number }[];
+  readonly lines: { readonly segment: readonly [ScreenPoint, ScreenPoint]; readonly halfThickness: number }[];
   readonly boxes: ScreenBox[];
 };
 
 /** Sizes in world units. */
 export type EdgeSizes = {
   readonly title: TitleSize;
-  /** From the arrow to the nearest edge of its title. */
+  /** From the line to the nearest edge of its title. */
   readonly gap: number;
-  /** The least space kept between a title and an arrow or another title. */
+  /** The least space kept between a title and a line or another title. */
   readonly clearance: number;
-  /** How far the arrow's head reaches from its line. */
-  readonly arrowReach: number;
+  /** Half the thickness of the line. */
+  readonly lineReach: number;
 };
 
 /**
- * How one edge looks on the screen. `score` is 2 when the arrow and its title both stay off every block and
- * every earlier axis, 1 when only the arrow does, and 0 otherwise, including when a point is behind the camera.
- * `segment` and `spot` are absent when they cannot be placed. `middle` and `scale` are where the arrow's middle
+ * How one edge looks on the screen. `score` is 2 when the line and its title both stay off every block and
+ * every earlier axis, 1 when only the line does, and 0 otherwise, including when a point is behind the camera.
+ * `segment` and `spot` are absent when they cannot be placed. `middle` and `scale` are where the line's middle
  * falls on the screen and how many screen units a world unit spans there.
  */
 export type Fit = {
@@ -72,19 +72,19 @@ export function fitEdge(edge: AxisEdge, sizes: EdgeSizes, camera: PerspectiveCam
   fit.scale = scale;
   const segment: readonly [ScreenPoint, ScreenPoint] = [start, end];
   fit.segment = segment;
-  const arrowHalf = sizes.arrowReach * scale;
+  const lineHalf = sizes.lineReach * scale;
   const margin = sizes.clearance * scale;
-  const arrowClear = !overlapsAny(segment, arrowHalf, discs, count) && placed.boxes.every((box) => !boxTouchesSegment(box, segment, arrowHalf + margin));
+  const lineClear = !overlapsAny(segment, lineHalf, discs, count) && placed.boxes.every((box) => !boxTouchesSegment(box, segment, lineHalf + margin));
   const touchesBlock = (box: ScreenBox): boolean => {
     for (let index = 0; index < count; index += 1) if (boxTouchesDisc(box, discs[index]!)) return true;
     return false;
   };
   const free = (box: ScreenBox) =>
     !touchesBlock(box) &&
-    placed.arrows.every((arrow) => !boxTouchesSegment(box, arrow.segment, arrow.halfThickness + margin)) &&
+    placed.lines.every((line) => !boxTouchesSegment(box, line.segment, line.halfThickness + margin)) &&
     placed.boxes.every((other) => !boxesOverlap(box, other, margin));
-  const spot = placeTitle(segment, [tipAt[0] - middle[0], tipAt[1] - middle[1]], { width: sizes.title.width * scale, height: sizes.title.height * scale }, { gap: sizes.gap * scale, clearance: arrowHalf + margin }, free);
+  const spot = placeTitle(segment, [tipAt[0] - middle[0], tipAt[1] - middle[1]], { width: sizes.title.width * scale, height: sizes.title.height * scale }, { gap: sizes.gap * scale, clearance: lineHalf + margin }, free);
   if (spot !== undefined) fit.spot = spot;
-  fit.score = arrowClear ? (spot !== undefined ? 2 : 1) : 0;
+  fit.score = lineClear ? (spot !== undefined ? 2 : 1) : 0;
   return fit;
 }

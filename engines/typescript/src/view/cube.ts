@@ -85,7 +85,7 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
   const top = (m - 1) / 2;
   const bottom = -top;
   const [up, toLeft, toRight]: readonly [Point, Point, Point] = [[0, 1, 0], [-1, 0, 0], [1, 0, 0]];
-  /** An arrow along `axis` from the first row to the last, half a unit past each, at the other two coordinates of `at`. */
+  /** A line along `axis` from the first row to the last, half a unit past each, at the other two coordinates of `at`. */
   const edge = (axis: 0 | 1 | 2, count: number, direction: 1 | -1, at: Point, away: Point): AxisEdge => {
     const end = (sign: 1 | -1): Point => at.map((value, i) => (i === axis ? (sign * direction * count) / 2 : value)) as unknown as Point;
     return { from: end(-1), to: end(1), away };

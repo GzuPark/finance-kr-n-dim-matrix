@@ -255,7 +255,7 @@ test('모든 축은 후보를 하나 이상 가지고 후보의 자리는 서로
   }
 });
 
-test('화살표는 자기 축과 나란하고 축의 차례를 따라 첫 칸에서 마지막 칸까지 칸 반 개씩 더 뻗는다', () => {
+test('선는 자기 축과 나란하고 축의 차례를 따라 첫 칸에서 마지막 칸까지 칸 반 개씩 더 뻗는다', () => {
   const cube = cubeOf({ accounts: ['a', 'b', 'c'], products: ['p', 'q'], combination: ['m', 'n', 'o', 'r'], plate: ['fee', 'cap'] }, () => valued(RATE));
   const first = (axis: Axis) => (axis.axis === 'product' ? [1, -1] : [-1, 1]);
 
@@ -263,31 +263,31 @@ test('화살표는 자기 축과 나란하고 축의 차례를 따라 첫 칸에
     const own = coordinateOf(axis.axis);
     const counts = { account: 3, product: 2, metric: 4 }[axis.axis];
     for (const { from, to } of axis.edges) {
-      assert.deepStrictEqual([from[own], to[own]], first(axis).map((sign) => (sign * counts) / 2), `${axis.text} 화살표가 칸의 줄을 덮는다`);
-      for (const other of [0, 1, 2].filter((index) => index !== own)) assert.equal(from[other], to[other], `${axis.text} 화살표가 축과 나란하다`);
+      assert.deepStrictEqual([from[own], to[own]], first(axis).map((sign) => (sign * counts) / 2), `${axis.text} 선가 칸의 줄을 덮는다`);
+      for (const other of [0, 1, 2].filter((index) => index !== own)) assert.equal(from[other], to[other], `${axis.text} 선가 축과 나란하다`);
     }
   }
 });
 
-test('칸이 하나뿐인 축의 화살표도 한 칸 길이이다', () => {
+test('칸이 하나뿐인 축의 선도 한 칸 길이이다', () => {
   const cube = cubeOf({ ...ONE, plate: ['fee'] }, () => valued(RATE));
 
   for (const { text, edges } of cube.axes) {
-    for (const { from, to } of edges) assert.equal(Math.hypot(...from.map((value, i) => value - to[i]!)), 1, `${text} 화살표의 길이`);
+    for (const { from, to } of edges) assert.equal(Math.hypot(...from.map((value, i) => value - to[i]!)), 1, `${text} 선의 길이`);
   }
 });
 
-test('후보의 방향은 한 축을 따르는 단위 벡터이고 화살표의 축과는 다른 축이다', () => {
+test('후보의 방향은 한 축을 따르는 단위 벡터이고 선의 축과는 다른 축이다', () => {
   for (const axis of cubeOf(PLATED, () => valued(RATE)).axes) {
     for (const { away } of axis.edges) {
       assert.equal(Math.hypot(...away), 1);
       assert.equal(away.filter((part) => part !== 0).length, 1);
-      assert.equal(away[coordinateOf(axis.axis)], 0, `${axis.text} 의 방향이 화살표와 겹치지 않는다`);
+      assert.equal(away[coordinateOf(axis.axis)], 0, `${axis.text} 의 방향이 선와 겹치지 않는다`);
     }
   }
 });
 
-test('모든 후보의 화살표는 칸들의 바깥에 놓이고 방향은 칸에서 멀어지는 쪽이다', () => {
+test('모든 후보의 선는 칸들의 바깥에 놓이고 방향은 칸에서 멀어지는 쪽이다', () => {
   const cube = cubeOf(PLATED, () => valued(RATE));
 
   for (const axis of cube.axes) {
