@@ -135,9 +135,13 @@ fn duplicates<'a>(
 /// Each rule whose `component` is not one of the taxonomy's components.
 fn unknown_components(components: &[Value], rule_lists: &[(&str, Vec<Value>)]) -> Vec<DataProblem> {
     let known: BTreeSet<&str> = components.iter().map(id_of).collect();
-    rule_lists
+    let mut rules: Vec<(&str, &Value)> = rule_lists
         .iter()
         .flat_map(|(name, rules)| rules.iter().map(move |rule| (*name, rule)))
+        .collect();
+    rules.sort_by_key(|(name, rule)| (id_of(rule), *name));
+    rules
+        .into_iter()
         .filter_map(|(name, rule)| {
             let component = match rule.get("component")? {
                 Value::String(text) if known.contains(text.as_str()) => return None,
