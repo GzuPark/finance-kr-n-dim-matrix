@@ -249,3 +249,80 @@ test('판의 높이는 조합 항목이 빠져도 상품의 수로 정해진다'
 
   assert.deepStrictEqual(cube.cells.at(-1)?.at, [0, -3, 0]);
 });
+
+const labelsOf = (cube: ReturnType<typeof cubeOf>, axis: 'account' | 'product' | 'metric') => cube.labels.filter((label) => label.axis === axis);
+
+test('라벨은 계좌, 상품, 조합 항목, 계좌 단위 항목의 차례로 분류의 이름을 단다', () => {
+  const { labels } = cubeOf(PLATED, () => valued(RATE));
+
+  assert.deepStrictEqual(
+    labels.map(({ axis, id, text }) => [axis, id, text]),
+    [
+      ['account', 'a', 'a 이름'],
+      ['account', 'b', 'b 이름'],
+      ['product', 'p', 'p 이름'],
+      ['product', 'q', 'q 이름'],
+      ['metric', 'm', 'm 이름'],
+      ['metric', 'n', 'n 이름'],
+      ['metric', 'fee', 'fee 이름'],
+      ['metric', 'cap', 'cap 이름'],
+    ],
+  );
+});
+
+test('라벨은 자기 축의 자리가 그 칸들의 자리와 같다', () => {
+  const cube = cubeOf(PLATED, () => valued(RATE));
+  const along = (axis: 'account' | 'product' | 'metric', cell: (typeof cube.cells)[number]) =>
+    axis === 'account' ? cell.at[0] : axis === 'product' ? cell.at[1] : cell.at[2];
+  const members = (label: (typeof cube.labels)[number]) =>
+    cube.cells.filter((cell) => (label.axis === 'account' ? cell.account : label.axis === 'product' ? cell.product : cell.metric) === label.id);
+
+  for (const label of cube.labels) {
+    const own = label.axis === 'account' ? label.at[0] : label.axis === 'product' ? label.at[1] : label.at[2];
+    assert.ok(members(label).length > 0, `${label.id} 의 칸이 있다`);
+    assert.ok(members(label).every((cell) => along(label.axis, cell) === own), `${label.id} 라벨이 자기 축에서 칸과 같은 자리이다`);
+  }
+});
+
+test('라벨은 칸들의 바깥에 놓이고 글자는 바깥쪽으로 자란다', () => {
+  const cube = cubeOf(PLATED, () => valued(RATE));
+  const extent = (axis: 0 | 1 | 2) => cube.cells.map((cell) => cell.at[axis]);
+
+  for (const { at, away, id } of cube.labels) {
+    assert.equal(Math.hypot(...away), 1, `${id} 의 방향은 단위 벡터이다`);
+    assert.equal(away.filter((part) => part !== 0).length, 1, `${id} 의 방향은 한 축을 따른다`);
+    const axis = away.findIndex((part) => part !== 0) as 0 | 1 | 2;
+    const sign = away[axis] ?? 0;
+    for (const coordinate of extent(axis)) assert.ok((at[axis] - coordinate) * sign > 0, `${id} 가 칸보다 바깥쪽이다`);
+  }
+});
+
+test('계좌 라벨은 위로, 상품 라벨은 왼쪽으로, 항목 라벨은 오른쪽으로 자란다', () => {
+  const cube = cubeOf(PLATED, () => valued(RATE));
+
+  assert.deepStrictEqual(new Set(labelsOf(cube, 'account').map((label) => label.away.join())), new Set(['0,1,0']));
+  assert.deepStrictEqual(new Set(labelsOf(cube, 'product').map((label) => label.away.join())), new Set(['-1,0,0']));
+  assert.deepStrictEqual(new Set(labelsOf(cube, 'metric').map((label) => label.away.join())), new Set(['1,0,0']));
+});
+
+test('판의 항목 라벨은 판의 높이에 놓인다', () => {
+  const cube = cubeOf(PLATED, () => valued(RATE));
+  const plateY = cube.cells.find((cell) => cell.product === undefined)?.at[1];
+
+  assert.deepStrictEqual(labelsOf(cube, 'metric').map((label) => label.at[1] === plateY), [false, false, true, true]);
+});
+
+test('조합 항목이 모두 빠지면 상품과 조합 항목 라벨이 없다', () => {
+  const cube = cubeOf({ ...ONE, plate: ['fee'] }, (_a, product) => (product === undefined ? valued(RATE) : UNKNOWN));
+
+  assert.deepStrictEqual(cube.labels.map((label) => [label.axis, label.id]), [
+    ['account', 'a'],
+    ['metric', 'fee'],
+  ]);
+});
+
+test('빠진 항목에는 라벨이 없다', () => {
+  const cube = cubeOf({ ...ONE, combination: ['m', 'gone'] }, (_a, _p, metric) => (metric === 'gone' ? UNKNOWN : valued(RATE)));
+
+  assert.deepStrictEqual(labelsOf(cube, 'metric').map((label) => label.id), ['m']);
+});
