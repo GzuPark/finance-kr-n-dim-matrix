@@ -73,3 +73,39 @@ fn a_product_slice_has_a_row_per_ruled_metric_and_a_column_per_account() {
         })
     );
 }
+
+#[test]
+fn an_account_slice_has_its_products_by_metric_and_its_own_account_metrics() {
+    let shown = slice(&matrix().unwrap(), &query(GridSlice::Account("general"))).unwrap();
+
+    assert_eq!(
+        serde_json::to_value(shown).unwrap(),
+        json!({
+            "axis": "account",
+            "id": "general",
+            "combination": {
+                "rowAxis": "product",
+                "columnAxis": "metric",
+                "rows": [
+                    { "id": "stock", "name": "주식" },
+                    { "id": "bond", "name": "채권" },
+                    { "id": "fund", "name": "펀드" }
+                ],
+                "columns": [{ "id": "tax", "name": "세금" }],
+                "cells": [
+                    [{ "kind": "rate", "text": "10%" }],
+                    [{ "kind": "rate", "text": "20%" }],
+                    [{ "kind": "blank", "text": "" }]
+                ]
+            },
+            "account": {
+                "rowAxis": "account",
+                "columnAxis": "metric",
+                "rows": [{ "id": "general", "name": "일반" }],
+                "columns": [{ "id": "limit", "name": "한도" }],
+                "cells": [[{ "kind": "amount", "text": "2,000만원" }]]
+            },
+            "footnotes": []
+        })
+    );
+}
