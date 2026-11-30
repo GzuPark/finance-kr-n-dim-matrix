@@ -330,3 +330,20 @@ test('조합 항목의 후보는 왼쪽 위, 오른쪽 아래, 오른쪽 위, �
   assert.ok(a[0] < 0 && c[0] > 0 && b[0] > 0 && d[0] < 0);
   assert.ok(a[1] > b[1] && c[1] === a[1] && d[1] === b[1]);
 });
+
+const AXIS_DISTANCE = 0.7;
+
+test('축의 선은 비껴 놓인 방향마다 가장 바깥 칸의 중심에서 정한 거리만큼 떨어져 있다', () => {
+  const cube = cubeOf(PLATED, () => valued(RATE));
+
+  for (const axis of cube.axes) {
+    for (const { from } of axis.edges) {
+      for (const other of [0, 1, 2].filter((index) => index !== coordinateOf(axis.axis))) {
+        const centres = cube.cells.map((cell) => cell.at[other]!);
+        const [low, high] = [Math.min(...centres), Math.max(...centres)];
+        if (from[other]! > high) assert.ok(Math.abs(from[other]! - high - AXIS_DISTANCE) < 1e-9, `${axis.text} 선이 위쪽 가장 바깥 칸에서 떨어진 거리`);
+        else if (from[other]! < low) assert.ok(Math.abs(low - from[other]! - AXIS_DISTANCE) < 1e-9, `${axis.text} 선이 아래쪽 가장 바깥 칸에서 떨어진 거리`);
+      }
+    }
+  }
+});

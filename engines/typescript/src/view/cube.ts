@@ -31,6 +31,9 @@ function look(display: CellDisplay): Appearance {
   return { shape: 'block', tone: 'pending' in display && display.pending ? 'pending' : tone };
 }
 
+/** How far an axis line lies from the centre of the outermost cell, in each direction it is offset in. */
+const AXIS_DISTANCE = 0.7;
+
 const across = (index: number, count: number) => index - (count - 1) / 2;
 const down = (index: number, count: number) => (count - 1) / 2 - index;
 
@@ -77,7 +80,7 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
   const headers = view.mode === 'front' ? headersOn(view.axis, sliced, input.names) : [];
   const front = (p - 1) / 2;
   const back = -front;
-  const right = (n - 1) / 2 + 1;
+  const right = (n - 1) / 2 + AXIS_DISTANCE;
   const left = -right;
   const top = (m - 1) / 2;
   const bottom = -top;
@@ -89,7 +92,7 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
   };
   const axes: CubeAxis[] = [];
   if (p > 0) {
-    axes.push({ axis: 'account', text: AXIS_TITLES.account, edges: [edge(0, n, 1, [0, top + 1, back], up), edge(0, n, 1, [0, top + 1, front], up)] });
+    axes.push({ axis: 'account', text: AXIS_TITLES.account, edges: [edge(0, n, 1, [0, top + AXIS_DISTANCE, back], up), edge(0, n, 1, [0, top + AXIS_DISTANCE, front], up)] });
     axes.push({
       axis: 'product',
       text: AXIS_TITLES.product,
@@ -103,7 +106,7 @@ export function layoutCube(input: CubeInput, view: CubeView): CubeModel {
     axes.push({
       axis: 'metric',
       text: AXIS_TITLES.metric,
-      edges: [edge(2, p, 1, [left, top + 1, 0], toLeft), edge(2, p, 1, [right, bottom, 0], toRight), edge(2, p, 1, [right, top + 1, 0], toRight), edge(2, p, 1, [left, bottom, 0], toLeft)],
+      edges: [edge(2, p, 1, [left, top + AXIS_DISTANCE, 0], toLeft), edge(2, p, 1, [right, bottom, 0], toRight), edge(2, p, 1, [right, top + AXIS_DISTANCE, 0], toRight), edge(2, p, 1, [left, bottom, 0], toLeft)],
     });
   }
   return { accounts: [...accounts], cells, axes: view.mode === 'front' ? [] : axes, view, sliceable, ...(focus && { focus }), headers };
