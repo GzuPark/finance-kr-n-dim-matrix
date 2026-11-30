@@ -153,4 +153,6 @@ pub enum QueryProblem {
     UnknownId { kind: IdKind, id: String },
     /// A product was given for a metric asked per account.
     ProductNotAllowed { metric: String, product: String },
+    /// No product was given for a metric asked per account and product.
+    ProductRequired { metric: String },
 }

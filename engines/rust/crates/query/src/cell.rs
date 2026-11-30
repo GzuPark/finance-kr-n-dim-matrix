@@ -79,6 +79,12 @@ fn product_fits(metric: &Metric, product: Option<&str>, problems: &mut Vec<Query
             });
             false
         }
+        (Scope::Combination, None) => {
+            problems.push(QueryProblem::ProductRequired {
+                metric: metric.id().to_owned(),
+            });
+            false
+        }
         _ => true,
     }
 }
