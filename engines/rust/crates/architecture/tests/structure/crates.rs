@@ -35,12 +35,12 @@ pub struct NodeDep {
 }
 
 impl NodeDep {
-    fn is_dev_only(&self) -> bool {
+    fn is_host_only(&self) -> bool {
         !self.dep_kinds.is_empty()
             && self
                 .dep_kinds
                 .iter()
-                .all(|kind| kind.kind.as_deref() == Some("dev"))
+                .all(|kind| matches!(kind.kind.as_deref(), Some("dev" | "build")))
     }
 }
 
@@ -173,7 +173,7 @@ fn reachable(from: &str, deps: &HashMap<&str, &[NodeDep]>) -> BTreeSet<String> {
     let mut stack = vec![from.to_owned()];
     while let Some(id) = stack.pop() {
         for dep in deps.get(id.as_str()).copied().unwrap_or_default() {
-            if dep.is_dev_only() {
+            if dep.is_host_only() {
                 continue;
             }
             if seen.insert(dep.pkg.clone()) {

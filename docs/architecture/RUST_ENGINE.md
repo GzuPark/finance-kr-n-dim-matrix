@@ -346,7 +346,7 @@ wasm을 묶는 도구(wasm-pack 또는 wasm-bindgen CLI)와 `wasm-opt`는 #115�
 |---|---|
 | workspace의 모든 crate가 위 "crate"의 표에 있음 | `a_crate_missing_from_the_table_is_a_violation`, `the_workspace_follows_the_crate_table` |
 | crate 사이의 의존은 표가 허락한 것뿐임. 개발 의존도 셈 | `a_dependency_the_table_does_not_allow_is_a_violation` |
-| 브라우저를 모르는 crate는 `wasm-bindgen`, `web-sys`, `js-sys`에 닿지 않음. 건너서 들어오는 의존과, 일반 의존이 wasm 대상에서만 끌어오는 의존도 셈. 개발 의존은 wasm에 들어가지 않으므로 따라가지 않음 | `a_crate_that_must_not_know_the_browser_reaching_a_browser_crate_is_a_violation`, `a_browser_crate_reached_only_through_a_dev_dependency_is_not_a_violation` |
+| 브라우저를 모르는 crate는 `wasm-bindgen`, `web-sys`, `js-sys`에 닿지 않음. 건너서 들어오는 의존과, 일반 의존이 wasm 대상에서만 끌어오는 의존도 셈. 개발 의존과 빌드 의존은 wasm에 들어가지 않으므로 따라가지 않음 | `a_crate_that_must_not_know_the_browser_reaching_a_browser_crate_is_a_violation`, `a_browser_crate_reached_only_through_a_dev_dependency_is_not_a_violation`, `a_browser_crate_reached_only_through_a_build_dependency_is_not_a_violation` |
 | 경로로 가리킨 로컬 패키지는 `engines/rust` 안에 있음. TypeScript 엔진을 가리키는 의존이 여기에 걸림 | `a_local_package_outside_the_rust_workspace_is_a_violation` |
 | crate의 `src/`와 `build.rs`의 문자열에 `data/` 경로가 없음 | `a_string_with_a_data_path_is_a_violation`, `a_data_path_inside_a_macro_is_a_violation`, `engine_sources_have_no_data_paths` |
 
