@@ -92,17 +92,23 @@ export type LabelPlace = {
 };
 
 export type CubeLabel = {
-  readonly axis: 'account' | 'product' | 'metric';
   readonly id: string;
   /** The taxonomy name. */
   readonly text: string;
-  /** Where the label may sit, most preferred first. Never empty. */
+  /** One place per edge of its run, in the run's edge order. Never empty. */
   readonly places: readonly [LabelPlace, ...LabelPlace[]];
+};
+
+/** The names along one axis of the cube or of the plate. They sit on the same edge together. */
+export type CubeLabelRun = {
+  readonly axis: 'account' | 'product' | 'metric';
+  /** In axis order. Every label has the same number of places, and place k of each lies on edge k. */
+  readonly labels: readonly CubeLabel[];
 };
 
 export type CubeModel = {
   /** The accounts in the cube, in taxonomy order. */
   readonly accounts: readonly string[];
   readonly cells: readonly CubeCell[];
-  readonly labels: readonly CubeLabel[];
+  readonly labels: readonly CubeLabelRun[];
 };

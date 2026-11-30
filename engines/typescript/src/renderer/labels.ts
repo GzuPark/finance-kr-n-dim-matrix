@@ -1,7 +1,7 @@
 import { CanvasTexture, Group, Sprite, SpriteMaterial, SRGBColorSpace } from 'three';
 import type { PerspectiveCamera } from 'three';
 
-import type { CubeLabel, Point } from '../view/index.ts';
+import type { CubeLabel, CubeLabelRun, Point } from '../view/index.ts';
 import { CELL_EDGE } from './cells.ts';
 import { overlapsAny, projectDiscs, segmentsOverlap, textSegment, toScreen } from './overlap.ts';
 import { choosePlace } from './placement.ts';
@@ -83,13 +83,14 @@ export type Labels = {
 type Placed = readonly [ScreenPoint, ScreenPoint];
 
 /** One sprite per label, and the points the labels cover. `blocks` are the centres of the blocks a label must not cover, and `color` is the text colour. */
-export function buildLabels(labels: readonly CubeLabel[], blocks: readonly Point[], color: string): Labels {
+export function buildLabels(runs: readonly CubeLabelRun[], blocks: readonly Point[], color: string): Labels {
   const pool: DiscPool = [];
   const anchor: [number, number] = [0, 0];
   const tipAnchor: [number, number] = [0, 0];
   const tip: [number, number, number] = [0, 0, 0];
   const placed: { segment: [[number, number], [number, number]]; halfThickness: number }[] = [];
   const group = new Group();
+  const labels = runs.flatMap((run) => run.labels);
   const built = labels.map((label) => ({ label, ...spriteOf(label, color), used: 0 }));
   for (const { sprite } of built) group.add(sprite);
   return {
