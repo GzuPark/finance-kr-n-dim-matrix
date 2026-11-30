@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
@@ -64,6 +64,9 @@ impl Matrix {
                 .iter()
                 .flat_map(|(name, items)| items.iter().map(move |item| (*name, item))),
         ));
+        if let Some([_, _, _, components]) = &taxonomy {
+            problems.extend(unknown_components(components, &rule_lists));
+        }
         let (Some(taxonomy), Some([source_list]), true) =
             (taxonomy, source_list, problems.is_empty())
         else {
@@ -125,6 +128,23 @@ fn duplicates<'a>(
             kind,
             id: id.to_owned(),
             inputs,
+        })
+        .collect()
+}
+
+/// Each rule whose `component` is not one of the taxonomy's components.
+fn unknown_components(components: &[Value], rule_lists: &[(&str, Vec<Value>)]) -> Vec<DataProblem> {
+    let known: BTreeSet<&str> = components.iter().map(id_of).collect();
+    rule_lists
+        .iter()
+        .flat_map(|(name, rules)| rules.iter().map(move |rule| (*name, rule)))
+        .filter_map(|(name, rule)| {
+            let component = rule.get("component").and_then(Value::as_str)?;
+            (!known.contains(component)).then(|| DataProblem::UnknownComponent {
+                input: name.to_owned(),
+                rule: id_of(rule).to_owned(),
+                component: component.to_owned(),
+            })
         })
         .collect()
 }

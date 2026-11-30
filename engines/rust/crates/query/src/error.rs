@@ -47,6 +47,11 @@ pub enum DataProblem {
         id: String,
         inputs: Vec<String>,
     },
+    UnknownComponent {
+        input: String,
+        rule: String,
+        component: String,
+    },
 }
 
 impl fmt::Display for DataProblem {
@@ -72,6 +77,14 @@ impl fmt::Display for DataProblem {
                     inputs.join(", ")
                 )
             }
+            DataProblem::UnknownComponent {
+                input,
+                rule,
+                component,
+            } => write!(
+                formatter,
+                "{input}: rule {rule} uses component {component}, which the taxonomy lacks"
+            ),
         }
     }
 }
