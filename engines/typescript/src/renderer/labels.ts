@@ -1,11 +1,12 @@
 import { CanvasTexture, Group, Sprite, SpriteMaterial, SRGBColorSpace } from 'three';
 import type { PerspectiveCamera } from 'three';
 
-import type { CubeLabel, CubeLabelRun, Point } from '../view/index.ts';
+import type { CubeLabel, CubeLabelRun, LabelPlace, Point } from '../view/index.ts';
 import { CELL_EDGE } from './cells.ts';
-import { overlapsAny, projectDiscs, segmentsOverlap, textSegment, toScreen } from './overlap.ts';
-import { choosePlace } from './placement.ts';
+import { overlapsAny, projectDiscs, textSegment, toScreen } from './overlap.ts';
+import { chooseEdge, overlapsFootprint, showFootprints } from './placement.ts';
 import type { DiscPool, ScreenPoint } from './overlap.ts';
+import type { Footprint } from './placement.ts';
 
 
 /** World height of the label sprite. The text fills about four fifths of it. */
@@ -70,72 +71,105 @@ function spriteOf(label: CubeLabel, color: string): { readonly sprite: Sprite; r
 
 export type Labels = {
   readonly group: Group;
-  /** The points the labels cover at their first places, which the start view fits. */
+  /** The points the labels cover at the first edge of each run, which the start view fits. */
   readonly extent: readonly Point[];
   /**
-   * Puts each label on the first of its places where its text overlaps neither a block nor a label placed before
-   * it, as `camera` sees it, and turns the text to grow away from the cube. A label with no free place is hidden.
-   * Call before every render.
+   * Puts each run of labels on one edge of the cube, as `camera` sees it, and turns the text to grow away from
+   * the cube. A run takes the edge where most of its names overlap neither a block nor a name of an earlier run,
+   * and keeps its edge until another has more. A name that still overlaps is hidden. Call before every render.
    */
   face(camera: PerspectiveCamera): void;
 };
 
-type Placed = readonly [ScreenPoint, ScreenPoint];
+/** Where one label would sit on one edge of its run, as the screen shows it. */
+type Spot = {
+  clear: boolean;
+  readonly center: [number, number];
+  rotation: number;
+  readonly segment: [[number, number], [number, number]];
+  halfThickness: number;
+};
+
+type Built = { readonly sprite: Sprite; readonly width: number; readonly spots: readonly Spot[] };
+type BuiltRun = {
+  readonly labels: readonly CubeLabel[];
+  readonly built: readonly Built[];
+  readonly clearCounts: number[];
+  readonly feet: (Footprint | undefined)[];
+  readonly shown: boolean[];
+  previous: number | undefined;
+};
+
+const newSpot = (): Spot => ({ clear: false, center: [0, 0], rotation: 0, segment: [[0, 0], [0, 0]], halfThickness: 0 });
+
+const anchor: [number, number] = [0, 0];
+const tipAnchor: [number, number] = [0, 0];
+const tip: [number, number, number] = [0, 0, 0];
+
+/** Writes where `place` puts a label of `width` into `spot`. False when the place is behind the camera. */
+function locate(place: LabelPlace, width: number, camera: PerspectiveCamera, spot: Spot): boolean {
+  const { at, away } = place;
+  const scale = toScreen(at, camera, anchor);
+  if (scale === undefined) return false;
+  tip[0] = at[0] + away[0];
+  tip[1] = at[1] + away[1];
+  tip[2] = at[2] + away[2];
+  if (toScreen(tip, camera, tipAnchor) === undefined) return false;
+  const { center, rotation } = anchorOf(anchor, tipAnchor, isSlanted(away));
+  spot.center[0] = center[0];
+  spot.center[1] = center[1];
+  spot.rotation = rotation;
+  textSegment(anchor, center, rotation, width * scale, spot.segment);
+  spot.halfThickness = TEXT_HALF_HEIGHT * scale;
+  return true;
+}
 
 /** One sprite per label, and the points the labels cover. `blocks` are the centres of the blocks a label must not cover, and `color` is the text colour. */
 export function buildLabels(runs: readonly CubeLabelRun[], blocks: readonly Point[], color: string): Labels {
   const pool: DiscPool = [];
-  const anchor: [number, number] = [0, 0];
-  const tipAnchor: [number, number] = [0, 0];
-  const tip: [number, number, number] = [0, 0, 0];
-  const placed: { segment: [[number, number], [number, number]]; halfThickness: number }[] = [];
+  const placed: Footprint[] = [];
   const group = new Group();
-  const labels = runs.flatMap((run) => run.labels);
-  const built = labels.map((label) => ({ label, ...spriteOf(label, color), used: 0 }));
-  for (const { sprite } of built) group.add(sprite);
+  const built: BuiltRun[] = runs.map(({ labels }) => {
+    const edges = labels[0]?.places.length ?? 0;
+    const sprites = labels.map((label) => ({ ...spriteOf(label, color), spots: Array.from({ length: edges }, newSpot) }));
+    for (const { sprite } of sprites) group.add(sprite);
+    return { labels, built: sprites, clearCounts: Array<number>(edges).fill(0), feet: Array<Footprint | undefined>(labels.length).fill(undefined), shown: [], previous: undefined };
+  });
   return {
     group,
-    extent: built.flatMap(({ label, width }) => labelSpan(label.places[0].at, label.places[0].away, width)),
+    extent: built.flatMap((run) => run.labels.flatMap(({ places }, i) => labelSpan(places[0].at, places[0].away, run.built[i]!.width))),
     face(camera) {
       camera.updateMatrixWorld();
-      const count = projectDiscs(blocks, BLOCK_REACH, camera, pool);
-      let taken = 0;
-      for (const entry of built) {
-        const { label, sprite, width } = entry;
-        let found: { center: readonly [number, number]; rotation: number; segment: Placed; halfThickness: number } | undefined;
-        const fits = (index: number): boolean => {
-          const { at, away } = label.places[index]!;
-          const scale = toScreen(at, camera, anchor);
-          if (scale === undefined) return false;
-          tip[0] = at[0] + away[0];
-          tip[1] = at[1] + away[1];
-          tip[2] = at[2] + away[2];
-          if (toScreen(tip, camera, tipAnchor) === undefined) return false;
-          const { center, rotation } = anchorOf(anchor, tipAnchor, isSlanted(away));
-          const segment = textSegment(anchor, center, rotation, width * scale);
-          const halfThickness = TEXT_HALF_HEIGHT * scale;
-          if (overlapsAny(segment, halfThickness, pool, count)) return false;
-          for (let other = 0; other < taken; other += 1) {
-            const { segment: against, halfThickness: againstHalf } = placed[other]!;
-            if (segmentsOverlap(segment, halfThickness * LABEL_CLEARANCE, against, againstHalf * LABEL_CLEARANCE)) return false;
+      const discs = projectDiscs(blocks, BLOCK_REACH, camera, pool);
+      placed.length = 0;
+      for (const run of built) {
+        for (let edge = 0; edge < run.clearCounts.length; edge += 1) {
+          let clear = 0;
+          for (let i = 0; i < run.labels.length; i += 1) {
+            const { width, spots } = run.built[i]!;
+            const spot = spots[edge]!;
+            spot.clear = locate(run.labels[i]!.places[edge]!, width, camera, spot) && !overlapsAny(spot.segment, spot.halfThickness, pool, discs) && !overlapsFootprint(spot, placed, LABEL_CLEARANCE);
+            if (spot.clear) clear += 1;
           }
-          found = { center, rotation, segment, halfThickness };
-          return true;
-        };
-        const index = choosePlace(label.places.length, fits, entry.used);
-        sprite.visible = index !== undefined && found !== undefined;
-        if (index === undefined || found === undefined) continue;
-        entry.used = index;
-        sprite.position.set(...label.places[index]!.at);
-        sprite.center.set(...found.center);
-        sprite.material.rotation = found.rotation;
-        const slot = (placed[taken] ??= { segment: [[0, 0], [0, 0]], halfThickness: 0 });
-        slot.segment[0][0] = found.segment[0][0];
-        slot.segment[0][1] = found.segment[0][1];
-        slot.segment[1][0] = found.segment[1][0];
-        slot.segment[1][1] = found.segment[1][1];
-        slot.halfThickness = found.halfThickness;
-        taken += 1;
+          run.clearCounts[edge] = clear;
+        }
+        const edge = chooseEdge(run.clearCounts, run.previous);
+        run.previous = edge;
+        for (let i = 0; i < run.labels.length; i += 1) {
+          const spot = run.built[i]!.spots[edge]!;
+          run.feet[i] = spot.clear ? spot : undefined;
+        }
+        showFootprints(run.feet, LABEL_CLEARANCE, run.shown);
+        for (let i = 0; i < run.labels.length; i += 1) {
+          const { sprite, spots } = run.built[i]!;
+          sprite.visible = run.shown[i]!;
+          if (!sprite.visible) continue;
+          const spot = spots[edge]!;
+          sprite.position.set(...run.labels[i]!.places[edge]!.at);
+          sprite.center.set(...spot.center);
+          sprite.material.rotation = spot.rotation;
+          placed.push(spot);
+        }
       }
     },
   };
