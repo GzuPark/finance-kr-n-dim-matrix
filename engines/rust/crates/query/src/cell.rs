@@ -224,31 +224,47 @@ impl Entry {
     }
 }
 
-pub(crate) fn resolve<'a>(
-    rules: impl Iterator<Item = &'a Rule> + Clone,
-    query: &ValidCell<'_>,
-) -> CellResult {
+/// A selected rule with its position in the listing order.
+pub(crate) type Ranked<'r> = (usize, &'r Rule);
+
+/// The rules selected for one cell, before they become a `CellResult`.
+/// `Rules` is empty when the cell is unknown.
+pub(crate) enum Selection<'r> {
+    Rules(Vec<Ranked<'r>>),
+    Ineligible(&'r Rule),
+}
+
+/// `rules` must be in listing order, so the selected rules keep it.
+pub(crate) fn select<'r>(rules: &'r [Rule], query: &ValidCell<'_>) -> Selection<'r> {
     let target = query.target;
     if target.product.is_some() && target.metric != ELIGIBILITY {
         let ineligible = rules
-            .clone()
+            .iter()
             .filter(|rule| targets(rule, query, ELIGIBILITY))
             .find(|rule| matches!(&rule.outcome, Outcome::State(state) if state == "ineligible"));
         if let Some(rule) = ineligible {
-            return CellResult::Ineligible {
-                entries: [],
-                eligibility_rule: rule.id.clone(),
-            };
+            return Selection::Ineligible(rule);
         }
     }
-    let entries: Vec<Entry> = rules
-        .filter(|rule| targets(rule, query, target.metric))
-        .map(entry)
-        .collect();
-    if entries.is_empty() {
-        CellResult::Unknown { entries: [] }
-    } else {
-        CellResult::Resolved { entries }
+    Selection::Rules(
+        rules
+            .iter()
+            .enumerate()
+            .filter(|(_, rule)| targets(rule, query, target.metric))
+            .collect(),
+    )
+}
+
+pub(crate) fn resolve(selection: Selection<'_>) -> CellResult {
+    match selection {
+        Selection::Ineligible(rule) => CellResult::Ineligible {
+            entries: [],
+            eligibility_rule: rule.id.clone(),
+        },
+        Selection::Rules(rules) if rules.is_empty() => CellResult::Unknown { entries: [] },
+        Selection::Rules(rules) => CellResult::Resolved {
+            entries: rules.into_iter().map(|(_, rule)| entry(rule)).collect(),
+        },
     }
 }
 
@@ -278,15 +294,11 @@ fn in_period(rule: &Rule, date: Day<'_>) -> bool {
 }
 
 fn entry(rule: &Rule) -> Entry {
-    let (state, value) = match &rule.outcome {
-        Outcome::Value(value) => ("value".to_owned(), Some(value.clone())),
-        Outcome::State(state) => (state.clone(), None),
-    };
     Entry {
         rule_id: rule.id.clone(),
         component: rule.component.clone(),
         conditions: rule.conditions.clone(),
-        state,
-        value,
+        state: rule.outcome.state().to_owned(),
+        value: rule.outcome.value().cloned(),
     }
 }
