@@ -47,3 +47,5 @@ export type {
   View,
   ViewSource,
 } from './view/index.ts';
+export { createEngine } from './engine/index.ts';
+export type { AttachResult, Engine, EngineState } from './engine/index.ts';
