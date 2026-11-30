@@ -66,7 +66,7 @@ export function layoutCube(input: CubeInput): CubeModel {
   const n = accounts.length;
   const m = products.length;
   const p = combination.metrics.length;
-  const plateY = -(m - 1) / 2 - 8;
+  const plateY = -(m - 1) / 2 - 2;
   const cell = (slot: CubeSlot, y: number, z: number): CubeCell => ({
     account: slot.account,
     ...(slot.product !== undefined && { product: slot.product }),
@@ -87,7 +87,7 @@ export function layoutCube(input: CubeInput): CubeModel {
   const labels = [
     ...input.accounts.map(({ id, name }, i) => label('account', id, name, [across(i, n), (m - 1) / 2 + 1, -front], [0, 1, 0])),
     ...(p === 0 ? [] : input.products.map(({ id, name }, j) => label('product', id, name, [-right, down(j, m), front], [-1, 0, 0]))),
-    ...combination.metrics.map((id, k) => label('metric', id, nameOf(input.metrics, id), [right + 1, -(m - 1) / 2, down(k, p)], [1, 0, 0])),
+    ...combination.metrics.map((id, k) => label('metric', id, nameOf(input.metrics, id), [-right, (m - 1) / 2 + 1, down(k, p)], [-1, 0, 0])),
     ...plate.metrics.map((id, k) => label('metric', id, nameOf(input.metrics, id), [right, plateY, down(k, plate.metrics.length)], [1, 0, 0])),
   ];
   return { accounts, cells, labels };
