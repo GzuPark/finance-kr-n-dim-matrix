@@ -2,7 +2,7 @@
 
 이슈 [#58](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/58)의 결과물입니다. 두 엔진과 예제가 저장소의 어디에 놓이고 서로 무엇에 의존할 수 있는지 정합니다.
 
-엔진 안의 모듈 구조와 도구는 엔진마다 정합니다. TypeScript 엔진은 이슈 [#45](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/45), Rust 엔진은 이슈 [#4](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/4)에서 정합니다.
+엔진 안의 모듈 구조와 도구는 엔진마다 정합니다. TypeScript 엔진은 이슈 [#45](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/45), Rust 엔진은 이슈 [#94](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/94)에서 정했고 [RUST_ENGINE.md](RUST_ENGINE.md)에 있습니다.
 
 ## 결정
 
@@ -48,7 +48,7 @@ docs/           문서
 
 폴더 이름은 언어 이름으로 맞춥니다.
 
-- `threejs`는 라이브러리 이름이고 `rust`는 언어 이름이라 둘은 기준이 다릅니다. Rust 쪽 렌더러는 #4에서 정하므로 라이브러리 이름으로는 지금 맞출 수 없습니다.
+- `threejs`는 라이브러리 이름이고 `rust`는 언어 이름이라 둘은 기준이 다릅니다. Rust 쪽 렌더러는 #124에서 정하므로 라이브러리 이름으로는 지금 맞출 수 없습니다.
 - 폴더를 나누는 실제 이유는 도구입니다. pnpm과 Cargo는 언어를 따라갑니다.
 - TypeScript 엔진의 렌더러가 바뀌어도 폴더 이름은 그대로입니다.
 
@@ -59,7 +59,7 @@ docs/           문서
 | 폴더 | 패키지 이름 |
 |---|---|
 | `engines/typescript` | `matrix-engine-typescript` |
-| `engines/rust` | crate `matrix-engine`. crate를 여럿으로 나눌지는 #4에서 정함 |
+| `engines/rust` | crate `matrix-query`, `matrix-view`, `matrix-engine`, `matrix-render`, `matrix-wasm`. [RUST_ENGINE.md](RUST_ENGINE.md) |
 | `examples/typescript` | `example-typescript` |
 | `examples/rust` | `example-rust` |
 
@@ -127,7 +127,7 @@ workspace 설정 파일은 패키지를 처음 만드는 이슈에서 만듭니�
 
 명령을 하나로 두는 이유는 "커밋하기 전에 전체 검사를 실행한다"는 규칙을 그대로 지킬 수 있어서입니다. 엔진 하나만 고칠 때 쓰는 패키지별 명령은 그 패키지의 구조 문서에 적습니다.
 
-2번은 #45에서, 3번은 #4에서 연결합니다. Rust 엔진이 생기면 `pnpm test`를 실행하는 데 Rust 도구가 필요합니다.
+2번은 #45에서, 3번은 #95에서 연결합니다. Rust 엔진이 생기면 `pnpm test`를 실행하는 데 Rust 도구가 필요합니다.
 
 CI는 같은 `pnpm test`를 PR마다 실행합니다. 바뀐 경로에 따라 검사를 건너뛰지 않습니다. `main`의 필수 검사가 `test` 하나이고, 지금은 검사가 빨라 나눌 이유가 없습니다. 검사가 느려져서 나누려면 건너뛴 필수 검사가 병합을 막지 않는지 먼저 확인합니다.
 
@@ -153,10 +153,10 @@ CI는 같은 `pnpm test`를 PR마다 실행합니다. 바뀐 경로에 따라 �
 
 | 규칙 | 검사 방법 | 만드는 이슈 |
 |---|---|---|
-| 두 엔진은 서로 의존하지 않음 | `package.json`과 `Cargo.toml`의 의존 목록에 다른 엔진이 없는지 확인 | #45, #4 |
+| 두 엔진은 서로 의존하지 않음 | `package.json`과 `Cargo.toml`의 의존 목록에 다른 엔진이 없는지 확인 | #45, #96 |
 | 예제는 엔진 하나에만 의존 | 예제의 의존 목록에 엔진이 하나만 있는지 확인 | #55, #56 |
 | 예제는 공개 API만 사용 | 소스의 import 가운데 패키지 폴더 밖을 가리키는 상대 경로가 없는지 확인 | #55, #56 |
-| 엔진의 소스는 `data/`의 경로를 담지 않음 | 테스트가 아닌 엔진 소스를 구문 분석해 문자열에 `data/` 경로가 없는지 확인. 문자열을 이어 붙여 만든 경로는 잡지 못함 | #45, #4 |
+| 엔진의 소스는 `data/`의 경로를 담지 않음 | 테스트가 아닌 엔진 소스를 구문 분석해 문자열에 `data/` 경로가 없는지 확인. 문자열을 이어 붙여 만든 경로는 잡지 못함 | #45, #96 |
 | 엔진의 소스는 계좌, 상품의 ID를 담지 않음 | 자동 검사 없음. 아래 설명 참고 | 없음 |
 
 마지막 규칙은 자동으로 다 잡지 못합니다. `general` 같은 ID는 흔한 낱말이라 소스에서 찾으면 잘못 걸리는 곳이 많습니다. 대신 `tests/contract/data/`가 실제 데이터에 없는 `sample_` ID를 쓰므로, 실제 ID에 기댄 엔진은 기대 결과 일부에서 틀립니다. 나머지는 리뷰에서 봅니다.
@@ -174,8 +174,7 @@ TypeScript와 Rust는 서로의 소스를 가져올 수 없어서 두 엔진이 
 ## 지금 정하지 않은 것
 
 - TypeScript 엔진의 모듈 구조, 번들러, 테스트 실행기. 이슈 #45
-- Rust 엔진의 crate 구성과 렌더러. 이슈 #4
-- Rust 엔진이 받는 데이터의 모양. 이슈 #4. TypeScript 엔진은 [TYPESCRIPT_ENGINE.md](TYPESCRIPT_ENGINE.md)에서 정했습니다.
+- Rust 엔진의 렌더러. 이슈 #124
 - 예제의 빌드 방법과 `data/rules/`의 파일 목록을 얻는 방법. 이슈 #55, #56
 - 두 엔진을 비교하는 코드의 위치. 이슈 #6
 - 임의 N차원 축 선택 같은 범용화와 저장소 분리. 범위 밖
