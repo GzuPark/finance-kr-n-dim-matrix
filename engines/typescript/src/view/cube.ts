@@ -11,15 +11,11 @@ export type CubeSlot = {
   readonly unknown: boolean;
 };
 
-export type Named = { readonly id: string; readonly name: string };
-
 export type CubeInput = {
-  /** The accounts in the cube, in grid order. */
-  readonly accounts: readonly Named[];
-  /** All products of the taxonomy. */
-  readonly products: readonly Named[];
-  /** All metrics of the taxonomy. */
-  readonly metrics: readonly Named[];
+  /** The ids of the accounts in the cube, in grid order. */
+  readonly accounts: readonly string[];
+  /** The ids of all products of the taxonomy. */
+  readonly products: readonly string[];
   readonly combination: readonly CubeSlot[];
   /** The account-scope metrics, which sit on a plate below the cube. */
   readonly plate: readonly CubeSlot[];
@@ -60,8 +56,7 @@ function keepRuled(slots: readonly CubeSlot[]): { readonly kept: readonly CubeSl
 }
 
 export function layoutCube(input: CubeInput): CubeModel {
-  const accounts = input.accounts.map(({ id }) => id);
-  const products = input.products.map(({ id }) => id);
+  const { accounts, products } = input;
   const combination = keepRuled(input.combination);
   const plate = keepRuled(input.plate);
   const n = accounts.length;
@@ -122,5 +117,5 @@ export function layoutCube(input: CubeInput): CubeModel {
   if (q > 0) {
     axes.push({ axis: 'metric', plate: true, text: AXIS_TITLES.plateMetric, edges: [edge(2, q, -1, [right, plateY, 0], toRight), edge(2, q, -1, [left, plateY, 0], toLeft)] });
   }
-  return { accounts, cells, axes };
+  return { accounts: [...accounts], cells, axes };
 }

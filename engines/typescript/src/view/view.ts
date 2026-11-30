@@ -104,7 +104,6 @@ function readInSituation<T>(situation: unknown, read: () => T): readonly [T, Sel
 
 /** Reads a taxonomy once, and each entry's rule when a cell is asked. */
 export function createView(source: ViewSource): View {
-  const accountNames = new Map(source.taxonomy.accounts.map(({ id, name }) => [id, name]));
   const names = new Map(source.taxonomy.components.map((component) => [component.id, component.name]));
 
   const toItem = (entry: Entry): Item => {
@@ -147,9 +146,8 @@ export function createView(source: ViewSource): View {
         unknown: result.status === 'unknown',
       });
       return layoutCube({
-        accounts: grid.accounts.map((id) => ({ id, name: accountNames.get(id) ?? id })),
-        products: source.taxonomy.products,
-        metrics: source.taxonomy.metrics,
+        accounts: grid.accounts,
+        products: source.taxonomy.products.map(({ id }) => id),
         combination: grid.combination.map(slot),
         plate: grid.account.map(slot),
       });
