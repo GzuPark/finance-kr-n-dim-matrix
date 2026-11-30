@@ -19,9 +19,9 @@ The structure is in the documents under `docs/architecture/`. This file does not
 
 - Read `docs/architecture/REPOSITORY.md` before you add or move a package, or change what a package depends on.
 - Read `docs/architecture/TYPESCRIPT_ENGINE.md` before you change code under `engines/typescript`.
+- Read `docs/architecture/RUST_ENGINE.md` before you change code under `engines/rust`.
 - `pnpm test` checks the dependency rules and the module rules of those documents. When a check fails, fix the code. Do not weaken the check.
 - When a decision in those documents changes, change the document in the same issue.
-- The structure of the Rust engine is not decided yet. Decide it in an issue when it is needed.
 
 ## Working rules
 
