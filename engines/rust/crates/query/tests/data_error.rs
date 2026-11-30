@@ -558,3 +558,15 @@ fn rates_of_one_cell_adding_up_to_more_than_a_thousand_are_unsupported() {
         ]
     );
 }
+
+#[test]
+fn an_account_or_product_listed_twice_counts_its_rate_once() {
+    let files = support::files("tests/contract/data").unwrap();
+    let mut input = files.input();
+    let mut rule = fee_rule("a", &["sample_product", "sample_product"], "600");
+    rule["accounts"] = json!(["general", "general"]);
+    let rules = support::rules_file(&[rule]);
+    input.rules = vec![("a.json", &rules)];
+
+    assert_eq!(problems_of(&input), vec![]);
+}
