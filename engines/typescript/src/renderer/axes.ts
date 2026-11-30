@@ -3,12 +3,13 @@ import type { PerspectiveCamera } from 'three';
 
 import type { CubeAxis, CubeFrame, Point } from '../view/index.ts';
 import { bracketBars, buildBracket } from './bracket.ts';
+import { START_DIRECTION } from './camera.ts';
 import { CELL_EDGE } from './cells.ts';
 import { chooseCorner } from './corner.ts';
 import type { Corner } from './corner.ts';
 import { buildFrame } from './frame.ts';
 import { projectDiscs, toScreen } from './overlap.ts';
-import type { DiscPool } from './overlap.ts';
+import type { DiscPool, ScreenPoint } from './overlap.ts';
 import { THEME_COLORS } from './palette.ts';
 import type { Theme } from './palette.ts';
 import { buildPill } from './pill.ts';
@@ -27,7 +28,7 @@ const BLOCK_REACH = CELL_EDGE * 0.75;
 
 export type Axes = {
   readonly group: Group;
-  /** The points the start view has to fit: the corners of the frame. */
+  /** The points the start view has to fit: the corners of the frame and of the pills at the start view. */
   readonly extent: readonly Point[];
   /** The corner the three axes met at when last faced. `undefined` before the first. */
   readonly corner: Corner | undefined;
@@ -37,6 +38,35 @@ export type Axes = {
    */
   face(camera: PerspectiveCamera): void;
 };
+
+/** The pills may come out this much larger than the middle of the cube's pill, when the corner they sit at is nearer the camera. */
+const PILL_ROOM = 1.15;
+
+/**
+ * The corners of the three pills as the start view puts them, so that the start view fits them. They are placed on
+ * the plane across the view with no perspective, as `face` places them on the screen, and without a push.
+ */
+function pillExtent(frame: CubeFrame, widths: readonly number[]): Point[] {
+  const toward = new Vector3(...START_DIRECTION).normalize();
+  const across = new Vector3(0, 1, 0).cross(toward).normalize();
+  const high = toward.clone().cross(across);
+  const flat = (point: Point): ScreenPoint => [across.x * point[0] + across.y * point[1] + across.z * point[2], high.x * point[0] + high.y * point[1] + high.z * point[2]];
+  const centre = flat([(frame.min[0] + frame.max[0]) / 2, (frame.min[1] + frame.max[1]) / 2, (frame.min[2] + frame.max[2]) / 2]);
+  return bracketBars(frame, chooseCorner(START_DIRECTION)).flatMap(({ from, to }, index) => {
+    const tip = flat(to);
+    const outward = outwardOf(flat(from), tip, centre, END_ON);
+    const size = { width: (widths[index] ?? 0) * PILL_ROOM, height: PILL_HEIGHT * PILL_ROOM };
+    const spot = outward === undefined ? undefined : placePill(tip, outward, size, { gap: PILL_GAP, push: 0 });
+    if (spot === undefined) return [];
+    const { minX, minY, maxX, maxY } = spot.box;
+    return [minX, maxX].flatMap((x) =>
+      [minY, maxY].map((y): Point => {
+        const point = new Vector3(...to).addScaledVector(across, x - tip[0]).addScaledVector(high, y - tip[1]);
+        return [point.x, point.y, point.z];
+      }),
+    );
+  });
+}
 
 const back = new Vector3();
 const right = new Vector3();
@@ -61,7 +91,7 @@ export function buildAxes(axes: readonly CubeAxis[], frame: CubeFrame | undefine
   let corner = previous;
   return {
     group,
-    extent: [frame.min, frame.max],
+    extent: [frame.min, frame.max, ...pillExtent(frame, pills.map(({ width }) => width))],
     get corner() {
       return corner;
     },
