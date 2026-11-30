@@ -1,7 +1,7 @@
 mod support;
 
-use matrix_query::{GridSlice, Matrix};
-use matrix_view::{SliceQuery, slice};
+use matrix_query::{GridSlice, IdKind, Matrix, QueryProblem};
+use matrix_view::{Axis, SliceError, SliceQuery, slice};
 use serde_json::{Value, json};
 use support::rule;
 
@@ -158,4 +158,42 @@ fn an_account_metric_slice_is_one_row_of_a_cell_per_account() {
             "footnotes": []
         })
     );
+}
+
+#[test]
+fn a_metric_without_a_rule_has_no_slice() {
+    let error = slice(&matrix().unwrap(), &query(GridSlice::Metric("fee"))).unwrap_err();
+
+    assert!(matches!(
+        &error,
+        SliceError::NotInCube { axis: Axis::Metric, id } if id == "fee"
+    ));
+    assert_eq!(error.to_string(), "metric \"fee\" is not in the cube");
+}
+
+#[test]
+fn an_account_not_put_in_has_no_slice() {
+    let accounts = ["general"];
+    let mut asked = query(GridSlice::Account("pension"));
+    asked.accounts = Some(&accounts);
+
+    let error = slice(&matrix().unwrap(), &asked).unwrap_err();
+
+    assert!(matches!(
+        &error,
+        SliceError::NotInCube { axis: Axis::Account, id } if id == "pension"
+    ));
+}
+
+#[test]
+fn an_id_the_taxonomy_lacks_is_a_query_error() {
+    let error = slice(&matrix().unwrap(), &query(GridSlice::Product("gold"))).unwrap_err();
+
+    assert!(matches!(
+        &error,
+        SliceError::Query(query) if query.problems() == [QueryProblem::UnknownId {
+            kind: IdKind::Product,
+            id: "gold".to_owned()
+        }]
+    ));
 }
