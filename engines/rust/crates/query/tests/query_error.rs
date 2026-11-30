@@ -1,6 +1,6 @@
 mod support;
 
-use matrix_query::{CellQuery, IdKind, Matrix, QueryProblem};
+use matrix_query::{CellQuery, DateKey, IdKind, Matrix, QueryProblem};
 
 fn matrix() -> Result<Matrix, String> {
     let files = support::files("tests/contract/data")?;
@@ -32,6 +32,7 @@ fn problems(matrix: &Matrix, query: &CellQuery<'_>) -> Vec<QueryProblem> {
 
 fn invalid_date(date: &str) -> QueryProblem {
     QueryProblem::InvalidDate {
+        key: DateKey::Date,
         date: date.to_owned(),
     }
 }

@@ -364,12 +364,13 @@ let result = matrix.cell(&CellQuery {
 
 | `QueryProblem` | 경우 | 담는 것 |
 |---|---|---|
-| `InvalidDate` | `date`가 실제 달력에 있는 `YYYY-MM-DD`가 아님. 윤년을 따짐. 숫자는 ASCII만 | 받은 날짜 |
+| `InvalidDate` | 날짜가 실제 달력에 있는 `YYYY-MM-DD`가 아님. 윤년을 따짐. 숫자는 ASCII만 | 날짜의 키(`DateKey`), 받은 날짜 |
 | `UnknownId` | 분류에 없는 계좌, 항목, 상품 | 종류(`IdKind`), ID |
 | `ProductNotAllowed` | `scope`가 `account`인 항목에 `product`를 줌 | 항목, 상품 |
 | `ProductRequired` | `scope`가 `combination`인 항목에 `product`를 주지 않음 | 항목 |
 
 - 문제의 순서는 날짜, 계좌, 항목, 상품입니다. TypeScript 엔진과 같습니다.
+- `DateKey`는 지금 `Date` 하나입니다. 두 날짜 비교가 `from`과 `to`를 더해, 어느 날짜가 틀렸는지 문제와 글에 적습니다.
 - 항목이 없으면 상품이 항목에 맞는지는 따지지 않고, 준 상품이 있는지만 따집니다.
 - 계좌 단위 항목에 상품을 주면 `ProductNotAllowed`만 알리고, 그 상품이 있는지는 따지지 않습니다.
 - 검사는 `ValidCell::parse` 한 곳에서 합니다. 고르기(`resolve`)는 `ValidCell`만 받으므로 검사를 거치지 않은 질의가 닿을 수 없습니다. 날짜는 `Day`로 받고, `Day`는 `Day::parse`만 만듭니다.

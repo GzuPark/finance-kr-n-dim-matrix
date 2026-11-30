@@ -2,7 +2,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::day::Day;
-use crate::error::{IdKind, QueryError, QueryProblem};
+use crate::error::{DateKey, IdKind, QueryError, QueryProblem};
 use crate::rule::{Outcome, Rule};
 use crate::taxonomy::{Member, Metric, Scope, Taxonomy};
 
@@ -36,6 +36,7 @@ impl<'a> ValidCell<'a> {
         let date = Day::parse(query.date);
         if date.is_none() {
             problems.push(QueryProblem::InvalidDate {
+                key: DateKey::Date,
                 date: query.date.to_owned(),
             });
         }
