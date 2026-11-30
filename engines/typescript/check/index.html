@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>3D 큐브 확인</title>
     <style>
-      :root { --page: #0a0d14; --text: #e8edf3; --line: #2a3340; }
-      :root[data-theme="light"] { --page: #ffffff; --text: #1a2233; --line: #d5dce6; }
+      :root { --page: #0a0d14; --text: #e8edf3; --line: #2a3340; --tip: #1b2433; --tip-text: #e8edf3; --tip-line: #46556b; }
+      :root[data-theme="light"] { --page: #ffffff; --text: #1a2233; --line: #d5dce6; --tip: #ffffff; --tip-text: #1a2233; --tip-line: #9aa7ba; }
       html, body { height: 100%; margin: 0; }
       body { display: flex; flex-direction: column; font: 14px system-ui, sans-serif; background: var(--page); color: var(--text); }
       #bar { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
@@ -14,6 +14,11 @@
       #stage { position: relative; flex: 1; min-height: 0; }
       :root[data-background="transparent"] #stage { background: repeating-linear-gradient(45deg, #f4a259 0 16px, #5b8e7d 16px 32px); }
       canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      #tip { position: absolute; display: none; pointer-events: none; padding: 6px 10px; border: 1px solid var(--tip-line); border-radius: 6px; background: var(--tip); color: var(--tip-text); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); white-space: nowrap; }
+      #tip.shown { display: block; }
+      #tip dt { display: inline; opacity: 0.65; margin-right: 6px; }
+      #tip dd { display: inline; margin: 0; }
+      #tip div { line-height: 1.5; }
       #message { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; text-align: center; }
       #message.shown { display: flex; }
       #foot { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }
@@ -28,6 +33,7 @@
     </div>
     <div id="stage">
       <canvas id="canvas"></canvas>
+      <dl id="tip" role="tooltip"></dl>
       <div id="message">3D 를 쓸 수 없는 환경입니다. WebGL2 를 지원하는 브라우저에서 열어 주세요.</div>
     </div>
     <div id="foot">

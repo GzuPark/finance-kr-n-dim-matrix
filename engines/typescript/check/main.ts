@@ -1,7 +1,7 @@
 import { createEngine, createMatrix } from '../src/index.ts';
 // The one non-public import. The example (#55) will need a public way to get these colours.
 import { TONE_COLOR } from '../src/renderer/palette.ts';
-import type { CubeTone } from '../src/index.ts';
+import type { CubeHover, CubeTone } from '../src/index.ts';
 
 const TONE_NAME: Record<CubeTone, string> = {
   value: '값 있음',
@@ -70,3 +70,31 @@ for (const { id, name } of matrix.taxonomy.accounts) {
 
 rotate.addEventListener('change', () => engine.setAutoRotate(rotate.checked));
 reset.addEventListener('click', () => engine.resetCamera());
+
+const tip = element<HTMLElement>('tip');
+const stage = element('stage');
+const TIP_OFFSET = 14;
+
+function showHover(hover: CubeHover | undefined): void {
+  tip.classList.toggle('shown', hover !== undefined);
+  if (hover === undefined) return;
+  const rows: readonly [string, string][] = [['계좌', hover.account.name], ...(hover.product === undefined ? [] : [['상품', hover.product.name] as [string, string]]), ['항목', hover.metric.name]];
+  tip.replaceChildren(
+    ...rows.map(([title, name]) => {
+      const row = document.createElement('div');
+      const term = document.createElement('dt');
+      const description = document.createElement('dd');
+      term.textContent = title;
+      description.textContent = name;
+      row.append(term, description);
+      return row;
+    }),
+  );
+  const { offsetWidth: width, offsetHeight: height } = tip;
+  const left = hover.x + TIP_OFFSET + width > stage.clientWidth ? hover.x - TIP_OFFSET - width : hover.x + TIP_OFFSET;
+  const top = hover.y + TIP_OFFSET + height > stage.clientHeight ? hover.y - TIP_OFFSET - height : hover.y + TIP_OFFSET;
+  tip.style.left = `${Math.max(0, left)}px`;
+  tip.style.top = `${Math.max(0, top)}px`;
+}
+
+engine.subscribeHover(showHover);

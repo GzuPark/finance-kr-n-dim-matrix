@@ -404,7 +404,7 @@ engine.dispose();
 
 ### 확인 페이지
 
-`pnpm --filter matrix-engine-typescript check`가 Vite로 `check/`를 띄웁니다. 루트의 `data/`를 읽어 엔진에 넘기고, 계좌 체크박스, 자동 회전, 시점 초기화, 색의 범례를 둡니다. `?date=YYYY-MM-DD`로 조회일을 정하고 기본은 오늘입니다. `?theme=light|dark`와 `?background=transparent|filled`로 모습을 고르고 기본은 어두운 테마와 채운 배경입니다. 페이지 자신의 색도 테마를 따릅니다. 투명 배경일 때는 비치는 것이 보이도록 큐브를 담은 영역에 줄무늬를 깝니다. 개발할 때 쓰는 페이지이고 예제가 아닙니다.
+`pnpm --filter matrix-engine-typescript check`가 Vite로 `check/`를 띄웁니다. 루트의 `data/`를 읽어 엔진에 넘기고, 계좌 체크박스, 자동 회전, 시점 초기화, 색의 범례를 둡니다. 블록을 가리키면 포인터 가까이에 계좌, 상품(판의 칸에는 없음), 항목의 이름을 보이는 말풍선이 뜨고, 가리키는 것이 없거나 끄는 동안에는 숨습니다. 말풍선은 HTML이고 canvas 영역 밖으로 나가지 않으며 테마를 따릅니다. 페이지는 색의 범례를 위한 `palette.ts`를 빼면 `../src/index.ts`에서만 가져옵니다. `?date=YYYY-MM-DD`로 조회일을 정하고 기본은 오늘입니다. `?theme=light|dark`와 `?background=transparent|filled`로 모습을 고르고 기본은 어두운 테마와 채운 배경입니다. 페이지 자신의 색도 테마를 따릅니다. 투명 배경일 때는 비치는 것이 보이도록 큐브를 담은 영역에 줄무늬를 깝니다. 개발할 때 쓰는 페이지이고 예제가 아닙니다.
 
 범례의 색은 `src/renderer/palette.ts`를 직접 가져옵니다. 색을 공개 API로 내보이는 방법은 예제(#55)에서 정합니다.
 
