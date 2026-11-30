@@ -1,5 +1,5 @@
 use matrix_query::Decimal;
-use matrix_view::{percent_range_text, percent_text};
+use matrix_view::{amount_text, duration_text, percent_range_text, percent_text};
 
 fn percent(rate: &str) -> String {
     Decimal::parse(rate).map_or_else(|| format!("{rate} is not a rate"), percent_text)
@@ -74,4 +74,32 @@ fn any_decimal_is_written_without_overflow() {
         format!("{}00%", u128::MAX)
     );
     assert_eq!(percent_text(forty_four_places), "0%");
+}
+
+#[test]
+fn a_zero_amount_is_zero_won() {
+    assert_eq!(amount_text(0), "0원");
+}
+
+#[test]
+fn an_amount_in_whole_hundred_millions_is_written_in_eok_won() {
+    assert_eq!(amount_text(200_000_000), "2억원");
+    assert_eq!(amount_text(123_400_000_000), "1,234억원");
+}
+
+#[test]
+fn an_amount_in_whole_ten_thousands_is_written_in_man_won() {
+    assert_eq!(amount_text(150_000_000), "15,000만원");
+    assert_eq!(amount_text(20_000), "2만원");
+}
+
+#[test]
+fn any_other_amount_is_written_in_won_with_commas() {
+    assert_eq!(amount_text(1_234_567), "1,234,567원");
+    assert_eq!(amount_text(999), "999원");
+}
+
+#[test]
+fn a_duration_is_written_in_years() {
+    assert_eq!(duration_text(5), "5년");
 }
