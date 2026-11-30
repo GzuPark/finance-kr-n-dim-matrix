@@ -104,3 +104,21 @@ fn a_rate_on_any_other_tax_base_is_footnoted_beside_the_added_rates() {
         );
     }
 }
+
+#[test]
+fn a_state_is_shown_before_a_rate_on_any_stacked_or_other_tax_base() {
+    for base in STACKED_BASES.iter().chain(&OTHER_TAX_BASES) {
+        let entries = vec![
+            json!({ "component": "income_tax", "state": "exempt" }),
+            rate("0.2", base, "local_income_tax"),
+        ];
+        let shown = cell(entries).unwrap();
+
+        assert_eq!(shown["kind"], json!("exempt"), "{base}");
+        assert_eq!(
+            shown["footnotes"].as_array().map(Vec::len),
+            Some(1),
+            "{base}"
+        );
+    }
+}
