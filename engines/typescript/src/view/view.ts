@@ -1,14 +1,15 @@
 import { isPending, QueryError } from '../query/index.ts';
-import type { CellQuery, CellResult, Entry, Matrix, QueryProblem } from '../query/index.ts';
+import type { CellQuery, CellResult, Entry, GridQuery, Matrix, QueryProblem } from '../query/index.ts';
 import { parseDecimal } from './decimal.ts';
-import type { CellDisplay, CellInput, DisplayTable, Item, ItemValue } from './model.ts';
+import type { CellDisplay, CellInput, CubeModel, DisplayTable, Item, ItemValue } from './model.ts';
+import { layoutCube } from './cube.ts';
 import { reduceCell } from './reduce.ts';
 import { numberFootnotes } from './table.ts';
 import { SELECTABLE_SITUATIONS } from './vocabulary.ts';
 import type { SelectableSituation } from './vocabulary.ts';
 
 /** What a view reads. A `Matrix` satisfies it, and so does a fake in a test. */
-export type ViewSource = Pick<Matrix, 'cell' | 'rule' | 'taxonomy'>;
+export type ViewSource = Pick<Matrix, 'cell' | 'grid' | 'rule' | 'taxonomy'>;
 
 /** A cell query and the situation the table is read in. */
 export type DisplayQuery = CellQuery & {
@@ -21,6 +22,9 @@ export type TableQuery = Pick<DisplayQuery, 'date' | 'situation' | 'include_pend
   readonly cells: readonly { readonly account: string; readonly product?: string; readonly metric: string }[];
 };
 
+/** The grid of the cube: the day, the accounts to put in, and whether a government proposal counts. */
+export type CubeQuery = Pick<GridQuery, 'date' | 'accounts' | 'include_pending'>;
+
 export type View = {
   /** The situations a screen can offer, for a picker. Each read is a new copy. */
   readonly situations: readonly SelectableSituation[];
@@ -28,6 +32,8 @@ export type View = {
   display(query: DisplayQuery): CellDisplay;
   /** The cells with their footnotes numbered for one table. Throws `QueryError` with the problems of the first invalid cell, and of the `situation`. */
   displayTable(query: TableQuery): DisplayTable;
+  /** The cube of one day under the default situation. Throws `QueryError` for arguments the caller can fix. */
+  cube(query: CubeQuery): CubeModel;
 };
 
 /** The fields of a table query that every cell query shares. */
@@ -131,6 +137,15 @@ export function createView(source: ViewSource): View {
       const shared = Object.fromEntries(SHARED_KEYS.flatMap((key) => (table[key] === undefined ? [] : [[key, table[key]]]))) as Pick<CellQuery, (typeof SHARED_KEYS)[number]>;
       const [answers, chosen] = readInSituation(situation, () => cells.map((cell) => source.cell({ ...shared, account: cell?.account, ...(cell?.product !== undefined && { product: cell.product }), metric: cell?.metric })));
       return numberFootnotes(answers.map((answer) => reduceCell(toInput(answer), chosen)));
+    },
+    cube({ date, accounts, include_pending }) {
+      const grid = source.grid({ date, ...(accounts !== undefined && { accounts }), ...(include_pending !== undefined && { include_pending }) });
+      const slot = ({ result, ...at }: { account: string; product?: string; metric: string; result: CellResult }) => ({ ...at, display: reduceCell(toInput(result), undefined) });
+      return layoutCube({
+        accounts: grid.accounts,
+        products: source.taxonomy.products.map(({ id }) => id),
+        combination: grid.combination.map(slot),
+      });
     },
   };
 }

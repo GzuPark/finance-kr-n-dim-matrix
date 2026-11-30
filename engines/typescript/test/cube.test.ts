@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { createView, QueryError } from '../src/index.ts';
+import type { CellResult, GridQuery, GridResult, Rule, Value, ViewSource } from '../src/index.ts';
+
+const DATE = '2026-06-01';
+
+type Axes = {
+  readonly accounts: readonly string[];
+  readonly products: readonly string[];
+  readonly combination: readonly string[];
+  readonly plate?: readonly string[];
+};
+type Answer = (account: string, product: string | undefined, metric: string) => CellResult;
+
+const UNKNOWN: CellResult = { status: 'unknown', entries: [] };
+const valued = (value: Value, rule_id = 'now'): CellResult => ({ status: 'resolved', entries: [{ rule_id, state: 'value', value }] });
+const stated = (state: 'exempt' | 'deferred' | 'unlimited' | 'no_enrollment_requirement' | 'allowed' | 'not_applicable', rule_id = 'now'): CellResult => ({
+  status: 'resolved',
+  entries: [{ rule_id, state }],
+});
+const RATE: Value = { type: 'rate', rate: '0.001', base: 'sale_proceeds' };
+
+const member = (id: string) => ({ id, name: `${id} 이름` });
+
+/** A source whose grid has the given axes and whose cells come from `answer`. It follows the real grid order. */
+function fakeSource(axes: Axes, answer: Answer, asked: GridQuery[] = []): ViewSource {
+  const metrics = [
+    ...axes.combination.map((id) => ({ ...member(id), scope: 'combination' as const })),
+    ...(axes.plate ?? []).map((id) => ({ ...member(id), scope: 'account' as const })),
+  ];
+  return {
+    taxonomy: {
+      accounts: axes.accounts.map(member),
+      products: axes.products.map((id) => ({ ...member(id), kind: 'stock', listing: 'kr' })),
+      metrics,
+      components: [],
+    },
+    cell: () => assert.fail('큐브는 칸을 하나씩 묻지 않는다'),
+    grid(query) {
+      asked.push(query);
+      const accounts = query.accounts ?? axes.accounts;
+      const result: GridResult<CellResult> = {
+        accounts,
+        combination: accounts.flatMap((account) =>
+          axes.products.flatMap((product) => axes.combination.map((metric) => ({ account, product, metric, result: answer(account, product, metric) }))),
+        ),
+        account: accounts.flatMap((account) => (axes.plate ?? []).map((metric) => ({ account, metric, result: answer(account, undefined, metric) }))),
+      };
+      return result;
+    },
+    rule: (id) => ({ legal_status: id === 'later' ? 'proposed' : 'enacted' }) as Rule,
+  };
+}
+
+const ONE: Axes = { accounts: ['a'], products: ['p'], combination: ['m'] };
+const cubeOf = (axes: Axes, answer: Answer) => createView(fakeSource(axes, answer)).cube({ date: DATE });
+const onlyCell = (result: CellResult, include_pending = false) =>
+  createView(fakeSource(ONE, () => result)).cube({ date: DATE, include_pending }).cells[0];
+
+const SHOWN: readonly (readonly [string, CellResult, string])[] = [
+  ['비율', valued(RATE), 'value'],
+  ['금액', valued({ type: 'amount', amount: 1000, currency: 'KRW' }), 'value'],
+  ['기간', valued({ type: 'duration', years: 3 }), 'value'],
+  ['요건', valued({ type: 'text', text: '가입 요건' }), 'value'],
+  ['한도 없음', stated('unlimited'), 'value'],
+  ['가입 제한 없음', stated('no_enrollment_requirement'), 'value'],
+  ['비과세', stated('exempt'), 'exempt'],
+  ['과세이연', stated('deferred'), 'deferred'],
+  ['가능', stated('allowed'), 'allowed'],
+];
+
+for (const [name, result, tone] of SHOWN) {
+  test(`${name} 칸은 ${tone} 색의 블록이다`, () => {
+    assert.deepStrictEqual(onlyCell(result), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], shape: 'block', tone });
+  });
+}
+
+const EMPTY: readonly (readonly [string, CellResult])[] = [
+  ['불가', { status: 'ineligible', entries: [], eligibility_rule: 'now' }],
+  ['해당 없음', stated('not_applicable')],
+];
+
+for (const [name, result] of EMPTY) {
+  test(`${name} 칸은 빈 틀이다`, () => {
+    assert.deepStrictEqual(onlyCell(result), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], shape: 'frame' });
+  });
+}
+
+test('정부안으로 정한 블록은 pending 색이다', () => {
+  assert.deepStrictEqual(onlyCell(valued(RATE, 'later'), true), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], shape: 'block', tone: 'pending' });
+});
+
+test('정부안으로 정한 비과세도 pending 색이다', () => {
+  assert.deepStrictEqual(onlyCell(stated('exempt', 'later'), true), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], shape: 'block', tone: 'pending' });
+});
+
+test('정부안으로 정한 불가 칸은 빈 틀 그대로이다', () => {
+  assert.deepStrictEqual(onlyCell({ status: 'ineligible', entries: [], eligibility_rule: 'later' }, true)?.shape, 'frame');
+});
+
+test('격자는 한 번만 읽고 날짜만 넘긴다', () => {
+  const asked: GridQuery[] = [];
+
+  createView(fakeSource(ONE, () => valued(RATE), asked)).cube({ date: DATE });
+
+  assert.deepStrictEqual(asked, [{ date: DATE }]);
+});
+
+test('계좌와 정부안 포함 여부를 적으면 그대로 격자에 넘긴다', () => {
+  const asked: GridQuery[] = [];
+
+  createView(fakeSource(ONE, () => valued(RATE), asked)).cube({ date: DATE, accounts: ['a'], include_pending: false });
+
+  assert.deepStrictEqual(asked, [{ date: DATE, accounts: ['a'], include_pending: false }]);
+});
+
+test('격자의 QueryError 는 그대로 나온다', () => {
+  const error = new QueryError([{ code: 'invalid_date', key: 'date', date: 'x', message: '날짜' }]);
+  const source: ViewSource = {
+    ...fakeSource(ONE, () => UNKNOWN),
+    grid: () => {
+      throw error;
+    },
+  };
+
+  assert.throws(() => createView(source).cube({ date: 'x' }), (thrown) => thrown === error);
+});
+
+test('돌려받은 큐브를 고쳐도 다음 큐브에 영향이 없다', () => {
+  const view = createView(fakeSource(ONE, () => valued(RATE)));
+  const first = view.cube({ date: DATE });
+  (first.cells as unknown[]).length = 0;
+  (first.accounts as string[]).length = 0;
+
+  assert.deepStrictEqual(view.cube({ date: DATE }).cells.length, 1);
+  assert.deepStrictEqual(view.cube({ date: DATE }).accounts, ['a']);
+});
