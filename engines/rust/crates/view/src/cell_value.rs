@@ -1,6 +1,7 @@
 use matrix_query::{CellQuery, CellResult, Matrix, QueryError};
 use serde::ser::{Serialize, SerializeMap, Serializer};
 
+use crate::item::Item;
 use crate::situation::Situation;
 
 /// The footnote of a value that comes from a rule not in force yet.
@@ -68,7 +69,7 @@ impl Shown {
 pub fn cell_value(
     matrix: &Matrix,
     query: &CellQuery<'_>,
-    _situation: Option<Situation>,
+    situation: Option<Situation>,
 ) -> Result<Option<CellValue>, QueryError> {
     Ok(match matrix.cell(query)? {
         CellResult::Unknown { .. } => Some(CellValue::Blank),
@@ -82,8 +83,22 @@ pub fn cell_value(
                 pending,
             )))
         }
-        CellResult::Resolved { .. } => None,
+        CellResult::Resolved { entries } => {
+            let items: Vec<Item<'_>> = entries
+                .iter()
+                .map(|entry| Item::read(matrix, entry))
+                .filter(|item| in_situation(item, situation))
+                .collect();
+            items.is_empty().then_some(CellValue::Blank)
+        }
     })
+}
+
+/// CELL_VALUE.md 계산 순서 2. An entry of the default assumption, or of the
+/// chosen situation.
+fn in_situation(item: &Item<'_>, situation: Option<Situation>) -> bool {
+    item.situation
+        .is_none_or(|own| situation.is_some_and(|chosen| chosen.id() == own))
 }
 
 /// Whether the rule is a proposal or a passed bill, CELL_VALUE.md "정부안".
