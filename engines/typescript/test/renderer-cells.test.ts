@@ -7,8 +7,8 @@ import { blockCells, cellExtent, createBlocks, FAINT_OPACITY, placedOf } from '.
 import { TONE_COLOR } from '../src/renderer/palette.ts';
 import type { CubeCell } from '../src/view/index.ts';
 
-const block = (at: CubeCell['at'], tone: 'value' | 'exempt', dimmed = false, metric = `m${at.join()}`): CubeCell => ({ account: 'a', product: 'p', metric, at, dimmed, shape: 'block', tone });
-const empty = (at: CubeCell['at']): CubeCell => ({ account: 'a', product: 'p', metric: `m${at.join()}`, at, dimmed: false, shape: 'empty' });
+const block = (at: CubeCell['at'], tone: 'value' | 'exempt', dimmed = false, metric = `m${at.join()}`): CubeCell => ({ account: 'a', product: 'p', metric, at, dimmed, selected: false, shape: 'block', tone });
+const empty = (at: CubeCell['at']): CubeCell => ({ account: 'a', product: 'p', metric: `m${at.join()}`, at, dimmed: false, selected: false, shape: 'empty' });
 
 function drawn(cells: readonly CubeCell[]) {
   const blocks = createBlocks(cells);

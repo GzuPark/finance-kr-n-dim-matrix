@@ -83,6 +83,14 @@ export type CubeView =
   | { readonly mode: 'full' }
   | { readonly mode: 'slice' | 'front'; readonly axis: CubeAxisName; readonly id: string };
 
+/** Which cell: its coordinates. They never change, so they identify the cell. */
+export type CellRef = {
+  readonly account: string;
+  /** Absent for an account-scope metric. */
+  readonly product?: string;
+  readonly metric: string;
+};
+
 export type CubeCell = {
   readonly account: string;
   /** Absent on a cell of an account-scope metric, which stands on a plate under the cube. The plate is only in a slice of its account or of its metric. */
@@ -91,6 +99,8 @@ export type CubeCell = {
   readonly at: Point;
   /** Left in place while another slice is pulled out. */
   readonly dimmed: boolean;
+  /** The cell the query's `selection` names. Never a dimmed cell, and at most one cell is. */
+  readonly selected: boolean;
   /** Front mode only, on the cells of the slice that show something. Absent on dimmed cells. */
   readonly label?: { readonly text: string; readonly marks?: readonly number[] };
 } & ({ readonly shape: 'block'; readonly tone: CubeTone } | { readonly shape: 'empty' });
