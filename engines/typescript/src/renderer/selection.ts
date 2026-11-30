@@ -5,7 +5,7 @@ import { CELL_EDGE, cellKey } from './cells.ts';
 import type { Placed } from './motion.ts';
 
 /** Boxes one inside the other, so the line reads thick (a WebGL line is one pixel wide) and not like the hover outline, which is a single box. */
-const OUTLINE_EDGES = [1.12, 1.17, 1.22, 1.27, 1.32].map((scale) => CELL_EDGE * scale);
+const OUTLINE_EDGES = [1.02, 1.04, 1.06, 1.08].map((scale) => CELL_EDGE * scale);
 
 export type Selection = {
   /** Hangs in the scene. Hidden while no cell is selected. */
@@ -18,9 +18,8 @@ export type Selection = {
 
 /** `color` is the outline colour. */
 export function createSelection(color: string): Selection {
-  // Not depth tested, so the selected cell can be found even when blocks in front hide it.
-  // Not depth tested, so the selected cell can be found even when blocks in front hide it.
-  const material = new LineBasicMaterial({ color: new Color(color), toneMapped: false, depthTest: false });
+  // Depth tested and hugging the block, so the block hides the edges behind it and the outline reads as a box around it.
+  const material = new LineBasicMaterial({ color: new Color(color), toneMapped: false });
   const outline = new Group();
   for (const edge of OUTLINE_EDGES) {
     const lines = new LineSegments(new EdgesGeometry(new BoxGeometry(edge, edge, edge)), material);
