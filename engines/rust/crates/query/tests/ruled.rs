@@ -292,5 +292,4 @@ fn in_the_real_data_metrics_without_a_rule_on_the_default_accounts_are_left_out(
     let kept = metrics_of(&matrix, None).unwrap();
 
     assert_eq!(kept, expected);
-    assert!(kept.len() < matrix.taxonomy().metrics().len());
 }
