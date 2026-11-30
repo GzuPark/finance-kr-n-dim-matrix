@@ -123,3 +123,12 @@ test('모든 블록을 비껴가는 정도가 단면만 비껴가는 정도보�
   assert.ok(edgeRank(1, 0) > edgeRank(0, 2));
   assert.ok(edgeRank(2, 0) > edgeRank(1, 2));
 });
+
+test('선이 블록에 걸려도 제목을 둘 자리가 있는 모서리가 제목 자리가 없는 모서리보다 낫다', () => {
+  assert.ok(edgeRank(0, 0, true) > edgeRank(1, 1, false));
+});
+
+test('제목 자리가 같으면 선이 블록에 걸리지 않는 모서리가 낫다', () => {
+  assert.ok(edgeRank(2, 2, true) > edgeRank(0, 0, true));
+  assert.ok(edgeRank(1, 1, false) > edgeRank(0, 0, false));
+});

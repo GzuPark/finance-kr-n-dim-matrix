@@ -115,13 +115,13 @@ export function buildAxes(axes: readonly CubeAxis[], blocks: readonly Point[], c
         const sizes = { title: { width, height: TITLE_HEIGHT }, gap: TITLE_GAP, clearance: TITLE_CLEARANCE, lineReach: LINE_RADIUS };
         const fits = axis.edges.map((edge) => fitEdge(edge, sizes, camera, pool, count, placed));
         const solidFits = solid === blocks ? fits : axis.edges.map((edge) => fitEdge(edge, sizes, camera, solidPool, solidCount, placed));
-        const chosen = chooseEdge(fits.map(({ score }, index) => edgeRank(score, solidFits[index]!.score)), item.previous);
+        const chosen = chooseEdge(fits.map(({ score, spot }, index) => edgeRank(score, solidFits[index]!.score, spot !== undefined)), item.previous);
         item.previous = chosen;
         const edge = axis.edges[chosen]!;
         const fit = fits[chosen]!;
         lay(line, edge);
         if (fit.segment !== undefined) placed.lines.push({ segment: fit.segment, halfThickness: LINE_RADIUS * fit.scale });
-        sprite.visible = fit.score === 2 && fit.spot !== undefined;
+        sprite.visible = fit.spot !== undefined;
         if (!sprite.visible || fit.spot === undefined) continue;
         placed.boxes.push(fit.spot.box);
         const dx = (fit.spot.pivot[0] - fit.middle[0]) / fit.scale;
