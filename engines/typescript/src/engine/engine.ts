@@ -12,6 +12,8 @@ export type EngineState = {
   /** The accounts in the cube, in taxonomy order. */
   readonly accounts: readonly string[];
   readonly autoRotate: boolean;
+  /** In the front view, dragging does not turn the camera. On at first. */
+  readonly frontLocked: boolean;
   /** What part of the cube is looked at. */
   readonly view: CubeView;
 };
@@ -32,6 +34,8 @@ export type Engine = {
   /** The values of the slice that is looked at, or `undefined` for the whole cube. The state's date and accounts. */
   slice(options?: { readonly situation?: SelectableSituation }): Slice | undefined;
   setAutoRotate(on: boolean): void;
+  /** Locks or unlocks turning by drag in the front view. Locking again while the camera is turned away faces the slice again. */
+  setFrontLocked(on: boolean): void;
   resetCamera(): void;
   /** Called after every state change with the new state. Returns the function that stops it. */
   subscribe(listener: (state: EngineState) => void): () => void;
@@ -52,7 +56,7 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
   const view = createView(matrix);
   const { date } = options;
   let cube = view.cube({ date });
-  let state: EngineState = { date, accounts: cube.accounts, autoRotate: false, view: cube.view };
+  let state: EngineState = { date, accounts: cube.accounts, autoRotate: false, frontLocked: true, view: cube.view };
   let renderer: Renderer | undefined;
   const listeners = new Set<(state: EngineState) => void>();
   const hoverListeners = new Set<(hover: CubeHover | undefined) => void>();
@@ -112,6 +116,11 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
       renderer?.setAutoRotate(on);
       change({ ...state, autoRotate: on });
     },
+    setFrontLocked(on) {
+      if (on === state.frontLocked) return;
+      renderer?.setFrontLocked(on);
+      change({ ...state, frontLocked: on });
+    },
     resetCamera() {
       renderer?.resetCamera();
     },
@@ -133,6 +142,7 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
         for (const listener of [...hoverListeners]) listener(hover);
       });
       renderer.setAutoRotate(state.autoRotate);
+      renderer.setFrontLocked(state.frontLocked);
       renderer.show(cube);
       return { ok: true };
     },

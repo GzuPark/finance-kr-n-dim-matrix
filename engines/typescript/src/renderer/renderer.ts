@@ -18,6 +18,7 @@ import { begin, finished, frameAt, GONE_FADE, MOVEMENT_MS, retarget } from './mo
 import type { CameraPose, Frame, Movement } from './motion.ts';
 import { THEME_COLORS, appearanceOf } from './palette.ts';
 import type { Appearance } from './palette.ts';
+import { mayRotate } from './rotation.ts';
 import { buildScene, EXPOSURE, getWebGL2, pinUnstyledSize } from './scene.ts';
 
 /** The block under the pointer, and where the pointer is in CSS pixels from the canvas's top-left. */
@@ -27,6 +28,8 @@ export type Renderer = {
   /** Replaces what is drawn. */
   show(model: CubeModel): void;
   setAutoRotate(on: boolean): void;
+  /** While the front view is shown and this is on, dragging does not turn the camera. Turning it on while the camera is turned away faces the slice again. On at first. */
+  setFrontLocked(on: boolean): void;
   /**
    * The one listener told which block the pointer is over, or `undefined` when it is over none. It hears every
    * move over a block, and is not told of touch pointers or of moves while a button is down.
@@ -98,6 +101,9 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   /** Where the movement in progress ends, asked again when the canvas changes shape. */
   let aim: Target['aim'] | undefined;
   let wantsSpin = false;
+  let frontLocked = true;
+  /** The text of the front view comes in over the last part of a movement, except when the movement only faces the slice again. */
+  let textFollows = true;
   /** The camera is being put somewhere by the code, so `controls` changes are not the user's. */
   let applying = false;
 
@@ -146,6 +152,10 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     loop.wake();
   };
 
+  const syncRotate = () => {
+    controls.enableRotate = mayRotate(model?.view.mode, frontLocked);
+  };
+
   const applyPose = (pose: CameraPose): void => {
     camera.position.copy(positionOf(pose));
     controls.target.set(...pose.target);
@@ -181,6 +191,15 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     moved = false;
   };
 
+  /** Moves from `before` to `to`, or from what a movement in progress shows. */
+  const moveTo = (to: Frame, before: Frame, now: number): void => {
+    motion = motion === undefined ? begin(before, to, now, MOVEMENT_MS) : retarget(motion, now, to, MOVEMENT_MS);
+    blockOf = [];
+    freeZoom();
+    syncSpin();
+    step(now);
+  };
+
   /** Ends any movement where it was going and draws that. */
   function settle(to: Frame): void {
     motion = undefined;
@@ -200,7 +219,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     const current = frameAt(motion, now);
     blocks?.place(current.cells);
     applyPose(current.pose);
-    front?.setOpacity(textOpacity((now - motion.start) / motion.duration));
+    front?.setOpacity(textFollows ? textOpacity((now - motion.start) / motion.duration) : 1);
     render();
   }
 
@@ -288,6 +307,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
         const key = boundsKey(extent);
         const wasFront = model?.view.mode === 'front';
         model = next;
+        syncRotate();
         const target = targetFor(wasFront, key, before);
         fittedTo = key;
         const to: Frame = { cells: placedOf(next.cells, next.view.mode), pose: target.pose };
@@ -298,18 +318,31 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
           moved = false;
         }
         if (before === undefined || reducedMotion()) return settle(to);
-        const movement = motion === undefined ? begin(before, to, now, MOVEMENT_MS) : retarget(motion, now, to, MOVEMENT_MS);
-        motion = movement;
-        blockOf = [];
-        freeZoom();
-        syncSpin();
-        step(now);
+        textFollows = true;
+        moveTo(to, before, now);
       },
       onHover: hover.onHover,
       setAutoRotate: (on) => {
         if (disposed) return;
         wantsSpin = on;
         syncSpin();
+      },
+      setFrontLocked: (on) => {
+        if (disposed || on === frontLocked) return;
+        frontLocked = on;
+        syncRotate();
+        if (!on || model?.view.mode !== 'front' || !moved) return;
+        const now = performance.now();
+        const home = homeOf();
+        const from: Frame = motion !== undefined ? frameAt(motion, now) : { cells: settled, pose: poseOf(controls.target, camera.position) };
+        const to: Frame = { cells: motion?.to.cells ?? settled, pose: home.pose };
+        pendingLimits = { radius: home.radius, distance: home.pose.distance };
+        aim = () => homeOf().pose;
+        framedAt = sized ? camera.aspect : undefined;
+        moved = false;
+        if (reducedMotion()) return settle(to);
+        textFollows = false;
+        moveTo(to, from, now);
       },
       resetCamera: () => {
         if (!disposed) resetCamera();
