@@ -29,7 +29,7 @@
 engines/rust/
   Cargo.toml        workspace
   crates/
-    query/          matrix-query    데이터 합치기, 칸 조회, 두 날짜 비교, 전체와 단면 조회
+    query/          matrix-query    데이터 합치기, 칸 조회, 두 날짜 비교, 전체와 단면 조회, 남는 항목
     view/           matrix-view     값 하나와 각주, 표의 각주 번호, 단면의 값, 큐브의 화면 모델
     engine/         matrix-engine   엔진의 상태와 바뀌는 규칙, Scene 포트
     render/         matrix-render   Scene을 구현해 화면 모델을 그림
@@ -52,7 +52,7 @@ flowchart LR
 
 | crate | 맡는 일 | 바뀌는 이유 | 쓸 수 있는 crate | 브라우저 |
 |---|---|---|---|---|
-| `matrix-query` | 받은 글자를 규칙으로 읽어 합침. 칸 조회, 두 날짜 비교, 전체와 단면 조회, 항목 자신의 규칙이 있는지 | QUERY.md | 없음 | 모름 |
+| `matrix-query` | 받은 글자를 규칙으로 읽어 합침. 칸 조회, 두 날짜 비교, 전체와 단면 조회, 항목 자신의 규칙이 있는지와 남는 항목 | QUERY.md | 없음 | 모름 |
 | `matrix-view` | 값 하나와 각주, 글자, 표의 각주 번호, 단면의 값, 큐브의 화면 모델 | CELL_VALUE.md, DISPLAY.md | `query` | 모름 |
 | `matrix-engine` | 엔진의 상태, 상태가 바뀌는 규칙, 다시 계산할 범위, `Scene` 포트 | 상태의 규칙 | `query`, `view` | 모름 |
 | `matrix-render` | `Scene`의 구현. 카메라, 움직임, 화면 좌표에서 칸 찾기, 글자 | 렌더러의 선택(#124) | `view`, `engine` | 앎 |
@@ -420,6 +420,27 @@ let result = matrix.grid(&GridQuery {
 - 잘못된 입력은 `QueryError`입니다. 문제의 순서는 날짜, 단면, 계좌입니다. 없는 단면 ID는 그 축의 `UnknownId`이고, 넣을 계좌에서 같은 ID는 한 번만 알립니다. TypeScript 엔진과 같습니다.
 - 두 날짜 비교의 격자(TypeScript 엔진의 `diffGrid`)는 만들지 않았습니다. 쓰는 곳이 없습니다(#4).
 - `tests/grid.rs`가 고정된 데이터와 실제 데이터에서 전체와 세 가지 단면의 모든 칸을 칸 조회의 결과와 견줍니다. 기본 계좌 선택의 기대값은 규칙 파일에서 구합니다.
+
+## 항목 자신의 규칙
+
+이슈 [#103](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/103)에서 만들었습니다. 큐브와 표에 남길 항목을 정합니다([DISPLAY.md](../view/DISPLAY.md)의 "표의 모양"). 코드는 `matrix-query`에 있습니다. 판단이 규칙만 보므로 조회 crate에 두고, 큐브, 표, 고를 수 있는 단면의 목록이 모두 이것을 씁니다.
+
+```rust
+let ruled = matrix.ruled(&cell_query)?;
+let metrics = matrix.ruled_metrics(&RuledMetricsQuery {
+    date: "2026-01-01",
+    accounts: None,
+    include_pending: false,
+    include_unverified: false,
+})?;
+```
+
+- `ruled`는 `cell`과 같은 인자를 받고 같은 `QueryError`를 돌려줍니다. `cell`처럼 규칙을 고르되 `eligibility`의 불가를 먼저 보지 않습니다. 조회한 항목의 규칙이 하나라도 남으면 `true`입니다. TypeScript 엔진의 `ruled`와 같습니다.
+- `ruled_metrics`는 넣은 계좌의 칸 가운데 `ruled`가 `true`인 칸이 하나라도 있는 항목을 분류의 순서로 돌려줍니다. 계좌 단위 항목도 함께 옵니다. 그래서 거래할 수 없는 조합에 가린 규칙이 있는 항목은 남고, 물려받은 불가만 있는 항목은 빠집니다. `eligibility` 자신의 불가는 그 항목의 규칙이므로 남습니다.
+- `RuledMetricsQuery`에는 단면이 없습니다. 항목이 남는지는 넣은 계좌의 모든 상품을 보고 정하므로, 단면이 이 판단을 바꾸지 못하게 타입에서 뺐습니다. 계좌를 고르는 규칙과 오류는 `grid`와 같고, 두 조회가 같은 함수를 씁니다.
+- TypeScript 엔진은 화면 쪽(`ruledMetrics`)에서 격자의 칸 상태를 보고 `resolved`가 아닌 칸에만 `ruled`를 묻습니다. Rust는 판단을 조회 안에 두므로 칸마다 바로 규칙을 봅니다. `resolved`인 칸은 자신의 규칙이 있는 칸이고 `unknown`인 칸은 없는 칸이라 결과는 같습니다.
+- `cell`, `grid`, `diff`의 결과는 바뀌지 않습니다. 두 조회는 계약 사례에 없습니다.
+- `tests/ruled.rs`가 고정된 데이터에 규칙을 넣어 경우마다 확인하고, 실제 데이터에서 남는 항목을 규칙 파일에서 구한 기대값과 견줍니다. 실제 데이터에서 빠지는 항목이 있는지도 봅니다.
 
 ## 도구
 
