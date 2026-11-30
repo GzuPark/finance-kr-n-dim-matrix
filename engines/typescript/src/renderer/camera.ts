@@ -46,3 +46,17 @@ export function startView(points: readonly Point[], aspect: number, fovDegrees: 
   distance = Math.max(distance * MARGIN, 1);
   return { target, position: target.clone().addScaledVector(VIEW_DIRECTION, distance), radius };
 }
+
+/** What a new canvas shape does to the view: fit it again, follow it with the zoom limits only, or nothing. */
+export type Reframe = 'fit' | 'limits' | 'none';
+
+/**
+ * `framedAt` is the aspect the view was last framed for, `undefined` before the canvas had a size. The first
+ * size always fits. A new aspect fits again unless the user has moved the camera since the last fit, and then
+ * only the zoom limits follow, so the user keeps their view and can still zoom out to see everything.
+ */
+export function reframe(framedAt: number | undefined, aspect: number, moved: boolean): Reframe {
+  if (framedAt === undefined) return 'fit';
+  if (aspect === framedAt) return 'none';
+  return moved ? 'limits' : 'fit';
+}

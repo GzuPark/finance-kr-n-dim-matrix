@@ -3,9 +3,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import type { CubeCell, CubeModel, Point } from '../view/index.ts';
-import { boundsKey, startView } from './camera.ts';
+import { boundsKey, reframe, startView } from './camera.ts';
 import { buildAxes } from './axes.ts';
 import type { Axes } from './axes.ts';
+import type { StartView } from './camera.ts';
 import { backgroundOf } from './background.ts';
 import { blockCells, buildCells, cellExtent } from './cells.ts';
 import type { BlockCell } from './cells.ts';
@@ -109,6 +110,11 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   let hoverListener: ((hit: Hit | undefined) => void) | undefined;
   let extent: readonly Point[] = [];
   let fittedTo: string | undefined;
+  /** The aspect the view was last framed for, `undefined` until the canvas has had a size. */
+  let framedAt: number | undefined;
+  let sized = false;
+  /** The user has turned or zoomed the camera since the last fit. */
+  let moved = false;
   let disposed = false;
 
   const render = () => {
@@ -160,7 +166,15 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerleave', clearHover);
   canvas.addEventListener('pointerdown', clearHover);
+  let interacting = false;
+  controls.addEventListener('start', () => {
+    interacting = true;
+  });
+  controls.addEventListener('end', () => {
+    interacting = false;
+  });
   controls.addEventListener('change', () => {
+    if (interacting) moved = true;
     render();
     updateHover();
   });
@@ -187,22 +201,30 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
     gl.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    sized = true;
+    const next = reframe(framedAt, camera.aspect, moved);
+    if (next === 'fit') return resetCamera();
+    if (next === 'limits') limitZoom(startView(extent, camera.aspect, FOV));
     render();
   };
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
 
-  const resetCamera = () => {
+  function limitZoom(view: StartView): void {
+    controls.minDistance = view.radius / 2;
+    controls.maxDistance = view.position.distanceTo(view.target) * 3;
+    framedAt = sized ? camera.aspect : undefined;
+  }
+  function resetCamera(): void {
     const view = startView(extent, camera.aspect, FOV);
-    const distance = view.position.distanceTo(view.target);
     camera.position.copy(view.position);
     controls.target.copy(view.target);
-    controls.minDistance = view.radius / 2;
-    controls.maxDistance = distance * 3;
+    limitZoom(view);
+    moved = false;
     controls.update();
     render();
-  };
+  }
 
   return {
     ok: true,
