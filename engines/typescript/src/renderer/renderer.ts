@@ -264,6 +264,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
         if (disposed) return;
         disposed = true;
         stopSpinning();
+        clearHover();
         canvas.removeEventListener('pointermove', onPointerMove);
         canvas.removeEventListener('pointerleave', clearHover);
         canvas.removeEventListener('pointerdown', clearHover);
