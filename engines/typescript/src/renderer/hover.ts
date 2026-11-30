@@ -85,13 +85,15 @@ export function createHover(canvas: HTMLCanvasElement, camera: PerspectiveCamera
     pointer = undefined;
     hide();
   };
-  const onPointerMove = (event: PointerEvent) => {
+  /** A move, or a release, after which the block under a resting pointer is lit again without waiting for a move. */
+  const onPointer = (event: PointerEvent) => {
     if (event.pointerType === 'touch' || event.buttons !== 0) return clear();
     const box = canvas.getBoundingClientRect();
     pointer = { x: event.clientX - box.left, y: event.clientY - box.top };
     update(true);
   };
-  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointermove', onPointer);
+  canvas.addEventListener('pointerup', onPointer);
   canvas.addEventListener('pointerleave', clear);
   canvas.addEventListener('pointerdown', clear);
   return {
@@ -103,7 +105,8 @@ export function createHover(canvas: HTMLCanvasElement, camera: PerspectiveCamera
       listener = next;
     },
     dispose: () => {
-      canvas.removeEventListener('pointermove', onPointerMove);
+      canvas.removeEventListener('pointermove', onPointer);
+      canvas.removeEventListener('pointerup', onPointer);
       canvas.removeEventListener('pointerleave', clear);
       canvas.removeEventListener('pointerdown', clear);
       listener = undefined;
