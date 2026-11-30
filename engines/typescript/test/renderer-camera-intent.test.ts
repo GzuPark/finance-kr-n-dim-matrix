@@ -46,11 +46,11 @@ test('정면을 나올 때 범위가 달라졌으면 들어가기 전의 방향�
 });
 
 test('사용자가 움직인 뒤 가로세로 비가 바뀌면 확대 한도만 고친다', () => {
-  assert.equal(afterResize(afterUserMove(whole()), 1, 2).change, 'limits');
+  assert.equal(afterResize(afterUserMove(whole()), 1, 2, TURNED).change, 'limits');
 });
 
 test('가로세로 비가 그대로이면 아무것도 하지 않는다', () => {
-  assert.equal(afterResize(whole(), 2, 2).change, 'none');
+  assert.equal(afterResize(whole(), 2, 2, TURNED).change, 'none');
 });
 
 test('시작 시점으로 되돌리면 기본 방향으로 맞추고 사용자가 움직인 것을 잊는다', () => {
@@ -87,4 +87,18 @@ test('움직이는 중에 정면에 들어가면 움직임이 가던 시점을 �
 
 test('움직이는 중에 범위가 바뀌면 움직임이 가던 방향으로 맞춘다', () => {
   assert.deepEqual(afterShow(whole(), { mode: 'slice', key: SLICE, drawn: moving(HALFWAY, TURNED) }).placement, { kind: 'fit', direction: TURNED.direction });
+});
+
+test('보던 방향으로 단면에 맞춘 뒤 가로세로 비가 바뀌면 지금 방향으로 다시 맞춘다', () => {
+  const slice = afterShow(whole(), { mode: 'slice', key: SLICE, drawn: still(TURNED) }).state;
+
+  assert.deepEqual(afterResize(slice, 1, 2, TURNED).change, { kind: 'fit', direction: TURNED.direction });
+});
+
+test('사용자가 움직인 시점으로 정면에서 돌아오면 가로세로 비가 바뀌어도 확대 한도만 고친다', () => {
+  const moved = afterUserMove(afterShow(whole(), { mode: 'slice', key: SLICE, drawn: still(TURNED) }).state);
+  const front = afterShow(moved, { mode: 'front', key: FRONT, drawn: still(TURNED) }).state;
+  const back = afterShow(front, { mode: 'slice', key: SLICE, drawn: still(pose([1, 0, 0])) }).state;
+
+  assert.equal(afterResize(back, 1, 2, TURNED).change, 'limits');
 });

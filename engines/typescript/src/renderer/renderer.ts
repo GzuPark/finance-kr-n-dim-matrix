@@ -247,7 +247,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
       framedAt = camera.aspect;
       return;
     }
-    const next = afterResize(intent, framedAt, camera.aspect);
+    const next = afterResize(intent, framedAt, camera.aspect, poseOf(controls.target, camera.position));
     intent = next.state;
     if (next.change === 'limits') {
       const home = homeOf();
