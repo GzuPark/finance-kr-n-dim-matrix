@@ -12,23 +12,11 @@ fn flag(query: &Value, key: &str) -> bool {
     query.get(key).and_then(Value::as_bool).unwrap_or(false)
 }
 
-/// Whether CELL_VALUE.md 계산 순서 1 to 6 and 8-1, 8-2 decide the case.
-/// Steps 7 and 8-3 (#107) are the only ones that show a rate.
-fn shows_no_rate(case: &Value) -> bool {
-    case.get("expected")
-        .and_then(|expected| text(expected, "kind"))
-        != Some("rate")
-}
-
 #[test]
-fn every_display_case_without_a_rate_matches_its_expected_result() {
+fn every_display_case_matches_its_expected_result() {
     let files = support::contract_files().unwrap();
     let matrix = Matrix::new(&files.input()).unwrap();
-    let cases: Vec<Value> = support::contract_cases("display")
-        .unwrap()
-        .into_iter()
-        .filter(shows_no_rate)
-        .collect();
+    let cases = support::contract_cases("display").unwrap();
 
     let mut mismatches = Vec::new();
     for case in &cases {
