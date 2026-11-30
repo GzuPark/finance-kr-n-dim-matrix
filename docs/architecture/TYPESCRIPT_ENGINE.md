@@ -353,7 +353,7 @@ engine.dispose();
 `view.cube({ date, accounts, include_pending })`가 `CubeModel`을 돌려줍니다. 코드는 `src/view/cube.ts`와 `src/view/model.ts`에 있습니다.
 
 - `cube`는 `grid`를 한 번 부르고, 칸마다 값 하나 계산(`reduceCell`)을 기본 상황으로 거쳐 모양과 색을 정합니다. 배치는 `layoutCube`가 평범한 값만 받아 계산합니다.
-- `view.cube`는 `view`(`CubeView`)를 받아 큐브의 어느 부분을 보는지 정합니다. 없으면 전체입니다. `CubeView`는 `{ mode: 'full' }` 또는 `{ mode: 'slice' | 'front', axis, id }` 하나의 값이므로 "단면 없는 정면"은 쓸 수 없습니다. 모양이 틀리면 격자를 읽기 전에 `invalid_argument`(`key`와 `expected`가 `view`)로 알립니다. 모델은 받은 `view`를 그대로 담고, 칸마다 `dimmed`를 가집니다. 전체 보기에서는 모두 `false`입니다.
+- `view.cube`는 `view`(`CubeView`)를 받아 큐브의 어느 부분을 보는지 정합니다. 없으면 전체입니다. `CubeView`는 `{ mode: 'full' }` 또는 `{ mode: 'slice' | 'front', axis, id }` 하나의 값이므로 "단면 없는 정면"은 쓸 수 없습니다. 모양이 틀리면 격자를 읽기 전에 `invalid_argument`(`key`와 `expected`가 `view`)로 알립니다. 모델은 받은 `view`를 그대로 담고, 칸마다 `dimmed`를 가집니다. 전체 보기에서는 모두 `false`입니다. 단면과 정면은 같은 자리에 칸을 놓습니다. 단면의 칸은 `dimmed: false`로 큐브의 가장 바깥 줄에서 두 칸 밖으로 나가고, 나머지는 제자리에서 `dimmed: true`입니다. 정면에서는 축이 `[]`입니다. 빠지는 방향과 거리의 이유는 DISPLAY.md의 "단면 분리"에 있고, 계산은 `src/view/slice.ts`의 표 하나가 축마다 정합니다. 분류에 없는 `id`, 큐브에 넣지 않은 계좌, 규칙이 없어 빠진 항목처럼 단면에 칸이 하나도 없으면 `unknown_id`(`kind`가 축, `id`)입니다.
 - `CubeModel`은 `accounts`(큐브에 든 계좌), `cells`, `axes`, `view`, `headers`입니다. 칸은 좌표의 ID, 자리 `at`, 모양(`block` 또는 `empty`)을 가지고, 블록만 색의 이름 `tone`을 가집니다. 빈칸에 색이 있는 상태는 타입이 막습니다. 빈칸도 자리와 함께 모델에 남습니다.
 - 자리는 칸 하나가 1인 단위이고 큐브의 가운데가 원점입니다. 계좌는 x, 상품은 y, 항목은 z입니다. 첫 상품이 위, 첫 항목이 앞입니다. 계좌 단위 항목의 판은 큐브 아래에 떨어져 있고 계좌와 x를 함께 씁니다.
 - 표시의 종류에서 모양과 색으로 가는 길은 `DisplayKind`를 키로 하는 표 하나입니다. 종류를 더하면 표에 적기 전에는 컴파일되지 않습니다.
