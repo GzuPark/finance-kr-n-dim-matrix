@@ -122,6 +122,9 @@ export type CubeAxis = {
   readonly edges: readonly [AxisEdge, ...AxisEdge[]];
 };
 
+/** The box the frame is drawn on: the bounds of the drawn blocks in the base layout, with a margin. */
+export type CubeFrame = { readonly min: Point; readonly max: Point };
+
 /** Where to stand to face the slice. Present only in front mode. */
 export type CubeFocus = {
   readonly center: Point;
@@ -147,8 +150,10 @@ export type CubeModel = {
   /** The accounts in the cube, in taxonomy order. */
   readonly accounts: readonly string[];
   readonly cells: readonly CubeCell[];
-  /** In the order account, product, metric. Empty when the cube has no combination metric, and in front mode. */
+  /** In the order account, product, metric. Empty when there is no `frame` to put them on. */
   readonly axes: readonly CubeAxis[];
+  /** Absent when the cube has no block to frame, and in front mode. */
+  readonly frame?: CubeFrame;
   readonly view: CubeView;
   /** The ids a slice can be taken at, per axis, in taxonomy order. `metric` lists the cube's metrics and then the account-scope ones; a metric with no rule is in neither. */
   readonly sliceable: { readonly account: readonly string[]; readonly product: readonly string[]; readonly metric: readonly string[] };

@@ -11,7 +11,7 @@ export type Reach = {
   readonly plateFront: number;
 };
 
-/** How many units past the cube's edge a pulled-out slice stands, so that it clears the lines of the axes. */
+/** How many units past the grid's outermost row a pulled-out slice stands, centre to centre. The frame reaches at most `FRAME_MARGIN` past that row, so the slice's near face is clear of it. */
 const PULL = 2;
 
 /** For each axis, where one of its slices takes a cell out of the cube. Undefined for a cell that stays. */

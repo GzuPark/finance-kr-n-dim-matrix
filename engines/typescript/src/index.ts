@@ -38,6 +38,7 @@ export type {
   CubeAxisName,
   CubeCell,
   CubeFocus,
+  CubeFrame,
   CubeHeader,
   CubeModel,
   CubeQuery,
