@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use matrix_query::{CellQuery, Matrix, QueryError};
 use serde::Serialize;
 use serde::ser::{SerializeMap, Serializer};
@@ -65,6 +67,7 @@ impl MarkedCell {
 /// table, and its problems are the error.
 pub fn table(matrix: &Matrix, query: &TableQuery<'_>) -> Result<Table, QueryError> {
     let mut footnotes: Vec<String> = Vec::new();
+    let mut numbers: HashMap<String, usize> = HashMap::new();
     let mut cells = Vec::with_capacity(query.cells.len());
     for cell in query.cells {
         let value = cell_value(
@@ -83,14 +86,10 @@ pub fn table(matrix: &Matrix, query: &TableQuery<'_>) -> Result<Table, QueryErro
             .footnotes()
             .iter()
             .map(|sentence| {
-                let index = footnotes
-                    .iter()
-                    .position(|known| known == sentence)
-                    .unwrap_or_else(|| {
-                        footnotes.push(sentence.clone());
-                        footnotes.len() - 1
-                    });
-                index + 1
+                *numbers.entry(sentence.clone()).or_insert_with(|| {
+                    footnotes.push(sentence.clone());
+                    footnotes.len()
+                })
             })
             .collect();
         cells.push(MarkedCell { value, marks });
