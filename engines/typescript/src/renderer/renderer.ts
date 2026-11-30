@@ -7,7 +7,7 @@ import { afterLock, afterReset, afterResize, afterShow, afterUserMove, START } f
 import type { CameraState, Placement } from './camera-intent.ts';
 import { buildAxes } from './axes.ts';
 import type { Axes } from './axes.ts';
-import { blockCells, cellExtent, cellKey, createBlocks, placedOf, refOf } from './cells.ts';
+import { cellExtent, cellKey, createBlocks, placedOf, refOf } from './cells.ts';
 import type { Blocks, BlockCell } from './cells.ts';
 import { disposeTree } from './dispose.ts';
 import { buildFront } from './front.ts';
@@ -319,8 +319,7 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
         const before: Frame | undefined = motion !== undefined ? frameAt(motion, now) : model === undefined ? undefined : { cells: settled, pose: poseOf(controls.target, camera.position) };
         if (drawn !== undefined) disposeTree(drawn);
         const label = THEME_COLORS[appearance.theme].label;
-        const shown = blockCells(next.cells);
-        axes = buildAxes(next.axes, shown.map(({ at }) => at), label, shown.filter(({ dimmed }) => !dimmed).map(({ at }) => at));
+        axes = buildAxes(next.frame, appearance.theme, axes?.corner);
         highlight = createHighlight(label);
         blocks = createBlocks([...next.cells, ...leaving(before, next.cells, blocks)]);
         front = buildFront(next, label);
