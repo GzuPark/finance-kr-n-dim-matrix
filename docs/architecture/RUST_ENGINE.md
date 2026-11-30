@@ -413,9 +413,9 @@ let result = matrix.grid(&GridQuery {
 })?;
 ```
 
-- `grid`는 `Result<GridResult, QueryError>`를 돌려줍니다. `GridResult`는 `serde::Serialize`로 `accounts`, `combination`, `account`를 냅니다.
+- `grid`는 `Result<GridResult, QueryError>`를 돌려줍니다. `GridResult`는 `serde::Serialize`로 `accounts`, `combination`, `account`를 냅니다. 직렬화하지 않고 같은 이름의 메서드로도 읽습니다. 칸은 `CombinationCell`과 `AccountCell`이고, 좌표와 `result`를 메서드로 읽습니다.
 - 단면은 `GridSlice::Account`, `GridSlice::Product`, `GridSlice::Metric` 가운데 하나이고 ID를 하나 가집니다. 축 없는 ID나 ID 없는 축을 적을 수 없습니다.
-- 칸마다 칸 조회와 같은 `select`와 `resolve`를 부릅니다. 계좌, 상품, 항목은 분류에서 나열하므로 칸마다 다시 검사하지 않습니다. 분류의 항목으로만 `Target`을 만드는 `Target::of`를 씁니다.
+- 칸마다 칸 조회와 같은 `select`와 `resolve`를 부릅니다. 계좌, 상품, 항목은 분류에서 나열하므로 칸마다 다시 검사하지 않습니다. `Target::combination`과 `Target::account`가 분류의 항목으로 `Target`을 만듭니다. 항목의 `scope`가 맞지 않으면 `None`이라, 상품이 있는지와 항목의 단위가 어긋난 `Target`이 생기지 않습니다.
 - 기본 계좌 선택은 조회일에 기간이 맞고 정부안이 아닌 규칙을 가진 계좌입니다. 계좌 ID를 소스에 적지 않습니다.
 - 잘못된 입력은 `QueryError`입니다. 문제의 순서는 날짜, 단면, 계좌입니다. 없는 단면 ID는 그 축의 `UnknownId`이고, 넣을 계좌에서 같은 ID는 한 번만 알립니다. TypeScript 엔진과 같습니다.
 - 두 날짜 비교의 격자(TypeScript 엔진의 `diffGrid`)는 만들지 않았습니다. 쓰는 곳이 없습니다(#4).
