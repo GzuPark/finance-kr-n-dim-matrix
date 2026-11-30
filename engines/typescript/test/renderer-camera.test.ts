@@ -59,3 +59,15 @@ test('점이 하나도 없어도 시작 자리와 시선이 유한하다', () =>
 test('점이 없을 때의 키는 점이 있을 때의 키와 다르다', () => {
   assert.notEqual(boundsKey([]), boundsKey([[0, 0, 0]]));
 });
+
+for (const aspect of [0.5, 1, 2.4]) {
+  test(`가로세로 비가 ${aspect} 일 때 경계의 모서리 하나는 화면 가장자리에 닿는다`, () => {
+    const { camera } = framed(CORNERS, aspect);
+    const reach: number[] = [];
+    for (const x of [-3, 3]) for (const y of [-2, 2]) for (const z of [-1, 1]) {
+      const ndc = new Vector3(x, y, z).project(camera);
+      reach.push(Math.abs(ndc.x), Math.abs(ndc.y));
+    }
+    assert.ok(Math.max(...reach) > 0.9, `가장 먼 모서리가 ${Math.max(...reach)}`);
+  });
+}
