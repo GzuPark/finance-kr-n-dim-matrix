@@ -111,10 +111,9 @@ pub fn cell_value(
 /// CELL_VALUE.md 계산 순서 6, for a cell with known entries, `pending` when
 /// they are all proposals. `None` when live entries remain.
 fn settle(items: &[Item<'_>], pending: bool) -> Option<CellValue> {
-    let not_applicable = |item: &&Item<'_>| matches!(item.value, ItemValue::NotApplicable);
     let mut domestic = items.iter().filter(|item| !item.is_foreign()).peekable();
-    let all_domestic_not_applicable =
-        domestic.peek().is_some() && domestic.all(|item| not_applicable(&item));
+    let all_domestic_not_applicable = domestic.peek().is_some()
+        && domestic.all(|item| matches!(item.value, ItemValue::NotApplicable));
     let live: Vec<String> = items
         .iter()
         .filter_map(|item| match &item.value {
