@@ -69,8 +69,12 @@ export function fitEdge(edge: AxisEdge, sizes: EdgeSizes, camera: PerspectiveCam
   const arrowHalf = sizes.arrowReach * scale;
   const margin = sizes.clearance * scale;
   const arrowClear = !overlapsAny(segment, arrowHalf, discs, count) && placed.boxes.every((box) => !boxTouchesSegment(box, segment, arrowHalf + margin));
+  const touchesBlock = (box: ScreenBox): boolean => {
+    for (let index = 0; index < count; index += 1) if (boxTouchesDisc(box, discs[index]!)) return true;
+    return false;
+  };
   const free = (box: ScreenBox) =>
-    !discs.slice(0, count).some((disc) => boxTouchesDisc(box, disc)) &&
+    !touchesBlock(box) &&
     placed.arrows.every((arrow) => !boxTouchesSegment(box, arrow.segment, arrow.halfThickness + margin)) &&
     placed.boxes.every((other) => !boxesOverlap(box, other, margin));
   const spot = placeTitle(segment, [tipAt[0] - middle[0], tipAt[1] - middle[1]], { width: sizes.title.width * scale, height: sizes.title.height * scale }, { gap: sizes.gap * scale, clearance: arrowHalf + margin }, free);
