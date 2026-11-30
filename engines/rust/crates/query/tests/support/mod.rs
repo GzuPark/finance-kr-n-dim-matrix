@@ -53,6 +53,30 @@ impl Files {
     }
 }
 
+/// A rule that has every field a query reads, with `fields` set on top.
+pub fn rule(id: &str, fields: Value) -> Value {
+    let mut rule = serde_json::json!({
+        "id": id,
+        "accounts": ["general"],
+        "metric": "sell_transaction_tax",
+        "state": "unknown",
+        "effective_from": "2020-01-01",
+        "effective_to": null,
+        "date_basis": "trade_date",
+        "legal_status": "enacted",
+        "review_status": "verified"
+    });
+    if let (Some(rule), Some(fields)) = (rule.as_object_mut(), fields.as_object()) {
+        rule.extend(fields.clone());
+    }
+    rule
+}
+
+/// The text of a rule file holding `rules`.
+pub fn rules_file(rules: &[Value]) -> String {
+    serde_json::json!({ "schema_version": 1, "rules": rules }).to_string()
+}
+
 pub fn files(dir: &str) -> Result<Files, String> {
     let root = repository_root().join(dir);
     let mut rules = Vec::new();
