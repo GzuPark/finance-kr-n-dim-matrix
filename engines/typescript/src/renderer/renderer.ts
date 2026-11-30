@@ -4,6 +4,7 @@ import type { CubeModel, Point } from '../view/index.ts';
 import { boundsKey, startView } from './camera.ts';
 import { buildCells, cellExtent } from './cells.ts';
 import { disposeTree } from './dispose.ts';
+import { buildLabels } from './labels.ts';
 import { BACKGROUND } from './palette.ts';
 
 export type Renderer = {
@@ -82,9 +83,10 @@ export function createRenderer(canvas: HTMLCanvasElement): RendererResult {
       show: (model) => {
         if (disposed) return;
         if (drawn !== undefined) disposeTree(drawn);
-        drawn = buildCells(model.cells);
+        const labels = buildLabels(model.labels);
+        drawn = new Group().add(buildCells(model.cells), labels.group);
         scene.add(drawn);
-        extent = cellExtent(model.cells);
+        extent = [...cellExtent(model.cells), ...labels.extent];
         const key = boundsKey(extent);
         if (key !== fittedTo) {
           fittedTo = key;
