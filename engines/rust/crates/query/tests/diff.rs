@@ -57,3 +57,30 @@ fn an_amount_or_a_duration_is_compared_as_a_number() {
         assert_eq!(changes(&matrix).unwrap(), json!([]), "{before} {after}");
     }
 }
+
+#[test]
+fn amounts_that_differ_beyond_float_precision_are_a_value_change() {
+    let matrix = matrix(&[
+        support::rule(
+            "before",
+            json!({
+                "state": "value",
+                "value": {"type": "amount", "amount": 9_007_199_254_740_993_u64, "currency": "KRW"},
+                "effective_to": "2026-01-01"
+            }),
+        ),
+        support::rule(
+            "after",
+            json!({
+                "state": "value",
+                "value": {"type": "amount", "amount": 9_007_199_254_740_992_u64, "currency": "KRW"},
+                "effective_from": "2026-01-01"
+            }),
+        ),
+    ])
+    .unwrap();
+
+    let changes = changes(&matrix).unwrap();
+    assert_eq!(changes.as_array().map(Vec::len), Some(1));
+    assert_eq!(changes[0]["kind"], "value_changed");
+}
