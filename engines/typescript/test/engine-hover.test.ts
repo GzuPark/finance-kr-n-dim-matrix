@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { createEngine, createMatrix } from '../src/index.ts';
-import { hoverNamer } from '../src/engine/hover.ts';
+import { createEngine, createMatrix, createView } from '../src/index.ts';
+import { hoverNamer, valueText } from '../src/engine/hover.ts';
 import type { CubeCell } from '../src/index.ts';
 import { readContractInput } from './support/datasets.ts';
 
 const matrix = createMatrix(await readContractInput());
 const { accounts, products, metrics } = matrix.taxonomy;
-const name = hoverNamer(matrix.taxonomy);
+const name = hoverNamer(matrix.taxonomy, ({ metric }) => `값 ${metric}`);
 
 const block = (account: string, product: string | undefined, metric: string): CubeCell => ({
   account,
@@ -28,6 +28,7 @@ test('가리킨 칸은 계좌, 상품, 항목의 ID 와 분류의 이름을 담�
     account: { id: account.id, name: account.name },
     product: { id: product.id, name: product.name },
     metric: { id: metric.id, name: metric.name },
+    text: `값 ${metric.id}`,
     x: 12,
     y: 34,
   });
@@ -59,4 +60,17 @@ test('가리킴은 상태가 아니고 상태 구독자에게 알리지 않는�
   const engine = createEngine(matrix, { date: '2026-06-01' });
 
   assert.equal('hover' in engine.state, false);
+});
+
+test('가리킨 칸의 값은 표가 쓰는 글과 같다', () => {
+  const view = createView(matrix);
+  const date = '2026-06-01';
+  const cells = createEngine(matrix, { date }).cube.cells;
+  const text = valueText(view, date);
+
+  assert.ok(cells.some((cell) => cell.shape === 'block'));
+  for (const cell of cells) {
+    const { account, product, metric } = cell;
+    assert.equal(text(cell), view.display({ date, account, ...(product !== undefined && { product }), metric }).text);
+  }
 });

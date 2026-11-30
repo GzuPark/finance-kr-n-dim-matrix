@@ -4,7 +4,7 @@ import { createRenderer } from '../renderer/index.ts';
 import type { Appearance, Renderer } from '../renderer/index.ts';
 import { createView } from '../view/index.ts';
 import type { CellRef, CubeCell, CubeModel, CubeView, SelectableSituation, Slice } from '../view/index.ts';
-import { hoverNamer } from './hover.ts';
+import { hoverNamer, valueText } from './hover.ts';
 import type { CubeHover } from './hover.ts';
 import { sameCell, sameView, stepBack } from './view-state.ts';
 
@@ -71,7 +71,7 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
   let renderer: Renderer | undefined;
   const listeners = new Set<(state: EngineState) => void>();
   const hoverListeners = new Set<(hover: CubeHover | undefined) => void>();
-  const nameHover = hoverNamer(matrix.taxonomy);
+  const nameHover = hoverNamer(matrix.taxonomy, valueText(view, date));
 
   const change = (next: EngineState): void => {
     state = next;
