@@ -115,15 +115,15 @@ const AXIS_NAME: Record<CubeAxisName, string> = { account: '계좌', product: '�
 const axisBox = element<HTMLSelectElement>('axis');
 const memberBox = element<HTMLSelectElement>('member');
 const frontBox = element<HTMLInputElement>('front');
+const lockBox = element<HTMLInputElement>('front-locked');
 const tables = element('tables');
 
 axisBox.append(new Option('전체', ''), ...(Object.entries(AXIS_NAME) as [CubeAxisName, string][]).map(([axis, name]) => new Option(name, axis)));
 
-/** The members of the axis that are in the cube now, named from the taxonomy. */
+/** The members a slice can be taken at on the axis, named from the taxonomy. */
 function membersOf(axis: CubeAxisName): { id: string; name: string }[] {
   const names = new Map(matrix.taxonomy[`${axis}s` as 'accounts' | 'products' | 'metrics'].map(({ id, name }) => [id, name]));
-  const ids = axis === 'account' ? engine.state.accounts : [...new Set(engine.cube.cells.flatMap((cell) => (cell[axis] === undefined ? [] : [cell[axis]])))];
-  return ids.map((id) => ({ id, name: names.get(id) ?? id }));
+  return engine.cube.sliceable[axis].map((id) => ({ id, name: names.get(id) ?? id }));
 }
 
 function tableOf(title: string, table: SliceTable, footnote: (marks: readonly number[]) => string): HTMLElement {
@@ -167,6 +167,7 @@ function syncView(): void {
   if (view.mode !== 'full') memberBox.value = view.id;
   frontBox.disabled = view.mode === 'full';
   frontBox.checked = view.mode === 'front';
+  lockBox.checked = engine.state.frontLocked;
   element<HTMLButtonElement>('back').disabled = view.mode === 'full';
   showSlice(engine.slice());
 }
@@ -193,6 +194,7 @@ axisBox.addEventListener('change', () => {
 });
 memberBox.addEventListener('change', () => request(chosen()));
 frontBox.addEventListener('change', () => request(chosen()));
+lockBox.addEventListener('change', () => engine.setFrontLocked(lockBox.checked));
 element('back').addEventListener('click', () => engine.back());
 engine.subscribe(syncView);
 
