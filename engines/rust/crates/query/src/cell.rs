@@ -2,8 +2,9 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::day::Day;
-use crate::error::{QueryError, QueryProblem};
+use crate::error::{IdKind, QueryError, QueryProblem};
 use crate::rule::{Outcome, Rule};
+use crate::taxonomy::{Member, Taxonomy};
 
 /// One cell to look up, with the keys of `docs/data/QUERY.md`.
 pub struct CellQuery<'a> {
@@ -27,7 +28,10 @@ pub(crate) struct ValidCell<'a> {
 }
 
 impl<'a> ValidCell<'a> {
-    pub(crate) fn parse(query: &CellQuery<'a>) -> Result<ValidCell<'a>, QueryError> {
+    pub(crate) fn parse(
+        taxonomy: &Taxonomy,
+        query: &CellQuery<'a>,
+    ) -> Result<ValidCell<'a>, QueryError> {
         let mut problems = Vec::new();
         let date = Day::parse(query.date);
         if date.is_none() {
@@ -35,7 +39,13 @@ impl<'a> ValidCell<'a> {
                 date: query.date.to_owned(),
             });
         }
-        let Some(date) = date else {
+        let account = find(
+            taxonomy.accounts(),
+            IdKind::Account,
+            query.account,
+            &mut problems,
+        );
+        let (Some(date), Some(_)) = (date, account) else {
             return Err(QueryError::new(problems));
         };
         Ok(ValidCell {
@@ -47,6 +57,23 @@ impl<'a> ValidCell<'a> {
             include_unverified: query.include_unverified,
         })
     }
+}
+
+/// The member with this ID, or `None` after reporting it as unknown.
+fn find<'m>(
+    members: &'m [Member],
+    kind: IdKind,
+    id: &str,
+    problems: &mut Vec<QueryProblem>,
+) -> Option<&'m Member> {
+    let found = members.iter().find(|member| member.id() == id);
+    if found.is_none() {
+        problems.push(QueryProblem::UnknownId {
+            kind,
+            id: id.to_owned(),
+        });
+    }
+    found
 }
 
 /// The answer for one cell. Only `resolved` has entries.

@@ -1,6 +1,6 @@
 mod support;
 
-use matrix_query::{CellQuery, Matrix, QueryProblem};
+use matrix_query::{CellQuery, IdKind, Matrix, QueryProblem};
 
 fn matrix() -> Result<Matrix, String> {
     let files = support::files("tests/contract/data")?;
@@ -71,4 +71,24 @@ fn february_29_is_a_date_only_in_a_leap_year() {
     assert_eq!(ask("2000-02-29"), vec![]);
     assert_eq!(ask("1900-02-29"), vec![invalid_date("1900-02-29")]);
     assert_eq!(ask("2025-02-29"), vec![invalid_date("2025-02-29")]);
+}
+
+fn unknown(kind: IdKind, id: &str) -> QueryProblem {
+    QueryProblem::UnknownId {
+        kind,
+        id: id.to_owned(),
+    }
+}
+
+#[test]
+fn an_account_the_data_lacks_is_an_unknown_id() {
+    let matrix = matrix().unwrap();
+
+    assert_eq!(
+        problems(
+            &matrix,
+            &query("2026-01-01", "no_such_account", None, "sample_limit")
+        ),
+        vec![unknown(IdKind::Account, "no_such_account")]
+    );
 }

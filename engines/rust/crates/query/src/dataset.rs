@@ -121,7 +121,10 @@ impl Matrix {
     /// The rules that apply to one cell, as `docs/data/QUERY.md` selects them.
     /// A query the document calls 잘못된 입력 is a `QueryError` instead.
     pub fn cell(&self, query: &CellQuery<'_>) -> Result<CellResult, QueryError> {
-        Ok(resolve(self.rules.iter(), &ValidCell::parse(query)?))
+        Ok(resolve(
+            self.rules.iter(),
+            &ValidCell::parse(&self.taxonomy, query)?,
+        ))
     }
 }
 
