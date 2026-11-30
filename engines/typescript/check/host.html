@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>호스트 조건 확인</title>
+    <style>
+      body { margin: 0; padding: 12px; font: 14px system-ui, sans-serif; background: #0a0d14; color: #e8edf3; }
+      section { margin-bottom: 16px; }
+      h2 { margin: 0 0 6px; font-size: 14px; }
+      button { margin-right: 6px; }
+      pre { margin: 6px 0 0; }
+      #hidden-box { display: none; width: 220px; height: 520px; border: 1px solid #2a3340; }
+      #hidden-box.shown { display: block; }
+      #hidden-box.wide { width: 700px; height: 300px; }
+      #hover-box { width: 400px; height: 300px; border: 1px solid #2a3340; }
+      .sized { width: 100%; height: 100%; display: block; }
+    </style>
+  </head>
+  <body>
+    <section>
+      <h2>CSS 크기가 없는 canvas</h2>
+      <button type="button" id="bare-attach">붙이기</button>
+      <pre id="bare-size"></pre>
+      <div><canvas id="bare"></canvas></div>
+    </section>
+    <section>
+      <h2>숨긴 채 붙이고 나중에 보이기</h2>
+      <button type="button" id="hidden-attach">숨긴 채 붙이기</button>
+      <button type="button" id="hidden-show">보이기</button>
+      <button type="button" id="hidden-wide">가로세로 바꾸기</button>
+      <div id="hidden-box"><canvas id="hidden" class="sized"></canvas></div>
+    </section>
+    <section>
+      <h2>가리키는 동안 풀거나 다시 붙이기</h2>
+      <button type="button" id="hover-dispose">풀기</button>
+      <button type="button" id="hover-attach">다시 붙이기</button>
+      <button type="button" id="hover-cycle">10번 다시 붙이기</button>
+      <pre id="hover-state"></pre>
+      <pre id="gl-count"></pre>
+      <div id="hover-box"><canvas id="hover" class="sized"></canvas></div>
+    </section>
+    <script type="module" src="./host.ts"></script>
+  </body>
+</html>
