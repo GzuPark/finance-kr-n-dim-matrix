@@ -66,35 +66,48 @@ impl MarkedCell {
 /// shares one number. The first cell whose query is 잘못된 입력 stops the
 /// table, and its problems are the error.
 pub fn table(matrix: &Matrix, query: &TableQuery<'_>) -> Result<Table, QueryError> {
+    let values = query
+        .cells
+        .iter()
+        .map(|cell| {
+            cell_value(
+                matrix,
+                &CellQuery {
+                    date: query.date,
+                    account: cell.account,
+                    product: cell.product,
+                    metric: cell.metric,
+                    include_pending: query.include_pending,
+                    include_unverified: query.include_unverified,
+                },
+                query.situation,
+            )
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(number(values))
+}
+
+/// The values in reading order with their footnotes numbered as one table.
+pub(crate) fn number(values: Vec<CellValue>) -> Table {
     let mut footnotes: Vec<String> = Vec::new();
     let mut numbers: HashMap<String, usize> = HashMap::new();
-    let mut cells = Vec::with_capacity(query.cells.len());
-    for cell in query.cells {
-        let value = cell_value(
-            matrix,
-            &CellQuery {
-                date: query.date,
-                account: cell.account,
-                product: cell.product,
-                metric: cell.metric,
-                include_pending: query.include_pending,
-                include_unverified: query.include_unverified,
-            },
-            query.situation,
-        )?;
-        let marks = value
-            .footnotes()
-            .iter()
-            .map(|sentence| {
-                *numbers.entry(sentence.clone()).or_insert_with(|| {
-                    footnotes.push(sentence.clone());
-                    footnotes.len()
+    let cells = values
+        .into_iter()
+        .map(|value| {
+            let marks = value
+                .footnotes()
+                .iter()
+                .map(|sentence| {
+                    *numbers.entry(sentence.clone()).or_insert_with(|| {
+                        footnotes.push(sentence.clone());
+                        footnotes.len()
+                    })
                 })
-            })
-            .collect();
-        cells.push(MarkedCell { value, marks });
-    }
-    Ok(Table { cells, footnotes })
+                .collect();
+            MarkedCell { value, marks }
+        })
+        .collect();
+    Table { cells, footnotes }
 }
 
 impl Serialize for MarkedCell {
