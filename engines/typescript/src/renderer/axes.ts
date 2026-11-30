@@ -18,7 +18,7 @@ import type { ScreenBox } from './pill-spot.ts';
 
 /** World distance from the end of a bar to its pill, and how much further out the pill may be pushed to clear a block. */
 const PILL_GAP = 0.12;
-const PILL_PUSH = 0.9;
+const PILL_PUSH = 1.4;
 /** The least space kept between two pills, in world units. */
 const PILL_CLEARANCE = 0.1;
 /** A bar shorter than this on the screen, in world units, is seen end on. */

@@ -12,7 +12,7 @@ export type PillSpot = {
 };
 
 /** World height of a pill, seen at the distance of the cube's middle. The text fills a little over half of it. */
-export const PILL_HEIGHT = 0.6;
+export const PILL_HEIGHT = 0.72;
 
 /** A direction this much steeper than the other axis counts as along that axis, and anything between is a diagonal. */
 const DIAGONAL_RATIO = 2;
@@ -56,15 +56,18 @@ export function boxTouchesDisc(box: ScreenBox, { center, radius }: Disc): boolea
 
 /**
  * The unit direction on the screen along which a pill leaves the end of a bar: the way the bar runs from `start`
- * to `end`. A bar seen nearly end on has no such way, and the pill leaves away from `middle` of the frame instead.
- * `undefined` when neither has a direction. `minLength` is the shortest bar that still has one.
+ * to `end`. A bar seen nearly end on has no such way, and one that runs toward `middle` of the frame, as the
+ * far end of a bar looked at steeply does, would put the pill over the blocks. Either way the pill leaves away
+ * from `middle` instead. `undefined` when neither has a direction. `minLength` is the shortest bar that still
+ * has one.
  */
 export function outwardOf(start: ScreenPoint, end: ScreenPoint, middle: ScreenPoint, minLength: number): ScreenPoint | undefined {
   const along: ScreenPoint = [end[0] - start[0], end[1] - start[1]];
   const alongLength = Math.hypot(along[0], along[1]);
-  if (alongLength >= minLength) return [along[0] / alongLength, along[1] / alongLength];
   const away: ScreenPoint = [end[0] - middle[0], end[1] - middle[1]];
   const awayLength = Math.hypot(away[0], away[1]);
+  const leaves = along[0] * away[0] + along[1] * away[1] >= 0;
+  if (alongLength >= minLength && (leaves || awayLength === 0)) return [along[0] / alongLength, along[1] / alongLength];
   return awayLength === 0 ? undefined : [away[0] / awayLength, away[1] / awayLength];
 }
 

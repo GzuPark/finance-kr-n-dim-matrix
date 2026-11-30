@@ -55,7 +55,7 @@ export const THEME_COLORS: Record<Theme, ThemeColors> = {
     selected: '#ff3b3b',
     axes: {
       frame: { opacity: 0.08 },
-      bar: { near: 0.85, far: 0.4 },
+      bar: { near: 0.7, far: 0.35 },
       pill: { fill: 'rgba(20, 28, 44, 0.62)', border: 'rgba(205, 220, 245, 0.32)' },
     },
     background: { flat: 0x11151c, top: '#16213a', bottom: '#05070b', glow: 'rgba(70, 100, 190, 0.28)', glowEdge: 'rgba(70, 100, 190, 0)' },
@@ -65,7 +65,7 @@ export const THEME_COLORS: Record<Theme, ThemeColors> = {
     selected: '#d4001a',
     axes: {
       frame: { opacity: 0.1 },
-      bar: { near: 0.7, far: 0.32 },
+      bar: { near: 0.55, far: 0.28 },
       pill: { fill: 'rgba(255, 255, 255, 0.7)', border: 'rgba(40, 54, 84, 0.2)' },
     },
     background: { flat: 0xf3f6fa, top: '#ffffff', bottom: '#e6ebf3', glow: 'rgba(255, 255, 255, 0.9)', glowEdge: 'rgba(255, 255, 255, 0)' },
