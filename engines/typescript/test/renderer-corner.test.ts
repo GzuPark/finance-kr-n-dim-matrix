@@ -23,31 +23,30 @@ function visibleBars(corner: Corner, toward: Point): number {
   return ([0, 1, 2] as const).filter((own) => ([0, 1, 2] as const).filter((other) => other !== own).some(facing)).length;
 }
 
-test('위에서 보면 아래쪽 모서리를 고른다', () => {
-  assert.equal(chooseCorner(START)[1], -1);
-  assert.equal(chooseCorner(from(30, 20))[1], -1);
+test('비스듬히 보면 카메라에 가장 가까운 꼭짓점을 고른다', () => {
+  assert.deepEqual(chooseCorner(START), [1, 1, 1]);
+  assert.deepEqual(chooseCorner(from(30, -20)), [1, -1, 1]);
+  assert.deepEqual(chooseCorner(from(200, 35)), [-1, 1, -1]);
+  assert.deepEqual(chooseCorner(from(300, -50)), [-1, -1, 1]);
 });
 
-test('아래에서 올려 보면 위쪽 모서리를 고른다', () => {
-  assert.equal(chooseCorner(from(30, -20))[1], 1);
-  assert.equal(chooseCorner(from(200, -50))[1], 1);
+test('비스듬히 보면 세 막대가 모두 보이는 모서리를 고른다', () => {
+  for (let elevation = -80; elevation <= 80; elevation += 5) {
+    for (let azimuth = 0; azimuth < 360; azimuth += 5) {
+      const toward = from(azimuth, elevation);
+      if (toward.some((part) => Math.abs(part) < 0.1)) continue;
+      const corner = chooseCorner(toward);
+
+      assert.equal(visibleBars(corner, toward), 3, `방위 ${azimuth}도 고도 ${elevation}도 에서 ${corner.join()}`);
+    }
+  }
 });
 
-test('시작 시점에서는 화면의 왼쪽 가까운 아래 모서리이다', () => {
-  assert.deepEqual(chooseCorner(START), [-1, -1, 1]);
-});
-
-test('옆에서 보면 어느 쪽에서든 화면 왼쪽의 가까운 모서리를 고른다', () => {
-  assert.deepEqual(chooseCorner(from(0, 15)), [-1, -1, 1]);
-  assert.deepEqual(chooseCorner(from(90, 15)), [1, -1, 1]);
-  assert.deepEqual(chooseCorner(from(180, 15)), [1, -1, -1]);
-  assert.deepEqual(chooseCorner(from(270, 15)), [-1, -1, -1]);
-});
-
-test('눈높이에서 보면 아래 모서리와 위 모서리의 어느 쪽도 될 수 있지만 왼쪽 가까운 모서리는 같다', () => {
-  const [x, , z] = chooseCorner(from(0, 0));
-
-  assert.deepEqual([x, z], [-1, 1]);
+test('정면으로 마주 보면 가까운 두 모서리 가운데 화면 왼쪽의 것을 고른다', () => {
+  assert.deepEqual(chooseCorner(from(0, 15)), [-1, 1, 1]);
+  assert.deepEqual(chooseCorner(from(90, 15)), [1, 1, 1]);
+  assert.deepEqual(chooseCorner(from(180, 15)), [1, 1, -1]);
+  assert.deepEqual(chooseCorner(from(270, 15)), [-1, 1, -1]);
 });
 
 test('어느 시점에서도 세 막대 가운데 둘 이상이 보이는 모서리를 고른다', () => {
@@ -112,7 +111,7 @@ test('바로 위나 아래에서는 앞서 고른 가로 쪽을 지키고 위아
   assert.deepEqual(chooseCorner([0, -1, 0], [1, 1, -1]), [1, -1, -1]);
 });
 
-test('바로 위에서 처음 고르면 화면 왼쪽의 가까운 쪽으로 정한다', () => {
+test('바로 위에서 처음 고르면 위쪽의 화면 왼쪽 가까운 모서리로 정한다', () => {
   assert.deepEqual(chooseCorner([0, 1, 0]), [-1, 1, 1]);
 });
 
