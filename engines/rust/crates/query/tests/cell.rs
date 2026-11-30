@@ -141,6 +141,61 @@ fn unverified_rules_count_only_when_unverified_rules_are_included() {
     );
 }
 
+fn eligibility(id: &str, state: &str) -> Value {
+    support::rule(
+        id,
+        json!({"metric": "eligibility", "products": ["kr_stock_kospi"], "state": state}),
+    )
+}
+
+#[test]
+fn an_ineligible_product_answers_every_other_metric_with_its_eligibility_rule() {
+    let matrix = matrix(&[
+        eligibility("b_no", "ineligible"),
+        eligibility("a_no", "ineligible"),
+        support::rule("tax", json!({"products": ["kr_stock_kospi"]})),
+    ])
+    .unwrap();
+
+    assert_eq!(
+        answer(
+            &matrix,
+            &query("general", Some("kr_stock_kospi"), "sell_transaction_tax")
+        )
+        .unwrap(),
+        json!({"status": "ineligible", "entries": [], "eligibility_rule": "a_no"})
+    );
+}
+
+#[test]
+fn eligibility_is_skipped_for_eligibility_itself_for_allowed_and_without_a_product() {
+    let matrix = matrix(&[
+        eligibility("no", "ineligible"),
+        support::rule("tax", json!({"products": ["kr_stock_kospi"]})),
+        support::rule("account_tax", json!({})),
+    ])
+    .unwrap();
+    let allowed = self::matrix(&[
+        eligibility("yes", "allowed"),
+        support::rule("tax", json!({"products": ["kr_stock_kospi"]})),
+    ])
+    .unwrap();
+
+    let kospi = |metric| query("general", Some("kr_stock_kospi"), metric);
+    assert_eq!(
+        rule_ids(&answer(&matrix, &kospi("eligibility")).unwrap()),
+        ["no"]
+    );
+    assert_eq!(
+        rule_ids(&answer(&allowed, &kospi("sell_transaction_tax")).unwrap()),
+        ["tax"]
+    );
+    assert_eq!(
+        rule_ids(&answer(&matrix, &query("general", None, "sell_transaction_tax")).unwrap()),
+        ["account_tax"]
+    );
+}
+
 fn rule_ids(answer: &Value) -> Vec<String> {
     answer
         .get("entries")

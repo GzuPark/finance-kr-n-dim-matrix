@@ -17,9 +17,21 @@ pub struct CellQuery<'a> {
 #[derive(Debug, Serialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum CellResult {
-    Resolved { entries: Vec<Entry> },
-    Unknown { entries: [Entry; 0] },
+    Resolved {
+        entries: Vec<Entry>,
+    },
+    Unknown {
+        entries: [Entry; 0],
+    },
+    /// The account cannot hold the product, as `eligibility_rule` says.
+    Ineligible {
+        entries: [Entry; 0],
+        eligibility_rule: String,
+    },
 }
+
+/// The metric whose `ineligible` answers every other metric of a product.
+const ELIGIBILITY: &str = "eligibility";
 
 /// One selected rule, with the keys the rule has.
 #[derive(Debug, Serialize)]
@@ -35,11 +47,23 @@ pub struct Entry {
 }
 
 pub(crate) fn resolve<'a>(
-    rules: impl Iterator<Item = &'a Rule>,
+    rules: impl Iterator<Item = &'a Rule> + Clone,
     query: &CellQuery<'_>,
 ) -> CellResult {
+    if query.product.is_some() && query.metric != ELIGIBILITY {
+        let ineligible = rules
+            .clone()
+            .filter(|rule| targets(rule, query, ELIGIBILITY))
+            .find(|rule| matches!(&rule.outcome, Outcome::State(state) if state == "ineligible"));
+        if let Some(rule) = ineligible {
+            return CellResult::Ineligible {
+                entries: [],
+                eligibility_rule: rule.id.clone(),
+            };
+        }
+    }
     let entries: Vec<Entry> = rules
-        .filter(|rule| targets(rule, query))
+        .filter(|rule| targets(rule, query, query.metric))
         .map(entry)
         .collect();
     if entries.is_empty() {
@@ -49,13 +73,14 @@ pub(crate) fn resolve<'a>(
     }
 }
 
-fn targets(rule: &Rule, query: &CellQuery<'_>) -> bool {
+/// Whether `rule` is selected for the query's cell, asked about `metric`.
+fn targets(rule: &Rule, query: &CellQuery<'_>, metric: &str) -> bool {
     let product = match (query.product, &rule.products) {
         (None, None) => true,
         (Some(product), Some(products)) => products.iter().any(|item| item == product),
         _ => false,
     };
-    rule.metric == query.metric
+    rule.metric == metric
         && rule.accounts.iter().any(|account| account == query.account)
         && product
         && in_period(rule, query.date)
