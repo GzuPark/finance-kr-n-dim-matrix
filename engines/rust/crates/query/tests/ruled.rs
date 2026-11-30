@@ -1,6 +1,6 @@
 mod support;
 
-use matrix_query::{CellQuery, Matrix};
+use matrix_query::{CellQuery, GridQuery, Matrix, RuledMetricsQuery};
 use serde_json::{Value, json};
 
 fn matrix(rules: &[Value]) -> Result<Matrix, String> {
@@ -109,4 +109,97 @@ fn an_invalid_query_is_the_cell_query_error() {
         matrix.ruled(&invalid).unwrap_err().to_string(),
         matrix.cell(&invalid).unwrap_err().to_string()
     );
+}
+
+fn metrics_of(matrix: &Matrix, accounts: Option<&[&str]>) -> Result<Vec<String>, String> {
+    matrix
+        .ruled_metrics(&RuledMetricsQuery {
+            date: "2026-01-01",
+            accounts,
+            include_pending: false,
+            include_unverified: false,
+        })
+        .map(|metrics| metrics.into_iter().map(str::to_owned).collect())
+        .map_err(|error| error.to_string())
+}
+
+#[test]
+fn metrics_with_only_unruled_cells_and_inherited_ineligible_answers_are_left_out() {
+    let matrix = matrix(&[
+        barred(),
+        support::rule(
+            "fee",
+            json!({"metric": "sample_fee", "products": ["kr_stock_kospi"]}),
+        ),
+    ])
+    .unwrap();
+
+    assert_eq!(
+        metrics_of(&matrix, Some(&["general"])).unwrap(),
+        ["eligibility", "sample_fee"]
+    );
+}
+
+#[test]
+fn a_metric_whose_only_rule_an_ineligible_combination_hides_stays() {
+    let matrix = matrix(&[
+        barred(),
+        support::rule(
+            "hidden",
+            json!({"metric": "sample_display", "products": ["sample_product"]}),
+        ),
+    ])
+    .unwrap();
+
+    assert_eq!(
+        metrics_of(&matrix, Some(&["general"])).unwrap(),
+        ["eligibility", "sample_display"]
+    );
+}
+
+#[test]
+fn rules_of_accounts_left_out_do_not_keep_a_metric() {
+    let matrix = matrix(&[
+        support::rule("general_limit", json!({})),
+        support::rule(
+            "isa_requirement",
+            json!({"accounts": ["isa_brokerage"], "metric": "enrollment_requirement"}),
+        ),
+    ])
+    .unwrap();
+
+    assert_eq!(
+        metrics_of(&matrix, Some(&["general"])).unwrap(),
+        ["sample_limit"]
+    );
+    assert_eq!(
+        metrics_of(&matrix, None).unwrap(),
+        ["sample_limit", "enrollment_requirement"]
+    );
+}
+
+#[test]
+fn an_invalid_metrics_query_is_the_grid_query_error() {
+    let matrix = matrix(&[]).unwrap();
+    let accounts: &[&str] = &["nowhere"];
+
+    let error = matrix
+        .ruled_metrics(&RuledMetricsQuery {
+            date: "2026-13-01",
+            accounts: Some(accounts),
+            include_pending: false,
+            include_unverified: false,
+        })
+        .unwrap_err();
+    let grid_error = matrix
+        .grid(&GridQuery {
+            date: "2026-13-01",
+            accounts: Some(accounts),
+            slice: None,
+            include_pending: false,
+            include_unverified: false,
+        })
+        .unwrap_err();
+
+    assert_eq!(error.to_string(), grid_error.to_string());
 }

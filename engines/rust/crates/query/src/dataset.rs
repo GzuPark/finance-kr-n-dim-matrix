@@ -5,7 +5,7 @@ use serde_json::{Map, Value};
 use crate::cell::{CellQuery, CellResult, ValidCell, has_own_rule, resolve, select};
 use crate::diff::{self, DiffQuery, DiffResult};
 use crate::error::{DataError, DataProblem, IdKind, Place, QueryError};
-use crate::grid::{self, GridQuery, GridResult};
+use crate::grid::{self, GridQuery, GridResult, RuledMetricsQuery};
 use crate::rule::Rule;
 use crate::taxonomy::{Member, Metric, Taxonomy};
 
@@ -130,6 +130,12 @@ impl Matrix {
             &self.rules,
             &ValidCell::parse(&self.taxonomy, query)?,
         ))
+    }
+
+    /// The metrics to keep in the cube and the table: those with a rule of
+    /// their own in some cell of the included accounts, in taxonomy order.
+    pub fn ruled_metrics(&self, query: &RuledMetricsQuery<'_>) -> Result<Vec<&str>, QueryError> {
+        grid::ruled_metrics(&self.taxonomy, &self.rules, query)
     }
 
     /// Many cells of one date at once, each as `cell` answers it.
