@@ -1,9 +1,12 @@
 import { isPending, QueryError } from '../query/index.ts';
 import type { CellQuery, CellResult, Entry, GridQuery, Matrix, QueryProblem } from '../query/index.ts';
 import { parseDecimal } from './decimal.ts';
-import type { CellDisplay, CellInput, CubeModel, CubeView, DisplayTable, Item, ItemValue } from './model.ts';
+import type { CellDisplay, CellInput, CubeAxisName, CubeModel, CubeView, DisplayTable, Item, ItemValue, Slice } from './model.ts';
 import { layoutCube } from './cube.ts';
-import { readView } from './cube-view.ts';
+import { readSlicing, readView } from './cube-view.ts';
+import { keepRuled } from './input.ts';
+import { fillSlice, planSlice } from './slice-table.ts';
+import type { Coordinate } from './slice-table.ts';
 import { reduceCell } from './reduce.ts';
 import { numberFootnotes } from './table.ts';
 import { SELECTABLE_SITUATIONS } from './vocabulary.ts';
@@ -29,6 +32,14 @@ export type CubeQuery = Pick<GridQuery, 'date' | 'accounts' | 'include_pending'>
   readonly view?: CubeView;
 };
 
+/** The values of one slice of the cube, read for the same grid as `CubeQuery` and in a situation. */
+export type SliceQuery = Pick<CubeQuery, 'date' | 'accounts' | 'include_pending'> & {
+  readonly axis: CubeAxisName;
+  readonly id: string;
+  /** Absent means the default assumption. */
+  readonly situation?: SelectableSituation;
+};
+
 export type View = {
   /** The situations a screen can offer, for a picker. Each read is a new copy. */
   readonly situations: readonly SelectableSituation[];
@@ -38,10 +49,17 @@ export type View = {
   displayTable(query: TableQuery): DisplayTable;
   /** The cube of one day under the default situation. Throws `QueryError` for arguments the caller can fix. */
   cube(query: CubeQuery): CubeModel;
+  /**
+   * The values of one slice for a table, numbered as one table. Throws `QueryError` for an id that is not in the
+   * cube, a view that is malformed, and a `situation`, as `display` does.
+   */
+  slice(query: SliceQuery): Slice;
 };
 
 /** The fields of a table query that every cell query shares. */
 const SHARED_KEYS = ['date', 'include_pending', 'include_unverified'] as const;
+
+const coordinateKey = ({ account, product, metric }: Coordinate): string => JSON.stringify([account, product ?? null, metric]);
 
 /** What one entry holds, as the reduction reads it. */
 function toItemValue(entry: Entry): ItemValue {
@@ -134,6 +152,9 @@ export function createView(source: ViewSource): View {
     return { status: 'resolved', items: [toItem(first), ...rest.map(toItem)] };
   };
 
+  const readGrid = ({ date, accounts, include_pending }: Pick<CubeQuery, 'date' | 'accounts' | 'include_pending'>) =>
+    source.grid({ date, ...(accounts !== undefined && { accounts }), ...(include_pending !== undefined && { include_pending }) });
+
   return {
     get situations() {
       return [...SELECTABLE_SITUATIONS];
@@ -148,9 +169,22 @@ export function createView(source: ViewSource): View {
       const [answers, chosen] = readInSituation(situation, () => cells.map((cell) => source.cell({ ...shared, account: cell?.account, ...(cell?.product !== undefined && { product: cell.product }), metric: cell?.metric })));
       return numberFootnotes(answers.map((answer) => reduceCell(toInput(answer), chosen)));
     },
+    slice({ situation, axis, id, date, accounts, include_pending }) {
+      const [{ grid, plan }, chosen] = readInSituation(situation, () => {
+        const shown = readSlicing({ mode: 'slice', axis, id });
+        const read = readGrid({ date, accounts, include_pending });
+        const combination = keepRuled(read.combination.map(({ metric, result }) => ({ metric, unknown: result.status === 'unknown' }))).metrics;
+        const plate = keepRuled(read.account.map(({ metric, result }) => ({ metric, unknown: result.status === 'unknown' }))).metrics;
+        const products = source.taxonomy.products.map((product) => product.id);
+        return { grid: read, plan: planSlice(shown.axis, shown.id, { accounts: read.accounts, products, combination, plate }) };
+      });
+      const results = new Map([...grid.combination, ...grid.account].map(({ result, ...at }) => [coordinateKey(at), result]));
+      const display = (at: Coordinate): CellDisplay => reduceCell(toInput(results.get(coordinateKey(at))!), chosen);
+      return fillSlice(plan, display, memberNames);
+    },
     cube({ date, accounts, include_pending, view }) {
       const shown = readView(view);
-      const grid = source.grid({ date, ...(accounts !== undefined && { accounts }), ...(include_pending !== undefined && { include_pending }) });
+      const grid = readGrid({ date, accounts, include_pending });
       const slot = ({ result, ...at }: { account: string; product?: string; metric: string; result: CellResult }) => ({
         ...at,
         display: reduceCell(toInput(result), undefined),

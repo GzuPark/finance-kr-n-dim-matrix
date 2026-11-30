@@ -23,7 +23,7 @@ export type CubeInput = {
 };
 
 /** The slots of the metrics that some rule answers, and those metrics in the order they first appear. */
-export function keepRuled(slots: readonly CubeSlot[]): { readonly kept: readonly CubeSlot[]; readonly metrics: readonly string[] } {
+export function keepRuled<Slot extends Pick<CubeSlot, 'metric' | 'unknown'>>(slots: readonly Slot[]): { readonly kept: readonly Slot[]; readonly metrics: readonly string[] } {
   const answered = new Set(slots.filter((slot) => !slot.unknown).map((slot) => slot.metric));
   const kept = slots.filter((slot) => answered.has(slot.metric));
   return { kept, metrics: [...new Set(kept.map((slot) => slot.metric))] };
