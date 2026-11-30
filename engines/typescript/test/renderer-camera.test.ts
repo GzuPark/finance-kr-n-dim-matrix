@@ -50,3 +50,12 @@ test('경계가 같으면 같은 키이고 달라지면 다른 키이다', () =>
   assert.equal(boundsKey(CORNERS), boundsKey([[3, 2, 1], [-3, -2, -1], [0, 0, 0]]));
   assert.notEqual(boundsKey(CORNERS), boundsKey([[-3, -2, -1], [4, 2, 1]]));
 });
+
+test('점이 하나도 없어도 시작 자리와 시선이 유한하다', () => {
+  const { target, position, radius } = startView([], 1, FOV);
+  assert.ok([...target.toArray(), ...position.toArray(), radius].every(Number.isFinite));
+});
+
+test('점이 없을 때의 키는 점이 있을 때의 키와 다르다', () => {
+  assert.notEqual(boundsKey([]), boundsKey([[0, 0, 0]]));
+});
