@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "tsc -p . && tsc -p tsconfig.browser.json && tsc -p test && node --test \"test/**/*.test.ts\""
+    "check": "vite",
+    "test": "tsc -p . && tsc -p tsconfig.browser.json && tsc -p test && node --test \"test/**/*.test.ts\" && tsc -p check"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

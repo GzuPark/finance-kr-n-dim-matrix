@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>3D 큐브 확인</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body { display: flex; flex-direction: column; font: 14px system-ui, sans-serif; background: #11151c; color: #e8edf3; }
+      #bar { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #2a3340; }
+      #bar label { white-space: nowrap; }
+      #stage { position: relative; flex: 1; min-height: 0; }
+      canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      #message { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; text-align: center; }
+      #message.shown { display: flex; }
+      #foot { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; padding: 8px 12px; border-top: 1px solid #2a3340; }
+      .swatch { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; }
+      .swatch.frame { border: 1px solid rgba(255, 255, 255, 0.4); }
+    </style>
+  </head>
+  <body>
+    <div id="bar">
+      <span id="accounts"></span>
+      <label><input type="checkbox" id="rotate" /> 자동 회전</label>
+      <button type="button" id="reset">시점 초기화</button>
+    </div>
+    <div id="stage">
+      <canvas id="canvas"></canvas>
+      <div id="message">3D 를 쓸 수 없는 환경입니다. WebGL2 를 지원하는 브라우저에서 열어 주세요.</div>
+    </div>
+    <div id="foot">
+      <span id="legend"></span>
+      <span>연금소득이 기준금액 이하인 경우를 보입니다</span>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
