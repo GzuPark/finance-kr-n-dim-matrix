@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createEngine, createMatrix, QueryError } from '../src/index.ts';
-import type { CubeCell, CubeView, EngineState } from '../src/index.ts';
-import { readContractInput, readRealInput } from './support/datasets.ts';
+import type { CubeView, EngineState } from '../src/index.ts';
+import { readContractInput } from './support/datasets.ts';
 
 const BEFORE = '2025-12-31';
 const AFTER = '2026-01-01';
@@ -17,8 +17,6 @@ function engineWithHeard(date = BEFORE) {
   return { engine, heard };
 }
 
-const keyOf = ({ account, product, metric }: Pick<CubeCell, 'account' | 'product' | 'metric'>) => [account, product ?? '-', metric].join('/');
-const changedKeys = (cube: { readonly cells: readonly CubeCell[] }) => cube.cells.filter((cell) => cell.changed).map(keyOf);
 const metricOnSlice: CubeView = { mode: 'slice', axis: 'metric', id: 'sell_transaction_tax' };
 
 test('조회일을 바꾸면 그 날짜의 큐브를 보이고 상태가 바뀌며 한 번 알린다', () => {

@@ -328,7 +328,7 @@ view.displayTable({ date: '2026-01-01', cells: [{ account: 'general', product: '
 
 ### 단면의 값
 
-`view.slice({ date, accounts, include_pending, axis, id, situation })`는 단면 하나의 값을 예제의 HTML 표에 맞는 모양으로 돌려줍니다. 화면 모델을 거치지 않으므로 3D를 쓸 수 없어도 나옵니다. 코드는 `src/view/slice-table.ts`입니다.
+`view.slice({ date, accounts, include_pending, compare, axis, id, situation })`는 단면 하나의 값을 예제의 HTML 표에 맞는 모양으로 돌려줍니다. 화면 모델을 거치지 않으므로 3D를 쓸 수 없어도 나옵니다. 코드는 `src/view/slice-table.ts`입니다.
 
 - `Slice`는 `axis`, `id`, 표 둘, `footnotes`입니다. 조합 항목의 칸은 `combination`, 계좌 단위 항목의 칸은 `account`에 담고, 칸이 없는 표는 키가 없습니다. 표(`SliceTable`)는 `rowAxis`, `columnAxis`, `rows`, `columns`(`{ id, name }`)와 `cells[r][c]`입니다. 칸은 `displayTable`의 칸(`DisplayTableCell`)입니다.
 - 계좌 단면은 상품 × 조합 항목의 `combination`과 계좌 한 줄 × 계좌 단위 항목의 `account`, 상품 단면은 조합 항목 × 계좌의 `combination`, 조합 항목의 단면은 상품 × 계좌의 `combination`, 계좌 단위 항목의 단면은 그 항목 한 줄 × 계좌의 `account`입니다. 정면 보기가 계좌를 가로로 놓으므로 계좌가 있는 표는 계좌가 열이고, 표를 주어진 대로 그리면 정면에서 본 큐브와 칸마다 같은 자리에 같은 값이 나옵니다.
@@ -414,7 +414,7 @@ engine.dispose();
 
 | 멤버 | 하는 일 |
 |---|---|
-| `state` | `{ date, accounts, view, autoRotate, frontLocked }`. 바뀔 때마다 새 값이고 제자리에서 고치지 않음 |
+| `state` | `{ date, compareDate?, includePending, accounts, view, autoRotate, frontLocked }`. 바뀔 때마다 새 값이고 제자리에서 고치지 않음 |
 | `cube` | 지금 큐브의 화면 모델 |
 | `setDate(date)` | 조회일을 바꾸고 큐브를 다시 계산해 보임. 보기는 새 큐브에서도 성립하면 그대로이고 아니면 전체로 돌아가며 알림은 한 번. 계좌는 고르기 전이면 새 조회일의 기본 선택이고 고른 뒤면 고른 그대로. 날짜가 틀리면 `QueryError`이고 아무것도 바뀌지 않음. 같은 날짜면 알리지 않음 |
 | `setCompareDate(date)` | 비교 기준일을 정하고 큐브를 다시 계산해 달라진 칸을 표시. `undefined`면 비교를 그만둠. 날짜가 틀리면 `QueryError`이고 아무것도 바뀌지 않음. 같은 값이면 알리지 않음. 보기는 `setDate`와 같은 규칙으로 유지됨 |
@@ -433,8 +433,9 @@ engine.dispose();
 | `dispose()` | 그리기에 쓴 자원을 풂. 여러 번 불러도 같음 |
 
 - `back`이 어디로 가는지는 `src/engine/view-state.ts`의 `stepBack` 하나가 보기의 모드마다 정하는 표(switch)이고, 보기는 값 하나이므로 정면을 나오면 같은 축과 `id`의 단면이 됩니다.
-- 넣을 계좌가 바뀌어도 보기는 그대로입니다. 다만 단면의 계좌를 뺐거나, 단면의 항목이 남은 계좌에서는 규칙이 없어 큐브에서 빠졌거나, 계좌를 모두 빼서 단면에 칸이 없으면 보기는 전체로 돌아갑니다. 정면이었어도 단면이 아니라 전체입니다. 새 큐브에서 보기가 성립하는지는 새 큐브의 `sliceable`을 읽어 정하고, 돌아가는 일까지 알림은 한 번입니다.
-- 처음 넣는 계좌는 `grid`의 기본 선택, 곧 조회일에 시행 중인 규칙이 있는 계좌입니다.
+- 넣을 계좌나 조회일, 비교 기준일, 정부안 포함이 바뀌어도 보기는 그대로입니다. 다만 단면의 계좌를 뺐거나, 단면의 항목이 남은 계좌에서는 규칙이 없어 큐브에서 빠졌거나, 계좌를 모두 빼서 단면에 칸이 없으면 보기는 전체로 돌아갑니다. 정면이었어도 단면이 아니라 전체입니다. 새 큐브에서 보기가 성립하는지는 새 큐브의 `sliceable`을 읽어 정하고, 돌아가는 일까지 알림은 한 번입니다.
+- 계좌를 고르기 전에 넣는 계좌는 `grid`의 기본 선택, 곧 조회일에 시행 중인 규칙이 있는 계좌입니다. 조회일이 바뀌면 다시 정해집니다.
+- 날짜와 정부안 포함을 바꾸는 API는 `setAccounts`처럼 바뀔 큐브를 먼저 계산하고, 틀린 인자면 던지기 전에 상태를 바꾸지 않습니다. 한 번 계산한 큐브 하나를 보이고 알림은 한 번입니다.
 - 같은 값으로 바꾸면 알리지 않습니다.
 - 상태는 `change` 한 곳에서 바꾸고 알립니다.
 - `CubeHover`는 계좌, 상품(판의 칸에는 없음), 항목의 ID와 이름, 그리고 canvas 왼쪽 위에서 잰 CSS 픽셀 좌표 `x`, `y`입니다. 이름은 `matrix.taxonomy`에서 한 번 읽고, 분류에 없는 ID는 ID를 이름으로 씁니다. 칸에서 이름으로 가는 계산(`hoverNamer`)은 `engine/hover.ts`의 순수 함수입니다. 가리킴은 `EngineState`가 아니므로 `subscribe`의 듣는 쪽에는 알리지 않습니다. 터치 화면에는 가리킴이 없고 이름은 선택(#54)으로 얻습니다.
