@@ -1,6 +1,6 @@
 mod support;
 
-use matrix_query::{CellQuery, GridQuery, Matrix, Scope};
+use matrix_query::{CellQuery, GridQuery, GridSlice, Matrix, Scope};
 use serde_json::{Value, json};
 
 const DATASETS: [&str; 2] = ["tests/contract/data", "data"];
@@ -233,5 +233,114 @@ fn an_account_with_only_a_pending_rule_is_not_selected_by_default() {
     for (include_pending, include_unverified) in [(false, false), (true, true)] {
         let result = default_grid(&matrix, include_pending, include_unverified).unwrap();
         assert_eq!(ids(&result["accounts"]), ["general"]);
+    }
+}
+
+fn sliced(matrix: &Matrix, accounts: &[&str], slice: GridSlice<'_>) -> Result<Value, String> {
+    grid(
+        matrix,
+        &GridQuery {
+            date: "2026-01-01",
+            accounts: Some(accounts),
+            slice: Some(slice),
+            include_pending: false,
+            include_unverified: false,
+        },
+    )
+}
+
+fn assert_cells(result: &Value, cells: (Vec<Value>, Vec<Value>), label: &str) {
+    assert_eq!(result["combination"], json!(cells.0), "{label}");
+    assert_eq!(result["account"], json!(cells.1), "{label}");
+}
+
+fn plain(date: &str) -> GridQuery<'_> {
+    GridQuery {
+        date,
+        accounts: None,
+        slice: None,
+        include_pending: false,
+        include_unverified: false,
+    }
+}
+
+#[test]
+fn an_account_slice_keeps_the_cells_of_that_account() {
+    for dir in DATASETS {
+        let matrix = matrix(dir).unwrap();
+        let accounts = all_accounts(&matrix);
+        for &account in &accounts {
+            let result = sliced(&matrix, &accounts, GridSlice::Account(account)).unwrap();
+            let cells = expected_cells(
+                &matrix,
+                &plain("2026-01-01"),
+                &[account],
+                |_| true,
+                |_, _| true,
+            )
+            .unwrap();
+
+            assert_eq!(ids(&result["accounts"]), [account], "{dir} {account}");
+            assert_cells(&result, cells, account);
+        }
+    }
+}
+
+#[test]
+fn an_account_slice_of_an_account_not_selected_is_empty() {
+    let matrix = matrix("tests/contract/data").unwrap();
+    let all = all_accounts(&matrix);
+
+    let result = sliced(&matrix, &all[..1], GridSlice::Account(all[1])).unwrap();
+
+    assert_eq!(
+        result,
+        json!({"accounts": [], "combination": [], "account": []})
+    );
+}
+
+#[test]
+fn a_product_slice_keeps_only_the_combination_cells_of_that_product() {
+    for dir in DATASETS {
+        let matrix = matrix(dir).unwrap();
+        let accounts = all_accounts(&matrix);
+        for product in matrix.taxonomy().products() {
+            let id = product.id();
+            let result = sliced(&matrix, &accounts, GridSlice::Product(id)).unwrap();
+            let cells = expected_cells(
+                &matrix,
+                &plain("2026-01-01"),
+                &accounts,
+                |product| product == id,
+                |_, scope| scope == Scope::Combination,
+            )
+            .unwrap();
+
+            assert_eq!(ids(&result["accounts"]), accounts, "{dir} {id}");
+            assert_cells(&result, cells, id);
+        }
+    }
+}
+
+#[test]
+fn a_metric_slice_keeps_only_the_cells_of_that_metric() {
+    for dir in DATASETS {
+        let matrix = matrix(dir).unwrap();
+        let accounts = all_accounts(&matrix);
+        for metric in matrix.taxonomy().metrics() {
+            let id = metric.id();
+            let result = sliced(&matrix, &accounts, GridSlice::Metric(id)).unwrap();
+            let cells = expected_cells(
+                &matrix,
+                &plain("2026-01-01"),
+                &accounts,
+                |_| true,
+                |metric, _| metric == id,
+            )
+            .unwrap();
+
+            assert_eq!(ids(&result["accounts"]), accounts, "{dir} {id}");
+            assert_cells(&result, cells, id);
+        }
     }
 }
