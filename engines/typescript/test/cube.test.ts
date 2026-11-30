@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createView, QueryError } from '../src/index.ts';
-import type { CellResult, GridQuery, GridResult, Rule, Value, ViewSource } from '../src/index.ts';
+import type { CellResult, GridQuery, GridResult, Point, Rule, Value, ViewSource } from '../src/index.ts';
 
 const DATE = '2026-06-01';
 
@@ -177,7 +177,7 @@ test('넣을 계좌를 정하면 그 계좌만 놓는다', () => {
 test('계좌를 하나도 넣지 않으면 큐브가 비어 있다', () => {
   const cube = createView(fakeSource(SMALL, () => valued(RATE))).cube({ date: DATE, accounts: [] });
 
-  assert.deepStrictEqual(cube, { accounts: [], cells: [] });
+  assert.deepStrictEqual(cube, { accounts: [], cells: [], axes: [] });
 });
 
 test('모든 칸이 규칙 없음인 항목은 큐브에서 빠지고 남은 항목이 다시 자리를 잡는다', () => {
@@ -248,4 +248,132 @@ test('판의 높이는 조합 항목이 빠져도 상품의 수로 정해진다'
   const cube = cubeOf({ ...ONE, products: ['p', 'q', 'r'], combination: ['m', 'gone'], plate: ['fee'] }, (_a, _p, metric) => (metric === 'gone' ? UNKNOWN : valued(RATE)));
 
   assert.deepStrictEqual(cube.cells.at(-1)?.at, [0, -3, 0]);
+});
+
+type Cube = ReturnType<typeof cubeOf>;
+type Axis = Cube['axes'][number];
+const find = (cube: Cube, axis: Axis['axis'], plate = false) => cube.axes.find((candidate) => candidate.axis === axis && candidate.plate === plate);
+const coordinateOf = (axis: Axis['axis']): 0 | 1 | 2 => (axis === 'account' ? 0 : axis === 'product' ? 1 : 2);
+
+test('축은 계좌, 상품, 조합 항목, 계좌 단위 항목의 차례로 고정된 낱말 제목을 단다', () => {
+  assert.deepStrictEqual(
+    cubeOf(PLATED, () => valued(RATE)).axes.map(({ axis, plate, text }) => [axis, plate, text]),
+    [
+      ['account', false, '계좌'],
+      ['product', false, '상품'],
+      ['metric', false, '항목'],
+      ['metric', true, '계좌 단위 항목'],
+    ],
+  );
+});
+
+test('계좌를 하나도 넣지 않으면 축이 없다', () => {
+  assert.deepStrictEqual(createView(fakeSource(PLATED, () => valued(RATE))).cube({ date: DATE, accounts: [] }).axes, []);
+});
+
+test('조합 항목이 모두 빠지면 상품과 조합 항목의 축이 없고 계좌와 판의 항목의 축만 남는다', () => {
+  const cube = cubeOf({ ...ONE, plate: ['fee'] }, (_a, product) => (product === undefined ? valued(RATE) : UNKNOWN));
+
+  assert.deepStrictEqual(cube.axes.map(({ axis, plate }) => [axis, plate]), [['account', false], ['metric', true]]);
+});
+
+test('판이 없으면 판의 항목의 축이 없다', () => {
+  assert.deepStrictEqual(cubeOf(SMALL, () => valued(RATE)).axes.map(({ axis, plate }) => [axis, plate]), [['account', false], ['product', false], ['metric', false]]);
+});
+
+test('모든 축은 후보를 하나 이상 가지고 후보의 자리는 서로 다르다', () => {
+  for (const { axis, edges } of cubeOf(PLATED, () => valued(RATE)).axes) {
+    assert.ok(edges.length >= 1);
+    assert.equal(new Set(edges.map(({ from, to }) => `${from}|${to}`)).size, edges.length, `${axis} 축의 후보가 겹치지 않는다`);
+  }
+});
+
+test('화살표는 자기 축과 나란하고 축의 차례를 따라 첫 칸에서 마지막 칸까지 칸 반 개씩 더 뻗는다', () => {
+  const cube = cubeOf({ accounts: ['a', 'b', 'c'], products: ['p', 'q'], combination: ['m', 'n', 'o', 'r'], plate: ['fee', 'cap'] }, () => valued(RATE));
+  const first = (axis: Axis) => (axis.axis === 'account' ? [-1, 1] : [1, -1]);
+
+  for (const axis of cube.axes) {
+    const own = coordinateOf(axis.axis);
+    const counts = { account: 3, product: 2, metric: axis.plate ? 2 : 4 }[axis.axis];
+    for (const { from, to } of axis.edges) {
+      assert.deepStrictEqual([from[own], to[own]], first(axis).map((sign) => (sign * counts) / 2), `${axis.text} 화살표가 칸의 줄을 덮는다`);
+      for (const other of [0, 1, 2].filter((index) => index !== own)) assert.equal(from[other], to[other], `${axis.text} 화살표가 축과 나란하다`);
+    }
+  }
+});
+
+test('칸이 하나뿐인 축의 화살표도 한 칸 길이이다', () => {
+  const cube = cubeOf({ ...ONE, plate: ['fee'] }, () => valued(RATE));
+
+  for (const { text, edges } of cube.axes) {
+    for (const { from, to } of edges) assert.equal(Math.hypot(...from.map((value, i) => value - to[i]!)), 1, `${text} 화살표의 길이`);
+  }
+});
+
+test('후보의 방향은 한 축을 따르는 단위 벡터이고 화살표의 축과는 다른 축이다', () => {
+  for (const axis of cubeOf(PLATED, () => valued(RATE)).axes) {
+    for (const { away } of axis.edges) {
+      assert.equal(Math.hypot(...away), 1);
+      assert.equal(away.filter((part) => part !== 0).length, 1);
+      assert.equal(away[coordinateOf(axis.axis)], 0, `${axis.text} 의 방향이 화살표와 겹치지 않는다`);
+    }
+  }
+});
+
+test('모든 후보의 화살표는 칸들의 바깥에 놓이고 방향은 칸에서 멀어지는 쪽이다', () => {
+  const cube = cubeOf(PLATED, () => valued(RATE));
+
+  for (const axis of cube.axes) {
+    for (const { from, to, away } of axis.edges) {
+      const outward = away.findIndex((part) => part !== 0);
+      const sign = away[outward] ?? 0;
+      for (const end of [from, to]) {
+        for (const cell of cube.cells) assert.ok((end[outward]! - cell.at[outward]!) * sign > 0, `${axis.text} 가 칸의 바깥쪽이다`);
+      }
+    }
+  }
+});
+
+test('가장 먼저 쓸 후보는 계좌는 큐브 위, 상품과 조합 항목은 왼쪽, 판의 항목은 오른쪽이다', () => {
+  const cube = cubeOf(PLATED, () => valued(RATE));
+  const first = (axis: Axis['axis'], plate = false) => find(cube, axis, plate)?.edges[0].away.join();
+
+  assert.deepStrictEqual([first('account'), first('product'), first('metric'), first('metric', true)], ['0,1,0', '-1,0,0', '-1,0,0', '1,0,0']);
+});
+
+test('판의 항목의 후보는 모두 판의 높이에 놓이고 다른 축의 후보는 놓이지 않는다', () => {
+  const cube = cubeOf(PLATED, () => valued(RATE));
+  const plateY = cube.cells.find((cell) => cell.product === undefined)?.at[1];
+
+  assert.deepStrictEqual(
+    cube.axes.map(({ edges }) => edges.map(({ from }) => from[1] === plateY)),
+    [[false, false], [false, false, false, false], [false, false, false, false], [true, true]],
+  );
+});
+
+test('상품의 후보는 왼쪽 앞, 오른쪽 앞, 왼쪽 뒤, 오른쪽 뒤의 차례이다', () => {
+  const edges = find(cubeOf(PLATED, () => valued(RATE)), 'product')!.edges;
+
+  assert.deepStrictEqual(edges.map(({ away }) => away.join()), ['-1,0,0', '1,0,0', '-1,0,0', '1,0,0']);
+  const [a, b, c, d] = edges.map(({ from }) => from) as [Point, Point, Point, Point];
+  assert.ok(a[0] < 0 && a[2] > 0 && b[0] > 0 && b[2] === a[2] && c[0] === a[0] && c[2] < 0 && d[0] === b[0] && d[2] === c[2]);
+});
+
+test('계좌의 후보는 큐브 위의 뒤쪽 다음에 앞쪽이다', () => {
+  const [back, front] = find(cubeOf(PLATED, () => valued(RATE)), 'account')!.edges.map(({ from }) => from);
+
+  assert.ok(back![2] < 0 && front![2] > 0 && back![1] === front![1] && back![1] > 0);
+});
+
+test('조합 항목의 후보는 왼쪽 위, 오른쪽 아래, 오른쪽 위, 왼쪽 아래의 차례이다', () => {
+  const edges = find(cubeOf(PLATED, () => valued(RATE)), 'metric')!.edges;
+
+  assert.deepStrictEqual(edges.map(({ away }) => away.join()), ['-1,0,0', '1,0,0', '1,0,0', '-1,0,0']);
+  const [a, b, c, d] = edges.map(({ from }) => from) as [Point, Point, Point, Point];
+  assert.ok(a[0] < 0 && c[0] > 0 && b[0] > 0 && d[0] < 0);
+  assert.ok(a[1] > b[1] && c[1] === a[1] && d[1] === b[1]);
+});
+
+test('판의 항목의 후보는 판의 오른쪽 다음에 왼쪽이다', () => {
+  assert.deepStrictEqual(find(cubeOf(PLATED, () => valued(RATE)), 'metric', true)!.edges.map(({ away }) => away.join()), ['1,0,0', '-1,0,0']);
 });

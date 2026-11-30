@@ -30,4 +30,16 @@ for (const [name, cube] of cubes) {
     const keys = cube.cells.map((cell) => cell.at.join());
     assert.equal(new Set(keys).size, keys.length);
   });
+
+  test(`실제 데이터의 큐브(${name})의 모든 축의 후보는 유한하고 칸들의 바깥에 놓인다`, () => {
+    assert.ok(cube.axes.length > 0);
+    for (const { text, edges } of cube.axes) {
+      for (const { from, to, away } of edges) {
+        assert.ok([...from, ...to, ...away].every(Number.isFinite), `${text} 의 좌표가 유한하지 않다`);
+        const outward = away.findIndex((part) => part !== 0);
+        const sign = away[outward] ?? 0;
+        assert.ok(cube.cells.every((cell) => (from[outward]! - cell.at[outward]!) * sign > 0), `${text} 가 칸의 바깥에 있지 않다`);
+      }
+    }
+  });
 }
