@@ -165,7 +165,7 @@ fn product_fits(
 }
 
 /// The item with this ID, or `None` after reporting it as unknown.
-fn find<'m, T>(
+pub(crate) fn find<'m, T>(
     items: &'m [T],
     id_of: fn(&T) -> &str,
     kind: IdKind,

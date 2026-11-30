@@ -1,10 +1,10 @@
 use serde::Serialize;
 
-use crate::cell::{CellResult, Target, ValidCell, in_period, resolve, select};
+use crate::cell::{CellResult, Target, ValidCell, find, in_period, resolve, select};
 use crate::day::Day;
-use crate::error::{DateKey, QueryError};
+use crate::error::{DateKey, IdKind, QueryError, QueryProblem};
 use crate::rule::Rule;
-use crate::taxonomy::{Member, Scope, Taxonomy};
+use crate::taxonomy::{Member, Metric, Scope, Taxonomy};
 
 /// Many cells of one date, with the keys of the TypeScript engine's `grid`.
 pub struct GridQuery<'a> {
@@ -81,7 +81,22 @@ pub(crate) fn grid(
 ) -> Result<GridResult, QueryError> {
     let mut problems = Vec::new();
     let date = Day::check(DateKey::Date, query.date, &mut problems);
-    let Some(date) = date else {
+    if let Some(slice) = &query.slice {
+        check_slice(taxonomy, slice, &mut problems);
+    }
+    let given = query.accounts.unwrap_or_default();
+    for (index, id) in given.iter().enumerate() {
+        if !given.iter().take(index).any(|earlier| earlier == id) {
+            find(
+                taxonomy.accounts(),
+                Member::id,
+                IdKind::Account,
+                id,
+                &mut problems,
+            );
+        }
+    }
+    let (Some(date), true) = (date, problems.is_empty()) else {
         return Err(QueryError::new(problems));
     };
     let accounts: Vec<&Member> = taxonomy
@@ -154,4 +169,30 @@ fn in_effect(rules: &[Rule], account: &str, date: Day<'_>) -> bool {
     rules.iter().any(|rule| {
         !rule.pending && in_period(rule, date) && rule.accounts.iter().any(|id| id == account)
     })
+}
+
+fn check_slice(taxonomy: &Taxonomy, slice: &GridSlice<'_>, problems: &mut Vec<QueryProblem>) {
+    match slice.fixes() {
+        (Axis::Account, id) => {
+            find(
+                taxonomy.accounts(),
+                Member::id,
+                IdKind::Account,
+                id,
+                problems,
+            );
+        }
+        (Axis::Product, id) => {
+            find(
+                taxonomy.products(),
+                Member::id,
+                IdKind::Product,
+                id,
+                problems,
+            );
+        }
+        (Axis::Metric, id) => {
+            find(taxonomy.metrics(), Metric::id, IdKind::Metric, id, problems);
+        }
+    }
 }
