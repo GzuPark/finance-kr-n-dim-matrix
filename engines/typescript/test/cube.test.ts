@@ -347,3 +347,45 @@ test('축의 선은 비껴 놓인 방향마다 가장 바깥 칸의 중심에서
     }
   }
 });
+
+const EDGES_OF_BLOCKS: Axes = { accounts: ['a', 'b', 'c', 'd'], products: ['p', 'q', 'r'], combination: ['m', 'n', 'o'], plate: ['fee'] };
+const blockOnlyInside = (account: string, product: string | undefined, metric: string) =>
+  ['b', 'c'].includes(account) && ['p', 'q'].includes(product ?? '') && ['n', 'o'].includes(metric) ? valued(RATE) : stated('not_applicable');
+const edgesOf = (cube: Cube, axis: Axis['axis']) => find(cube, axis)!.edges.map(({ from, to }) => [from, to]);
+
+test('축의 선은 빈칸이 아니라 블록의 가장자리에서 정한 거리만큼 떨어져 놓인다', () => {
+  const cube = cubeOf(EDGES_OF_BLOCKS, blockOnlyInside);
+
+  assert.deepStrictEqual(edgesOf(cube, 'account'), [
+    [[-1, 1.7, 0], [1, 1.7, 0]],
+    [[-1, 1.7, 1], [1, 1.7, 1]],
+  ]);
+  assert.deepStrictEqual(edgesOf(cube, 'product'), [
+    [[-1.2, 1.5, 1], [-1.2, -0.5, 1]],
+    [[1.2, 1.5, 1], [1.2, -0.5, 1]],
+    [[-1.2, 1.5, 0], [-1.2, -0.5, 0]],
+    [[1.2, 1.5, 0], [1.2, -0.5, 0]],
+  ]);
+  assert.deepStrictEqual(edgesOf(cube, 'metric'), [
+    [[-1.2, 1.7, -0.5], [-1.2, 1.7, 1.5]],
+    [[1.2, 0, -0.5], [1.2, 0, 1.5]],
+    [[1.2, 1.7, -0.5], [1.2, 1.7, 1.5]],
+    [[-1.2, 0, -0.5], [-1.2, 0, 1.5]],
+  ]);
+});
+
+test('블록이 하나도 없으면 축의 선은 칸 전체를 기준으로 놓인다', () => {
+  const cube = cubeOf(EDGES_OF_BLOCKS, () => stated('not_applicable'));
+
+  assert.deepStrictEqual(edgesOf(cube, 'account')[0], [[-2, 1.7, -1], [2, 1.7, -1]]);
+  assert.deepStrictEqual(edgesOf(cube, 'product')[0], [[-2.2, 1.5, 1], [-2.2, -1.5, 1]]);
+  assert.deepStrictEqual(edgesOf(cube, 'metric')[1], [[2.2, -1, -1.5], [2.2, -1, 1.5]]);
+});
+
+test('조각을 꺼내도 판의 칸이 있어도 축의 선은 전체 큐브의 블록을 따른다', () => {
+  const whole = cubeOf(EDGES_OF_BLOCKS, blockOnlyInside).axes;
+
+  assert.deepStrictEqual(cubeOf(EDGES_OF_BLOCKS, blockOnlyInside, ON_A).axes, whole);
+  assert.deepStrictEqual(cubeOf(EDGES_OF_BLOCKS, blockOnlyInside, { mode: 'slice', axis: 'product', id: 'p' }).axes, whole);
+  assert.deepStrictEqual(cubeOf(EDGES_OF_BLOCKS, blockOnlyInside, { mode: 'slice', axis: 'metric', id: 'n' }).axes, whole);
+});
