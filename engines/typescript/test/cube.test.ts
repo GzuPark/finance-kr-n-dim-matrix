@@ -26,7 +26,7 @@ const SHOWN: readonly (readonly [string, CellResult, string])[] = [
 
 for (const [name, result, tone] of SHOWN) {
   test(`${name} 칸은 ${tone} 색의 블록이다`, () => {
-    assert.deepStrictEqual(onlyCell(result), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], dimmed: false, shape: 'block', tone });
+    assert.deepStrictEqual(onlyCell(result), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], dimmed: false, selected: false, shape: 'block', tone });
   });
 }
 
@@ -37,16 +37,16 @@ const EMPTY: readonly (readonly [string, CellResult])[] = [
 
 for (const [name, result] of EMPTY) {
   test(`${name} 칸은 빈칸이다`, () => {
-    assert.deepStrictEqual(onlyCell(result), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], dimmed: false, shape: 'empty' });
+    assert.deepStrictEqual(onlyCell(result), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], dimmed: false, selected: false, shape: 'empty' });
   });
 }
 
 test('정부안으로 정한 블록은 pending 색이다', () => {
-  assert.deepStrictEqual(onlyCell(valued(RATE, 'later'), true), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], dimmed: false, shape: 'block', tone: 'pending' });
+  assert.deepStrictEqual(onlyCell(valued(RATE, 'later'), true), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], dimmed: false, selected: false, shape: 'block', tone: 'pending' });
 });
 
 test('정부안으로 정한 비과세도 pending 색이다', () => {
-  assert.deepStrictEqual(onlyCell(stated('exempt', 'later'), true), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], dimmed: false, shape: 'block', tone: 'pending' });
+  assert.deepStrictEqual(onlyCell(stated('exempt', 'later'), true), { account: 'a', product: 'p', metric: 'm', at: [0, 0, 0], dimmed: false, selected: false, shape: 'block', tone: 'pending' });
 });
 
 test('정부안으로 정한 불가 칸은 빈칸 그대로이다', () => {
@@ -183,7 +183,7 @@ test('조합 칸이 먼저, 판의 칸이 나중에 나온다', () => {
 test('판의 칸에도 같은 모양과 색을 쓴다', () => {
   const cube = cubeOf({ ...ONE, plate: ['fee'] }, (_a, product) => (product === undefined ? stated('exempt') : valued(RATE)), ON_A);
 
-  assert.deepStrictEqual(cube.cells.at(-1), { account: 'a', metric: 'fee', at: [-2, plateY(1), 0], dimmed: false, shape: 'block', tone: 'exempt' });
+  assert.deepStrictEqual(cube.cells.at(-1), { account: 'a', metric: 'fee', at: [-2, plateY(1), 0], dimmed: false, selected: false, shape: 'block', tone: 'exempt' });
 });
 
 test('모든 칸이 규칙 없음인 계좌 단위 항목도 큐브에서 빠진다', () => {

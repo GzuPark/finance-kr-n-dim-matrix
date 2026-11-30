@@ -1,10 +1,11 @@
 import { isPending, QueryError } from '../query/index.ts';
 import type { CellQuery, CellResult, Entry, GridQuery, Matrix, QueryProblem } from '../query/index.ts';
 import { parseDecimal } from './decimal.ts';
-import type { CellDisplay, CellInput, CubeAxisName, CubeModel, CubeView, DisplayTable, Item, ItemValue, Slice } from './model.ts';
+import type { CellDisplay, CellInput, CellRef, CubeAxisName, CubeModel, CubeView, DisplayTable, Item, ItemValue, Slice } from './model.ts';
 import { layoutCube } from './cube.ts';
 import { readSlicing, readView } from './cube-view.ts';
 import { keepRuled } from './input.ts';
+import { markSelected } from './selection.ts';
 import { coordinateKey, fillSlice, planSlice } from './slice-table.ts';
 import type { Coordinate } from './slice-table.ts';
 import { reduceCell } from './reduce.ts';
@@ -30,6 +31,8 @@ export type TableQuery = Pick<DisplayQuery, 'date' | 'situation' | 'include_pend
 export type CubeQuery = Pick<GridQuery, 'date' | 'accounts' | 'include_pending'> & {
   /** Absent means the whole cube. */
   readonly view?: CubeView;
+  /** The cell to mark `selected`. One that no undimmed cell of the model has is selected nowhere, and is not an error. */
+  readonly selection?: CellRef;
 };
 
 /** The values of one slice of the cube, read for the same grid as `CubeQuery` and in a situation. */
@@ -202,20 +205,21 @@ export function createView(source: ViewSource): View {
       const display = (at: Coordinate): CellDisplay => reduceCell(toInput(results.get(coordinateKey(at))!), chosen);
       return fillSlice(plan, display, memberNames);
     },
-    cube({ date, accounts, include_pending, view }) {
+    cube({ date, accounts, include_pending, view, selection }) {
       const [grid, shown] = readBoth(() => readGrid({ date, accounts, include_pending }), () => readView(view));
       const slot = ({ result, ...at }: { account: string; product?: string; metric: string; result: CellResult }) => ({
         ...at,
         display: reduceCell(toInput(result), undefined),
         unknown: result.status === 'unknown',
       });
-      return layoutCube({
+      const model = layoutCube({
         accounts: grid.accounts,
         products: source.taxonomy.products.map(({ id }) => id),
         combination: grid.combination.map(slot),
         plate: grid.account.map(slot),
         names: memberNames,
       }, shown);
+      return { ...model, cells: markSelected(model.cells, selection) };
     },
   };
 }
