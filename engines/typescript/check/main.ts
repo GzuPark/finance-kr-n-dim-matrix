@@ -1,4 +1,4 @@
-import { createEngine, createMatrix } from '../src/index.ts';
+import { createEngine, createMatrix, QueryError } from '../src/index.ts';
 // The one non-public import. The example (#55) will need a public way to get these colours.
 import { TONE_COLOR } from '../src/renderer/palette.ts';
 import type { CubeHover, CubeTone } from '../src/index.ts';
@@ -26,12 +26,23 @@ function todayLocal(): string {
 
 const params = new URLSearchParams(location.search);
 const requested = params.get('date');
-const date = requested !== null && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : todayLocal();
+const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const matrix = createMatrix({ taxonomy: only(taxonomy), sources: only(sources), rules });
-const engine = createEngine(matrix, { date });
 
-const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+function engineOn(date: string | null) {
+  if (date === null) return createEngine(matrix, { date: todayLocal() });
+  try {
+    return createEngine(matrix, { date });
+  } catch (error) {
+    if (!(error instanceof QueryError)) throw error;
+    const note = element('note');
+    note.textContent = `?date=${date} 는 올바른 날짜가 아니어서 오늘로 봅니다`;
+    note.hidden = false;
+    return createEngine(matrix, { date: todayLocal() });
+  }
+}
+const engine = engineOn(requested);
 const canvas = element<HTMLCanvasElement>('canvas');
 const accountBox = element('accounts');
 const rotate = element<HTMLInputElement>('rotate');
