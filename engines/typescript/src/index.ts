@@ -33,8 +33,6 @@ export { createView } from './view/index.ts';
 export type {
   CellDisplay,
   CubeCell,
-  CubeLabel,
-  CubeLabelRun,
   CubeModel,
   CubeQuery,
   CubeTone,
@@ -42,7 +40,6 @@ export type {
   DisplayQuery,
   DisplayTable,
   DisplayTableCell,
-  LabelPlace,
   Point,
   SelectableSituation,
   TableQuery,

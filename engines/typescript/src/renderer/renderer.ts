@@ -7,10 +7,8 @@ import { boundsKey, startView } from './camera.ts';
 import { backgroundOf } from './background.ts';
 import { buildCells, cellExtent } from './cells.ts';
 import { disposeTree } from './dispose.ts';
-import { THEME_COLORS, appearanceOf } from './palette.ts';
+import { appearanceOf } from './palette.ts';
 import type { Appearance } from './palette.ts';
-import { buildLabels } from './labels.ts';
-import type { Labels } from './labels.ts';
 
 export type Renderer = {
   /** Replaces what is drawn. */
@@ -73,13 +71,11 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
   const scene = buildScene(gl, appearance);
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 1000);
   let drawn: Group | undefined;
-  let labels: Labels | undefined;
   let extent: readonly Point[] = [];
   let fittedTo: string | undefined;
   let disposed = false;
 
   const render = () => {
-    labels?.face(camera);
     gl.render(scene, camera);
   };
 
@@ -130,14 +126,9 @@ export function createRenderer(canvas: HTMLCanvasElement, options?: Appearance):
       show: (model) => {
         if (disposed) return;
         if (drawn !== undefined) disposeTree(drawn);
-        labels = buildLabels(
-          model.labels,
-          model.cells.filter(({ shape }) => shape === 'block').map(({ at }) => at),
-          THEME_COLORS[appearance.theme].label,
-        );
-        drawn = new Group().add(buildCells(model.cells), labels.group);
+        drawn = new Group().add(buildCells(model.cells));
         scene.add(drawn);
-        extent = [...cellExtent(model.cells), ...labels.extent];
+        extent = cellExtent(model.cells);
         const key = boundsKey(extent);
         if (key !== fittedTo) {
           fittedTo = key;

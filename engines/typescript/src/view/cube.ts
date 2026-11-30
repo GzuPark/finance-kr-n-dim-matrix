@@ -1,4 +1,4 @@
-import type { CellDisplay, CubeCell, CubeLabel, CubeLabelRun, CubeModel, CubeTone, DisplayKind, LabelPlace, Point } from './model.ts';
+import type { CellDisplay, CubeCell, CubeModel, CubeTone, DisplayKind } from './model.ts';
 
 /** One cell of the grid, already reduced to what it shows. */
 export type CubeSlot = {
@@ -78,55 +78,7 @@ export function layoutCube(input: CubeInput): CubeModel {
     ...combination.kept.map((slot) => cell(slot, down(products.indexOf(slot.product ?? ''), m), down(combination.metrics.indexOf(slot.metric), p))),
     ...plate.kept.map((slot) => cell(slot, plateY, down(plate.metrics.indexOf(slot.metric), plate.metrics.length))),
   ];
-  if (n === 0) return { accounts: [], cells: [], labels: [] };
+  if (n === 0) return { accounts: [], cells: [] };
 
-  const nameOf = (named: readonly Named[], id: string) => named.find((item) => item.id === id)?.name ?? id;
-  const label = (id: string, text: string, places: CubeLabel['places']): CubeLabel => ({ id, text, places });
-  const front = (p - 1) / 2;
-  const back = -front;
-  const right = (n - 1) / 2 + 1;
-  const left = -right;
-  const top = (m - 1) / 2;
-  const bottom = -top;
-  const [up, toLeft, toRight]: readonly [Point, Point, Point] = [[0, 1, 0], [-1, 0, 0], [1, 0, 0]];
-  const place = (at: Point, away: Point): LabelPlace => ({ at, away });
-  const runs: CubeLabelRun[] = [
-    {
-      axis: 'account',
-      labels: input.accounts.map(({ id, name }, i) => {
-        const x = across(i, n);
-        return label(id, name, [place([x, top + 1, back], up), place([x, top + 1, front], up)]);
-      }),
-    },
-    {
-      axis: 'product',
-      labels:
-        p === 0
-          ? []
-          : input.products.map(({ id, name }, j) => {
-              const y = down(j, m);
-              return label(id, name, [place([left, y, front], toLeft), place([right, y, front], toRight), place([left, y, back], toLeft), place([right, y, back], toRight)]);
-            }),
-    },
-    {
-      axis: 'metric',
-      labels: combination.metrics.map((id, k) => {
-        const z = down(k, p);
-        return label(id, nameOf(input.metrics, id), [
-          place([left, top + 1, z], toLeft),
-          place([right, bottom, z], toRight),
-          place([right, top + 1, z], toRight),
-          place([left, bottom, z], toLeft),
-        ]);
-      }),
-    },
-    {
-      axis: 'metric',
-      labels: plate.metrics.map((id, k) => {
-        const z = down(k, plate.metrics.length);
-        return label(id, nameOf(input.metrics, id), [place([right, plateY, z], toRight), place([left, plateY, z], toLeft)]);
-      }),
-    },
-  ];
-  return { accounts, cells, labels: runs.filter((run) => run.labels.length > 0) };
+  return { accounts, cells };
 }

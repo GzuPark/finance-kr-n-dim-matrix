@@ -10,25 +10,6 @@ export type ScreenPoint = readonly [number, number];
 export type Disc = { readonly center: ScreenPoint; readonly radius: number };
 type MutableDisc = { center: [number, number]; radius: number };
 
-/**
- * The line a text covers on the screen. It starts at `anchor`, which sits at `center` of the sprite, and runs
- * along the sprite's rotated x axis to the other end, `length` away. The result is written into `out`.
- */
-export function textSegment(
-  anchor: ScreenPoint,
-  center: readonly [number, number],
-  rotation: number,
-  length: number,
-  out: [[number, number], [number, number]] = [[0, 0], [0, 0]],
-): [[number, number], [number, number]] {
-  const reach = center[0] === 0 ? length : -length;
-  out[0][0] = anchor[0];
-  out[0][1] = anchor[1];
-  out[1][0] = anchor[0] + reach * Math.cos(rotation);
-  out[1][1] = anchor[1] + reach * Math.sin(rotation);
-  return out;
-}
-
 const inView = new Vector3();
 
 /**
