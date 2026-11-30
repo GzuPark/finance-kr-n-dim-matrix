@@ -76,7 +76,7 @@ impl<'m> Item<'m> {
             situation: rule
                 .and_then(|rule| rule.get("situation"))
                 .and_then(Value::as_str),
-            pending: rule.is_some_and(is_pending),
+            pending: matrix.pending(entry.rule_id()).unwrap_or(false),
             value: read_value(entry),
         }
     }
@@ -96,14 +96,6 @@ impl<'m> Item<'m> {
         self.component
             .is_some_and(|component| FOREIGN_COMPONENTS.contains(&component.id()))
     }
-}
-
-/// Whether a recorded rule is a proposal or a passed bill, CELL_VALUE.md
-/// "정부안".
-pub(crate) fn is_pending(rule: &Value) -> bool {
-    rule.get("legal_status")
-        .and_then(Value::as_str)
-        .is_some_and(|status| matches!(status, "proposed" | "passed"))
 }
 
 fn read_value(entry: &Entry) -> ItemValue<'_> {

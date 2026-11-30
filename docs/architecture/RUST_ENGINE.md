@@ -458,7 +458,7 @@ Situation::selectable(); // 화면에서 고를 수 있는 상황
 - `situation`은 문자열이 아니라 `Situation`으로 받습니다. 고를 수 없는 상황은 `Situation::parse`가 `UnselectableSituation`으로 알리므로, 계산에는 고를 수 있는 상황만 닿습니다. 데이터의 `situation`에 있어도 화면에서 고를 수 없는 값(`non_annuity_withdrawal`)은 같은 오류입니다. 칸 조회의 잘못된 입력은 그대로 `QueryError`입니다. 두 오류를 JS에서 함께 알리는 모양은 #116에서 정합니다.
 - 결과 `CellValue`는 `Blank`와 `Shown` 가운데 하나입니다. 각주와 `pending`은 `Shown`에만 있으므로 빈칸에 붙을 수 없습니다. `serde::Serialize`로 계약 사례와 같은 키를 냅니다. 없는 키는 적지 않습니다.
 - 계산 순서 6을 지나 살아 있는 건이 남으면 `None`입니다. 계산 순서 7과 8(#106, #107)이 이 칸에 답하고, #107에서 `Option`을 없앱니다.
-- 건의 규칙에서 `situation`과 `legal_status`는 `Matrix::rule`로 읽습니다. 정부안은 `legal_status`가 `proposed`나 `passed`인 규칙입니다. 조회 crate의 `is_pending`은 공개하지 않으므로 같은 판정을 `src/item.rs`에 한 번 더 둡니다.
+- 건의 규칙의 `situation`은 `Matrix::rule`로 읽습니다. 정부안인지는 `Matrix::pending(id)`로 묻습니다. 칸 조회가 고를 때 쓰는 `is_pending` 판정 그대로라, 고르기와 `pending` 표시가 어긋나지 않습니다.
 - 건은 읽을 때 `Item`으로 바꿉니다. 스키마가 허락하지 않는 상태나 값은 미확인으로 읽어 5번에서 뺍니다. 스키마를 통과한 데이터에서는 일어나지 않습니다.
 - 외국 세금의 세목(`foreign_withholding_tax`, `foreign_tax_credit`), 기준의 말, 상태의 한 마디, 고를 수 있는 상황은 CELL_VALUE.md가 이름을 부르는 값이라 소스에 적습니다. 계좌와 상품의 ID가 아니므로 REPOSITORY.md 규칙 5에 걸리지 않습니다.
 - 계약 사례 가운데 계산 순서 6까지로 정해지는 `display` 사례를 `tests/contract.rs`가 돌립니다. 기대 `kind`가 `blank`, `not_applicable`인 사례와, `eligibility`가 아닌 항목에서 `ineligible`인 사례입니다. `eligibility` 항목의 `불가`는 8번이 정하므로 #106에서 돌립니다.
