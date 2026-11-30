@@ -1,9 +1,8 @@
 use std::collections::BTreeMap;
-use std::collections::btree_map::Entry;
 
 use serde_json::Value;
 
-use crate::error::{DataError, DataProblem, Place};
+use crate::error::{DataError, DataProblem, IdKind, Place};
 use crate::taxonomy::Taxonomy;
 
 /// The files the caller read, as text. `rules` pairs a name the caller chose
@@ -21,6 +20,12 @@ pub struct Matrix {
 }
 
 const TAXONOMY_LISTS: [&str; 4] = ["accounts", "products", "metrics", "components"];
+const TAXONOMY_KINDS: [IdKind; 4] = [
+    IdKind::Account,
+    IdKind::Product,
+    IdKind::Metric,
+    IdKind::Component,
+];
 
 impl Matrix {
     pub fn new(input: &DatasetText<'_>) -> Result<Matrix, DataError> {
@@ -42,22 +47,33 @@ impl Matrix {
                     .map(|[items]| (*name, items))
             })
             .collect();
+        if let Some(lists) = &taxonomy {
+            for (kind, list) in TAXONOMY_KINDS.into_iter().zip(lists) {
+                problems.extend(duplicates(kind, list.iter().map(|item| ("taxonomy", item))));
+            }
+        }
+        if let Some([list]) = &source_list {
+            problems.extend(duplicates(
+                IdKind::Source,
+                list.iter().map(|item| ("sources", item)),
+            ));
+        }
+        problems.extend(duplicates(
+            IdKind::Rule,
+            rule_lists
+                .iter()
+                .flat_map(|(name, items)| items.iter().map(move |item| (*name, item))),
+        ));
         let (Some(taxonomy), Some([source_list]), true) =
             (taxonomy, source_list, problems.is_empty())
         else {
             return Err(DataError::new(problems));
         };
 
-        let mut rules = BTreeMap::new();
-        for (name, items) in rule_lists {
-            index(name, items, &mut rules)?;
-        }
-        let mut sources = BTreeMap::new();
-        index("sources", source_list, &mut sources)?;
         Ok(Matrix {
             taxonomy: Taxonomy::from_lists(taxonomy),
-            rules,
-            sources,
+            rules: by_id(rule_lists.into_iter().flat_map(|(_, items)| items)),
+            sources: by_id(source_list),
         })
     }
 
@@ -81,31 +97,40 @@ fn keep<T>(read: Result<T, Vec<DataProblem>>, problems: &mut Vec<DataProblem>) -
     read.map_err(|found| problems.extend(found)).ok()
 }
 
-/// Indexes items whose string `id` was already checked.
-fn index(
-    name: &str,
-    items: Vec<Value>,
-    by_id: &mut BTreeMap<String, Value>,
-) -> Result<(), DataError> {
-    for item in items {
-        let id = item
-            .get("id")
-            .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_owned();
-        match by_id.entry(id) {
-            Entry::Vacant(slot) => {
-                slot.insert(item);
-            }
-            Entry::Occupied(slot) => {
-                return Err(DataError::new(vec![DataProblem::Unreadable {
-                    input: name.to_owned(),
-                    message: format!("duplicate id {}", slot.key()),
-                }]));
-            }
-        }
+/// Items whose string `id` was already checked, keyed by that ID.
+fn by_id(items: impl IntoIterator<Item = Value>) -> BTreeMap<String, Value> {
+    items
+        .into_iter()
+        .map(|item| (id_of(&item).to_owned(), item))
+        .collect()
+}
+
+/// Each ID that appears more than once among `items`, with every input it
+/// appears in.
+fn duplicates<'a>(
+    kind: IdKind,
+    items: impl Iterator<Item = (&'a str, &'a Value)>,
+) -> Vec<DataProblem> {
+    let mut inputs: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+    for (input, item) in items {
+        inputs
+            .entry(id_of(item))
+            .or_default()
+            .push(input.to_owned());
     }
-    Ok(())
+    inputs
+        .into_iter()
+        .filter(|(_, found)| found.len() > 1)
+        .map(|(id, inputs)| DataProblem::DuplicateId {
+            kind,
+            id: id.to_owned(),
+            inputs,
+        })
+        .collect()
+}
+
+fn id_of(item: &Value) -> &str {
+    item.get("id").and_then(Value::as_str).unwrap_or_default()
 }
 
 /// Reads one file and takes out the lists under `keys`. Every item of a list

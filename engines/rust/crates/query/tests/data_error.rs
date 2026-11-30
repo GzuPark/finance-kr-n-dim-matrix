@@ -1,6 +1,6 @@
 mod support;
 
-use matrix_query::{DataProblem, DatasetText, Matrix, Place};
+use matrix_query::{DataProblem, DatasetText, IdKind, Matrix, Place};
 
 fn malformed(input: &str, place: Place) -> DataProblem {
     DataProblem::MalformedFile {
@@ -45,6 +45,73 @@ fn every_problem_of_every_input_is_reported_in_the_same_order_whatever_the_rule_
         input.rules = rules;
         assert_eq!(problems_of(&input), expected);
     }
+}
+
+fn duplicate(kind: IdKind, id: &str, inputs: &[&str]) -> DataProblem {
+    DataProblem::DuplicateId {
+        kind,
+        id: id.to_owned(),
+        inputs: inputs.iter().map(|input| (*input).to_owned()).collect(),
+    }
+}
+
+#[test]
+fn a_rule_id_in_two_files_names_both_files_in_either_order() {
+    let files = support::files("tests/contract/data").unwrap();
+    let a = r#"{"schema_version": 1, "rules": [{"id": "shared"}]}"#;
+    let b = r#"{"schema_version": 1, "rules": [{"id": "shared"}]}"#;
+
+    for rules in [
+        vec![("a.json", a), ("b.json", b)],
+        vec![("b.json", b), ("a.json", a)],
+    ] {
+        let mut input = files.input();
+        input.rules = rules;
+        assert_eq!(
+            problems_of(&input),
+            vec![duplicate(IdKind::Rule, "shared", &["a.json", "b.json"])]
+        );
+    }
+}
+
+#[test]
+fn ids_repeated_within_one_kind_are_duplicates_of_that_kind() {
+    let files = support::files("tests/contract/data").unwrap();
+    let mut input = files.input();
+    input.taxonomy = r#"{
+        "schema_version": 1,
+        "accounts": [{"id": "same", "name": "A"}, {"id": "same", "name": "B"}],
+        "products": [{"id": "same", "name": "P"}],
+        "metrics": [],
+        "components": []
+    }"#;
+    input.sources = r#"{"schema_version": 1, "sources": [{"id": "s"}, {"id": "s"}]}"#;
+    input.rules = vec![];
+
+    assert_eq!(
+        problems_of(&input),
+        vec![
+            duplicate(IdKind::Account, "same", &["taxonomy", "taxonomy"]),
+            duplicate(IdKind::Source, "s", &["sources", "sources"]),
+        ]
+    );
+}
+
+#[test]
+fn duplicates_among_readable_files_are_reported_next_to_other_problems() {
+    let files = support::files("tests/contract/data").unwrap();
+    let good = r#"{"schema_version": 1, "rules": [{"id": "shared"}]}"#;
+    let broken = r#"{"schema_version": 1, "rules": [{"id": "shared"}, {}]}"#;
+    let mut input = files.input();
+    input.rules = vec![("a.json", good), ("b.json", good), ("c.json", broken)];
+
+    assert_eq!(
+        problems_of(&input),
+        vec![
+            malformed("c.json", item("rules", 1)),
+            duplicate(IdKind::Rule, "shared", &["a.json", "b.json"]),
+        ]
+    );
 }
 
 #[test]

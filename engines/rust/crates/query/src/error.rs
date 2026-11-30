@@ -29,10 +29,24 @@ impl std::error::Error for DataError {}
 /// name the caller gave a rule file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DataProblem {
-    InvalidJson { input: String, message: String },
-    UnsupportedVersion { input: String },
-    MalformedFile { input: String, place: Place },
-    Unreadable { input: String, message: String },
+    InvalidJson {
+        input: String,
+        message: String,
+    },
+    UnsupportedVersion {
+        input: String,
+    },
+    MalformedFile {
+        input: String,
+        place: Place,
+    },
+    /// The same ID more than once within one kind. `inputs` has one entry
+    /// per occurrence, so an ID repeated inside one file names it twice.
+    DuplicateId {
+        kind: IdKind,
+        id: String,
+        inputs: Vec<String>,
+    },
 }
 
 impl fmt::Display for DataProblem {
@@ -51,7 +65,13 @@ impl fmt::Display for DataProblem {
                     write!(formatter, "{input}: {key}[{index}] cannot be read")
                 }
             },
-            DataProblem::Unreadable { input, message } => write!(formatter, "{input}: {message}"),
+            DataProblem::DuplicateId { kind, id, inputs } => {
+                write!(
+                    formatter,
+                    "{kind:?} id {id} appears in {}",
+                    inputs.join(", ")
+                )
+            }
         }
     }
 }
@@ -68,4 +88,15 @@ pub enum Place {
         key: String,
         index: usize,
     },
+}
+
+/// The kind of ID that must not repeat. Rule IDs must not repeat across files.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IdKind {
+    Account,
+    Product,
+    Metric,
+    Component,
+    Source,
+    Rule,
 }
