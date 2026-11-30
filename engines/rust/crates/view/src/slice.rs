@@ -1,12 +1,15 @@
+use std::collections::HashMap;
 use std::fmt;
 
 use matrix_query::{
-    GridQuery, GridSlice, Matrix, Member, Metric, QueryError, RuledMetricsQuery, Scope, Taxonomy,
+    CellResult, GridQuery, GridSlice, Matrix, Member, Metric, QueryError, RuledMetricsQuery, Scope,
+    Taxonomy,
 };
 use serde::Serialize;
 
+use crate::cell_value::{CellValue, value_of};
 use crate::situation::Situation;
-use crate::table::{MarkedCell, TableCell, TableQuery, table};
+use crate::table::{MarkedCell, TableCell, number};
 
 /// One slice of the cube, read for the same grid as the cube: the date, the
 /// accounts put in, and whether pending rules count.
@@ -346,17 +349,30 @@ pub fn slice(matrix: &Matrix, query: &SliceQuery<'_>) -> Result<Slice, SliceErro
             id: id.to_owned(),
         });
     }
-    let cells: Vec<TableCell<'_>> = plans.iter().flat_map(Plan::reading_order).collect();
-    let numbered = table(
-        matrix,
-        &TableQuery {
-            date: query.date,
-            situation: query.situation,
-            include_pending: query.include_pending,
-            include_unverified: false,
-            cells: &cells,
-        },
-    )?;
+    // The grid has already answered every cell of the slice, so each value
+    // comes from its answer instead of a second query.
+    let mut answers: HashMap<(&str, Option<&str>, &str), &CellResult> = HashMap::new();
+    for cell in grid.combination() {
+        answers.insert(
+            (cell.account(), Some(cell.product()), cell.metric()),
+            cell.result(),
+        );
+    }
+    for cell in grid.account() {
+        answers.insert((cell.account(), None, cell.metric()), cell.result());
+    }
+    let values = plans
+        .iter()
+        .flat_map(Plan::reading_order)
+        .map(|cell| {
+            let answer = answers.get(&(cell.account, cell.product, cell.metric));
+            debug_assert!(answer.is_some(), "the grid answers every cell of its slice");
+            answer.map_or(CellValue::Blank, |answer| {
+                value_of(matrix, answer, query.situation)
+            })
+        })
+        .collect();
+    let numbered = number(values);
     let member = |axis, id: &str| SliceMember {
         id: id.to_owned(),
         name: name_of(taxonomy, axis, id).unwrap_or(id).to_owned(),
