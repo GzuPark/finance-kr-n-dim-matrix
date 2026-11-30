@@ -23,7 +23,8 @@ fn query<'a>(account: &'a str, product: Option<&'a str>, metric: &'a str) -> Cel
 }
 
 fn answer(matrix: &Matrix, query: &CellQuery<'_>) -> Result<Value, String> {
-    serde_json::to_value(matrix.cell(query)).map_err(|error| error.to_string())
+    let result = matrix.cell(query).map_err(|error| format!("{error:?}"))?;
+    serde_json::to_value(result).map_err(|error| error.to_string())
 }
 
 #[test]
@@ -302,7 +303,9 @@ fn an_entry_can_be_read_without_serializing_it() {
     )])
     .unwrap();
 
-    let result = matrix.cell(&query("general", None, "sample_limit"));
+    let result = matrix
+        .cell(&query("general", None, "sample_limit"))
+        .unwrap();
     let entries = match &result {
         CellResult::Resolved { entries } => entries.as_slice(),
         _ => &[],

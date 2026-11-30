@@ -2,8 +2,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use crate::cell::{CellQuery, CellResult, resolve};
-use crate::error::{DataError, DataProblem, IdKind, Place};
+use crate::cell::{CellQuery, CellResult, ValidCell, resolve};
+use crate::error::{DataError, DataProblem, IdKind, Place, QueryError};
 use crate::rule::Rule;
 use crate::taxonomy::{Member, Taxonomy};
 
@@ -119,8 +119,9 @@ impl Matrix {
     }
 
     /// The rules that apply to one cell, as `docs/data/QUERY.md` selects them.
-    pub fn cell(&self, query: &CellQuery<'_>) -> CellResult {
-        resolve(self.rules.iter(), query)
+    /// A query the document calls 잘못된 입력 is a `QueryError` instead.
+    pub fn cell(&self, query: &CellQuery<'_>) -> Result<CellResult, QueryError> {
+        Ok(resolve(self.rules.iter(), &ValidCell::parse(query)?))
     }
 }
 

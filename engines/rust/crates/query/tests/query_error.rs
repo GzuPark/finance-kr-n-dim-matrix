@@ -1,0 +1,74 @@
+mod support;
+
+use matrix_query::{CellQuery, Matrix, QueryProblem};
+
+fn matrix() -> Result<Matrix, String> {
+    let files = support::files("tests/contract/data")?;
+    Matrix::new(&files.input()).map_err(|error| error.to_string())
+}
+
+fn query<'a>(
+    date: &'a str,
+    account: &'a str,
+    product: Option<&'a str>,
+    metric: &'a str,
+) -> CellQuery<'a> {
+    CellQuery {
+        date,
+        account,
+        product,
+        metric,
+        include_pending: false,
+        include_unverified: false,
+    }
+}
+
+fn problems(matrix: &Matrix, query: &CellQuery<'_>) -> Vec<QueryProblem> {
+    match matrix.cell(query) {
+        Ok(_) => Vec::new(),
+        Err(error) => error.problems().to_vec(),
+    }
+}
+
+fn invalid_date(date: &str) -> QueryProblem {
+    QueryProblem::InvalidDate {
+        date: date.to_owned(),
+    }
+}
+
+#[test]
+fn a_date_that_is_not_a_calendar_day_in_yyyy_mm_dd_is_an_invalid_date() {
+    let matrix = matrix().unwrap();
+
+    for date in [
+        "2025-02-30",
+        "2025-1-1",
+        "2025-04-31",
+        "2025-13-01",
+        "2025-00-10",
+        "2025-01-00",
+        "2025-01-32",
+        "20250101",
+        "2025-01-01T00:00",
+        " 2025-01-01",
+        "２０２５-01-01",
+        "",
+    ] {
+        assert_eq!(
+            problems(&matrix, &query(date, "general", None, "sample_limit")),
+            vec![invalid_date(date)],
+            "{date:?}"
+        );
+    }
+}
+
+#[test]
+fn february_29_is_a_date_only_in_a_leap_year() {
+    let matrix = matrix().unwrap();
+    let ask = |date| problems(&matrix, &query(date, "general", None, "sample_limit"));
+
+    assert_eq!(ask("2024-02-29"), vec![]);
+    assert_eq!(ask("2000-02-29"), vec![]);
+    assert_eq!(ask("1900-02-29"), vec![invalid_date("1900-02-29")]);
+    assert_eq!(ask("2025-02-29"), vec![invalid_date("2025-02-29")]);
+}
