@@ -19,10 +19,11 @@ export function chooseEdge(scores: readonly number[], previous: number | undefin
 }
 
 /**
- * How good an edge is, from its score against every block and its score against the undimmed blocks alone. The
- * first decides, and the second only breaks ties, so a line that cannot clear everything at least stays off the slice that is pulled out.
+ * How good an edge is. A place for the title comes first: a line without its title says nothing, while a thin line
+ * passing over a block still reads. Then the score against every block, and last the score against the undimmed
+ * blocks alone, so a line that cannot clear everything at least stays off the slice that is pulled out.
  */
-export const edgeRank = (all: 0 | 1 | 2, undimmed: 0 | 1 | 2): number => all * 3 + undimmed;
+export const edgeRank = (all: 0 | 1 | 2, undimmed: 0 | 1 | 2, titled = all === 2): number => (titled ? 9 : 0) + all * 3 + undimmed;
 
 /** What earlier axes already hold on the screen. */
 export type Placed = {
