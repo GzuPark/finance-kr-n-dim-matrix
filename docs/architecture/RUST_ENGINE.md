@@ -120,3 +120,57 @@ pub enum SceneEvent { Pick(Option<CellRef>), Hover(Option<HoverPoint>) }
 | 알림 | trait 없음 | 엔진은 밖을 부르지 않습니다. 아래 "엔진의 상태" |
 
 trait를 더하는 기준은 둘입니다. 구현이 둘 이상이거나, 테스트에서 바꿔 끼워야 하는 바깥(브라우저, GPU)일 때입니다. 둘 다 아니면 함수나 값으로 넘깁니다.
+
+## 엔진의 상태
+
+`matrix-engine`의 `Engine`이 상태를 값 하나로 가집니다.
+
+```rust
+pub struct EngineState {
+    date: Day,                  // 만들 때 정하고 바꾸지 않음
+    accounts: AccountSet,       // 분류의 순서, 중복 없음
+    view: CubeView,
+    selection: Option<CellRef>, // 지금 화면 모델에서 고를 수 있는 칸만
+    auto_rotate: bool,
+    front_locked: bool,         // 처음에는 true
+}
+
+/// 값 하나이므로 "단면 없는 정면"을 적을 수 없다.
+pub enum CubeView { Full, Slice(SliceRef), Front(SliceRef) }
+
+/// 축과 ID가 함께 다닌다.
+pub enum SliceRef { Account(AccountId), Product(ProductId), Metric(MetricId) }
+```
+
+- `CubeView`, `SliceRef`, `CellRef`는 화면 모델의 말이므로 `matrix-view`에 있고 엔진이 가져다 씁니다.
+- 조회일을 바꾸는 API와 정부안 포함을 켜는 API는 없습니다. TypeScript 엔진이 #53에서 보류한 것과 같고, #4의 comment에 이유가 있습니다.
+- 상태를 바꾸는 메서드는 모두 `Outcome`(`Changed` 또는 `Unchanged`)을 돌려줍니다. 같은 값으로 바꾸면 `Unchanged`입니다.
+- 상태를 바꾸는 곳은 `commit` 하나입니다. 검사를 통과한 뒤 다음 상태를 완전히 만들고(보기가 전체로 돌아가는 것, 선택이 지워지는 것 포함) 그다음에 한 번에 바꿉니다. 그래서 실패한 변경은 아무것도 바꾸지 않고, 계좌 변경 때문에 보기와 선택이 함께 바뀌어도 알림은 하나입니다.
+
+다시 계산하는 범위는 `commit`이 앞의 상태와 다음 상태를 견주어 한 곳에서 정합니다.
+
+| 바뀐 것 | 조회 결과와 남길 항목 | 화면 모델 | `Scene::apply` |
+|---|---|---|---|
+| 넣은 계좌 | 다시 계산 | 다시 계산 | 부름 |
+| 보기, 선택 | 그대로 | 다시 계산 | 부름 |
+| 자동 회전, 정면 회전 고정 | 그대로 | 그대로 | 부름 |
+| 없음 | 그대로 | 그대로 | 부르지 않음 |
+
+조회 결과와 화면 모델은 엔진만 가지고 상태에서 만들어집니다. 다른 곳에 사본이 없으므로 서로 어긋나지 않습니다.
+
+### 알림
+
+엔진은 밖을 부르지 않습니다. 알림의 듣는 쪽을 가지지 않고, 무엇이 바뀌었는지를 돌려줄 뿐입니다. JS의 듣는 쪽은 `matrix-wasm`이 가지고, 엔진의 메서드가 돌아오고 Rust의 빌림이 모두 풀린 뒤에 부릅니다. 이렇게 하면 세 가지가 구조로 지켜집니다.
+
+- 듣는 쪽이 던져도 상태는 이미 바뀐 뒤라 깨지지 않습니다.
+- 듣는 쪽 안에서 엔진을 다시 불러도 빌림이 겹치지 않아 panic하지 않습니다.
+- 실패한 변경은 `commit`에 닿지 않으므로 알림도 없습니다.
+
+`matrix-wasm`이 내보이는 메서드는 모두 `&self`를 받고, 안에서 `RefCell`을 짧게 빌립니다. wasm-bindgen은 `&mut self` 메서드를 부르는 동안 객체를 빌려 두므로, 그 사이 듣는 쪽이 같은 객체를 부르면 오류가 납니다. 듣는 쪽이 던진 예외는 `reportError`로 알리고 다른 듣는 쪽은 계속 부릅니다. 상태를 바꾼 쪽은 듣는 쪽의 예외를 받지 않습니다.
+
+| 상태 | 가진 곳 | 바꾸는 곳 |
+|---|---|---|
+| 합친 데이터 | `matrix-query`의 `Matrix`. 만든 뒤 바뀌지 않음 | 없음 |
+| 엔진의 상태, 조회 결과, 화면 모델 | `matrix-engine`의 `Engine` | `commit` |
+| GPU 자원, 카메라, 움직임, 포인터 | `matrix-render`의 `Scene` 구현 | 그 구현 |
+| JS의 듣는 쪽 | `matrix-wasm`의 `Engine` | 알림 받기와 멈추기 |
