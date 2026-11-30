@@ -52,6 +52,12 @@ pub enum DataProblem {
         rule: String,
         component: String,
     },
+    /// A rate the engine cannot compute with exactly: more places than it
+    /// keeps, too large to hold, or not written as a rate.
+    UnsupportedRate {
+        input: String,
+        rule: String,
+    },
 }
 
 impl fmt::Display for DataProblem {
@@ -84,6 +90,10 @@ impl fmt::Display for DataProblem {
             } => write!(
                 formatter,
                 "{input}: rule {rule} uses component {component}, which the taxonomy lacks"
+            ),
+            DataProblem::UnsupportedRate { input, rule } => write!(
+                formatter,
+                "{input}: rule {rule} has a rate the engine cannot compute exactly"
             ),
         }
     }

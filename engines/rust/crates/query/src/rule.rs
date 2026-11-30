@@ -42,6 +42,18 @@ impl Outcome {
 }
 
 impl Rule {
+    /// The text of a rate value, or `""` for a rate value without one, so a
+    /// rate never goes unchecked. `None` for any other value or a state.
+    pub(crate) fn rate_text(&self) -> Option<&str> {
+        let value = self.outcome.value()?;
+        (value.get("type")?.as_str()? == "rate").then(|| {
+            value
+                .get("rate")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+        })
+    }
+
     /// Reads a recorded rule, only if every field a query reads has its type.
     pub(crate) fn read(recorded: Value) -> Option<Rule> {
         let state = text(&recorded, "state")?;
