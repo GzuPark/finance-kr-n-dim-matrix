@@ -78,7 +78,8 @@ function buildScene(gl: WebGLRenderer, { theme, background }: Required<Appearanc
   const room = new RoomEnvironment();
   scene.environment = pmrem.fromScene(room, 0.04).texture;
   scene.environmentIntensity = ENVIRONMENT_INTENSITY;
-  room.dispose();
+  // RoomEnvironment.dispose frees the geometries and materials but not its InstancedMesh's instance buffer.
+  disposeTree(room);
   pmrem.dispose();
   scene.add(new AmbientLight(0xffffff, 0.35));
   const key = new DirectionalLight(0xffe3c4, 1.2);
