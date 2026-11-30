@@ -1,8 +1,10 @@
+#[derive(serde::Deserialize)]
 pub struct Metadata {
     pub packages: Vec<Package>,
     pub workspace_members: Vec<String>,
 }
 
+#[derive(serde::Deserialize)]
 pub struct Package {
     pub id: String,
     pub name: String,
