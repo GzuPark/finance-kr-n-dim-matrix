@@ -241,3 +241,27 @@ test('reading the cube survives a setter that calls the engine while the object 
   assert.ok(called);
   assert.deepEqual(engine.state.accounts, [taxonomyAccounts[0]]);
 });
+
+test('each listener is told with a state of its own', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const told = [];
+  engine.subscribe((state) => state.accounts.push('changed by a listener'));
+  engine.subscribe((state) => told.push(state.accounts));
+
+  engine.setAccounts([taxonomyAccounts[0]]);
+
+  assert.deepEqual(told, [[taxonomyAccounts[0]]]);
+});
+
+test('changes made by a listener are told after the change being told, in order', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const told = [];
+  engine.subscribe((state) => {
+    if (state.accounts.length === 1) engine.setAccounts(taxonomyAccounts.slice(0, 2));
+  });
+  engine.subscribe((state) => told.push(state.accounts));
+
+  engine.setAccounts([taxonomyAccounts[0]]);
+
+  assert.deepEqual(told, [[taxonomyAccounts[0]], taxonomyAccounts.slice(0, 2)]);
+});
