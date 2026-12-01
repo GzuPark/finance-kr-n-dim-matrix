@@ -119,6 +119,7 @@ dependencies = [
  "matrix-query",
  "serde",
  "serde_json",
+ "ts-rs",
 ]
 
 [[package]]

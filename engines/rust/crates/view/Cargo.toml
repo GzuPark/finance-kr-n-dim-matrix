@@ -11,3 +11,8 @@ workspace = true
 serde = { version = "1.0.229", default-features = false, features = ["derive", "std"] }
 matrix-query = { path = "../query" }
 serde_json = { version = "1.0.154", default-features = false, features = ["std"] }
+ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] }
+
+[features]
+# TypeScript declarations of the screen model, for matrix-wasm. RUST_ENGINE.md "TypeScript 타입".
+ts = ["dep:ts-rs"]

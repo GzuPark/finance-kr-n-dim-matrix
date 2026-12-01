@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use matrix_query::{CellResult, GridQuery, Matrix, RuledMetricsQuery};
+use serde::Serialize;
 
 use crate::cell_value::{CellValue, Kind, value_of};
 use crate::item::ShownState;
@@ -52,20 +53,28 @@ impl SliceRef {
 }
 
 /// Where and how to draw every cell of the whole cube. DISPLAY.md "3D 큐브".
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct CubeModel {
     accounts: Vec<String>,
     cells: Vec<CubeCell>,
     sliceable: Sliceable,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     focus: Option<Focus>,
     headers: Vec<Header>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     frame: Option<Frame>,
+    /// The axes drawn along the frame, kept with the frame they follow.
+    axes: Vec<Axis>,
 }
 
 /// The box the frame is drawn on, in units of `CELL`: the span of the
 /// centres of the drawn blocks, widened by `FRAME_MARGIN` every way.
 /// DISPLAY.md "칸의 모양과 색".
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Frame {
     low: [i32; 3],
     high: [i32; 3],
@@ -100,7 +109,8 @@ impl Frame {
 }
 
 /// The name of one row or column of a front view.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Header {
     axis: Axis,
     id: String,
@@ -137,12 +147,15 @@ impl Header {
 
 /// Where the viewer stands to face the slice of a front view, in units of
 /// `CELL`. DISPLAY.md "단면 분리".
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Focus {
     low: [i32; 3],
     high: [i32; 3],
     toward: [i32; 3],
     up: [i32; 3],
+    width: i32,
+    height: i32,
 }
 
 impl Focus {
@@ -160,11 +173,19 @@ impl Focus {
         let (low, high) = cells.iter().fold((first, first), |(low, high), cell| {
             (zip(low, cell.at, i32::min), zip(high, cell.at, i32::max))
         });
+        let extent = |direction: [i32; 3]| {
+            dot(high, direction)
+                .saturating_sub(dot(low, direction))
+                .saturating_abs()
+                .saturating_add(CELL)
+        };
         Some(Focus {
             low,
             high,
             toward,
             up,
+            width: extent(cross(up, toward)),
+            height: extent(up),
         })
     }
 
@@ -193,26 +214,20 @@ impl Focus {
     /// span covers the cells only: the headers stand one cell outside them,
     /// so a camera that fits the face has to take `CubeModel::headers` in.
     pub fn width(&self) -> i32 {
-        self.extent(cross(self.up, self.toward))
+        self.width
     }
 
     /// How far the slice's cells reach along the screen's up, edge to edge,
     /// without the headers as `width` says.
     pub fn height(&self) -> i32 {
-        self.extent(self.up)
-    }
-
-    fn extent(&self, direction: [i32; 3]) -> i32 {
-        dot(self.high, direction)
-            .saturating_sub(dot(self.low, direction))
-            .saturating_abs()
-            .saturating_add(CELL)
+        self.height
     }
 }
 
 /// The IDs a slice can be taken at, per axis. Every list of slices to choose
 /// from reads this one.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Sliceable {
     account: Vec<String>,
     product: Vec<String>,
@@ -249,26 +264,38 @@ impl Sliceable {
 }
 
 /// One cell of the cube, in the order account, product, metric.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct CubeCell {
     account: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     product: Option<String>,
     metric: String,
     at: [i32; 3],
     look: Look,
     dimmed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(
+        feature = "ts",
+        ts(optional, as = "Option<crate::table::MarkedCellShape>")
+    )]
     label: Option<MarkedCell>,
 }
 
 /// What a cell is drawn as. An empty cell draws nothing, so it has no tone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(tag = "shape", content = "tone", rename_all = "snake_case")]
 pub enum Look {
     Empty,
     Block(Tone),
 }
 
 /// The name of a block's colour. The renderer holds the colours.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
 pub enum Tone {
     Value,
     Exempt,
@@ -341,10 +368,7 @@ impl CubeModel {
     /// The axes drawn along the frame, in the order account, product,
     /// metric. Empty when there is no frame to draw them on.
     pub fn axes(&self) -> &[Axis] {
-        match self.frame {
-            Some(_) => &[Axis::Account, Axis::Product, Axis::Metric],
-            None => &[],
-        }
+        &self.axes
     }
 }
 
@@ -531,6 +555,10 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
         sliceable: Sliceable::of(&shape),
         focus,
         headers,
+        axes: match frame {
+            Some(_) => vec![Axis::Account, Axis::Product, Axis::Metric],
+            None => Vec::new(),
+        },
         frame,
     })
 }

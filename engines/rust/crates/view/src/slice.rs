@@ -25,6 +25,7 @@ pub struct SliceQuery<'a> {
 
 /// An axis of the cube.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "snake_case")]
 pub enum Axis {
     Account,

@@ -16,5 +16,8 @@ pub use cube::{
 };
 pub use situation::{Situation, UnselectableSituation};
 pub use slice::{Axis, Slice, SliceError, SliceMember, SliceQuery, SliceTable, slice};
+/// The declaration of the shape a `MarkedCell` serializes to.
+#[cfg(feature = "ts")]
+pub use table::MarkedCellShape;
 pub use table::{MarkedCell, Table, TableCell, TableQuery, table};
 pub use text::{amount_text, duration_text, percent_range_text, percent_text};
