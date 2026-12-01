@@ -23,9 +23,12 @@ pub enum Change {
 }
 
 impl Gesture {
-    /// Pointer `id` comes down at `at`. A third pointer is left out.
+    /// Pointer `id` comes down at `at`. A pointer already down, whose going
+    /// up was missed, starts again from `at`. A third pointer is left out.
     pub fn pressed(&mut self, id: i32, at: [f32; 2]) {
-        if self.pointers.len() < 2 && !self.pointers.iter().any(|(each, _)| *each == id) {
+        if let Some((_, last)) = self.pointers.iter_mut().find(|(each, _)| *each == id) {
+            *last = at;
+        } else if self.pointers.len() < 2 {
             self.pointers.push((id, at));
         }
     }
@@ -37,8 +40,14 @@ impl Gesture {
     }
 
     /// Pointer `id` moves to `at`: one pointer turns, two zoom by how much
-    /// the gap between them shrinks. Spreading them apart comes closer.
-    pub fn moved(&mut self, id: i32, at: [f32; 2]) -> Option<Change> {
+    /// the gap between them shrinks. Spreading them apart comes closer. A
+    /// pointer no longer `held` down, as a mouse whose button went up where
+    /// its going up was missed, is let go and changes nothing.
+    pub fn moved(&mut self, id: i32, at: [f32; 2], held: bool) -> Option<Change> {
+        if !held {
+            self.released(id);
+            return None;
+        }
         let gap_before = self.gap();
         let (_, last) = self.pointers.iter_mut().find(|(each, _)| *each == id)?;
         let [x, y] = *last;

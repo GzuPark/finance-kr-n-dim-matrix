@@ -160,7 +160,7 @@ impl Controls {
         drawing: &Rc<RefCell<Drawing>>,
     ) -> Result<Controls, JsValue> {
         type Handler = fn(&mut Drawing, &Event);
-        let handlers: [(&'static str, Handler); 5] = [
+        let handlers: [(&'static str, Handler); 6] = [
             ("pointerdown", |drawing, event| {
                 drawing.pressed(event.unchecked_ref())
             }),
@@ -171,6 +171,9 @@ impl Controls {
                 drawing.released(event.unchecked_ref())
             }),
             ("pointercancel", |drawing, event| {
+                drawing.released(event.unchecked_ref())
+            }),
+            ("lostpointercapture", |drawing, event| {
                 drawing.released(event.unchecked_ref())
             }),
             ("wheel", |drawing, event| {
@@ -236,7 +239,10 @@ impl Drawing {
     }
 
     fn pointer_moved(&mut self, event: &PointerEvent) {
-        let Some(change) = self.gesture.moved(event.pointer_id(), client(event)) else {
+        // A mouse moves with its button up after a release the canvas missed,
+        // or with only another button held after a chord.
+        let held = event.pointer_type() != "mouse" || event.buttons() & 1 != 0;
+        let Some(change) = self.gesture.moved(event.pointer_id(), client(event), held) else {
             return;
         };
         self.camera = match change {
