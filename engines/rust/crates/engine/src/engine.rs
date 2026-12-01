@@ -2,8 +2,10 @@ use std::rc::Rc;
 
 use serde::Serialize;
 
-use matrix_query::Matrix;
-use matrix_view::{CubeModel, CubeQuery, CubeView, SliceError, cube};
+use matrix_query::{GridSlice, Matrix};
+use matrix_view::{
+    CubeModel, CubeQuery, CubeView, Situation, Slice, SliceError, SliceQuery, SliceRef, cube,
+};
 
 use crate::scene::{Scene, SceneInput};
 
@@ -109,6 +111,31 @@ impl Engine {
         self.set_view(back_of(&self.state.view))
     }
 
+    /// The values of the slice looked at, on the state's date and accounts,
+    /// read in `situation`. The whole cube has none.
+    pub fn slice(&self, situation: Option<Situation>) -> Result<Option<Slice>, SliceError> {
+        let (CubeView::Slice(shown) | CubeView::Front(shown)) = &self.state.view else {
+            return Ok(None);
+        };
+        let accounts = self
+            .state
+            .accounts
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        matrix_view::slice(
+            &self.matrix,
+            &SliceQuery {
+                date: &self.state.date,
+                accounts: Some(&accounts),
+                slice: grid_slice(shown),
+                situation,
+                include_pending: false,
+            },
+        )
+        .map(Some)
+    }
+
     /// Draws with `scene` from now on, starting with the cube as it is. A
     /// scene attached before replaces the one before.
     pub fn attach(&mut self, scene: Box<dyn Scene>) {
@@ -162,6 +189,14 @@ fn back_of(view: &CubeView) -> CubeView {
     match view {
         CubeView::Full | CubeView::Slice(_) => CubeView::Full,
         CubeView::Front(slice) => CubeView::Slice(slice.clone()),
+    }
+}
+
+fn grid_slice(slice: &SliceRef) -> GridSlice<'_> {
+    match slice {
+        SliceRef::Account(id) => GridSlice::Account(id),
+        SliceRef::Product(id) => GridSlice::Product(id),
+        SliceRef::Metric(id) => GridSlice::Metric(id),
     }
 }
 

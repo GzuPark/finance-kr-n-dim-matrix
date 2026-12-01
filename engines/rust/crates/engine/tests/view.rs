@@ -1,7 +1,10 @@
 mod support;
 
 use matrix_engine::{Engine, Outcome};
-use matrix_view::{CubeModel, CubeQuery, CubeView, SliceError, SliceRef, cube};
+use matrix_query::GridSlice;
+use matrix_view::{
+    CubeModel, CubeQuery, CubeView, Situation, Slice, SliceError, SliceQuery, SliceRef, cube,
+};
 use support::{DATE, matrix};
 
 fn account(id: &str) -> SliceRef {
@@ -226,4 +229,90 @@ fn an_unknown_account_changes_neither_the_accounts_nor_the_view() {
 
     assert!(engine.set_accounts(&["pension", "nowhere"]).is_err());
     assert_eq!((engine.state().clone(), engine.model().clone()), before);
+}
+
+/// The values of `slice` of the default accounts on the tests' date.
+fn values_of(slice: GridSlice<'_>, situation: Option<Situation>) -> Result<Slice, String> {
+    let matrix = matrix()?;
+    matrix_view::slice(
+        &matrix,
+        &SliceQuery {
+            date: DATE,
+            accounts: None,
+            slice,
+            situation,
+            include_pending: false,
+        },
+    )
+    .map_err(|error| error.to_string())
+}
+
+#[test]
+fn the_whole_cube_has_no_slice_values() {
+    let engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    assert_eq!(engine.slice(None).unwrap(), None);
+}
+
+#[test]
+fn a_slice_gives_its_values() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    engine
+        .set_view(CubeView::Slice(account("pension")))
+        .unwrap();
+
+    assert_eq!(
+        engine.slice(None).unwrap(),
+        Some(values_of(GridSlice::Account("pension"), None).unwrap())
+    );
+}
+
+#[test]
+fn the_front_gives_the_values_of_its_slice() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    engine
+        .set_view(CubeView::Front(SliceRef::Product("bond".to_owned())))
+        .unwrap();
+
+    assert_eq!(
+        engine.slice(None).unwrap(),
+        Some(values_of(GridSlice::Product("bond"), None).unwrap())
+    );
+}
+
+#[test]
+fn the_slice_values_are_read_in_the_chosen_situation() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    engine
+        .set_view(CubeView::Slice(SliceRef::Product("bond".to_owned())))
+        .unwrap();
+    let chosen = Some(Situation::PensionOverThresholdSeparate);
+
+    let values = engine.slice(chosen).unwrap();
+
+    assert_eq!(
+        values,
+        Some(values_of(GridSlice::Product("bond"), chosen).unwrap())
+    );
+    assert_ne!(values, engine.slice(None).unwrap());
+}
+
+#[test]
+fn the_slice_values_are_of_the_accounts_put_in() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    engine.set_accounts(&["pension"]).unwrap();
+    engine
+        .set_view(CubeView::Slice(SliceRef::Product("bond".to_owned())))
+        .unwrap();
+
+    let values = engine.slice(None).unwrap().unwrap();
+
+    let columns: Vec<&str> = values
+        .combination()
+        .unwrap()
+        .columns()
+        .iter()
+        .map(|column| column.id())
+        .collect();
+    assert_eq!(columns, ["pension"]);
 }
