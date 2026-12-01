@@ -490,3 +490,16 @@ fn a_front_cell_without_a_block_still_shows_its_text() {
     assert_eq!(cell.look(), Look::Empty);
     assert_eq!(cell.label().map(|label| label.value().text()), Some("—"));
 }
+
+/// The renderer's camera has no roll: seen from the side, its up is the
+/// vertical. RUST_ENGINE.md "정면 보기의 시점과 회전 잠금".
+#[test]
+fn a_front_seen_from_the_side_has_the_vertical_as_its_up() {
+    for slice in slices() {
+        let (_, _, toward, up, _, _) = focus_of(slice.clone()).unwrap();
+        let [_, upward, _] = toward;
+        if upward == 0 {
+            assert_eq!(up, [0, 1, 0], "{slice:?}");
+        }
+    }
+}

@@ -148,6 +148,9 @@ impl Camera {
     /// The camera facing `face` head on, its up up, as close as it can
     /// while the whole face is on a canvas of `aspect`. Looking straight
     /// down or up, the angle around the vertical is taken from `face.up`.
+    /// The camera has no roll, so a face seen from the side must have the
+    /// vertical as its up; `tests/cube_front.rs` of `matrix-view` holds
+    /// every front to that.
     pub fn facing(aspect: f32, face: &Face) -> Camera {
         let [x, y, z] = normalize(face.toward);
         let polar = y.clamp(-1.0, 1.0).acos();
