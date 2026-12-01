@@ -433,10 +433,19 @@ test('a filled background clears to the opaque backdrop of its theme, darker in 
   assert.ok(lightness(dark) < lightness(light));
 });
 
+test('a theme or background given as null is the default, as the TypeScript engine takes it', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const { canvas, clears } = clearing();
+
+  engine.attach(canvas, { theme: null, background: null });
+
+  assert.deepEqual(clears.at(-1), [0, 0, 0, 0]);
+});
+
 test('a look that is not an object is an invalid argument', () => {
   const engine = new Engine(new Matrix(data), { date });
 
-  for (const given of ['dark', 1, true]) {
+  for (const given of ['dark', 1, true, () => ({ theme: 'light' })]) {
     assert.deepEqual(thrown(() => engine.attach(fromAnotherRealm(), given)), {
       name: 'QueryError',
       problems: [{ code: 'invalid_argument', key: 'appearance', expected: 'object' }],
