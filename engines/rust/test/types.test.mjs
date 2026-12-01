@@ -46,7 +46,7 @@ test('the engine declares its options, state, cube, and listener by type', () =>
   assert.match(main, /setAccounts\(accounts: string\[\]\): void;/);
   assert.match(main, /setView\(view: CubeView\): void;/);
   assert.match(main, /back\(\): void;/);
-  assert.match(main, /select\(cell: CellRef \| undefined\): void;/);
+  assert.match(main, /select\(cell: CellRef \| null \| undefined\): void;/);
   assert.match(main, /slice\(options\?: SliceOptions \| null\): Slice \| undefined;/);
   assert.match(main, /subscribe\(listener: \(state: EngineState\) => void\): \(\) => void;/);
   assert.match(main, /dispose\(\): void;/);
