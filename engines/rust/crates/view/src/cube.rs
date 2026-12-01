@@ -1,4 +1,6 @@
-use matrix_query::{GridQuery, Matrix, QueryError, RuledMetricsQuery, Scope};
+use std::collections::HashMap;
+
+use matrix_query::{CellResult, GridQuery, Matrix, QueryError, RuledMetricsQuery, Scope};
 
 use crate::cell_value::{CellValue, Kind, value_of};
 use crate::item::ShownState;
@@ -131,6 +133,8 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, QueryEr
         include_unverified: false,
     })?;
     let taxonomy = matrix.taxonomy();
+    // The cube's metrics are those asked per account and product; metrics
+    // asked per account have no place on the product axis.
     let metrics: Vec<&str> = taxonomy
         .metrics()
         .iter()
@@ -143,30 +147,38 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, QueryEr
         .map(|product| product.id())
         .collect();
     let accounts = grid.accounts();
-    let place = |ids: &[&str], id: &str| {
-        let index = ids
-            .iter()
-            .position(|known| *known == id)
-            .unwrap_or_default();
-        offset(index, ids.len())
-    };
-    let account_ids: Vec<&str> = accounts.iter().map(String::as_str).collect();
-    let cells = grid
+    let answers: HashMap<(&str, &str, &str), &CellResult> = grid
         .combination()
         .iter()
-        .filter(|cell| metrics.contains(&cell.metric()))
-        .map(|cell| CubeCell {
-            account: cell.account().to_owned(),
-            product: cell.product().to_owned(),
-            metric: cell.metric().to_owned(),
-            at: [
-                place(&account_ids, cell.account()),
-                -place(&products, cell.product()),
-                place(&metrics, cell.metric()),
-            ],
-            look: Look::of(&value_of(matrix, cell.result(), None)),
+        .map(|cell| {
+            (
+                (cell.account(), cell.product(), cell.metric()),
+                cell.result(),
+            )
         })
         .collect();
+    let mut cells = Vec::with_capacity(accounts.len() * products.len() * metrics.len());
+    for (account_index, account) in accounts.iter().enumerate() {
+        for (product_index, product) in products.iter().enumerate() {
+            for (metric_index, metric) in metrics.iter().enumerate() {
+                let answer = answers.get(&(account.as_str(), *product, *metric));
+                debug_assert!(answer.is_some(), "the grid answers every cell of the cube");
+                let value =
+                    answer.map_or(CellValue::Blank, |answer| value_of(matrix, answer, None));
+                cells.push(CubeCell {
+                    account: account.clone(),
+                    product: (*product).to_owned(),
+                    metric: (*metric).to_owned(),
+                    at: [
+                        offset(account_index, accounts.len()),
+                        -offset(product_index, products.len()),
+                        offset(metric_index, metrics.len()),
+                    ],
+                    look: Look::of(&value),
+                });
+            }
+        }
+    }
     Ok(CubeModel {
         accounts: accounts.to_vec(),
         cells,
