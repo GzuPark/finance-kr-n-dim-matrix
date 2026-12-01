@@ -177,6 +177,31 @@ pub enum SliceRef { Account(AccountId), Product(ProductId), Metric(MetricId) }
 | GPU 자원, 카메라, 움직임, 포인터 | `matrix-render`의 `Scene` 구현 | 그 구현 |
 | JS의 듣는 쪽 | `matrix-wasm`의 `Engine` | 알림 받기와 멈추기 |
 
+### 만든 것
+
+이슈 [#114](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/114)에서 `matrix-engine` crate를 만들었습니다. 위의 결정 가운데 canvas 없이 만들고, 넣을 계좌를 바꾸고, 바뀐 것을 알리는 데까지입니다.
+
+```rust
+let mut engine = Engine::new(Rc::clone(&matrix), "2026-01-01")?; // 기본 계좌
+engine.state();                          // EngineState: date(), accounts()
+engine.model();                          // 지금 큐브의 화면 모델
+engine.set_accounts(&["general"])?;      // Outcome::Changed 또는 Unchanged
+engine.attach(Box::new(scene));          // 붙이면 지금의 그림을 바로 넘김
+```
+
+- `Engine::new`는 `Rc<Matrix>`와 조회일을 받습니다. 처음 넣는 계좌는 #102의 기본 선택입니다. 날짜가 틀리면 `SliceError::Query`입니다.
+- `set_accounts`는 받은 계좌를 분류의 순서로, 겹치지 않게 넣습니다. 순서만 다르거나 겹친 같은 계좌는 `Unchanged`입니다. 분류에 없는 계좌는 `SliceError::Query`이고 상태, 화면 모델, 그림이 모두 그대로입니다.
+- 상태를 바꾸는 곳은 `commit` 하나입니다. 다음 상태와 화면 모델을 모두 만든 뒤에 부르므로 실패한 변경은 닿지 않습니다. 같은 상태면 `Unchanged`를 돌려주고 아무것도 하지 않습니다. 바뀌면 상태와 화면 모델을 함께 바꾸고 붙은 `Scene`의 `apply`를 부른 뒤 `Changed`를 돌려줍니다.
+- 오류는 `matrix-view`의 `SliceError`입니다. 보기를 바꾸는 #118에서 `NotInCube`도 같은 길로 나오기 때문입니다.
+- 테스트는 `engines/rust`에서 `cargo test -p matrix-engine`입니다. `tests/engine.rs`가 만들기, 계좌 바꾸기, 같은 값, 실패한 변경을, `tests/scene.rs`가 받은 그림을 기록하는 `Scene`으로 붙일 때와 바뀔 때만 그림이 넘어가는 것을 확인합니다.
+
+위의 설계와 지금 코드가 다른 점입니다. 모두 그 일을 하는 이슈에서 더합니다.
+
+- `EngineState`는 `date`와 `accounts`만 가집니다. `view`는 #118, `selection`은 #119, `auto_rotate`와 `front_locked`는 그 값을 바꾸는 API가 생길 때 더합니다. 지금 화면 모델은 늘 전체 보기입니다.
+- `date`는 `Day`가 아니라 `String`입니다. `matrix-query`가 `Day`를 공개하지 않고, 날짜의 검사는 조회가 맡기 때문입니다.
+- `SceneInput`은 `model`만 가지고, `Scene`에는 `apply`만 있습니다. `auto_rotate`, `front_locked`, `reset_camera`는 그 값과 명령이 엔진에 생길 때 더합니다.
+- 알림 받기와 멈추기는 위 "알림"의 결정대로 `matrix-wasm`이 합니다(#117). 엔진은 `Outcome`으로 바뀌었는지만 알립니다.
+
 ## JS와 맞닿는 경계
 
 JS를 아는 것은 `matrix-wasm`뿐입니다. 밖에서 들어온 값의 모양은 여기서 검사하고, 안쪽 crate는 타입이 정해진 값만 받습니다.
