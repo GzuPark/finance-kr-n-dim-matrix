@@ -1091,3 +1091,21 @@ test('resetting the camera in the head-on view faces the slice again', () => {
 
   assert.ok(near(drawn.reset, drawn.faced));
 });
+
+test('locking the head-on view again in the middle of a drag stops the drag and faces the slice again', () => {
+  const drawn = {};
+  moving((engine, { listeners, matrices }, clock) => {
+    engine.setFrontLocked(false);
+    drawn.faced = faceSlice(engine, clock, matrices, 'metric');
+    mouse(listeners, 'pointerdown', 0);
+    mouse(listeners, 'pointermove', 120);
+    engine.setFrontLocked(true);
+    mouse(listeners, 'pointermove', 240);
+    clock.run(5000);
+    clock.run(5450);
+    drawn.locked = matrices.at(-1);
+    mouse(listeners, 'pointerup', 240);
+  });
+
+  assert.ok(near(drawn.locked, drawn.faced));
+});
