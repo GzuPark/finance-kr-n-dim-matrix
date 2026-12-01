@@ -1,4 +1,4 @@
-use matrix_render::instances::{Block, blocks, layers};
+use matrix_render::instances::{Block, blocks, layers, opacity};
 use matrix_render::motion::Shown;
 use matrix_view::{CELL, Look, Tone};
 
@@ -76,4 +76,12 @@ fn faint_blocks_are_drawn_from_the_farthest_from_the_camera_to_the_nearest() {
 
     assert_eq!(from_front, [-3.0, 0.0, 2.0]);
     assert_eq!(from_back, [2.0, 0.0, -3.0]);
+}
+
+#[test]
+fn a_dimmed_cell_is_faint_enough_to_see_behind_and_any_other_is_solid() {
+    let faint = opacity(true);
+
+    assert!(faint > 0.0 && faint < 0.5, "{faint}");
+    assert_eq!(opacity(false), 1.0);
 }
