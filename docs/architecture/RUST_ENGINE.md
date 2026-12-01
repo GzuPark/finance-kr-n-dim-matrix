@@ -529,23 +529,26 @@ let shown = slice(&matrix, &SliceQuery {
 
 ## 큐브의 화면 모델
 
-이슈 [#110](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/110)에서 전체 보기의 칸을 만들었습니다. 조회 결과에서 어느 칸을 어디에 어떤 모양으로 그릴지 계산합니다. 렌더러가 알아야 하는 것은 이 모델이 전부입니다. 규칙은 [DISPLAY.md](../view/DISPLAY.md)의 "3D 큐브 > 칸의 모양과 색"이 정하고, 코드는 `matrix-view`의 `src/cube.rs`에 있습니다.
+이슈 [#110](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/110)에서 전체 보기의 칸을, [#111](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/111)에서 단면 분리를 만들었습니다. 조회 결과에서 어느 칸을 어디에 어떤 모양으로 그릴지 계산합니다. 렌더러가 알아야 하는 것은 이 모델이 전부입니다. 규칙은 [DISPLAY.md](../view/DISPLAY.md)의 "3D 큐브"가 정하고, 코드는 `matrix-view`의 `src/cube.rs`에 있습니다.
 
 ```rust
 let model = cube(&matrix, &CubeQuery {
     date: "2026-01-01",
     accounts: None, // 기본 계좌
+    view: &CubeView::Slice(SliceRef::Account("general".to_owned())),
     include_pending: false,
 })?;
-model.accounts(); // 큐브에 든 계좌, 분류의 순서
-model.cells();    // 칸마다 좌표, 자리, 모양
+model.accounts();                      // 큐브에 든 계좌, 분류의 순서
+model.cells();                         // 칸마다 좌표, 자리, 모양, 흐림
+model.sliceable().ids(Axis::Metric);   // 고를 수 있는 단면의 ID
 ```
 
 | `CubeCell` | 내용 |
 |---|---|
-| `account()`, `product()`, `metric()` | 칸의 좌표. 세 ID |
+| `account()`, `product()`, `metric()` | 칸의 좌표. 세 ID. 계좌 단위 항목의 칸은 `product()`가 `None` |
 | `at()` | 칸의 가운데 자리. `[x, y, z]`, 4분의 1 칸 단위의 정수 |
 | `look()` | `Look::Empty` 또는 `Look::Block(Tone)` |
+| `dimmed()` | 단면을 빼낼 때 제자리에 남아 흐린 칸 |
 
 - 칸은 넣은 계좌 × 분류의 모든 상품 × 규칙이 있는 항목(#103의 `ruled_metrics`)입니다. 계좌, 상품, 항목의 순서이고 각각 분류의 순서입니다. 계좌 단위 항목은 상품 축에 자리가 없어 전체 보기에 넣지 않습니다.
 - 비어 있는 칸도 자리를 가집니다. 값이 채워지거나 비어도 큐브의 크기는 칸의 수로만 정해집니다.
@@ -564,9 +567,28 @@ model.cells();    // 칸마다 좌표, 자리, 모양
 - 정부안만 있는 칸(`pending`)이 블록이면 색의 이름은 `Tone::Pending`입니다. 비어 있는 칸은 그대로 비어 있습니다.
 - `Look::Empty`에는 색이 없으므로 빈칸에 색이 있는 상태를 적을 수 없습니다.
 - 모델은 계좌 이름이나 색의 값을 담지 않습니다. 색의 실제 값은 렌더러가 가집니다.
-- 미검증 규칙은 넣지 않습니다. 조회 오류는 `grid`의 `QueryError` 그대로입니다.
-- 단면과 정면(#111, #112), 틀과 축의 제목(#113), 선택(#119)은 아직 없습니다.
-- `tests/cube.rs`가 고정된 데이터에서 자리, 모양, 색의 이름을, `tests/cube_data.rs`가 실제 데이터에서 칸의 수와 자리가 겹치지 않음을 확인합니다.
+- 미검증 규칙은 넣지 않습니다. 조회 오류는 `grid`의 `QueryError`가 `SliceError::Query`로 옵니다.
+
+### 보기와 단면 분리
+
+- 보기는 값 하나인 `CubeView`(`Full`, `Slice(SliceRef)`, `Front(SliceRef)`)입니다. 정면도 단면을 가지므로 "단면 없는 정면"을 적을 수 없습니다. `SliceRef`는 축과 ID를 함께 가지는 `Account(String)`, `Product(String)`, `Metric(String)`입니다. 위 "엔진의 상태"의 `AccountId` 같은 ID 타입은 아직 없어 `String`으로 둡니다.
+- 단면을 고르면 그 단면의 칸은 그 축의 좌표만 바뀌어 큐브 밖으로 빠지고, 나머지 칸은 제자리에서 `dimmed()`가 참입니다. 계좌 단면은 `x`가 작은 쪽(왼쪽), 상품 단면은 `y`가 큰 쪽(위), 항목 단면은 `z`가 큰 쪽(앞)입니다. 거리는 그 축의 가장 바깥 줄의 중심에서 두 칸입니다.
+- 정면은 이 이슈에서 칸의 자리와 흐림이 단면과 같습니다. 시점, 글자, 이름은 #112가 더합니다.
+- 계좌 단위 항목의 칸은 전체 보기에 없고, 그 계좌의 단면과 그 항목의 단면에만 한 줄로 나옵니다. 줄은 큐브의 칸과 같은 `x`를 쓰고, `y`는 가장 아래 상품 줄에서 칸 1.25개 아래, `z`는 계좌 단위 항목끼리의 순서로 정합니다. 계좌 단면에서는 계좌의 칸과 함께 왼쪽으로 빠지고, 항목 단면에서는 그 항목의 줄이 계좌 단위 항목 줄의 가장 바깥에서 두 칸 앞으로 빠집니다. 이때 큐브의 칸은 모두 흐립니다. 칸의 순서는 큐브의 칸 다음입니다.
+- 움직임은 모델에 없습니다. 렌더러가 앞의 모델과 다음 모델 사이를 움직입니다(#133).
+
+### 고를 수 있는 단면
+
+- `sliceable().ids(axis)`가 축마다 단면이 성립하는 ID를 분류의 순서로 줍니다. 항목은 큐브의 항목 다음에 계좌 단위 항목이 옵니다. 넣지 않은 계좌, 규칙이 없어 뺀 항목, 큐브 항목이 하나도 없을 때의 상품은 없습니다.
+- 단면이 성립하는지는 `slice.rs`의 `Shape::has_slice` 한 곳이 정합니다. 단면의 값(`slice`)의 표를 만드는 계획이 비지 않는지를 보므로, 큐브의 목록, 큐브의 보기 검사, 단면의 값이 같은 판단을 씁니다. 예제와 엔진은 이 목록을 읽습니다.
+- 목록에 없는 단면으로 `cube`를 부르면 `SliceError::NotInCube`입니다. 분류에 없는 ID도 같습니다. 보기의 단면은 `grid`에 넘기지 않으므로 `UnknownId`가 나오지 않습니다. TypeScript 엔진과 같습니다.
+
+### 테스트
+
+- `tests/cube.rs`가 고정된 데이터에서 자리, 모양, 색의 이름을 확인합니다.
+- `tests/cube_slice.rs`가 고정된 데이터에서 고를 수 있는 단면의 목록, 세 축과 계좌 단위 항목의 단면에서 빠진 칸의 자리와 흐린 칸, 큐브에 없는 단면의 오류를 확인합니다.
+- `tests/cube_data.rs`가 실제 데이터에서 칸의 수와 자리가 겹치지 않음을, 고를 수 있는 모든 단면에서 빠진 칸이 있고 자리가 겹치지 않음을 확인합니다.
+- 틀과 축의 제목(#113), 선택(#119)은 아직 없습니다.
 
 ## 도구
 
