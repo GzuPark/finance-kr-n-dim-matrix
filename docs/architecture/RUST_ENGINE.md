@@ -62,7 +62,7 @@ flowchart LR
 - `render`는 `query`를 쓰지 않습니다. 렌더러가 조회 결과를 직접 읽으면 상태를 해석하는 곳이 둘이 됩니다. 렌더러가 알아야 하는 것은 모두 화면 모델에 담깁니다. TypeScript 엔진과 같은 이유입니다.
 - `engine`은 `render`를 모릅니다. `engine`이 정의한 `Scene`을 `render`가 구현합니다. 안쪽 crate가 바깥 crate를 모르게 하려는 것입니다.
 - 브라우저 crate는 `render`와 `wasm`만 씁니다. 그래서 조회, 값 계산, 상태는 브라우저 없이 `cargo test`로 테스트됩니다.
-- crate의 이름은 `matrix-` 다음에 맡는 일입니다. 패키지로 내보낼 때의 이름은 #115에서 정합니다.
+- crate의 이름은 `matrix-` 다음에 맡는 일입니다. 패키지로 내보낼 때의 이름은 `@gzupark/matrix-engine-rust`입니다([RUST_PACKAGE.md](RUST_PACKAGE.md)).
 
 ### 다섯으로 나눈 이유
 
@@ -298,14 +298,14 @@ engine.dispose();
 - `Engine`은 `Matrix`를 `Rc`로 함께 가집니다. JS에서 `Matrix`를 먼저 없애도 엔진은 그대로 씁니다.
 - `dispose()`는 여러 번 불러도 같습니다. 엔진과 붙은 `Scene`, 듣는 쪽, 계산해 둔 값을 버리고, 그 뒤의 호출은 `QueryError`(`disposed`)입니다. `Scene`의 `Drop`이 GPU 자원과 canvas의 이벤트 처리를 풉니다.
 - canvas의 이벤트 처리와 `Scene`이 엔진을 부르는 길은 `Weak`로 엔진을 가리킵니다. 서로를 붙잡아 풀리지 않는 고리를 만들지 않습니다.
-- wasm-bindgen이 만드는 `free()`와 `[Symbol.dispose]()`는 그대로 남습니다. 쓰는 쪽에 알리는 길은 `dispose()` 하나입니다. `dispose()`를 부르지 않은 객체를 JS의 가비지 수집이 풀게 할지(wasm-bindgen의 `--weak-refs`)는 빌드를 정하는 #115에서 정합니다.
+- wasm-bindgen이 만드는 `free()`와 `[Symbol.dispose]()`는 그대로 남습니다. 쓰는 쪽에 알리는 길은 `dispose()` 하나입니다. `dispose()`를 부르지 않은 객체는 JS의 가비지 수집이 풉니다. wasm-bindgen 0.2.130은 `--weak-refs` 없이도 `FinalizationRegistry`를 씁니다([RUST_PACKAGE.md](RUST_PACKAGE.md)).
 
 ### 조회만 쓰는 빌드
 
 `matrix-wasm`에 기본으로 켜진 feature `cube`를 둡니다. `cube`가 `matrix-engine`, `matrix-render`, `web-sys`와 `Engine` 클래스를 켭니다. 끄고 빌드하면 `Matrix`와 오류만 있는 wasm이 나옵니다. 3D 없이 표만 보이는 쪽이 렌더러를 받지 않게 하려는 것입니다.
 
 - `cube`는 엔진의 바인딩을 처음 만드는 #117에서 생깁니다. 그때부터 `pnpm test`가 두 빌드를 모두 빌드하고 테스트합니다.
-- 두 빌드를 모두 패키지에 넣을지는 #115에서 정합니다. 렌더러가 정해지는(#124) 전에는 두 빌드의 크기 차이를 잴 수 없습니다.
+- 두 빌드를 한 패키지의 두 진입점(`.`과 `./query`)으로 담습니다([RUST_PACKAGE.md](RUST_PACKAGE.md) "조회만 쓰는 진입점").
 
 ## 데이터를 합치는 방법
 
@@ -680,7 +680,7 @@ model.axes();                          // 틀이 있을 때 계좌, 상품, 항�
 - `rust-toolchain.toml`의 버전이 없으면 `engines/rust`에서 `rustup toolchain install`이 그 버전을 설치합니다. CI도 같은 명령을 쓰고, `Swatinem/rust-cache`로 `engines/rust`의 빌드 결과를 캐시합니다.
 - `--locked`는 `Cargo.lock`과 `Cargo.toml`이 어긋나면 실패합니다. `Cargo.lock`은 커밋합니다.
 
-wasm을 묶는 도구(wasm-pack 또는 wasm-bindgen CLI)와 `wasm-opt`는 #115와 #116에서 정합니다.
+wasm은 wasm-pack으로 묶고 wasm-pack이 wasm-opt를 돌립니다. 빌드 대상, 배포 빌드의 설정, 묶음의 모양은 [RUST_PACKAGE.md](RUST_PACKAGE.md)에 있고, 묶는 명령은 #116에서 만듭니다.
 
 ### 소수
 
@@ -783,7 +783,6 @@ TypeScript 엔진을 가리키는 규칙은 Cargo의 의존만 봅니다. 소스
 ## 지금 정하지 않은 것
 
 - API의 이름과 인자. 각 기능 이슈
-- 패키지의 형태, 이름, 배포 방법, wasm을 묶는 도구, `--weak-refs`, 조회만 쓰는 빌드를 함께 낼지. 이슈 #115
 - 렌더러로 무엇을 쓸지와 `matrix-render` 안의 구조. 이슈 #124
 - 비율 자릿수의 한도. 이슈 #104
 - 금액을 JS에 숫자로 내보내는 방법, 오류를 가리는 방법, `null`을 없는 값으로 볼지. 이슈 #116
