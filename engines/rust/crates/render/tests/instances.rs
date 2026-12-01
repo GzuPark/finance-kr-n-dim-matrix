@@ -1,4 +1,5 @@
-use matrix_render::instances::{Block, blocks};
+use matrix_render::instances::{Block, blocks, layers};
+use matrix_render::motion::Shown;
 use matrix_view::{CELL, Look, Tone};
 
 #[test]
@@ -30,4 +31,49 @@ fn blocks_keep_the_order_of_the_cells() {
     let tones: Vec<Tone> = blocks(cells).iter().map(|block| block.tone).collect();
 
     assert_eq!(tones, [Tone::Value, Tone::Pending]);
+}
+
+fn shown(at: [f32; 3], opacity: f32) -> Shown {
+    Shown {
+        at,
+        tone: Tone::Value,
+        opacity,
+    }
+}
+
+#[test]
+fn solid_blocks_are_drawn_apart_from_faint_ones_and_unseen_ones_not_at_all() {
+    let blocks = [
+        shown([0.0, 0.0, 0.0], 1.0),
+        shown([1.0, 0.0, 0.0], 0.5),
+        shown([2.0, 0.0, 0.0], 0.0),
+    ];
+
+    let layers = layers(&blocks, [0.0, 0.0, 1.0]);
+
+    assert_eq!(layers.solid, [shown([0.0, 0.0, 0.0], 1.0)]);
+    assert_eq!(layers.faint, [shown([1.0, 0.0, 0.0], 0.5)]);
+}
+
+#[test]
+fn faint_blocks_are_drawn_from_the_farthest_from_the_camera_to_the_nearest() {
+    let blocks = [
+        shown([0.0, 0.0, 2.0], 0.5),
+        shown([0.0, 0.0, -3.0], 0.5),
+        shown([0.0, 0.0, 0.0], 0.5),
+    ];
+
+    let from_front: Vec<f32> = layers(&blocks, [0.0, 0.0, 1.0])
+        .faint
+        .iter()
+        .map(|b| b.at[2])
+        .collect();
+    let from_back: Vec<f32> = layers(&blocks, [0.0, 0.0, -1.0])
+        .faint
+        .iter()
+        .map(|b| b.at[2])
+        .collect();
+
+    assert_eq!(from_front, [-3.0, 0.0, 2.0]);
+    assert_eq!(from_back, [2.0, 0.0, -3.0]);
 }
