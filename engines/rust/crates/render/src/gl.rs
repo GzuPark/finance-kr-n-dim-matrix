@@ -51,6 +51,8 @@ void main() {
 
 /// What `apply` hands to WebGL2 for one frame.
 pub(crate) struct Frame<'a> {
+    /// What the canvas is cleared to, alpha last.
+    pub clear: [f32; 4],
     pub view_projection: [f32; 16],
     pub light: Light,
     /// Per block, its centre then its colour: six floats.
@@ -144,12 +146,12 @@ impl Instanced {
         self.gl.drawing_buffer_width() as f32 / self.gl.drawing_buffer_height() as f32
     }
 
-    /// Clears the canvas to transparent, so the page behind it shows
-    /// through, and draws every instance of `frame` in one call.
+    /// Clears the canvas to `frame.clear` and draws every instance of `frame` in one call.
     pub(crate) fn draw(&self, frame: &Frame<'_>) {
         let gl = &self.gl;
         gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
-        gl.clear_color(0.0, 0.0, 0.0, 0.0);
+        let [r, g, b, a] = frame.clear;
+        gl.clear_color(r, g, b, a);
         gl.clear(Gl::COLOR_BUFFER_BIT | Gl::DEPTH_BUFFER_BIT);
         let Ok(count) = i32::try_from(frame.instances.len() / 6) else {
             return;

@@ -4,6 +4,12 @@ export type SliceOptions = { situation?: SelectableSituation, };
 
 export type AttachReason = "webgl_unavailable";
 
+export type Appearance = { theme?: Theme, background?: Background, };
+
+export type Theme = "dark" | "light";
+
+export type Background = "transparent" | "filled";
+
 export type EngineState = { date: string, accounts: Array<string>, view: CubeView, 
 /**
  * Only a cell the model can pick: in the cube and not dimmed.

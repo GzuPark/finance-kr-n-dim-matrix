@@ -14,7 +14,7 @@ crate-type = ["cdylib", "rlib"]
 matrix-query = { path = "../query", features = ["ts"] }
 matrix-engine = { path = "../engine", features = ["ts"], optional = true }
 matrix-view = { path = "../view", features = ["ts"] }
-matrix-render = { path = "../render", optional = true }
+matrix-render = { path = "../render", features = ["ts"], optional = true }
 js-sys = "0.3"
 serde = { version = "1.0.229", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "1.0.154", default-features = false, features = ["std"] }

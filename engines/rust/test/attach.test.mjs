@@ -16,9 +16,10 @@ const withoutWebGl2 = () => ({ getContext: () => null });
  * A canvas from another realm, such as an iframe: its WebGL2 context is not an `instanceof` this realm's
  * `WebGL2RenderingContext`, but has its methods. Every method the fake does not name makes an object.
  */
-const fromAnotherRealm = (matrices = []) => {
+const fromAnotherRealm = (matrices = [], clears = []) => {
   const named = {
     uniformMatrix4fv: (location, transpose, matrix) => matrices.push([...matrix]),
+    clearColor: (...color) => clears.push(color),
     isContextLost: () => false,
     getShaderParameter: () => true,
     getProgramParameter: () => true,
@@ -389,6 +390,82 @@ test('detaching a turning cube cancels its frame', () => {
 
   assert.equal(clock.frames.size, 0);
   assert.equal(clock.cancelled.length, 1);
+});
+
+/** A canvas of another realm that writes down every colour it is cleared to. */
+const clearing = () => {
+  const clears = [];
+  return { canvas: fromAnotherRealm([], clears), clears };
+};
+
+test('attaching with no look clears to transparent, so the page behind the canvas shows through', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const { canvas, clears } = clearing();
+
+  engine.attach(canvas);
+
+  assert.deepEqual(clears.at(-1), [0, 0, 0, 0]);
+});
+
+test('a transparent background clears to transparent in either theme', () => {
+  for (const theme of ['dark', 'light']) {
+    const engine = new Engine(new Matrix(data), { date });
+    const { canvas, clears } = clearing();
+
+    engine.attach(canvas, { theme, background: 'transparent' });
+
+    assert.equal(clears.at(-1)[3], 0, theme);
+  }
+});
+
+test('a filled background clears to the opaque backdrop of its theme, darker in the dark theme', () => {
+  const filled = (theme) => {
+    const engine = new Engine(new Matrix(data), { date });
+    const { canvas, clears } = clearing();
+    engine.attach(canvas, { theme, background: 'filled' });
+    return clears.at(-1);
+  };
+  const [dark, light] = [filled('dark'), filled('light')];
+  const lightness = ([r, g, b]) => r + g + b;
+
+  assert.equal(dark[3], 1);
+  assert.equal(light[3], 1);
+  assert.ok(lightness(dark) < lightness(light));
+});
+
+test('a look that is not an object is an invalid argument', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  for (const given of ['dark', 1, true]) {
+    assert.deepEqual(thrown(() => engine.attach(fromAnotherRealm(), given)), {
+      name: 'QueryError',
+      problems: [{ code: 'invalid_argument', key: 'appearance', expected: 'object' }],
+    });
+  }
+});
+
+test('a theme or background that is not one of its names is an invalid argument', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  assert.deepEqual(thrown(() => engine.attach(fromAnotherRealm(), { theme: 'blue', background: '#ffffff' })), {
+    name: 'QueryError',
+    problems: [
+      { code: 'invalid_argument', key: 'theme', expected: 'Theme' },
+      { code: 'invalid_argument', key: 'background', expected: 'Background' },
+    ],
+  });
+});
+
+test('an invalid look leaves the canvas attached before as it was', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const { canvas, clears } = clearing();
+  engine.attach(canvas);
+  const cleared = clears.length;
+
+  assert.throws(() => engine.attach(fromAnotherRealm(), { theme: 'blue' }));
+  engine.setAccounts([engine.state.accounts[0]]);
+
+  assert.equal(clears.length, cleared + 1, 'the first canvas still draws');
 });
 
 test('a canvas without WebGL2 is told as a value, not thrown', () => {

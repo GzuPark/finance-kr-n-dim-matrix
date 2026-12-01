@@ -7,9 +7,11 @@ use matrix_engine::Outcome;
 use matrix_view::{CellRef, CubeView, SliceError, SliceRef};
 use wasm_bindgen::prelude::*;
 
+use matrix_render::appearance::{Appearance, Background, Theme};
+
 use crate::argument::{Expected, Fields, Invalid, strings};
 use crate::js::to_js;
-use crate::types::{EngineArgs, SliceArgs};
+use crate::types::{AppearanceArgs, EngineArgs, SliceArgs};
 use crate::{Matrix, error};
 
 #[wasm_bindgen(typescript_custom_section)]
@@ -165,11 +167,14 @@ impl Engine {
     pub fn attach(
         &self,
         #[wasm_bindgen(unchecked_param_type = "HTMLCanvasElement")] canvas: JsValue,
+        #[wasm_bindgen(unchecked_optional_param_type = "Appearance | null")] appearance: JsValue,
     ) -> Result<JsValue, JsValue> {
         self.alive()?;
         let canvas = read_canvas(canvas).map_err(|invalid| error::invalid(&invalid))?;
+        let appearance =
+            read_appearance(&appearance).map_err(|invalid| error::invalid(&invalid))?;
         self.with_engine_mut(matrix_engine::Engine::detach)?;
-        let attached = matrix_render::attach(&canvas)?;
+        let attached = matrix_render::attach(&canvas, appearance)?;
         let outcome = match attached {
             Ok(scene) => {
                 self.with_engine_mut(|engine| engine.attach(Box::new(scene)))?;
@@ -375,6 +380,28 @@ fn read_slice_options(value: Option<&SliceOptions>) -> Result<SliceArgs, Vec<Inv
         situation: crate::read_situation(&mut fields),
     };
     fields.finish(read)
+}
+
+/// How the cube looks: `null` and `undefined` are the default, as is a key
+/// left out. A theme or background that is not one of its names is
+/// invalid; a colour of the caller's own is not one.
+fn read_appearance(value: &JsValue) -> Result<Appearance, Vec<Invalid>> {
+    if value.is_null_or_undefined() {
+        return Ok(Appearance::default());
+    }
+    let mut fields = Fields::of(value, "appearance")?;
+    let name = |value: &JsValue| value.as_string();
+    let theme = fields.optional("theme", Expected::Theme, |value| {
+        name(value).and_then(|name| Theme::parse(&name))
+    });
+    let background = fields.optional("background", Expected::Background, |value| {
+        name(value).and_then(|name| Background::parse(&name))
+    });
+    let read = AppearanceArgs { theme, background };
+    fields.finish(read).map(|read| Appearance {
+        theme: read.theme.unwrap_or_default(),
+        background: read.background.unwrap_or_default(),
+    })
 }
 
 /// `null` and `undefined` are no cell, as a click on empty space passes

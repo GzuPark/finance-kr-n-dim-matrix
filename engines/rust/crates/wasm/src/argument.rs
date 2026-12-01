@@ -37,6 +37,10 @@ pub(crate) enum Expected {
     CellRef,
     #[cfg(feature = "cube")]
     HtmlCanvasElement,
+    #[cfg(feature = "cube")]
+    Theme,
+    #[cfg(feature = "cube")]
+    Background,
 }
 
 impl Expected {
@@ -59,6 +63,10 @@ impl Expected {
             Expected::CellRef => "CellRef",
             #[cfg(feature = "cube")]
             Expected::HtmlCanvasElement => "HTMLCanvasElement",
+            #[cfg(feature = "cube")]
+            Expected::Theme => "Theme",
+            #[cfg(feature = "cube")]
+            Expected::Background => "Background",
         }
     }
 
@@ -74,7 +82,11 @@ impl Expected {
             #[cfg(feature = "cube")]
             Expected::HtmlCanvasElement => "an",
             #[cfg(feature = "cube")]
-            Expected::Function | Expected::CubeView | Expected::CellRef => "a",
+            Expected::Function
+            | Expected::CubeView
+            | Expected::CellRef
+            | Expected::Theme
+            | Expected::Background => "a",
             Expected::Object | Expected::ObjectOfStrings => "an",
         }
     }
