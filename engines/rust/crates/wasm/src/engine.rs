@@ -206,13 +206,21 @@ impl Engine {
         #[wasm_bindgen(unchecked_param_type = "boolean")] on: JsValue,
     ) -> Result<(), JsValue> {
         self.alive()?;
-        let on = on.as_bool().ok_or_else(|| {
-            error::invalid(&[Invalid {
-                key: "on",
-                expected: Expected::Boolean,
-            }])
-        })?;
+        let on = switch(&on)?;
         self.change(|engine| Ok(engine.set_auto_rotate(on)))
+    }
+
+    /// Locks turning the head-on view, or unlocks it. A value that is not a
+    /// boolean is a `QueryError` and changes nothing. Set before attaching,
+    /// it applies once attached.
+    #[wasm_bindgen(js_name = setFrontLocked)]
+    pub fn set_front_locked(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "boolean")] on: JsValue,
+    ) -> Result<(), JsValue> {
+        self.alive()?;
+        let on = switch(&on)?;
+        self.change(|engine| Ok(engine.set_front_locked(on)))
     }
 
     /// Puts the camera back where it starts. An engine not attached does
@@ -460,4 +468,14 @@ fn read_canvas(value: JsValue) -> Result<web_sys::HtmlCanvasElement, Vec<Invalid
             expected: Expected::HtmlCanvasElement,
         }])
     }
+}
+
+/// `on` as a boolean, or the `QueryError` for a switch that is not one.
+fn switch(on: &JsValue) -> Result<bool, JsValue> {
+    on.as_bool().ok_or_else(|| {
+        error::invalid(&[Invalid {
+            key: "on",
+            expected: Expected::Boolean,
+        }])
+    })
 }
