@@ -250,22 +250,16 @@ test('detaching gives the canvas back as it was before attaching', () => {
 
 /**
  * A browser whose frames come only when the test runs them: `frames` holds each asked-for callback by its id, and
- * `run(now)` runs the ones asked for so far at `now` milliseconds. Its `performance.now()` is the time of the last
- * frame run, or what `at(now)` sets.
+ * `run(now)` runs the ones asked for so far at `now` milliseconds.
  */
 const frameClock = () => {
   const frames = new Map();
   const cancelled = [];
   let next = 1;
-  let time = 0;
   return {
     frames,
     cancelled,
-    at(now) {
-      time = now;
-    },
     browser: {
-      performance: { now: () => time },
       requestAnimationFrame: (callback) => {
         frames.set(next, callback);
         return next++;
@@ -276,7 +270,6 @@ const frameClock = () => {
       },
     },
     run(now) {
-      time = now;
       const due = [...frames.values()];
       frames.clear();
       for (const callback of due) callback(now);
@@ -365,20 +358,16 @@ test('a turning cube on a canvas hidden from view stops asking for frames until 
 });
 
 test('a cube looked at head on does not turn by itself', () => {
-  const drawn = [];
-  const { clock } = spinning((engine, { canvas, matrices }, clock) => {
+  const { clock } = spinning((engine, { canvas }, clock) => {
     engine.attach(canvas);
     engine.setView({ mode: 'front', axis: 'account', id: engine.cube.sliceable.account[0] });
     engine.setAutoRotate(true);
-    // The change of view moves the cube first.
+    // The change of view moves the cube first, from its first frame.
     clock.run(1000);
-    drawn.push(matrices.at(-1));
-    clock.run(1016);
-    drawn.push(matrices.at(-1));
+    clock.run(1450);
   });
 
-  assert.equal(clock.frames.size, 0);
-  assert.ok(near(drawn[0], drawn[1]));
+  assert.equal(clock.frames.size, 0, 'once the view is faced, it asks for no frame');
 });
 
 test('leaving the head-on view turns the cube again', () => {
@@ -713,7 +702,7 @@ test('what getContext throws reaches the caller as it is, not as missing WebGL2'
 });
 
 /**
- * An engine attached at the time 1000 to a canvas of `unstyledCanvas` in a browser of `frameClock`, with what `extra`
+ * An engine attached to a canvas of `unstyledCanvas` in a browser of `frameClock`, with what `extra`
  * adds to the browser; runs `steps` there.
  */
 function moving(steps, extra = {}) {
@@ -721,7 +710,6 @@ function moving(steps, extra = {}) {
   const canvas = unstyledCanvas();
   const clock = frameClock();
   inBrowser({ ...canvas.browser, ...clock.browser, ...extra }, () => {
-    clock.at(1000);
     engine.attach(canvas.canvas);
     steps(engine, canvas, clock);
   });
@@ -747,6 +735,7 @@ test('a change of accounts moves the cube over frames from the view before to th
     engine.setAccounts([engine.state.accounts[0]]);
     drawn.changed = matrices.at(-1);
     assert.equal(clock.frames.size, 1, 'moving, it asks for a frame');
+    clock.run(1000);
     clock.run(1225);
     drawn.half = matrices.at(-1);
     clock.run(1450);
@@ -779,11 +768,13 @@ test('a change during a movement goes on from what is shown then', () => {
     const all = engine.state.accounts;
     drawn.before = matrices.at(-1);
     engine.setAccounts([all[0]]);
+    clock.run(1000);
     clock.run(1225);
     drawn.half = matrices.at(-1);
     engine.setAccounts(all);
     drawn.changed = matrices.at(-1);
-    clock.run(1675);
+    clock.run(1241);
+    clock.run(1691);
     drawn.after = matrices.at(-1);
   });
 
@@ -800,7 +791,7 @@ test('turning by itself rests while the cube moves and goes on after', () => {
     moving((engine, { matrices }, clock) => {
       engine.setAutoRotate(on);
       engine.setAccounts([engine.state.accounts[0]]);
-      for (const now of [1100, 1225, 1450, 1550]) {
+      for (const now of [1000, 1225, 1450, 1550]) {
         clock.run(now);
         drawn[name].push(matrices.at(-1));
       }
@@ -817,6 +808,7 @@ test('a drag during a movement ends the movement first', () => {
   for (const name of ['dragged', 'waited']) {
     moving((engine, { listeners, matrices }, clock) => {
       engine.setAccounts([engine.state.accounts[0]]);
+      clock.run(1000);
       clock.run(name === 'dragged' ? 1225 : 1450);
       mouse(listeners, 'pointerdown', 0);
       mouse(listeners, 'pointermove', 100);
@@ -831,6 +823,7 @@ test('a new size of canvas during a movement keeps it moving to the view of the 
   const drawn = {};
   const { clock } = moving((engine, { matrices, resize }, clock) => {
     engine.setAccounts([engine.state.accounts[0]]);
+    clock.run(1000);
     clock.run(1225);
     drawn.half = matrices.at(-1);
     resize([800, 480]);
@@ -842,6 +835,7 @@ test('a new size of canvas during a movement keeps it moving to the view of the 
   const settled = {};
   moving((engine, { matrices, resize }, clock) => {
     engine.setAccounts([engine.state.accounts[0]]);
+    clock.run(1000);
     clock.run(1450);
     resize([800, 480]);
     settled.after = matrices.at(-1);
@@ -850,4 +844,19 @@ test('a new size of canvas during a movement keeps it moving to the view of the 
   assert.equal(clock.frames.size, 0);
   assert.ok(!near(drawn.resized, settled.after), 'the new size does not end the movement');
   assert.ok(near(drawn.after, settled.after), 'it ends where the new cube is fitted at the new size');
+});
+
+test('a movement takes its time from the first frame after the change, even one timed a little before it', () => {
+  const drawn = {};
+  moving((engine, { matrices }, clock) => {
+    drawn.before = matrices.at(-1);
+    engine.setAccounts([engine.state.accounts[0]]);
+    clock.run(990);
+    drawn.first = matrices.at(-1);
+    clock.run(1440);
+    drawn.end = matrices.at(-1);
+  });
+
+  assert.ok(near(drawn.first, drawn.before), 'the first frame shows the view before');
+  assert.ok(near(drawn.end, startOfOneAccount()), 'the movement is over 450 ms after that frame');
 });
