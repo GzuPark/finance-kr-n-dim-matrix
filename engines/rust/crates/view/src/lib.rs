@@ -10,7 +10,9 @@ mod table;
 mod text;
 
 pub use cell_value::{CellValue, Shown, cell_value};
-pub use cube::{CubeCell, CubeModel, CubeQuery, CubeView, Look, SliceRef, Sliceable, Tone, cube};
+pub use cube::{
+    CubeCell, CubeModel, CubeQuery, CubeView, Focus, Look, SliceRef, Sliceable, Tone, cube,
+};
 pub use situation::{Situation, UnselectableSituation};
 pub use slice::{Axis, Slice, SliceError, SliceMember, SliceQuery, SliceTable, slice};
 pub use table::{MarkedCell, Table, TableCell, TableQuery, table};
