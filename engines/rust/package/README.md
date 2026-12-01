@@ -24,7 +24,22 @@ const matrix = new Matrix(data);
 const cell = matrix.cell({ date: '2026-01-01', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' });
 ```
 
+엔진은 `.` 진입점에 있습니다. 조회만 쓰면 `./query`를 가져와 더 작은 wasm을 받습니다.
+
+```js
+import init, { Engine, Matrix } from '@gzupark/matrix-engine-rust';
+import data from '@gzupark/matrix-engine-rust/data';
+
+await init();
+const engine = new Engine(new Matrix(data), { date: '2026-01-01' });
+const stop = engine.subscribe((state) => console.log(state.accounts));
+engine.setAccounts(['general']);
+stop();
+engine.dispose();
+```
+
 - `init()`이 끝난 뒤에 다른 것을 부릅니다.
+- 다 쓴 엔진에는 `dispose()`를 부릅니다. 그 뒤의 호출은 `QueryError`입니다.
 - 오류는 `Error`이고 `name`이 `DataError` 또는 `QueryError`입니다. `problems`에 문제의 목록이 있습니다.
 - TypeScript에서는 `lib`에 `esnext`를 넣거나 `skipLibCheck`를 켭니다. 선언 파일이 `Symbol.dispose`를 씁니다.
 - 다 쓴 객체에는 `free()`를 부릅니다. 가비지 수집이 푸는 것에 기대지 않습니다.

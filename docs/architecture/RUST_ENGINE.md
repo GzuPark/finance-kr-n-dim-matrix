@@ -304,7 +304,7 @@ engine.dispose();
 
 `matrix-wasm`에 기본으로 켜진 feature `cube`를 둡니다. `cube`가 `matrix-engine`, `matrix-render`, `web-sys`와 `Engine` 클래스를 켭니다. 끄고 빌드하면 `Matrix`와 오류만 있는 wasm이 나옵니다. 3D 없이 표만 보이는 쪽이 렌더러를 받지 않게 하려는 것입니다.
 
-- `cube`는 엔진의 바인딩을 처음 만드는 #117에서 생깁니다. 그때부터 `pnpm test`가 두 빌드를 모두 빌드하고 테스트합니다.
+- `cube`는 엔진의 바인딩을 처음 만든 #117에서 생겼습니다. 지금은 `matrix-engine`과 `Engine` 클래스를 켜고, `matrix-render`와 `web-sys`는 렌더러를 붙이는 이슈에서 더합니다. `pnpm test`가 두 빌드를 모두 빌드하고 테스트합니다.
 - 두 빌드를 한 패키지의 두 진입점(`.`과 `./query`)으로 담습니다([RUST_PACKAGE.md](RUST_PACKAGE.md) "조회만 쓰는 진입점").
 
 ## 데이터를 합치는 방법
@@ -675,7 +675,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 
 - 키의 이름은 계약 사례의 `query`와 같습니다. `include_pending`처럼 밑줄로 씁니다. 결과의 키(`rule_id`)와 맞춥니다.
 - `rules`는 평범한 객체(`{}`나 `Object.create(null)`)여야 합니다. 프로토타입이 `null`이거나 프로토타입의 프로토타입이 `null`인 객체로 보므로, iframe이나 Node의 `vm`처럼 다른 realm에서 만든 객체도 받습니다. `Map`이나 배열은 타입이 틀린 값입니다. 규칙 파일을 넘기는 순서는 결과와 문제의 순서를 바꾸지 않습니다(아래 "데이터를 합치는 방법"). 이름은 문제를 알릴 때만 씁니다.
-- `cube` feature가 생기기 전(#117)이므로 빌드는 조회만 있는 하나입니다. `.`과 `./query`가 같은 빌드입니다.
+- `.`은 feature `cube`를 켠 빌드(`Engine`과 조회), `./query`는 끈 빌드(조회만)입니다. 빌드 스크립트가 두 번 빌드합니다.
 
 ### 질의의 모양
 
@@ -705,6 +705,8 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 | | `product_not_allowed` | `metric`, `product` |
 | | `product_required` | `metric` |
 | | `invalid_argument` | `key`, `expected` |
+| | `not_in_cube` | `axis`, `id`. 큐브에 없는 단면 |
+| | `disposed` | 없음. 없앤 엔진을 부름 |
 
 - 문제를 JS의 모양으로 바꾸는 것은 `matrix-wasm`의 `src/error.rs`입니다. `matrix-query`의 오류 타입은 바뀌지 않았습니다.
 - TypeScript 엔진의 `DataError`는 문제가 나온 곳을 `origin`으로 적지만 이 엔진은 `input`으로 적습니다. QUERY.md가 오류의 모양을 엔진마다 정하게 했습니다.
@@ -730,6 +732,43 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 - `test/`의 JS 테스트는 `scripts/build-package.mjs`가 만든 `target/package`를 `test/node_modules/@gzupark/matrix-engine-rust`로 이어 패키지의 이름으로만 가져옵니다. 묶음의 안쪽 파일을 경로로 가져오지 않습니다.
 - `cell.test.mjs`는 `tests/contract/data`를 넘겨 `cases.json`의 `cell` 사례를 모두 견줍니다. `errors.test.mjs`, `problems.test.mjs`, `arguments.test.mjs`가 오류의 이름과 문제를, `copies.test.mjs`가 받은 값과 넘긴 값을 바꿔도 답이 그대로임을, `types.test.mjs`가 선언을 확인합니다.
 - Node에서는 `initSync`에 wasm의 바이트를 넘겨 띄웁니다.
+
+## 엔진의 JS 바인딩
+
+이슈 [#117](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/117)에서 `matrix-engine`(#114)의 API를 JS에 내보였습니다. 코드는 `matrix-wasm`의 `src/engine.rs`이고 feature `cube`에서만 있습니다.
+
+```js
+import init, { Engine, Matrix } from '@gzupark/matrix-engine-rust';
+await init();
+const engine = new Engine(new Matrix(data), { date: '2026-01-01' });
+const stop = engine.subscribe((state) => render(state, engine.cube));
+engine.setAccounts(['general', 'isa_brokerage']);
+stop();
+engine.dispose();
+```
+
+| 이름 | 하는 일 | 던지는 것 |
+|---|---|---|
+| `new Engine(matrix, { date })` | 기본 계좌로 엔진을 만듦. `Matrix`는 `Rc`로 함께 가지므로 JS에서 `Matrix`를 먼저 없애도 됨 | 날짜가 틀리면 `QueryError` |
+| `engine.state` | `EngineState`(`date`, `accounts`). 읽을 때마다 새 객체 | 없앤 뒤 `disposed` |
+| `engine.cube` | `CubeModel`. 지금 큐브의 화면 모델. 읽을 때마다 새 객체 | 없앤 뒤 `disposed` |
+| `engine.setAccounts(accounts)` | 넣을 계좌를 바꿈. 분류의 순서로 겹치지 않게 | 문자열 목록이 아니거나 없는 계좌면 `QueryError`. 상태는 그대로 |
+| `engine.subscribe(listener)` | 바뀔 때마다 새 상태로 `listener`를 부름. 멈추는 함수를 돌려줌 | 함수가 아니면 `QueryError` |
+| `engine.dispose()` | 엔진과 듣는 쪽을 버림 | 던지지 않음 |
+
+- 메서드의 이름은 JS의 관례대로 `setAccounts`처럼 씁니다. 객체의 키(`include_pending`, `rule_id`)는 계약 사례와 맞추려고 밑줄로 쓰므로 둘이 다릅니다.
+- 같은 값으로 바꾸거나 바꾸기에 실패하면 알리지 않습니다. 엔진의 `Outcome`이 `Changed`일 때만 알립니다(#114).
+- 알림은 엔진의 빌림이 모두 끝난 뒤에 부릅니다. 메서드는 모두 `&self`를 받고 `RefCell`을 짧게 빌리므로, 알림 안에서 엔진을 다시 불러도 panic하지 않습니다. 알림 안에서 바꾸면 그 변경의 알림이 바로 이어서 갑니다.
+- 알림 함수가 던지면 `globalThis.reportError`로 알리고, 없으면(Node) `console.error`로 알립니다. 다른 알림 함수는 계속 부르고, 상태를 바꾼 쪽은 예외를 받지 않습니다.
+- 알림 함수의 목록은 부르기 전에 복사합니다. 알림 안에서 멈추거나 더한 함수는 다음 변경부터 적용됩니다. 알림 안에서 엔진을 없애면 남은 알림 함수는 부르지 않습니다.
+- 멈추는 함수는 여러 번 불러도 같습니다.
+- `dispose()`는 여러 번 불러도 같습니다. 그 뒤의 호출은 `code`가 `disposed`인 `QueryError`입니다. wasm-bindgen이 만드는 `free()`와 `[Symbol.dispose]()`도 그대로 있습니다. 알림 안에서 `free()`를 부르면 wasm-bindgen이 오류를 던집니다.
+- 받는 값은 엔진을 빌리기 전에 모두 읽습니다. 읽는 동안 JS가 던지면 빌림이 남지 않게 하려는 것입니다.
+- `state`와 `cube`는 엔진의 값을 JSON 호환 모드로 바꾼 것입니다. 바인딩에 사본 타입을 두지 않으려고 `EngineState`(`matrix-engine`)와 `CubeModel`(`matrix-view`)이 `Serialize`와 feature `ts`의 `ts_rs::TS`를 가집니다. 화면 모델의 축 목록과 정면의 가로, 세로는 직렬화되도록 만들 때 정해 필드로 둡니다.
+- `CubeModel`의 자리와 길이는 `CELL`(20) 단위의 정수입니다. 칸의 모양(`look`)은 `{ shape: "empty" }` 또는 `{ shape: "block", tone }`입니다.
+- 선언은 `crates/wasm/src/cube.d.ts`에 커밋하고 feature `cube`일 때만 패키지의 `.d.ts`에 넣습니다. `types.d.ts`와 같은 테스트가 어긋남을 잡습니다.
+- 3D에 붙이는 `attach`는 #125에서 더합니다.
+- `test/engine.test.mjs`가 만들기, 계좌 바꾸기, 알림, 멈추기, 던지는 알림, 알림 안의 호출, 없애기, 화면 모델을, `test/builds.test.mjs`가 두 진입점의 내보내기를, `test/types.test.mjs`가 `.` 진입점의 선언을 확인합니다. 엔진의 테스트는 저장소의 `data/`를 넘깁니다.
 
 ## 도구
 
