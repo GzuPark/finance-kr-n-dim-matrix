@@ -104,9 +104,9 @@ fn no_product_can_be_sliced_when_the_cube_has_no_metric() {
 /// A cell as the tests read it: account, product, metric, place, dimmed.
 type Seen = (String, Option<String>, String, [i32; 3], bool);
 
-/// Every cell of the cube of both accounts in `view`. In quarter cells the
-/// accounts sit at x −2 and 2, the products at y 4, 0 and −4, `tax` and `fee`
-/// at z −2 and 2, and the row of `limit` at y −9 and z 0.
+/// Every cell of the cube of both accounts in `view`. In twentieths of a cell
+/// the accounts sit at x −10 and 10, the products at y 20, 0 and −20, `tax`
+/// and `fee` at z −10 and 10, and the row of `limit` at y −45 and z 0.
 fn seen(view: &CubeView) -> Result<Vec<Seen>, String> {
     let model = cube(&matrix()?, &query(&BOTH, view)).map_err(|error| error.to_string())?;
     Ok(model
@@ -163,12 +163,12 @@ fn an_account_slice_pulls_its_cells_two_cells_left_of_the_cube() {
     assert_eq!(cube.len(), 6);
     for cell in cube {
         assert!(!cell.4, "{cell:?}");
-        assert_eq!(cell.3[0], -10, "{cell:?}");
+        assert_eq!(cell.3[0], -50, "{cell:?}");
     }
     let stock_fee = out
         .iter()
         .find(|cell| cell.1.as_deref() == Some("stock") && cell.2 == "fee");
-    assert_eq!(stock_fee.map(|cell| cell.3), Some([-10, 4, 2]));
+    assert_eq!(stock_fee.map(|cell| cell.3), Some([-50, 20, 10]));
 }
 
 #[test]
@@ -185,7 +185,10 @@ fn a_product_slice_pulls_its_cells_two_cells_above_the_cube() {
 
     let mut places: Vec<[i32; 3]> = out.iter().map(|cell| cell.3).collect();
     places.sort_unstable();
-    assert_eq!(places, [[-2, 12, -2], [-2, 12, 2], [2, 12, -2], [2, 12, 2]]);
+    assert_eq!(
+        places,
+        [[-10, 60, -10], [-10, 60, 10], [10, 60, -10], [10, 60, 10]]
+    );
     assert!(out.iter().all(|cell| !cell.4));
 }
 
@@ -206,12 +209,12 @@ fn a_metric_slice_pulls_its_cells_two_cells_in_front_of_the_cube() {
     assert_eq!(
         places,
         [
-            [-2, -4, 10],
-            [-2, 0, 10],
-            [-2, 4, 10],
-            [2, -4, 10],
-            [2, 0, 10],
-            [2, 4, 10]
+            [-10, -20, 50],
+            [-10, 0, 50],
+            [-10, 20, 50],
+            [10, -20, 50],
+            [10, 0, 50],
+            [10, 20, 50]
         ]
     );
     assert!(out.iter().all(|cell| !cell.4));
@@ -276,7 +279,7 @@ fn an_account_slice_pulls_out_the_row_of_its_account_metrics_under_its_cells() {
 
     assert_eq!(
         plate(&view).unwrap(),
-        [("pension".to_owned(), [-10, -9, 0], false)]
+        [("pension".to_owned(), [-50, -45, 0], false)]
     );
 }
 
@@ -287,8 +290,8 @@ fn an_account_metric_slice_pulls_out_its_cell_of_every_account_in_one_row() {
     assert_eq!(
         plate(&view).unwrap(),
         [
-            ("general".to_owned(), [-2, -9, 8], false),
-            ("pension".to_owned(), [2, -9, 8], false),
+            ("general".to_owned(), [-10, -45, 40], false),
+            ("pension".to_owned(), [10, -45, 40], false),
         ]
     );
 }
@@ -345,5 +348,5 @@ fn the_account_metric_row_of_a_cube_without_products_sits_three_quarters_of_a_ce
     let model = cube(&matrix, &query(&["general"], &view)).unwrap();
 
     let places: Vec<[i32; 3]> = model.cells().iter().map(|cell| cell.at()).collect();
-    assert_eq!(places, [[0, -3, 8]]);
+    assert_eq!(places, [[0, -15, 40]]);
 }

@@ -1,7 +1,7 @@
 mod support;
 
 use matrix_query::Matrix;
-use matrix_view::{CubeQuery, CubeView, Look, Tone, cube};
+use matrix_view::{CELL, CubeQuery, CubeView, Look, Tone, cube};
 use serde_json::{Value, json};
 use support::rule;
 
@@ -91,22 +91,27 @@ fn at(account: &str, product: &str, metric: &str) -> Result<[i32; 3], String> {
 }
 
 #[test]
-fn accounts_run_across_in_quarter_cells_from_the_centre() {
-    assert_eq!(at("general", "stock", "tax").unwrap()[0], -2);
-    assert_eq!(at("pension", "stock", "tax").unwrap()[0], 2);
+fn a_cell_is_twenty_units_of_a_place() {
+    assert_eq!(CELL, 20);
 }
 
 #[test]
-fn products_run_down_in_quarter_cells_from_the_centre() {
-    assert_eq!(at("general", "stock", "tax").unwrap()[1], 4);
+fn accounts_run_across_in_twentieths_of_a_cell_from_the_centre() {
+    assert_eq!(at("general", "stock", "tax").unwrap()[0], -10);
+    assert_eq!(at("pension", "stock", "tax").unwrap()[0], 10);
+}
+
+#[test]
+fn products_run_down_in_twentieths_of_a_cell_from_the_centre() {
+    assert_eq!(at("general", "stock", "tax").unwrap()[1], 20);
     assert_eq!(at("general", "bond", "tax").unwrap()[1], 0);
-    assert_eq!(at("general", "fund", "tax").unwrap()[1], -4);
+    assert_eq!(at("general", "fund", "tax").unwrap()[1], -20);
 }
 
 #[test]
-fn metrics_run_forward_in_quarter_cells_from_the_centre() {
-    assert_eq!(at("general", "stock", "tax").unwrap()[2], -2);
-    assert_eq!(at("general", "stock", "fee").unwrap()[2], 2);
+fn metrics_run_forward_in_twentieths_of_a_cell_from_the_centre() {
+    assert_eq!(at("general", "stock", "tax").unwrap()[2], -10);
+    assert_eq!(at("general", "stock", "fee").unwrap()[2], 10);
 }
 
 /// The look of `general`, `stock`, `metric` in a cube of `rules`.
