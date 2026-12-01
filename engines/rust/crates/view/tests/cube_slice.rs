@@ -1,7 +1,7 @@
 mod support;
 
 use matrix_query::Matrix;
-use matrix_view::{Axis, CubeModel, CubeQuery, cube};
+use matrix_view::{Axis, CubeModel, CubeQuery, CubeView, SliceError, SliceRef, cube};
 use serde_json::{Value, json};
 use support::rule;
 
@@ -48,15 +48,16 @@ fn matrix() -> Result<Matrix, String> {
 const BOTH: [&str; 2] = ["general", "pension"];
 
 fn model(accounts: &[&str]) -> Result<CubeModel, String> {
-    cube(
-        &matrix()?,
-        &CubeQuery {
-            date: "2026-01-01",
-            accounts: Some(accounts),
-            include_pending: false,
-        },
-    )
-    .map_err(|error| error.to_string())
+    cube(&matrix()?, &query(accounts, &CubeView::Full)).map_err(|error| error.to_string())
+}
+
+fn query<'a>(accounts: &'a [&'a str], view: &'a CubeView) -> CubeQuery<'a> {
+    CubeQuery {
+        date: "2026-01-01",
+        accounts: Some(accounts),
+        view,
+        include_pending: false,
+    }
 }
 
 #[test]
@@ -94,16 +95,159 @@ fn the_cube_metrics_and_then_the_account_metrics_can_be_sliced_but_not_one_left_
 #[test]
 fn no_product_can_be_sliced_when_the_cube_has_no_metric() {
     let matrix = support::matrix(&[limit("general")]).unwrap();
-    let model = cube(
-        &matrix,
-        &CubeQuery {
-            date: "2026-01-01",
-            accounts: Some(&BOTH),
-            include_pending: false,
-        },
-    )
-    .unwrap();
+    let model = cube(&matrix, &query(&BOTH, &CubeView::Full)).unwrap();
 
     assert!(model.sliceable().ids(Axis::Product).is_empty());
     assert_eq!(model.sliceable().ids(Axis::Metric), ["limit"]);
+}
+
+/// A cell as the tests read it: account, product, metric, place, dimmed.
+type Seen = (String, Option<String>, String, [i32; 3], bool);
+
+/// Every cell of the cube of both accounts in `view`. In quarter cells the
+/// accounts sit at x −2 and 2, the products at y 4, 0 and −4, `tax` and `fee`
+/// at z −2 and 2, and the row of `limit` at y −9 and z 0.
+fn seen(view: &CubeView) -> Result<Vec<Seen>, String> {
+    let model = cube(&matrix()?, &query(&BOTH, view)).map_err(|error| error.to_string())?;
+    Ok(model
+        .cells()
+        .iter()
+        .map(|cell| {
+            (
+                cell.account().to_owned(),
+                cell.product().map(str::to_owned),
+                cell.metric().to_owned(),
+                cell.at(),
+                cell.dimmed(),
+            )
+        })
+        .collect())
+}
+
+/// The cells of `view` that `pulled` picks, with their place, and whether
+/// every other cell is dimmed where the whole cube puts it.
+fn split(view: &CubeView, pulled: impl Fn(&Seen) -> bool) -> Result<Vec<Seen>, String> {
+    let full = seen(&CubeView::Full)?;
+    let cells = seen(view)?;
+    let (out, rest): (Vec<Seen>, Vec<Seen>) = cells.into_iter().partition(&pulled);
+    for cell in &rest {
+        let mut undimmed = cell.clone();
+        undimmed.4 = false;
+        if !cell.4 || !full.contains(&undimmed) {
+            return Err(format!("{cell:?} is not dimmed in place"));
+        }
+    }
+    Ok(out)
+}
+
+fn slice_of(slice: SliceRef) -> CubeView {
+    CubeView::Slice(slice)
+}
+
+#[test]
+fn the_whole_cube_dims_no_cell() {
+    assert!(seen(&CubeView::Full).unwrap().iter().all(|cell| !cell.4));
+}
+
+#[test]
+fn an_account_slice_pulls_its_cells_two_cells_left_of_the_cube() {
+    let view = slice_of(SliceRef::Account("pension".to_owned()));
+    let out = split(&view, |cell| cell.0 == "pension").unwrap();
+    let cube: Vec<_> = out.iter().filter(|cell| cell.1.is_some()).collect();
+
+    assert_eq!(cube.len(), 6);
+    for cell in cube {
+        assert!(!cell.4, "{cell:?}");
+        assert_eq!(cell.3[0], -10, "{cell:?}");
+    }
+    let stock_fee = out
+        .iter()
+        .find(|cell| cell.1.as_deref() == Some("stock") && cell.2 == "fee");
+    assert_eq!(stock_fee.map(|cell| cell.3), Some([-10, 4, 2]));
+}
+
+#[test]
+fn an_account_slice_dims_the_other_cells_in_place() {
+    let view = slice_of(SliceRef::Account("pension".to_owned()));
+
+    assert!(split(&view, |cell| cell.0 == "pension").is_ok());
+}
+
+#[test]
+fn a_product_slice_pulls_its_cells_two_cells_above_the_cube() {
+    let view = slice_of(SliceRef::Product("bond".to_owned()));
+    let out = split(&view, |cell| cell.1.as_deref() == Some("bond")).unwrap();
+
+    let mut places: Vec<[i32; 3]> = out.iter().map(|cell| cell.3).collect();
+    places.sort_unstable();
+    assert_eq!(places, [[-2, 12, -2], [-2, 12, 2], [2, 12, -2], [2, 12, 2]]);
+    assert!(out.iter().all(|cell| !cell.4));
+}
+
+#[test]
+fn a_product_slice_dims_the_other_cells_in_place() {
+    let view = slice_of(SliceRef::Product("bond".to_owned()));
+
+    assert!(split(&view, |cell| cell.1.as_deref() == Some("bond")).is_ok());
+}
+
+#[test]
+fn a_metric_slice_pulls_its_cells_two_cells_in_front_of_the_cube() {
+    let view = slice_of(SliceRef::Metric("tax".to_owned()));
+    let out = split(&view, |cell| cell.2 == "tax").unwrap();
+
+    assert_eq!(out.len(), 6);
+    for cell in &out {
+        assert!(!cell.4, "{cell:?}");
+        assert_eq!(cell.3[2], 10, "{cell:?}");
+    }
+}
+
+#[test]
+fn a_metric_slice_dims_the_other_cells_in_place() {
+    let view = slice_of(SliceRef::Metric("tax".to_owned()));
+
+    assert!(split(&view, |cell| cell.2 == "tax").is_ok());
+}
+
+#[test]
+fn a_front_view_places_the_cells_as_its_slice_does() {
+    for slice in [
+        SliceRef::Account("general".to_owned()),
+        SliceRef::Product("stock".to_owned()),
+        SliceRef::Metric("fee".to_owned()),
+        SliceRef::Metric("limit".to_owned()),
+    ] {
+        assert_eq!(
+            seen(&CubeView::Front(slice.clone())).unwrap(),
+            seen(&CubeView::Slice(slice)).unwrap()
+        );
+    }
+}
+
+fn not_in_cube(view: &CubeView) -> Result<(Axis, String), String> {
+    match cube(&matrix()?, &query(&["general"], view)) {
+        Err(SliceError::NotInCube { axis, id }) => Ok((axis, id)),
+        other => Err(format!("{other:?}")),
+    }
+}
+
+#[test]
+fn a_slice_of_an_account_not_put_in_is_not_in_the_cube() {
+    let view = slice_of(SliceRef::Account("pension".to_owned()));
+
+    assert_eq!(
+        not_in_cube(&view).unwrap(),
+        (Axis::Account, "pension".to_owned())
+    );
+}
+
+#[test]
+fn a_slice_of_a_metric_left_out_is_not_in_the_cube() {
+    let view = CubeView::Front(SliceRef::Metric("eligibility".to_owned()));
+
+    assert_eq!(
+        not_in_cube(&view).unwrap(),
+        (Axis::Metric, "eligibility".to_owned())
+    );
 }

@@ -1,7 +1,7 @@
 mod support;
 
 use matrix_query::Matrix;
-use matrix_view::{CubeQuery, Look, Tone, cube};
+use matrix_view::{CubeQuery, CubeView, Look, Tone, cube};
 use serde_json::{Value, json};
 use support::rule;
 
@@ -45,6 +45,7 @@ fn query() -> CubeQuery<'static> {
     CubeQuery {
         date: "2026-01-01",
         accounts: Some(&ACCOUNTS),
+        view: &CubeView::Full,
         include_pending: false,
     }
 }
@@ -59,7 +60,7 @@ fn the_cube_lists_the_accounts_put_in() {
 #[test]
 fn every_account_product_and_ruled_metric_has_one_cell_and_account_metrics_have_none() {
     let model = cube(&matrix().unwrap(), &query()).unwrap();
-    let cells: Vec<(&str, &str, &str)> = model
+    let cells: Vec<(&str, Option<&str>, &str)> = model
         .cells()
         .iter()
         .map(|cell| (cell.account(), cell.product(), cell.metric()))
@@ -69,7 +70,7 @@ fn every_account_product_and_ruled_metric_has_one_cell_and_account_metrics_have_
     for account in ["general", "pension"] {
         for product in ["stock", "bond", "fund"] {
             for metric in ["tax", "fee"] {
-                expected.push((account, product, metric));
+                expected.push((account, Some(product), metric));
             }
         }
     }
@@ -83,7 +84,7 @@ fn at(account: &str, product: &str, metric: &str) -> Result<[i32; 3], String> {
         .cells()
         .iter()
         .find(|cell| {
-            cell.account() == account && cell.product() == product && cell.metric() == metric
+            cell.account() == account && cell.product() == Some(product) && cell.metric() == metric
         })
         .map(|cell| cell.at())
         .ok_or_else(|| "no cell".to_owned())
@@ -116,7 +117,9 @@ fn look_of(metric: &str, rules: &[Value]) -> Result<Look, String> {
         .cells()
         .iter()
         .find(|cell| {
-            cell.account() == "general" && cell.product() == "stock" && cell.metric() == metric
+            cell.account() == "general"
+                && cell.product() == Some("stock")
+                && cell.metric() == metric
         })
         .map(|cell| cell.look())
         .ok_or_else(|| format!("no cell of {metric}"))
@@ -229,7 +232,7 @@ fn proposed_look(mut fields: Value) -> Result<Look, String> {
         .cells()
         .iter()
         .find(|cell| {
-            cell.account() == "general" && cell.product() == "stock" && cell.metric() == "tax"
+            cell.account() == "general" && cell.product() == Some("stock") && cell.metric() == "tax"
         })
         .map(|cell| cell.look())
         .ok_or_else(|| "no cell".to_owned())

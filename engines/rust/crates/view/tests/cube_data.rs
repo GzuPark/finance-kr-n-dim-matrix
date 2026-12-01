@@ -3,7 +3,7 @@ mod support;
 use std::collections::BTreeSet;
 
 use matrix_query::{Matrix, RuledMetricsQuery, Scope};
-use matrix_view::{CubeQuery, cube};
+use matrix_view::{CubeQuery, CubeView, cube};
 
 #[test]
 fn the_data_makes_a_cube_of_a_cell_per_account_product_and_ruled_metric() {
@@ -19,6 +19,7 @@ fn the_data_makes_a_cube_of_a_cell_per_account_product_and_ruled_metric() {
                 &CubeQuery {
                     date: &date,
                     accounts: None,
+                    view: &CubeView::Full,
                     include_pending,
                 },
             )
