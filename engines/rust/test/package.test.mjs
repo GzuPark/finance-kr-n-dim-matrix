@@ -41,7 +41,7 @@ before(async () => {
 });
 
 after(async () => {
-  await rm(scratch, { recursive: true, force: true });
+  if (scratch) await rm(scratch, { recursive: true, force: true });
 });
 
 test('the package holds exactly the files a release needs', (t) => {
