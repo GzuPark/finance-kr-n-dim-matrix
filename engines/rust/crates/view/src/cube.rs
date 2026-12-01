@@ -331,8 +331,9 @@ impl CubeModel {
         &self.headers
     }
 
-    /// Absent in a front view and when the cube has no block. A slice keeps
-    /// the frame of the whole cube, so it does not grow.
+    /// Absent in a front view, in a cube with no block, and in a cube with no
+    /// metric asked per account and product, which has no cell to be a
+    /// block. A slice keeps the frame of the whole cube, so it does not grow.
     pub fn frame(&self) -> Option<&Frame> {
         self.frame.as_ref()
     }
@@ -362,8 +363,9 @@ impl CubeCell {
     }
 
     /// The centre of the cell in units of `CELL` from the centre of the cube,
-    /// so it stays an exact integer. `x` runs along accounts left to right, `y` along products top
-    /// to bottom going down, and `z` along metrics going forward.
+    /// so it stays an exact integer. `x` runs along accounts left to right,
+    /// `y` along products top to bottom going down, and `z` along metrics
+    /// going forward.
     pub fn at(&self) -> [i32; 3] {
         self.at
     }
@@ -666,8 +668,8 @@ const PULL: i32 = 2 * CELL;
 const PLATE_DROP: i32 = CELL + CELL / 4;
 
 /// The centre of the outermost of `count` cells in a row, in units of `CELL`
-/// from the middle of the row: `2 × (count − 1)`. A row of no cells gives
-/// half a cell inside the middle, as the TypeScript engine does.
+/// from the middle of the row: `CELL / 2 × (count − 1)`. A row of no cells
+/// gives half a cell inside the middle, as the TypeScript engine does.
 fn outermost(count: usize) -> i32 {
     i32::try_from(count)
         .unwrap_or(i32::MAX)
@@ -695,7 +697,7 @@ fn pull_out(cell: &mut CubeCell, slice: &SliceRef, counts: [usize; 3]) {
 }
 
 /// The centre of the `index`-th of `count` cells in a row, in units of `CELL`
-/// from the middle of the row: `2 × (2 × index − (count − 1))`.
+/// from the middle of the row: `CELL / 2 × (2 × index − (count − 1))`.
 fn offset(index: usize, count: usize) -> i32 {
     let whole = |value: usize| i32::try_from(value).unwrap_or(i32::MAX);
     whole(index)
