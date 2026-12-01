@@ -374,9 +374,9 @@ impl Titles {
     }
 
     /// Puts `canvases` in textures, in their order, in place of the ones
-    /// before. A canvas that cannot get a texture leaves the ones after it
-    /// out.
-    pub(crate) fn write(&mut self, canvases: &[HtmlCanvasElement]) {
+    /// before, and gives how many it put. A canvas that cannot get a
+    /// texture leaves the ones after it out.
+    pub(crate) fn write(&mut self, canvases: &[HtmlCanvasElement]) -> usize {
         let gl = &self.gl;
         for texture in self.textures.drain(..) {
             gl.delete_texture(Some(&texture));
@@ -407,6 +407,7 @@ impl Titles {
         }
         gl.pixel_storei(Gl::UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
         gl.bind_texture(Gl::TEXTURE_2D, None);
+        self.textures.len()
     }
 
     /// Draws each texture in `ink` over the box of `places` at its index,

@@ -555,6 +555,17 @@ test('a context that cannot make the program of the titles still draws the cube,
   ]);
 });
 
+test('titles the context cannot put in textures keep no room around the cube', () => {
+  const [untitled, unwritten] = [[], []];
+  new Engine(new Matrix(data), { date }).attach(fromAnotherRealm(untitled));
+
+  inBrowser({ devicePixelRatio: 1, ...labelling([]) }, () =>
+    new Engine(new Matrix(data), { date }).attach(fromAnotherRealm(unwritten, [], [], { createTexture: () => null })),
+  );
+
+  assert.ok(near(untitled.at(-1), unwritten.at(-1)), 'fitted as a cube without titles');
+});
+
 test('a cube with no frame, as one looked at head on, draws no frame or bars', () => {
   const engine = new Engine(new Matrix(data), { date });
   const [clears, arrays] = [[], []];
