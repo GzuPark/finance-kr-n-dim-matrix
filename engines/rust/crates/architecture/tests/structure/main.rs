@@ -1,5 +1,6 @@
 mod crates;
 mod fake;
+mod modules;
 mod sources;
 mod workspace;
 
@@ -245,5 +246,57 @@ fn a_crate_that_must_not_know_the_browser_reaching_a_browser_crate_is_a_violatio
                 browser: "wasm-bindgen".to_owned(),
             },
         ]
+    );
+}
+
+#[test]
+fn the_compute_modules_of_the_renderer_do_not_reach_the_browser() {
+    let root = workspace::root();
+
+    assert_eq!(
+        modules::render_violations(&root).unwrap(),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn a_browser_crate_or_browser_module_in_a_source_is_a_reach() {
+    let source = r#"
+        use web_sys::WebGl2RenderingContext;
+        use crate::{gl, palette};
+        use matrix_view::Tone;
+        fn draw() {
+            let _ = wasm_bindgen::JsValue::NULL;
+            js_sys::Array::new();
+            crate::scene::attach();
+            super::text::measure();
+            palette::color(Tone::Value);
+        }
+    "#;
+
+    assert_eq!(
+        modules::browser_reaches(source).unwrap(),
+        vec![
+            "web_sys",
+            "crate::gl",
+            "wasm_bindgen",
+            "js_sys",
+            "crate::scene",
+            "super::text",
+        ]
+    );
+}
+
+#[test]
+fn a_source_of_only_computation_reaches_nothing() {
+    let source = r#"
+        use matrix_view::{CELL, Look};
+        // web_sys in a comment is not a reach.
+        fn at(look: Look) -> i32 { let gl = CELL; gl }
+    "#;
+
+    assert_eq!(
+        modules::browser_reaches(source).unwrap(),
+        Vec::<String>::new()
     );
 }
