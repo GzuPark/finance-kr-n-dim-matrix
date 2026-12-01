@@ -186,6 +186,12 @@ impl Engine {
         to_js(&outcome)
     }
 
+    /// Stops drawing and frees what drawing used. The engine keeps working;
+    /// detaching again does nothing.
+    pub fn detach(&self) -> Result<(), JsValue> {
+        self.with_engine_mut(matrix_engine::Engine::detach)
+    }
+
     /// Drops the engine and its listeners. Every later call is a
     /// `QueryError` whose code is `disposed`; disposing again does nothing.
     pub fn dispose(&self) {
