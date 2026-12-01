@@ -222,6 +222,8 @@ engine.slice(Some(situation))?;          // 지금 단면의 값. 전체 보기�
 - `set_accounts`는 보기를 그대로 두고 `commit`합니다. 새 계좌의 큐브에 그 단면이 없어 `NotInCube`가 나오면 보기를 전체로 바꾼 다음 상태로 다시 `commit`합니다. 단면의 계좌를 뺀 때, 단면의 항목이 큐브에서 빠진 때, 계좌를 모두 뺀 때가 여기에 듭니다. 첫 `commit`은 실패하면 아무것도 바꾸지 않으므로, 계좌와 보기가 함께 바뀌어도 `Outcome`과 그림은 하나입니다. 보기가 전체로 돌아갈 때만 조회를 한 번 더 합니다.
 - `slice`는 `view`가 단면이나 정면일 때 그 단면을 상태의 날짜와 계좌로 `matrix_view::slice`(#109)에 넘깁니다. `situation`은 부르는 쪽이 고르고 상태에 두지 않습니다.
 - `CubeView`와 `SliceRef`는 `Serialize`와 feature `ts`의 `ts_rs::TS`를 가집니다. JS에서는 `{ mode: "full" }`, `{ mode: "slice" | "front", axis, id }`입니다. TypeScript 엔진의 `CubeView`와 같은 모양입니다.
+- `setView`는 이 모양만 받습니다. 전체 보기에 `axis`나 `id`가 있으면 단면을 뜻했을 수 있으므로 잘못된 보기로 알립니다. 어느 키가 틀렸는지는 `mode`에 따라 달라지므로, 틀린 보기는 `key`가 `view`인 `invalid_argument` 하나로 알립니다.
+- 선언의 `SelectableSituation`은 `Situation`의 variant 이름에서, `slice`가 읽는 값은 `Situation::id()`에서 나옵니다. 둘이 어긋나지 않는지 `crates/wasm/src/types.rs`의 테스트가 확인합니다.
 - 테스트는 `tests/view.rs`가 보기 바꾸기, 되돌리기, 계좌 변경 때의 규칙, 단면의 값을, `tests/scene.rs`가 계좌와 보기가 함께 바뀌어도 그림이 한 번 넘어가는 것을 확인합니다. `situation`이 전달되는지 보려고 `tests/support`의 데이터에 그 상황의 규칙을 하나 두었습니다.
 
 ## JS와 맞닿는 경계
@@ -773,9 +775,9 @@ engine.dispose();
 | `engine.state` | `EngineState`(`date`, `accounts`, `view`). 읽을 때마다 새 객체 | 없앤 뒤 `disposed` |
 | `engine.cube` | `CubeModel`. 지금 큐브의 화면 모델. 읽을 때마다 새 객체 | 없앤 뒤 `disposed` |
 | `engine.setAccounts(accounts)` | 넣을 계좌를 바꿈. 분류의 순서로 겹치지 않게. 단면이 더 성립하지 않으면 같은 알림 안에서 전체 보기로 돌아감 | 문자열 목록이 아니거나 없는 계좌면 `QueryError`. 상태는 그대로 |
-| `engine.setView(view)` | 보기를 바꿈(#118). `view`는 `CubeView` | 모양이 틀리면 `invalid_argument`(`expected`가 `CubeView`), 큐브에 없는 단면이면 `not_in_cube`의 `QueryError`. 상태는 그대로 |
+| `engine.setView(view)` | 보기를 바꿈(#118). `view`는 `CubeView` | 모양이 틀리면 `invalid_argument`(`expected`가 `CubeView`), 큐브에 없는 단면이면 `not_in_cube`의 `QueryError`. 상태는 그대로. 없앤 뒤 `disposed` |
 | `engine.back()` | 정면은 같은 단면으로, 단면은 전체로 되돌림. 전체에서는 아무 일도 없음 | 없앤 뒤 `disposed` |
-| `engine.slice(options?)` | 지금 단면의 값(`Slice`). 전체 보기에서는 `undefined`. `options.situation`으로 상황을 고름 | 고를 수 없는 상황이면 `invalid_argument`(`expected`가 `SelectableSituation`) |
+| `engine.slice(options?)` | 지금 단면의 값(`Slice`). 전체 보기에서는 `undefined`. `options.situation`으로 상황을 고름 | `options`가 객체가 아니면 `invalid_argument`(`key`가 `options`, `expected`가 `object`), 고를 수 없는 상황이면 `invalid_argument`(`expected`가 `SelectableSituation`). 없앤 뒤 `disposed` |
 | `engine.subscribe(listener)` | 바뀔 때마다 새 상태로 `listener`를 부름. 멈추는 함수를 돌려줌 | 함수가 아니면 `QueryError` |
 | `engine.dispose()` | 엔진과 듣는 쪽을 버림 | 던지지 않음 |
 
@@ -795,7 +797,7 @@ engine.dispose();
 - `CubeModel`의 자리와 길이는 `CELL`(20) 단위의 정수입니다. 칸의 모양(`look`)은 `{ shape: "empty" }` 또는 `{ shape: "block", tone }`입니다.
 - 선언은 `crates/wasm/src/cube.d.ts`에 커밋하고 feature `cube`일 때만 패키지의 `.d.ts`에 넣습니다. `types.d.ts`와 같은 테스트가 어긋남을 잡습니다.
 - 3D에 붙이는 `attach`는 #125에서 더합니다.
-- `test/view.test.mjs`가 보기 바꾸기, 되돌리기, 계좌 변경 때 전체로 돌아가는 알림, 단면의 값과 상황을 확인합니다(#118).
+- `test/view.test.mjs`가 보기 바꾸기, 되돌리기, 계좌 변경 때 전체로 돌아가는 알림, 단면의 값과 상황을 확인합니다(#118). 상황은 값이 바뀌는 항목이 있는 계약 사례의 고정 데이터로 확인합니다.
 - `test/engine.test.mjs`가 만들기, 계좌 바꾸기, 알림, 멈추기, 던지는 알림, 알림 안의 호출, 없애기, 화면 모델을, `test/builds.test.mjs`가 두 진입점의 내보내기를, `test/types.test.mjs`가 `.` 진입점의 선언을 확인합니다. 엔진의 테스트는 저장소의 `data/`를 넘깁니다.
 
 ## 도구
