@@ -117,6 +117,7 @@ name = "matrix-render"
 version = "0.0.0"
 dependencies = [
  "matrix-engine",
+ "matrix-view",
  "wasm-bindgen",
  "web-sys",
 ]

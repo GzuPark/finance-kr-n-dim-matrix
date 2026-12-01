@@ -1,0 +1,97 @@
+use matrix_render::palette::color;
+use matrix_view::Tone;
+
+/// Every tone. The match fails to compile when a tone is added, so this
+/// list cannot miss one.
+fn tones() -> [Tone; 5] {
+    let all = [
+        Tone::Value,
+        Tone::Exempt,
+        Tone::Deferred,
+        Tone::Allowed,
+        Tone::Pending,
+    ];
+    for tone in all {
+        match tone {
+            Tone::Value | Tone::Exempt | Tone::Deferred | Tone::Allowed | Tone::Pending => {}
+        }
+    }
+    all
+}
+
+fn linear(channel: f32) -> f32 {
+    if channel <= 0.04045 {
+        channel / 12.92
+    } else {
+        ((channel + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+/// OKLab of an sRGB colour, after `vision` acts on its linear RGB.
+fn seen(rgb: [f32; 3], vision: &[[f32; 3]; 3]) -> [f32; 3] {
+    let rgb = rgb.map(linear);
+    let row = |m: [f32; 3]| m[0] * rgb[0] + m[1] * rgb[1] + m[2] * rgb[2];
+    let [r, g, b] = vision.map(row).map(|c| c.clamp(0.0, 1.0));
+    let l = (0.412_221_47 * r + 0.536_332_5 * g + 0.051_445_99 * b).cbrt();
+    let m = (0.211_903_5 * r + 0.680_699_5 * g + 0.107_396_96 * b).cbrt();
+    let s = (0.088_302_46 * r + 0.281_718_85 * g + 0.629_978_7 * b).cbrt();
+    [
+        0.210_454_26 * l + 0.793_617_8 * m - 0.004_072_047 * s,
+        1.977_998_5 * l - 2.428_592_2 * m + 0.450_593_7 * s,
+        0.025_904_037 * l + 0.782_771_77 * m - 0.808_675_77 * s,
+    ]
+}
+
+const TYPICAL: [[f32; 3]; 3] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+// Machado, Oliveira and Fernandes (2009), severity 1.0.
+const PROTANOPIA: [[f32; 3]; 3] = [
+    [0.152_286, 1.052_583, -0.204_868],
+    [0.114_503, 0.786_281, 0.099_216],
+    [-0.003_882, -0.048_116, 1.051_998],
+];
+const DEUTERANOPIA: [[f32; 3]; 3] = [
+    [0.367_322, 0.860_646, -0.227_968],
+    [0.280_085, 0.672_501, 0.047_413],
+    [-0.011_820, 0.042_940, 0.968_881],
+];
+const TRITANOPIA: [[f32; 3]; 3] = [
+    [1.255_528, -0.076_749, -0.178_779],
+    [-0.078_411, 0.930_809, 0.147_602],
+    [0.004_733, 0.691_367, 0.303_900],
+];
+
+fn distance(a: [f32; 3], b: [f32; 3]) -> f32 {
+    a.iter()
+        .zip(b)
+        .map(|(a, b)| (a - b).powi(2))
+        .sum::<f32>()
+        .sqrt()
+}
+
+#[test]
+fn every_tone_has_a_colour_in_the_srgb_range() {
+    for tone in tones() {
+        let rgb = color(tone);
+        assert!(
+            rgb.iter().all(|c| (0.0..=1.0).contains(c)),
+            "{tone:?} {rgb:?}"
+        );
+    }
+}
+
+#[test]
+fn every_two_tones_stay_apart_with_and_without_colour_vision_deficiency() {
+    for (name, vision) in [
+        ("typical", TYPICAL),
+        ("protanopia", PROTANOPIA),
+        ("deuteranopia", DEUTERANOPIA),
+        ("tritanopia", TRITANOPIA),
+    ] {
+        for (i, a) in tones().into_iter().enumerate() {
+            for b in tones().into_iter().skip(i + 1) {
+                let apart = distance(seen(color(a), &vision), seen(color(b), &vision));
+                assert!(apart >= 0.1, "{name}: {a:?} and {b:?} are {apart:.3} apart");
+            }
+        }
+    }
+}
