@@ -22,8 +22,17 @@ impl EngineState {
     }
 }
 
+/// Whether a change left the state as it was. A caller tells listeners only
+/// of `Changed`. RUST_ENGINE.md "알림".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outcome {
+    Changed,
+    Unchanged,
+}
+
 /// The state of a cube and what it shows, made without a canvas.
 pub struct Engine {
+    matrix: Rc<Matrix>,
     state: EngineState,
     model: CubeModel,
 }
@@ -31,20 +40,16 @@ pub struct Engine {
 impl Engine {
     /// An engine of `date` with the default accounts.
     pub fn new(matrix: Rc<Matrix>, date: &str) -> Result<Engine, SliceError> {
-        let model = cube(
-            &matrix,
-            &CubeQuery {
-                date,
-                accounts: None,
-                view: &CubeView::Full,
-                include_pending: false,
-            },
-        )?;
+        let model = whole(&matrix, date, None)?;
         let state = EngineState {
             date: date.to_owned(),
             accounts: model.accounts().to_vec(),
         };
-        Ok(Engine { state, model })
+        Ok(Engine {
+            matrix,
+            state,
+            model,
+        })
     }
 
     pub fn state(&self) -> &EngineState {
@@ -55,4 +60,38 @@ impl Engine {
     pub fn model(&self) -> &CubeModel {
         &self.model
     }
+
+    /// Puts `accounts` in the cube, in taxonomy order once each. An account
+    /// the taxonomy lacks is an error and changes nothing.
+    pub fn set_accounts(&mut self, accounts: &[&str]) -> Result<Outcome, SliceError> {
+        let model = whole(&self.matrix, &self.state.date, Some(accounts))?;
+        let state = EngineState {
+            date: self.state.date.clone(),
+            accounts: model.accounts().to_vec(),
+        };
+        Ok(self.commit(state, model))
+    }
+
+    /// The one place the state changes. `state` and `model` are already
+    /// checked, so a change that failed never gets here.
+    fn commit(&mut self, state: EngineState, model: CubeModel) -> Outcome {
+        if state == self.state {
+            return Outcome::Unchanged;
+        }
+        self.state = state;
+        self.model = model;
+        Outcome::Changed
+    }
+}
+
+fn whole(matrix: &Matrix, date: &str, accounts: Option<&[&str]>) -> Result<CubeModel, SliceError> {
+    cube(
+        matrix,
+        &CubeQuery {
+            date,
+            accounts,
+            view: &CubeView::Full,
+            include_pending: false,
+        },
+    )
 }

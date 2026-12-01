@@ -1,6 +1,6 @@
 mod support;
 
-use matrix_engine::Engine;
+use matrix_engine::{Engine, Outcome};
 use matrix_view::{CubeModel, CubeQuery, CubeView, cube};
 use support::{DATE, matrix};
 
@@ -46,4 +46,32 @@ fn the_engine_shows_the_whole_cube_of_its_accounts() {
         *engine.model(),
         whole_cube(&["general", "pension"]).unwrap()
     );
+}
+
+#[test]
+fn putting_in_other_accounts_changes_the_state() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    let outcome = engine.set_accounts(&["general", "isa"]).unwrap();
+
+    assert_eq!(outcome, Outcome::Changed);
+    assert_eq!(engine.state().accounts(), ["general", "isa"]);
+}
+
+#[test]
+fn putting_in_other_accounts_shows_their_cube() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    engine.set_accounts(&["general", "isa"]).unwrap();
+
+    assert_eq!(*engine.model(), whole_cube(&["general", "isa"]).unwrap());
+}
+
+#[test]
+fn the_accounts_put_in_are_kept_in_taxonomy_order_once_each() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    engine.set_accounts(&["isa", "general", "isa"]).unwrap();
+
+    assert_eq!(engine.state().accounts(), ["general", "isa"]);
 }
