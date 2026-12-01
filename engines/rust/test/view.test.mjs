@@ -97,7 +97,15 @@ test('a slice the cube lacks is a QueryError and changes nothing', () => {
 test('a view of the wrong shape is an invalid argument', () => {
   const { engine } = watched();
 
-  for (const given of [undefined, 'full', { mode: 'side' }, { mode: 'slice', axis: 'row', id: 'x' }, { mode: 'front', axis: 'account' }]) {
+  for (const given of [
+    undefined,
+    'full',
+    { mode: 'side' },
+    { mode: 'slice', axis: 'row', id: 'x' },
+    { mode: 'front', axis: 'account' },
+    { mode: 'full', axis: 'account', id: 'x' },
+    { mode: 'full', id: 'x' },
+  ]) {
     assert.deepEqual(thrown(() => engine.setView(given)), {
       name: 'QueryError',
       problems: [{ code: 'invalid_argument', key: 'view', expected: 'CubeView' }],

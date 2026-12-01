@@ -104,6 +104,12 @@ impl Fields {
         })
     }
 
+    /// Whether `key` is `undefined`. A key that throws is not absent.
+    #[cfg(feature = "cube")]
+    pub(crate) fn is_absent(&self, key: &str) -> bool {
+        self.get(key).is_some_and(|value| value.is_undefined())
+    }
+
     /// `undefined` is absent.
     pub(crate) fn optional_string(&mut self, key: &'static str) -> Option<String> {
         self.optional(key, Expected::String, |value| value.as_string())
