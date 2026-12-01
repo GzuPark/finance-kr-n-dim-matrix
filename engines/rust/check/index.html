@@ -5,13 +5,21 @@
     <title>Rust 엔진 확인 페이지</title>
     <style>
       body { margin: 0; font: 14px system-ui, sans-serif; background: #1d2430; color: #e8ecf2; }
-      canvas { display: block; width: 640px; height: 480px; outline: 1px dashed #5a6577; }
-      p, fieldset { margin: 8px; }
+      canvas { display: block; outline: 1px dashed #5a6577; }
+      canvas.fill { width: calc(100% - 16px); height: 70vh; margin: 0 8px; }
+      nav a { color: #9cc8ff; margin-right: 12px; }
+      p, nav, fieldset { margin: 8px; }
       label { margin-right: 12px; }
     </style>
   </head>
   <body>
     <p id="status">불러오는 중</p>
+    <nav>
+      canvas:
+      <a href="?">창을 따라감</a>
+      <a href="?canvas=unstyled">CSS 크기 없음</a>
+      <a href="?canvas=hidden">숨겼다가 보임</a>
+    </nav>
     <fieldset id="accounts"><legend>넣을 계좌</legend></fieldset>
     <canvas id="cube" width="640" height="480"></canvas>
     <script type="module" src="./main.js"></script>
