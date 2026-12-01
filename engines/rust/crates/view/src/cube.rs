@@ -221,56 +221,86 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
         include_unverified: false,
     })?;
     let shape = Shape::new(matrix.taxonomy(), grid.accounts(), &ruled);
-    let accounts = grid.accounts();
-    let products = &shape.products;
-    // Metrics asked per account have no place on the product axis.
-    let metrics = &shape.combination;
-    let answers: HashMap<(&str, &str, &str), &CellResult> = grid
-        .combination()
-        .iter()
-        .map(|cell| {
-            (
-                (cell.account(), cell.product(), cell.metric()),
-                cell.result(),
-            )
-        })
-        .collect();
-    let mut cells = Vec::with_capacity(accounts.len() * products.len() * metrics.len());
-    for (account_index, account) in accounts.iter().enumerate() {
-        for (product_index, product) in products.iter().enumerate() {
-            for (metric_index, metric) in metrics.iter().enumerate() {
-                let answer = answers.get(&(account.as_str(), *product, *metric));
-                debug_assert!(answer.is_some(), "the grid answers every cell of the cube");
-                let value =
-                    answer.map_or(CellValue::Blank, |answer| value_of(matrix, answer, None));
-                cells.push(CubeCell {
-                    account: account.clone(),
-                    product: Some((*product).to_owned()),
-                    metric: (*metric).to_owned(),
-                    at: [
-                        offset(account_index, accounts.len()),
-                        -offset(product_index, products.len()),
-                        offset(metric_index, metrics.len()),
-                    ],
-                    look: Look::of(&value),
-                    dimmed: false,
-                });
-            }
-        }
-    }
     let slice = match query.view {
         CubeView::Full => None,
         CubeView::Slice(slice) | CubeView::Front(slice) => Some(slice),
     };
+    if let Some(slice) = slice
+        && !shape.has_slice(slice.axis(), slice.id())
+    {
+        return Err(SliceError::NotInCube {
+            axis: slice.axis(),
+            id: slice.id().to_owned(),
+        });
+    }
+    let accounts = grid.accounts();
+    let products = &shape.products;
+    // Metrics asked per account have no place on the product axis.
+    let metrics = &shape.combination;
+    let plate = &shape.plate;
+    let mut answers: HashMap<(&str, Option<&str>, &str), &CellResult> = HashMap::new();
+    for cell in grid.combination() {
+        answers.insert(
+            (cell.account(), Some(cell.product()), cell.metric()),
+            cell.result(),
+        );
+    }
+    for cell in grid.account() {
+        answers.insert((cell.account(), None, cell.metric()), cell.result());
+    }
+    let cell = |account: &str, product: Option<&str>, metric: &str, at| {
+        let answer = answers.get(&(account, product, metric));
+        debug_assert!(answer.is_some(), "the grid answers every cell of the cube");
+        let value = answer.map_or(CellValue::Blank, |answer| value_of(matrix, answer, None));
+        CubeCell {
+            account: account.to_owned(),
+            product: product.map(str::to_owned),
+            metric: metric.to_owned(),
+            at,
+            look: Look::of(&value),
+            dimmed: false,
+        }
+    };
+    let mut cells = Vec::with_capacity(accounts.len() * products.len() * metrics.len());
+    for (account_index, account) in accounts.iter().enumerate() {
+        for (product_index, product) in products.iter().enumerate() {
+            for (metric_index, metric) in metrics.iter().enumerate() {
+                let at = [
+                    offset(account_index, accounts.len()),
+                    -offset(product_index, products.len()),
+                    offset(metric_index, metrics.len()),
+                ];
+                cells.push(cell(account, Some(product), metric, at));
+            }
+        }
+    }
     if let Some(slice) = slice {
-        if !shape.has_slice(slice.axis(), slice.id()) {
-            return Err(SliceError::NotInCube {
-                axis: slice.axis(),
-                id: slice.id().to_owned(),
-            });
+        // DISPLAY.md "계좌 단위 항목": the row of metrics asked per account
+        // goes out only with its account or its own metric.
+        for (account_index, account) in accounts.iter().enumerate() {
+            for (metric_index, metric) in plate.iter().enumerate() {
+                let with_slice = match slice {
+                    SliceRef::Account(id) => account == id,
+                    SliceRef::Metric(id) => metric == id,
+                    SliceRef::Product(_) => false,
+                };
+                if with_slice {
+                    let at = [
+                        offset(account_index, accounts.len()),
+                        -(outermost(products.len()) + PLATE_DROP),
+                        offset(metric_index, plate.len()),
+                    ];
+                    cells.push(cell(account, None, metric, at));
+                }
+            }
         }
         for cell in &mut cells {
-            pull_out(cell, slice, [accounts.len(), products.len(), metrics.len()]);
+            let row = if cell.product.is_some() {
+                metrics.len()
+            } else {
+                plate.len()
+            };
+            pull_out(cell, slice, [accounts.len(), products.len(), row]);
         }
     }
     Ok(CubeModel {
@@ -287,12 +317,22 @@ const CELL: i32 = 4;
 /// stands, in quarter cells. DISPLAY.md "단면 분리".
 const PULL: i32 = 2 * CELL;
 
+/// How far below the centre of the lowest product row the row of metrics
+/// asked per account stands, in quarter cells: next to it, with a quarter of
+/// a cell between so the two parts read as separate.
+const PLATE_DROP: i32 = CELL + 1;
+
+/// The centre of the outermost of `count` cells in a row, in quarter cells
+/// from the middle of the row.
+fn outermost(count: usize) -> i32 {
+    offset(count.saturating_sub(1), count)
+}
+
 /// Moves `cell` out of the cube along the axis of `slice` when it belongs to
 /// the slice, and dims it in place when not. `counts` is how many accounts,
 /// products and metrics stand in the row the cell is pulled out of.
 fn pull_out(cell: &mut CubeCell, slice: &SliceRef, counts: [usize; 3]) {
     let [accounts, products, metrics] = counts;
-    let outermost = |count: usize| offset(count.saturating_sub(1), count);
     match slice {
         SliceRef::Account(id) if cell.account == *id => {
             cell.at[0] = -(outermost(accounts) + PULL);

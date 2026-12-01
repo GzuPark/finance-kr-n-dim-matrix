@@ -1,7 +1,7 @@
 mod support;
 
 use matrix_query::Matrix;
-use matrix_view::{Axis, CubeModel, CubeQuery, CubeView, SliceError, SliceRef, cube};
+use matrix_view::{Axis, CubeModel, CubeQuery, CubeView, Look, SliceError, SliceRef, Tone, cube};
 use serde_json::{Value, json};
 use support::rule;
 
@@ -249,5 +249,67 @@ fn a_slice_of_a_metric_left_out_is_not_in_the_cube() {
     assert_eq!(
         not_in_cube(&view).unwrap(),
         (Axis::Metric, "eligibility".to_owned())
+    );
+}
+
+/// The cells of metrics asked per account, as account, place, and dimmed.
+fn plate(view: &CubeView) -> Result<Vec<(String, [i32; 3], bool)>, String> {
+    Ok(seen(view)?
+        .into_iter()
+        .filter(|cell| cell.1.is_none())
+        .map(|cell| (cell.0, cell.3, cell.4))
+        .collect())
+}
+
+#[test]
+fn an_account_slice_pulls_out_the_row_of_its_account_metrics_under_its_cells() {
+    let view = slice_of(SliceRef::Account("pension".to_owned()));
+
+    assert_eq!(
+        plate(&view).unwrap(),
+        [("pension".to_owned(), [-10, -9, 0], false)]
+    );
+}
+
+#[test]
+fn an_account_metric_slice_pulls_out_its_cell_of_every_account_in_one_row() {
+    let view = slice_of(SliceRef::Metric("limit".to_owned()));
+
+    assert_eq!(
+        plate(&view).unwrap(),
+        [
+            ("general".to_owned(), [-2, -9, 8], false),
+            ("pension".to_owned(), [2, -9, 8], false),
+        ]
+    );
+}
+
+#[test]
+fn an_account_metric_slice_dims_every_cell_of_the_cube_in_place() {
+    let view = slice_of(SliceRef::Metric("limit".to_owned()));
+
+    assert!(split(&view, |cell| cell.1.is_none()).is_ok());
+}
+
+#[test]
+fn the_whole_cube_and_a_product_or_cube_metric_slice_have_no_account_metric_cell() {
+    for view in [
+        CubeView::Full,
+        slice_of(SliceRef::Product("stock".to_owned())),
+        slice_of(SliceRef::Metric("tax".to_owned())),
+    ] {
+        assert!(plate(&view).unwrap().is_empty(), "{view:?}");
+    }
+}
+
+#[test]
+fn an_account_metric_cell_has_the_look_of_its_value() {
+    let view = slice_of(SliceRef::Account("general".to_owned()));
+    let model = cube(&matrix().unwrap(), &query(&BOTH, &view)).unwrap();
+    let limit = model.cells().iter().find(|cell| cell.product().is_none());
+
+    assert_eq!(
+        limit.map(|cell| cell.look()),
+        Some(Look::Block(Tone::Value))
     );
 }
