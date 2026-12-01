@@ -473,3 +473,37 @@ fn after_many_turns_a_one_pixel_drag_still_turns_by_its_share() {
     let step = turn(spun.pose.azimuth, nudged.pose.azimuth).abs();
     assert!((step - std::f32::consts::PI / 400.0).abs() < 1e-4, "{step}");
 }
+
+#[test]
+fn spinning_turns_around_the_cube_at_its_height_and_distance() {
+    let (camera, _) = started();
+
+    let spun = camera.spun(0.5);
+
+    assert!((turn(camera.pose.azimuth, spun.pose.azimuth).abs() - 0.5).abs() < 1e-5);
+    assert_eq!(
+        (spun.pose.target, spun.pose.polar, spun.pose.distance),
+        (camera.pose.target, camera.pose.polar, camera.pose.distance)
+    );
+}
+
+#[test]
+fn spinning_by_itself_is_not_the_viewer_moving_the_camera() {
+    let (camera, _) = started();
+
+    assert!(!camera.spun(0.5).moved);
+    assert!(camera.dragged([10.0, 0.0], 400.0).spun(0.5).moved);
+}
+
+#[test]
+fn spinning_turns_the_same_way_as_dragging_right() {
+    let (camera, _) = started();
+
+    let spun = camera.spun(0.1);
+    let dragged = camera.dragged([10.0, 0.0], 400.0);
+
+    assert_eq!(
+        turn(camera.pose.azimuth, spun.pose.azimuth).signum(),
+        turn(camera.pose.azimuth, dragged.pose.azimuth).signum()
+    );
+}
