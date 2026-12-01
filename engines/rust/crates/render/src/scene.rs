@@ -13,6 +13,7 @@ use crate::camera::{Bounds, Camera};
 use crate::gesture::{Change, Gesture, WheelUnit};
 use crate::gl::{self, Frame, Instanced};
 use crate::light::LIGHT;
+use crate::spin::Spin;
 use crate::{camera, canvas, gesture, instances, mesh, palette};
 
 /// The side of a block, in cells, and the radius of its rounded edges.
@@ -39,6 +40,9 @@ pub struct WebGlScene {
     _size: Option<SizeWatch>,
     /// Absent without a browser window, as in Node.
     _controls: Option<Controls>,
+    /// What each frame of turning by itself runs. Absent without a browser
+    /// window.
+    _ticker: Option<Closure<dyn FnMut(f64)>>,
 }
 
 /// Turns and zooms the camera from the pointers and the wheel on the
@@ -74,6 +78,15 @@ struct Drawing {
     /// The canvas's content box in CSS pixels, padding left out, once the
     /// browser tells it.
     content: Option<[f32; 2]>,
+    /// Whether the cube turns by itself, and the time of its frames.
+    spinning: bool,
+    spin: Spin,
+    /// The frame asked for and not yet run, by `requestAnimationFrame`'s id.
+    /// Only a turning cube asks for frames; a still one draws only when
+    /// something changes.
+    frame: Option<i32>,
+    /// The function each frame calls: the ticker of `WebGlScene`.
+    tick: Option<js_sys::Function>,
     /// The canvas's `width` and `height` before drawing sized them.
     attributes: [u32; 2],
     /// The sides held in CSS, each with its inline value before; `None`
@@ -99,6 +112,10 @@ pub fn attach(canvas: &HtmlCanvasElement) -> Result<Result<WebGlScene, Unavailab
         bounds,
         gesture: Gesture::default(),
         content: None,
+        spinning: false,
+        spin: Spin::default(),
+        frame: None,
+        tick: None,
         attributes: [canvas.width(), canvas.height()],
         pinned: None,
     }));
@@ -106,11 +123,21 @@ pub fn attach(canvas: &HtmlCanvasElement) -> Result<Result<WebGlScene, Unavailab
     let size = window
         .as_ref()
         .and_then(|_| SizeWatch::new(canvas, &drawing).ok());
-    let controls = window.and_then(|_| Controls::new(canvas, &drawing).ok());
+    let controls = window
+        .as_ref()
+        .and_then(|_| Controls::new(canvas, &drawing).ok());
+    let ticker = window.map(|_| {
+        let ticked = Rc::clone(&drawing);
+        Closure::<dyn FnMut(f64)>::new(move |now: f64| ticked.borrow_mut().ticked(now))
+    });
+    drawing.borrow_mut().tick = ticker
+        .as_ref()
+        .map(|ticker| ticker.as_ref().unchecked_ref::<js_sys::Function>().clone());
     Ok(Ok(WebGlScene {
         drawing,
         _size: size,
         _controls: controls,
+        _ticker: ticker,
     }))
 }
 
@@ -309,6 +336,43 @@ impl Drawing {
         self.draw();
     }
 
+    /// Starts or stops turning by itself. Turning asks for a frame; stopping
+    /// cancels the one asked for, so no frame runs while the cube is still.
+    fn set_spinning(&mut self, on: bool) {
+        self.spinning = on;
+        if on {
+            self.ask_for_frame();
+        } else {
+            if let (Some(id), Some(window)) = (self.frame.take(), web_sys::window()) {
+                let _ = window.cancel_animation_frame(id);
+            }
+            self.spin.stop();
+        }
+    }
+
+    fn ask_for_frame(&mut self) {
+        if self.frame.is_some() {
+            return;
+        }
+        let (Some(window), Some(tick)) = (web_sys::window(), &self.tick) else {
+            return;
+        };
+        self.frame = window.request_animation_frame(tick).ok();
+    }
+
+    /// A frame of turning by itself, at `now` milliseconds: turns by the
+    /// time since the last frame, draws, and asks for the next.
+    fn ticked(&mut self, now: f64) {
+        self.frame = None;
+        if !self.spinning {
+            return;
+        }
+        let angle = self.spin.frame(now);
+        self.camera = self.camera.spun(angle);
+        self.draw();
+        self.ask_for_frame();
+    }
+
     /// How high the canvas's content box is in CSS pixels: what a drag and
     /// a wheel in pages measure against. Before the browser tells it, the
     /// canvas's own height, padding and all.
@@ -400,6 +464,13 @@ fn pin_unstyled_size(window: &Window, canvas: &HtmlCanvasElement) -> Vec<(&'stat
     pinned
 }
 
+impl Drop for WebGlScene {
+    /// Cancels the frame asked for before the ticker it would call goes.
+    fn drop(&mut self) {
+        self.drawing.borrow_mut().set_spinning(false);
+    }
+}
+
 impl Scene for WebGlScene {
     fn apply(&mut self, input: SceneInput<'_>) {
         let blocks = instances::blocks(
@@ -424,6 +495,7 @@ impl Scene for WebGlScene {
             .reframed(drawing.blocks.aspect(), &drawing.bounds, &bounds);
         drawing.bounds = bounds;
         drawing.draw();
+        drawing.set_spinning(input.auto_rotate);
     }
 
     fn reset_camera(&mut self) {
