@@ -270,3 +270,18 @@ fn the_chosen_corner_has_at_least_two_bars_in_sight_from_every_side() {
         }
     }
 }
+
+#[test]
+fn where_the_camera_starts_the_corner_is_the_same_whatever_corner_came_before() {
+    let camera = matrix_render::camera::Camera::start(1.0, &bounds());
+    let (toward, right) = (camera.toward(), camera.right());
+    let fresh = choose_corner(toward, right, None);
+
+    for previous in every_corner() {
+        assert_eq!(
+            choose_corner(toward, right, Some(previous)),
+            fresh,
+            "after {previous:?}"
+        );
+    }
+}
