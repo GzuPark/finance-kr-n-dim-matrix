@@ -4,6 +4,7 @@ use web_sys::{
     WebGlUniformLocation, WebGlVertexArrayObject,
 };
 
+use crate::light::Light;
 use crate::mesh::Mesh;
 
 /// The WebGL2 context of `canvas`, or `None` when the browser gives none or
@@ -34,6 +35,7 @@ void main() {
 }
 ";
 
+/// Shades as `Light::shade` does.
 const FRAGMENT: &str = r"#version 300 es
 precision mediump float;
 in vec3 v_normal;
@@ -50,10 +52,7 @@ void main() {
 /// What `apply` hands to WebGL2 for one frame.
 pub(crate) struct Frame<'a> {
     pub view_projection: [f32; 16],
-    /// The unit direction towards the light.
-    pub light: [f32; 3],
-    /// How bright a face turned away from the light still is, in `0..=1`.
-    pub ambient: f32,
+    pub light: Light,
     /// Per block, its centre then its colour: six floats.
     pub instances: &'a [f32],
 }
@@ -141,8 +140,8 @@ impl Instanced {
             false,
             &frame.view_projection,
         );
-        gl.uniform3fv_with_f32_array(self.light.as_ref(), &frame.light);
-        gl.uniform1f(self.ambient.as_ref(), frame.ambient);
+        gl.uniform3fv_with_f32_array(self.light.as_ref(), &frame.light.toward);
+        gl.uniform1f(self.ambient.as_ref(), frame.light.ambient);
         gl.bind_vertex_array(Some(&self.vertex_array));
         let [_, instances, _] = &self.buffers;
         gl.bind_buffer(Gl::ARRAY_BUFFER, Some(instances));
