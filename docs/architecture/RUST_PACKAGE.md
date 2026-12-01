@@ -224,6 +224,20 @@ import data from '@gzupark/matrix-engine-rust/data';
 - 묶음은 `npm pack`으로 만듭니다. 파일 이름은 `gzupark-matrix-engine-rust-<버전>.tgz`입니다.
 - 저장소 밖에서 그 묶음이 설치되고 불리는지는 #122가 `pnpm test`에서 확인합니다.
 
+## 설치해 쓰는 검사
+
+이슈 [#122](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/122)에서 만들었습니다. `engines/rust/test/package.test.mjs`가 `pnpm test`에서 돕니다.
+
+- `npm pack`으로 `target/package`를 릴리스와 같은 tarball로 묶고, 저장소의 workspace 밖인 임시 폴더에 `engines/rust/test/consumer/`를 복사한 프로젝트를 만들어 그 tarball을 `npm install --offline`으로 설치합니다. 임시 폴더는 테스트가 끝나면 지웁니다. 저장소에 둔 것은 그 프로젝트의 틀인 파일 여섯뿐입니다.
+- 묶음의 파일 목록이 위 "패키지에 담기는 것"과 정확히 같은지 봅니다. 빠진 파일도, 더 담긴 파일도 실패입니다.
+- 설치한 패키지로 데이터 모듈을 넘겨 칸 조회 하나를 부릅니다. 이때 `fetch`가 파일을 읽게 하고 인자 없는 `init()`을 부릅니다. 브라우저가 번들러 없이 쓸 때처럼 wasm을 JS glue 옆에서 `import.meta.url`로 찾는지 보려는 것입니다. 실제 브라우저와 import map으로 띄우는 것은 이 검사에 없습니다.
+- 설치한 프로젝트를 Vite로 빌드해, wasm이 자산 하나로 나오고 JS가 그 이름을 가리키는지 봅니다.
+- 설치한 프로젝트의 `check.ts`를 `tsc`로 검사합니다. `moduleResolution`은 `bundler`, `lib`은 `esnext`와 `dom`입니다.
+- 묶음의 크기(`npm pack`의 `size`와 `unpackedSize`)를 테스트 출력에 남깁니다. 아래 "크기"의 기록입니다.
+- `vite`와 `typescript`는 이 검사를 위해 루트의 devDependencies에 둡니다. TypeScript 엔진의 것을 빌려 쓰지 않는 것은 두 엔진이 도구를 공유하지 않기 때문입니다([REPOSITORY.md](REPOSITORY.md)).
+- 네트워크 없이 돕니다. `npm pack`, 의존이 없는 로컬 tarball의 `npm install --offline`, Vite 빌드, `tsc` 모두 내려받는 것이 없음을 확인했습니다. 루트의 `pnpm install`은 처음 한 번 네트워크가 필요합니다.
+- 묶음에서 wasm 하나를 빼면 파일 목록, 칸 조회, 번들러 빌드의 세 검사가 실패하고, `check.ts`에 틀린 타입을 넣으면 타입 검사가 실패하는 것을 확인했습니다.
+
 ## 고지
 
 - 저장소의 `LICENSE`(MIT)를 담습니다.

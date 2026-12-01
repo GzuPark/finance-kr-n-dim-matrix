@@ -791,6 +791,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 - `test/`의 JS 테스트는 `scripts/build-package.mjs`가 만든 `target/package`를 `test/node_modules/@gzupark/matrix-engine-rust`로 이어 패키지의 이름으로만 가져옵니다. 묶음의 안쪽 파일을 경로로 가져오지 않습니다.
 - `cell.test.mjs`는 `tests/contract/data`를 넘겨 `cases.json`의 `cell` 사례를 모두 견줍니다. `diff.test.mjs`는 `diff` 사례를 모두 견주고, `grid.test.mjs`는 전체 조회의 칸마다 `cell`의 답과 같음과 단면, 계좌, 잘못된 입력을, `records.test.mjs`는 분류와 기록된 규칙, 출처를 확인합니다(#120). `display.test.mjs`는 `display`, `display_table` 사례를 모두 견주고 상황의 목록과 잘못된 입력을, `slice.test.mjs`는 단면의 칸이 `display`와 같음과 상황, 계좌, 잘못된 입력을 확인합니다(#121). `errors.test.mjs`, `problems.test.mjs`, `arguments.test.mjs`가 오류의 이름과 문제를, `copies.test.mjs`가 받은 값과 넘긴 값을 바꿔도 답이 그대로임을, `types.test.mjs`가 선언을 확인합니다.
 - Node에서는 `initSync`에 wasm의 바이트를 넘겨 띄웁니다.
+- `package.test.mjs`는 묶음을 저장소 밖의 임시 프로젝트에 설치해 파일 목록, 칸 조회, 번들러 빌드, 타입 검사를 확인합니다(#122). 자세한 것은 [RUST_PACKAGE.md](RUST_PACKAGE.md)의 "설치해 쓰는 검사"에 있습니다.
 
 ## 엔진의 JS 바인딩
 
