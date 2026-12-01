@@ -21,6 +21,10 @@ pub struct EngineState {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     selection: Option<CellRef>,
+    /// Named as the TypeScript engine names it in JS.
+    #[serde(rename = "autoRotate")]
+    #[cfg_attr(feature = "ts", ts(rename = "autoRotate"))]
+    auto_rotate: bool,
 }
 
 impl EngineState {
@@ -42,6 +46,11 @@ impl EngineState {
     /// The selected cell, if any. DISPLAY.md "칸 고르기".
     pub fn selection(&self) -> Option<&CellRef> {
         self.selection.as_ref()
+    }
+
+    /// Whether the cube turns by itself. Off at first.
+    pub fn auto_rotate(&self) -> bool {
+        self.auto_rotate
     }
 }
 
@@ -70,6 +79,7 @@ impl Engine {
             accounts: model.accounts().to_vec(),
             view: CubeView::Full,
             selection: None,
+            auto_rotate: false,
         };
         Ok(Engine {
             matrix,
@@ -118,6 +128,17 @@ impl Engine {
             ..self.state.clone()
         };
         self.commit(state)
+    }
+
+    /// Turns the cube by itself, or stops it. The cube and its model stay
+    /// as they are; only the scene is told.
+    pub fn set_auto_rotate(&mut self, on: bool) -> Outcome {
+        if on == self.state.auto_rotate {
+            return Outcome::Unchanged;
+        }
+        self.state.auto_rotate = on;
+        self.draw();
+        Outcome::Changed
     }
 
     /// Steps out of the front into its slice, and out of a slice into the
@@ -174,7 +195,10 @@ impl Engine {
 
     fn draw(&mut self) {
         if let Some(scene) = &mut self.scene {
-            scene.apply(SceneInput { model: &self.model });
+            scene.apply(SceneInput {
+                model: &self.model,
+                auto_rotate: self.state.auto_rotate,
+            });
         }
     }
 
