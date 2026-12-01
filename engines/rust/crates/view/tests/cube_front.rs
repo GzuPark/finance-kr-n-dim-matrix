@@ -2,7 +2,7 @@ mod support;
 
 use matrix_query::{GridSlice, Matrix};
 use matrix_view::{
-    Axis, CubeModel, CubeQuery, CubeView, MarkedCell, SliceQuery, SliceRef, cube, slice,
+    Axis, CubeModel, CubeQuery, CubeView, Look, MarkedCell, SliceQuery, SliceRef, cube, slice,
 };
 use serde_json::{Value, json};
 use support::rule;
@@ -455,4 +455,29 @@ fn a_metric_front_reads_products_down_and_accounts_across() {
         read_on_screen(SliceRef::Metric("tax".to_owned())).unwrap(),
         pairs(&PRODUCTS, &BOTH, false)
     );
+}
+
+#[test]
+fn a_front_cell_without_a_block_still_shows_its_text() {
+    let matrix =
+        support::matrix(&[rule("tax_a001", json!({ "state": "not_applicable" }))]).unwrap();
+    let view = CubeView::Front(SliceRef::Metric("tax".to_owned()));
+    let front = cube(
+        &matrix,
+        &CubeQuery {
+            date: "2026-01-01",
+            accounts: Some(&BOTH),
+            view: &view,
+            include_pending: false,
+        },
+    )
+    .unwrap();
+    let cell = front
+        .cells()
+        .iter()
+        .find(|cell| cell.account() == "general" && cell.product() == Some("stock"))
+        .unwrap();
+
+    assert_eq!(cell.look(), Look::Empty);
+    assert_eq!(cell.label().map(|label| label.value().text()), Some("—"));
 }
