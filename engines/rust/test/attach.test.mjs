@@ -85,3 +85,16 @@ test('attach and detach on a disposed engine say so', () => {
     assert.deepEqual(thrown(run), { name: 'QueryError', problems: [{ code: 'disposed' }] });
   }
 });
+
+test('what getContext throws reaches the caller as it is, not as missing WebGL2', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const refusal = new Error('the canvas was transferred');
+  const canvas = {
+    getContext: () => {
+      throw refusal;
+    },
+  };
+
+  assert.throws(() => engine.attach(canvas), (error) => error === refusal);
+  assert.ok(engine.state.accounts.length > 0, 'the engine still works');
+});
