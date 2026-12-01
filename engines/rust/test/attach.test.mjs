@@ -826,3 +826,28 @@ test('a drag during a movement ends the movement first', () => {
 
   assert.ok(near(drawn.dragged, drawn.waited));
 });
+
+test('a new size of canvas during a movement keeps it moving to the view of the new size', () => {
+  const drawn = {};
+  const { clock } = moving((engine, { matrices, resize }, clock) => {
+    engine.setAccounts([engine.state.accounts[0]]);
+    clock.run(1225);
+    drawn.half = matrices.at(-1);
+    resize([800, 480]);
+    drawn.resized = matrices.at(-1);
+    assert.equal(clock.frames.size, 1, 'still moving, it asks for a frame');
+    clock.run(1450);
+    drawn.after = matrices.at(-1);
+  });
+  const settled = {};
+  moving((engine, { matrices, resize }, clock) => {
+    engine.setAccounts([engine.state.accounts[0]]);
+    clock.run(1450);
+    resize([800, 480]);
+    settled.after = matrices.at(-1);
+  });
+
+  assert.equal(clock.frames.size, 0);
+  assert.ok(!near(drawn.resized, settled.after), 'the new size does not end the movement');
+  assert.ok(near(drawn.after, settled.after), 'it ends where the new cube is fitted at the new size');
+});

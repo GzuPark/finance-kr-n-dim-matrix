@@ -409,13 +409,20 @@ impl Drawing {
         if self.canvas.height() != height {
             self.canvas.set_height(height);
         }
-        self.settle();
         let texts = self.written.0.clone();
         self.write_titles(texts);
         // Titles written at a new pixel ratio can measure a little wider or
         // narrower, and the start and a refit take their room from them.
         self.bounds = self.fitted();
         self.camera = self.camera.resized(self.blocks.aspect(), &self.bounds);
+        // A movement goes on, to where the camera is fitted now.
+        if let Some(movement) = &mut self.movement {
+            movement.to.pose = self.camera.pose;
+        }
+        let bounds = self.bounds;
+        self.reach = self
+            .reach
+            .map(|reach| reach.including(&[bounds.low, bounds.high]));
         self.draw();
         self.ask_for_frame();
     }
