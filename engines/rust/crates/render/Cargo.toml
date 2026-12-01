@@ -24,7 +24,6 @@ web-sys = { version = "0.3.107", features = [
     "HtmlCanvasElement",
     "MediaQueryList",
     "MouseEvent",
-    "Performance",
     "PointerEvent",
     "DomRectReadOnly",
     "ResizeObserver",

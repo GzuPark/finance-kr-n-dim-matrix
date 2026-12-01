@@ -107,6 +107,9 @@ struct Drawing {
     movement: Option<Movement>,
     /// The time of the frame drawn, in milliseconds.
     now: f64,
+    /// Whether `movement` has had its first frame. It takes its start from
+    /// that frame's time, so it runs on the frames' clock from its first.
+    started: bool,
     /// Whether the viewer's system asks for reduced motion, as it did on
     /// attaching.
     reduced: bool,
@@ -176,6 +179,7 @@ pub fn attach(
         applied: false,
         movement: None,
         now: 0.0,
+        started: false,
         reduced: reduced_motion(),
         blocks,
         bounds,
@@ -470,6 +474,12 @@ impl Drawing {
     fn ticked(&mut self, now: f64) {
         self.frame = None;
         self.now = now;
+        if let Some(movement) = &mut self.movement
+            && !self.started
+        {
+            movement.start = now;
+            self.started = true;
+        }
         if !self.spinning && self.movement.is_none() {
             return;
         }
@@ -635,14 +645,6 @@ fn reduced_motion() -> bool {
         .is_some_and(|query| query.matches())
 }
 
-/// The time now in milliseconds, as frames are timed, when the page tells
-/// it.
-fn clock() -> Option<f64> {
-    web_sys::window()?
-        .performance()
-        .map(|performance| performance.now())
-}
-
 /// Where `event` is, in CSS pixels from the viewport's corner.
 fn client(event: &PointerEvent) -> [f32; 2] {
     [event.client_x(), event.client_y()].map(|at| at as f32)
@@ -750,8 +752,6 @@ impl Scene for WebGlScene {
             high: frame.high().map(cells),
         });
         let mut drawing = self.drawing.borrow_mut();
-        let now = clock();
-        drawing.now = now.unwrap_or(drawing.now);
         let before = drawing.movement.as_ref().map_or_else(
             || Picture {
                 blocks: drawing.settled.clone(),
@@ -780,12 +780,14 @@ impl Scene for WebGlScene {
             .map_or(&before, |movement| &movement.to);
         if *going != after {
             let duration = motion::duration(drawing.reduced);
-            match now {
-                Some(now) if drawing.applied && duration > 0.0 => {
-                    drawing.reach = Some(reach_before.including(&[bounds.low, bounds.high]));
-                    drawing.movement = Some(Movement::new(before, after, now, duration));
-                }
-                _ => drawing.settle(),
+            // Without frames, as in Node, nothing could move it on.
+            if drawing.applied && duration > 0.0 && drawing.tick.is_some() {
+                drawing.reach = Some(reach_before.including(&[bounds.low, bounds.high]));
+                let now = drawing.now;
+                drawing.movement = Some(Movement::new(before, after, now, duration));
+                drawing.started = false;
+            } else {
+                drawing.settle();
             }
         }
         drawing.settled = shown;
