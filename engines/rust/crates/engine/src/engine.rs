@@ -13,6 +13,7 @@ use crate::scene::{Scene, SceneInput};
 pub struct EngineState {
     date: String,
     accounts: Vec<String>,
+    view: CubeView,
 }
 
 impl EngineState {
@@ -24,6 +25,11 @@ impl EngineState {
     /// The accounts in the cube, in taxonomy order.
     pub fn accounts(&self) -> &[String] {
         &self.accounts
+    }
+
+    /// What part of the cube is looked at.
+    pub fn view(&self) -> &CubeView {
+        &self.view
     }
 }
 
@@ -46,10 +52,11 @@ pub struct Engine {
 impl Engine {
     /// An engine of `date` with the default accounts.
     pub fn new(matrix: Rc<Matrix>, date: &str) -> Result<Engine, SliceError> {
-        let model = whole(&matrix, date, None)?;
+        let model = shown(&matrix, date, None, &CubeView::Full)?;
         let state = EngineState {
             date: date.to_owned(),
             accounts: model.accounts().to_vec(),
+            view: CubeView::Full,
         };
         Ok(Engine {
             matrix,
@@ -72,8 +79,18 @@ impl Engine {
     /// the taxonomy lacks is an error and changes nothing.
     pub fn set_accounts(&mut self, accounts: &[&str]) -> Result<Outcome, SliceError> {
         let state = EngineState {
-            date: self.state.date.clone(),
             accounts: in_taxonomy_order(&self.matrix, accounts),
+            ..self.state.clone()
+        };
+        self.commit(state)
+    }
+
+    /// Looks at `view`. A slice the cube lacks is an error and changes
+    /// nothing.
+    pub fn set_view(&mut self, view: CubeView) -> Result<Outcome, SliceError> {
+        let state = EngineState {
+            view,
+            ..self.state.clone()
         };
         self.commit(state)
     }
@@ -128,16 +145,21 @@ fn in_taxonomy_order(matrix: &Matrix, accounts: &[&str]) -> Vec<String> {
 
 fn model_of(matrix: &Matrix, state: &EngineState) -> Result<CubeModel, SliceError> {
     let accounts: Vec<&str> = state.accounts.iter().map(String::as_str).collect();
-    whole(matrix, &state.date, Some(&accounts))
+    shown(matrix, &state.date, Some(&accounts), &state.view)
 }
 
-fn whole(matrix: &Matrix, date: &str, accounts: Option<&[&str]>) -> Result<CubeModel, SliceError> {
+fn shown(
+    matrix: &Matrix,
+    date: &str,
+    accounts: Option<&[&str]>,
+    view: &CubeView,
+) -> Result<CubeModel, SliceError> {
     cube(
         matrix,
         &CubeQuery {
             date,
             accounts,
-            view: &CubeView::Full,
+            view,
             include_pending: false,
         },
     )

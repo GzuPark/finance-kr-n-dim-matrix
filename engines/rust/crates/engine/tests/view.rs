@@ -1,0 +1,103 @@
+mod support;
+
+use matrix_engine::{Engine, Outcome};
+use matrix_view::{CubeModel, CubeQuery, CubeView, SliceError, SliceRef, cube};
+use support::{DATE, matrix};
+
+fn account(id: &str) -> SliceRef {
+    SliceRef::Account(id.to_owned())
+}
+
+/// The cube of the default accounts on the tests' date, looked at as `view`.
+fn cube_of(view: &CubeView) -> Result<CubeModel, String> {
+    let matrix = matrix()?;
+    cube(
+        &matrix,
+        &CubeQuery {
+            date: DATE,
+            accounts: None,
+            view,
+            include_pending: false,
+        },
+    )
+    .map_err(|error| error.to_string())
+}
+
+#[test]
+fn a_new_engine_looks_at_the_whole_cube() {
+    let engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    assert_eq!(*engine.state().view(), CubeView::Full);
+}
+
+#[test]
+fn looking_at_a_slice_is_changed() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    let outcome = engine
+        .set_view(CubeView::Slice(account("general")))
+        .unwrap();
+
+    assert_eq!(outcome, Outcome::Changed);
+}
+
+#[test]
+fn looking_at_a_slice_keeps_it_in_the_state() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    engine
+        .set_view(CubeView::Slice(account("general")))
+        .unwrap();
+
+    assert_eq!(*engine.state().view(), CubeView::Slice(account("general")));
+}
+
+#[test]
+fn looking_at_a_slice_shows_the_cube_with_it_pulled_out() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    let view = CubeView::Slice(SliceRef::Product("bond".to_owned()));
+
+    engine.set_view(view.clone()).unwrap();
+
+    assert_eq!(*engine.model(), cube_of(&view).unwrap());
+}
+
+#[test]
+fn looking_at_a_slice_head_on_shows_its_front() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    let view = CubeView::Front(SliceRef::Metric("tax".to_owned()));
+
+    engine.set_view(view.clone()).unwrap();
+
+    assert_eq!(*engine.model(), cube_of(&view).unwrap());
+}
+
+#[test]
+fn looking_again_at_the_same_view_is_unchanged() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    engine
+        .set_view(CubeView::Front(account("pension")))
+        .unwrap();
+
+    let outcome = engine
+        .set_view(CubeView::Front(account("pension")))
+        .unwrap();
+
+    assert_eq!(outcome, Outcome::Unchanged);
+}
+
+#[test]
+fn a_slice_the_cube_lacks_is_an_error_and_changes_nothing() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    engine
+        .set_view(CubeView::Slice(account("general")))
+        .unwrap();
+    let before = (engine.state().clone(), engine.model().clone());
+
+    let error = engine
+        .set_view(CubeView::Front(account("isa")))
+        .unwrap_err();
+
+    assert!(matches!(error, SliceError::NotInCube { .. }));
+    assert_eq!((engine.state().clone(), engine.model().clone()), before);
+}
