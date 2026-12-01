@@ -206,13 +206,9 @@ fn read_diff(value: &JsValue) -> Result<DiffArgs, Vec<argument::Invalid>> {
 
 fn read_grid(value: &JsValue) -> Result<GridArgs, Vec<Invalid>> {
     let mut fields = Fields::of(value, "query")?;
-    let accounts = fields.optional_value("accounts").and_then(|accounts| {
-        let read = strings(&accounts, "accounts").ok();
-        if read.is_none() {
-            fields.reject("accounts", Expected::Strings);
-        }
-        read
-    });
+    let date = fields.string("date");
+    let include_pending = fields.optional_flag("include_pending");
+    let include_unverified = fields.optional_flag("include_unverified");
     let slice = fields.optional_value("slice").and_then(|slice| {
         let read = read_slice(&slice);
         if read.is_none() {
@@ -220,12 +216,19 @@ fn read_grid(value: &JsValue) -> Result<GridArgs, Vec<Invalid>> {
         }
         read
     });
+    let accounts = fields.optional_value("accounts").and_then(|accounts| {
+        let read = strings(&accounts, "accounts").ok();
+        if read.is_none() {
+            fields.reject("accounts", Expected::Strings);
+        }
+        read
+    });
     let read = GridArgs {
-        date: fields.string("date"),
+        date,
         accounts,
         slice,
-        include_pending: fields.optional_flag("include_pending"),
-        include_unverified: fields.optional_flag("include_unverified"),
+        include_pending,
+        include_unverified,
     };
     fields.finish(read)
 }
