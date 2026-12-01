@@ -25,6 +25,7 @@ pub(crate) enum Expected {
     Object,
     ObjectOfStrings,
     Strings,
+    Function,
 }
 
 impl Expected {
@@ -35,12 +36,13 @@ impl Expected {
             Expected::Object => "object",
             Expected::ObjectOfStrings => "object of strings",
             Expected::Strings => "string[]",
+            Expected::Function => "function",
         }
     }
 
     pub(crate) fn article(self) -> &'static str {
         match self {
-            Expected::String | Expected::Boolean | Expected::Strings => "a",
+            Expected::String | Expected::Boolean | Expected::Strings | Expected::Function => "a",
             Expected::Object | Expected::ObjectOfStrings => "an",
         }
     }

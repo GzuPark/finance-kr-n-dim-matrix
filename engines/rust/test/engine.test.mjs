@@ -76,3 +76,82 @@ test('the state is a new object on every read', () => {
   assert.notEqual(engine.state, read);
   assert.ok(engine.state.accounts.length > 0);
 });
+
+test('a listener is told the new state after a change', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const told = [];
+  engine.subscribe((state) => told.push(state.accounts));
+
+  engine.setAccounts([taxonomyAccounts[0]]);
+
+  assert.deepEqual(told, [[taxonomyAccounts[0]]]);
+});
+
+test('putting in the same accounts or failing tells no listener', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  let told = 0;
+  engine.subscribe(() => {
+    told += 1;
+  });
+
+  engine.setAccounts(engine.state.accounts);
+  assert.throws(() => engine.setAccounts(['nowhere']));
+
+  assert.equal(told, 0);
+});
+
+test('a stopped listener is told nothing, and stopping twice does nothing more', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  let told = 0;
+  const stop = engine.subscribe(() => {
+    told += 1;
+  });
+
+  stop();
+  stop();
+  engine.setAccounts([taxonomyAccounts[0]]);
+
+  assert.equal(told, 0);
+});
+
+test('a listener that throws is reported and leaves the state and the other listeners alone', (context) => {
+  const engine = new Engine(new Matrix(data), { date });
+  const reported = [];
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'reportError');
+  globalThis.reportError = (error) => reported.push(error.message);
+  context.after(() => (before ? Object.defineProperty(globalThis, 'reportError', before) : delete globalThis.reportError));
+  const told = [];
+  engine.subscribe(() => {
+    throw new Error('listener failed');
+  });
+  engine.subscribe((state) => told.push(state.accounts));
+
+  engine.setAccounts([taxonomyAccounts[0]]);
+
+  assert.deepEqual(reported, ['listener failed']);
+  assert.deepEqual(told, [[taxonomyAccounts[0]]]);
+  assert.deepEqual(engine.state.accounts, [taxonomyAccounts[0]]);
+});
+
+test('a listener may change the engine again', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const told = [];
+  engine.subscribe((state) => {
+    told.push(state.accounts);
+    if (state.accounts.length === 1) engine.setAccounts(taxonomyAccounts.slice(0, 2));
+  });
+
+  engine.setAccounts([taxonomyAccounts[0]]);
+
+  assert.deepEqual(told, [[taxonomyAccounts[0]], taxonomyAccounts.slice(0, 2)]);
+  assert.deepEqual(engine.state.accounts, taxonomyAccounts.slice(0, 2));
+});
+
+test('a listener that is not a function is an invalid argument', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  assert.deepEqual(thrown(() => engine.subscribe('later')), {
+    name: 'QueryError',
+    problems: [{ code: 'invalid_argument', key: 'listener', expected: 'function' }],
+  });
+});
