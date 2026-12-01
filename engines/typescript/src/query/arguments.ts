@@ -42,7 +42,7 @@ export type QueryProblem = { readonly message: string } & (
   | { readonly code: 'invalid_date'; readonly key: DateKey; readonly date: string }
   | { readonly code: 'unknown_id'; readonly kind: QueryItemKind; readonly id: string }
   /** The value of a key has the wrong type, which a caller who ignores the types can pass. */
-  | { readonly code: 'invalid_argument'; readonly key: QueryKey | 'situation' | 'view' | 'cell'; readonly expected: 'string' | 'boolean' | 'situation' | 'string[]' | 'slice' | 'view' | 'CellRef' }
+  | { readonly code: 'invalid_argument'; readonly key: QueryKey | 'situation' | 'view' | 'cell' | 'axis' | 'id'; readonly expected: 'string' | 'boolean' | 'string[]' | 'GridSlice' | 'CubeView' | 'CellRef' | 'SelectableSituation' | 'Axis' }
   /** A slice the cube has no cells for, an ID the taxonomy lacks among them. */
   | { readonly code: 'not_in_cube'; readonly axis: 'account' | 'product' | 'metric'; readonly id: string }
   /** A cell the cube cannot pick: one it lacks, one of an account not put in, or a dimmed one. */
@@ -230,7 +230,7 @@ function readSlice(lookups: Lookups, given: unknown, problems: QueryProblem[]): 
       return { axis, id };
     }
   }
-  problems.push({ code: 'invalid_argument', key: 'slice', expected: 'slice', message: 'slice must have an account, product, or metric axis and a string id' });
+  problems.push({ code: 'invalid_argument', key: 'slice', expected: 'GridSlice', message: 'slice must have an account, product, or metric axis and a string id' });
   return undefined;
 }
 

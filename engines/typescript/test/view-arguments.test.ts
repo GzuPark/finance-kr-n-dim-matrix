@@ -121,8 +121,11 @@ test('큐브의 날짜와 보기가 함께 틀리면 오류 하나에 날짜의 
   assert.deepStrictEqual(problemsOf(() => view.cube(query)), [DATE_PROBLEM, VIEW_PROBLEM]);
 });
 
-test('단면의 날짜와 축과 상황이 함께 틀리면 날짜, 보기, 상황의 문제가 차례로 담긴다', () => {
+const AXIS_PROBLEM = { code: 'invalid_argument', key: 'axis', kind: undefined };
+const ID_PROBLEM = { code: 'invalid_argument', key: 'id', kind: undefined };
+
+test('단면의 날짜와 축과 id 와 상황이 함께 틀리면 날짜, 축, id, 상황의 문제가 차례로 담긴다', () => {
   const query = { date: 'not-a-date', axis: 'x', id: 1, situation: 'nope' } as unknown as Parameters<typeof view.slice>[0];
 
-  assert.deepStrictEqual(problemsOf(() => view.slice(query)), [DATE_PROBLEM, VIEW_PROBLEM, SITUATION_PROBLEM]);
+  assert.deepStrictEqual(problemsOf(() => view.slice(query)), [DATE_PROBLEM, AXIS_PROBLEM, ID_PROBLEM, SITUATION_PROBLEM]);
 });

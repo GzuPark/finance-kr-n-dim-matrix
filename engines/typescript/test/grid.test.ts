@@ -176,3 +176,17 @@ for (const invalid of [
     assert.throws(() => createMatrix(gridInput()).diffGrid({ from: date, to: date, accounts: [], ...invalid } as DiffGridQuery), QueryError);
   });
 }
+
+test('a slice of the wrong shape is an invalid argument that expects a GridSlice', () => {
+  assert.throws(
+    () => createMatrix(gridInput()).grid({ date, slice: { axis: 'invalid', id: 'a' } } as unknown as GridQuery),
+    (error: unknown) => {
+      assert.ok(error instanceof QueryError);
+      assert.deepStrictEqual(
+        error.problems.map(({ message, ...fields }) => fields),
+        [{ code: 'invalid_argument', key: 'slice', expected: 'GridSlice' }],
+      );
+      return true;
+    },
+  );
+});
