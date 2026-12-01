@@ -2,6 +2,19 @@
 
 한국의 계좌, 상품, 세금, 수수료 규칙을 조회하는 엔진입니다. Rust로 만들고 WebAssembly로 빌드했습니다.
 
+## 설치
+
+GitHub Releases에 붙은 묶음을 URL로 설치합니다. `<버전>`을 설치할 버전으로 바꿉니다.
+
+```sh
+npm install https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/rust-v<버전>/gzupark-matrix-engine-rust-<버전>.tgz
+pnpm add https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/rust-v<버전>/gzupark-matrix-engine-rust-<버전>.tgz
+```
+
+버전은 URL에 있고, lockfile이 묶음의 무결성 값을 적습니다.
+
+## 쓰기
+
 ```js
 import init, { Matrix } from '@gzupark/matrix-engine-rust/query';
 import data from '@gzupark/matrix-engine-rust/data';
