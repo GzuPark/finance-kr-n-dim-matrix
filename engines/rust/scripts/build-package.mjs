@@ -38,7 +38,7 @@ const dataset = { taxonomy: await text('taxonomy.json'), sources: await text('so
 await writeFile(new URL('data/index.js', out), `export default ${JSON.stringify(dataset)};\n`);
 await writeFile(
   new URL('data/index.d.ts', out),
-  'declare const data: { taxonomy: string; sources: string; rules: Record<string, string> };\nexport default data;\n',
+  "import type { Dataset } from '../query/matrix_wasm.js';\n\ndeclare const data: Dataset;\nexport default data;\n",
 );
 
 await cp(new URL('package/package.json', engine), new URL('package.json', out));
