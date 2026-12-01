@@ -66,3 +66,12 @@ test('a slice or accounts of the wrong shape is an invalid argument', () => {
     });
   }
 });
+
+test('the problems of a grid query come in the order date, flags, slice, accounts', () => {
+  const query = { date: 1, include_pending: 'yes', include_unverified: 'no', slice: 'product', accounts: 'general' };
+
+  assert.deepEqual(
+    thrown(() => matrix.grid(query)).problems.map((problem) => problem.key),
+    ['date', 'include_pending', 'include_unverified', 'slice', 'accounts'],
+  );
+});
