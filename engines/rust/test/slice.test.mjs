@@ -54,3 +54,10 @@ test('an axis that is not one of the three is an invalid argument', () => {
     problems: [{ code: 'invalid_argument', key: 'axis', expected: 'Axis' }],
   });
 });
+
+test('an ID the taxonomy lacks is not in the cube', () => {
+  assert.deepEqual(thrown(() => matrix.slice({ date, axis: 'product', id: 'gold' })), {
+    name: 'QueryError',
+    problems: [{ code: 'not_in_cube', axis: 'product', id: 'gold' }],
+  });
+});
