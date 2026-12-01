@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use syn::visit::Visit;
 
@@ -9,16 +9,23 @@ const BROWSER_CRATES: &[&str] = &["wasm_bindgen", "web_sys", "js_sys"];
 /// computes only. RUST_ENGINE.md "렌더러" "모듈".
 const BROWSER_MODULES: &[&str] = &["lib", "gl", "scene", "text"];
 
-/// Each compute module of `matrix-render` with what in it reaches the
-/// browser, as `file: reach`.
+/// Each Rust file of a compute module of `matrix-render` with what in it
+/// reaches the browser, as `file: reach`. A file belongs to the module of
+/// its first component under `src/`: `camera.rs` and `camera/fit.rs` are
+/// both `camera`.
 pub fn render_violations(root: &Path) -> Result<Vec<String>, String> {
     let src = root.join("crates/render/src");
+    let mut files = Vec::new();
+    rust_files(&src, &mut files)?;
     let mut violations = Vec::new();
-    for entry in std::fs::read_dir(&src).map_err(|error| format!("{}: {error}", src.display()))? {
-        let path = entry.map_err(|error| error.to_string())?.path();
-        let Some(module) = path.file_stem().and_then(|stem| stem.to_str()) else {
-            continue;
-        };
+    for path in files {
+        let module = path
+            .strip_prefix(&src)
+            .ok()
+            .and_then(|relative| relative.components().next())
+            .and_then(|first| Path::new(first.as_os_str()).file_stem())
+            .and_then(|stem| stem.to_str())
+            .unwrap_or_default();
         if BROWSER_MODULES.contains(&module) {
             continue;
         }
@@ -34,6 +41,19 @@ pub fn render_violations(root: &Path) -> Result<Vec<String>, String> {
     }
     violations.sort();
     Ok(violations)
+}
+
+fn rust_files(dir: &Path, files: &mut Vec<PathBuf>) -> Result<(), String> {
+    let entries = std::fs::read_dir(dir).map_err(|error| format!("{}: {error}", dir.display()))?;
+    for entry in entries {
+        let path = entry.map_err(|error| error.to_string())?.path();
+        if path.is_dir() {
+            rust_files(&path, files)?;
+        } else if path.extension().is_some_and(|extension| extension == "rs") {
+            files.push(path);
+        }
+    }
+    Ok(())
 }
 
 /// The paths in `source` that name a browser crate, or a browser module of

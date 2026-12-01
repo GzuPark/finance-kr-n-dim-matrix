@@ -300,3 +300,41 @@ fn a_source_of_only_computation_reaches_nothing() {
         Vec::<String>::new()
     );
 }
+
+#[test]
+fn every_rust_file_of_a_compute_module_is_checked_and_nothing_else() {
+    let root = std::env::temp_dir().join(format!("matrix-render-modules-{}", std::process::id()));
+    if root.exists() {
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+    for (file, source) in [
+        ("crates/render/src/lib.rs", "use web_sys::Window;"),
+        ("crates/render/src/gl.rs", "use web_sys::Window;"),
+        (
+            "crates/render/src/gl/buffers.rs",
+            "use web_sys::WebGlBuffer;",
+        ),
+        ("crates/render/src/camera/mod.rs", "mod fit;"),
+        ("crates/render/src/camera/fit.rs", "use web_sys::Window;"),
+        (
+            "crates/render/src/palette.rs",
+            "fn f() { js_sys::Array::new(); }",
+        ),
+        ("crates/render/src/notes.md", "web_sys is not rust here"),
+    ] {
+        let path = root.join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, source).unwrap();
+    }
+
+    let violations = modules::render_violations(&root);
+    std::fs::remove_dir_all(&root).unwrap();
+
+    assert_eq!(
+        violations.unwrap(),
+        vec![
+            "crates/render/src/camera/fit.rs: web_sys",
+            "crates/render/src/palette.rs: js_sys",
+        ]
+    );
+}
