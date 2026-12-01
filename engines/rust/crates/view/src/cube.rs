@@ -184,9 +184,8 @@ impl CubeCell {
 
     /// The centre of the cell in quarter cells from the centre of the cube,
     /// so it stays an exact integer: a quarter of it is the position in
-    /// cells. `x`
-    /// runs along accounts left to right, `y` along products top to bottom
-    /// going down, and `z` along metrics going forward.
+    /// cells. `x` runs along accounts left to right, `y` along products top
+    /// to bottom going down, and `z` along metrics going forward.
     pub fn at(&self) -> [i32; 3] {
         self.at
     }
