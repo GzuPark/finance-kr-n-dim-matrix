@@ -923,7 +923,8 @@ function lineOfSight(matrix) {
   return along.map((c) => c / length);
 }
 
-test('going into a slice and back keeps the direction the viewer looked from', () => {
+/** The view after a turn of the viewer, then in a metric slice, then back in the whole cube, each at rest. */
+function intoASliceAndBack() {
   const drawn = {};
   moving((engine, { listeners, matrices }, clock) => {
     mouse(listeners, 'pointerdown', 0);
@@ -939,9 +940,19 @@ test('going into a slice and back keeps the direction the viewer looked from', (
     clock.run(1950);
     drawn.back = matrices.at(-1);
   });
+  return drawn;
+}
+
+test('going into a slice and back keeps the direction the viewer looked from', () => {
+  const drawn = intoASliceAndBack();
 
   const along = (matrix) => lineOfSight(matrix).reduce((sum, c, i) => sum + c * lineOfSight(drawn.turned)[i], 0);
   assert.ok(along(drawn.slice) > 0.99999, 'the slice is seen from where the viewer turned to');
   assert.ok(along(drawn.back) > 0.99999, 'and so is the whole cube again');
-  assert.ok(!near(drawn.slice, drawn.turned), 'the slice is fitted to its own bounds');
+});
+
+test('going into a slice fits the view to the bounds of the slice', () => {
+  const drawn = intoASliceAndBack();
+
+  assert.ok(!near(drawn.slice, drawn.turned));
 });
