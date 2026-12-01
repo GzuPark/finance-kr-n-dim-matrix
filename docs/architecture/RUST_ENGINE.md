@@ -245,6 +245,7 @@ engine.select(None)?;         // 지우기
 - `select`는 다음 상태의 `selection`만 바꿔 `commit`합니다. 고를 수 없는 칸은 오류이고 아무것도 바뀌지 않습니다. 같은 칸이나, 선택이 없을 때의 `None`은 `Unchanged`입니다.
 - 계좌나 보기를 바꾸는 변경은 `settle`을 거칩니다. `commit`이 거절하면 그 변경이 바꾸려던 것이 아닌 것을 내려놓고 다시 `commit`합니다. 계좌 변경에서 보기가 성립하지 않으면 전체 보기로 돌아가고, 계좌나 보기의 변경에서 선택을 더 고를 수 없으면 지웁니다. 바꾸려던 보기가 성립하지 않으면 오류입니다. 실패한 `commit`은 아무것도 바꾸지 않으므로 `Outcome`과 그림은 하나입니다. 무엇을 바꾸려던 변경인지는 `Asked`가 담습니다.
 - TypeScript 엔진은 고를 수 없는 칸을 화면 모델에서 조용히 무시하고 엔진이 오류로 알립니다. 이 엔진은 모델을 만드는 `cube`가 오류를 냅니다. 고를 수 있는지를 정하는 곳이 모델 하나이기 때문입니다.
+- JS에서의 오류도 두 엔진이 다릅니다. 이 엔진은 `code`가 `not_selectable`이고 칸의 `account`, `product`, `metric`을 담습니다. TypeScript 엔진은 `invalid_argument`(`key`가 `selection`, `expected`가 `selection`)입니다. 큐브에 없는 단면을 이 엔진은 `not_in_cube`로, TypeScript 엔진은 `unknown_id`로 알리는 것과 같은 차이이므로 그 차이와 함께 맞춥니다.
 - 테스트는 `tests/selection.rs`가 고르기, 지우기, 거절, 계좌와 보기 변경 때 지워지는 경우와 남는 경우를, `tests/scene.rs`가 선택이 지워져도 그림이 한 번 넘어가는 것을 확인합니다.
 
 ## JS와 맞닿는 경계
@@ -797,7 +798,7 @@ engine.dispose();
 | `engine.cube` | `CubeModel`. 지금 큐브의 화면 모델. 읽을 때마다 새 객체 | 없앤 뒤 `disposed` |
 | `engine.setAccounts(accounts)` | 넣을 계좌를 바꿈. 분류의 순서로 겹치지 않게. 단면이 더 성립하지 않으면 같은 알림 안에서 전체 보기로 돌아감 | 문자열 목록이 아니거나 없는 계좌면 `QueryError`. 상태는 그대로 |
 | `engine.setView(view)` | 보기를 바꿈(#118). `view`는 `CubeView` | 모양이 틀리면 `invalid_argument`(`expected`가 `CubeView`), 큐브에 없는 단면이면 `not_in_cube`의 `QueryError`. 상태는 그대로. 없앤 뒤 `disposed` |
-| `engine.select(cell)` | 칸을 고름(#119). `cell`은 `CellRef`이고 `undefined`면 선택을 지움. 계좌나 보기가 바뀌어 더 고를 수 없게 되면 같은 알림 안에서 지워짐 | 모양이 틀리면 `invalid_argument`(`key`가 `cell`, `expected`가 `CellRef`), 고를 수 없는 칸이면 `not_selectable`(`account`, 있으면 `product`, `metric`)의 `QueryError`. 상태는 그대로. 없앤 뒤 `disposed` |
+| `engine.select(cell)` | 칸을 고름(#119). `cell`은 `CellRef`이고 `null`이나 `undefined`면 선택을 지움. 빈 곳을 누른 처리가 둘 중 하나를 넘기기 때문. 계좌나 보기가 바뀌어 더 고를 수 없게 되면 같은 알림 안에서 지워짐 | 모양이 틀리면 `invalid_argument`(`key`가 `cell`, `expected`가 `CellRef`), 고를 수 없는 칸이면 `not_selectable`(`account`, 있으면 `product`, `metric`)의 `QueryError`. 상태는 그대로. 없앤 뒤 `disposed` |
 | `engine.back()` | 정면은 같은 단면으로, 단면은 전체로 되돌림. 전체에서는 아무 일도 없음 | 없앤 뒤 `disposed` |
 | `engine.slice(options?)` | 지금 단면의 값(`Slice`). 전체 보기에서는 `undefined`. `options.situation`으로 상황을 고름 | `options`가 객체가 아니면 `invalid_argument`(`key`가 `options`, `expected`가 `object`), 고를 수 없는 상황이면 `invalid_argument`(`expected`가 `SelectableSituation`). 없앤 뒤 `disposed` |
 | `engine.subscribe(listener)` | 바뀔 때마다 새 상태로 `listener`를 부름. 멈추는 함수를 돌려줌 | 함수가 아니면 `QueryError` |
