@@ -971,7 +971,7 @@ engine.detach();                      // 그리기만 뗌. 엔진은 그대로
 ```
 
 - `matrix-render`는 `attach(&HtmlCanvasElement) -> Result<WebGlScene, Unavailable>` 하나를 내보입니다. `WebGlScene`이 `Scene`을 구현하고 `apply`마다 배경을 투명하게 지웁니다. WebGL2를 부르는 곳은 `src/gl.rs`뿐입니다.
-- `getContext("webgl2")`가 `null`이거나, WebGL2 문맥이 아니거나, 이미 잃은 문맥이면 `Unavailable::WebGl2`이고 JS에는 `reason: 'webgl_unavailable'`로 갑니다. 이름은 TypeScript 엔진의 `AttachResult`와 같습니다.
+- `getContext("webgl2")`가 `null`이거나 이미 잃은 문맥이면 `Unavailable::WebGl2`이고 JS에는 `reason: 'webgl_unavailable'`로 갑니다. 받은 문맥은 `instanceof WebGL2RenderingContext`로 확인하지 않습니다. `getContext("webgl2")`는 WebGL2 문맥이나 `null`만 돌려주고, `instanceof`는 iframe 같은 다른 realm의 문맥에서 거짓이기 때문입니다. Chrome 158(화면 없음)에서 iframe 안의 canvas가 `{ ok: true }`로 붙는 것을 확인했습니다. 이름은 TypeScript 엔진의 `AttachResult`와 같습니다.
 - `matrix-wasm`의 `attach`는 앞의 `Scene`을 먼저 떼고 새 문맥을 얻습니다. 실패해도 앞의 것은 떼어진 채입니다. 한 엔진이 canvas 둘에 그리지 않습니다. `getContext`를 부르는 동안 엔진을 빌려 두지 않습니다.
 - canvas는 `getContext` 함수를 가진 객체인지만 봅니다. `instanceof HTMLCanvasElement`를 보지 않으므로 다른 realm의 canvas와 테스트의 가짜 canvas도 받습니다.
 - 떼면 엔진이 `Scene`을 버리고, `Drop`이 그리기에 쓴 자원을 풉니다. 지금 만드는 GPU 자원은 없습니다. 그리기 문맥은 canvas의 것이라 버리지 않습니다. 브라우저는 같은 canvas에 같은 문맥을 돌려주므로 다시 붙여도 문맥이 늘지 않습니다. 확인 페이지와 같은 서버에 띄운 임시 페이지에서 Chrome 158(화면 없음)으로 붙이고 떼기를 500번 되풀이하니, 결과는 모두 `{ ok: true }`였고 문맥은 하나였으며 잃지 않았습니다.

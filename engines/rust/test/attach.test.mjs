@@ -12,6 +12,21 @@ const date = '2026-01-01';
 /** A canvas whose browser has no WebGL2: `getContext` answers `null`. */
 const withoutWebGl2 = () => ({ getContext: () => null });
 
+/**
+ * A canvas from another realm, such as an iframe: its WebGL2 context is not an `instanceof` this realm's
+ * `WebGL2RenderingContext`, but has its methods.
+ */
+const fromAnotherRealm = () => {
+  const context = { isContextLost: () => false, clearColor() {}, clear() {}, COLOR_BUFFER_BIT: 0x4000, DEPTH_BUFFER_BIT: 0x100 };
+  return { getContext: (kind) => (kind === 'webgl2' ? context : null) };
+};
+
+test('a canvas of another realm attaches', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  assert.deepEqual(engine.attach(fromAnotherRealm()), { ok: true });
+});
+
 test('a canvas without WebGL2 is told as a value, not thrown', () => {
   const engine = new Engine(new Matrix(data), { date });
 
