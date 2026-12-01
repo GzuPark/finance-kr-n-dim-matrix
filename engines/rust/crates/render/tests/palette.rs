@@ -1,5 +1,5 @@
 use matrix_render::appearance::Theme;
-use matrix_render::palette::{backdrop, color};
+use matrix_render::palette::{backdrop, color, ink};
 use matrix_view::Tone;
 
 /// Every tone. The match fails to compile when a tone is added, so this
@@ -106,4 +106,20 @@ fn luminance(rgb: [f32; 3]) -> f32 {
 #[test]
 fn the_dark_backdrop_is_darker_than_the_light_one() {
     assert!(luminance(backdrop(Theme::Dark)) < luminance(backdrop(Theme::Light)));
+}
+
+fn contrast(a: [f32; 3], b: [f32; 3]) -> f32 {
+    let (a, b) = (luminance(a), luminance(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+#[test]
+fn the_ink_of_each_theme_reads_on_its_backdrop_as_text_must() {
+    for theme in [Theme::Dark, Theme::Light] {
+        match theme {
+            Theme::Dark | Theme::Light => {}
+        }
+        let ratio = contrast(ink(theme), backdrop(theme));
+        assert!(ratio >= 4.5, "{theme:?}: {ratio:.2}");
+    }
 }
