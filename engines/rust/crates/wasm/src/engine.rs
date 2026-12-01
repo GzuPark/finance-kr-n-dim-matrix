@@ -80,6 +80,12 @@ impl Engine {
         self.change(|engine| engine.set_view(view))
     }
 
+    /// Steps out of the front into its slice, and out of a slice into the
+    /// whole cube. In the whole cube it does nothing.
+    pub fn back(&self) -> Result<(), JsValue> {
+        self.change(matrix_engine::Engine::back)
+    }
+
     /// A new object on every read.
     #[wasm_bindgen(getter, unchecked_return_type = "EngineState")]
     pub fn state(&self) -> Result<JsValue, JsValue> {
