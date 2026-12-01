@@ -97,6 +97,62 @@ test('a browser without ResizeObserver attaches and draws at the canvas attribut
   );
 });
 
+/**
+ * A 640 × 480 canvas the page gives no CSS size, on a screen of pixel ratio 2: its computed size follows its
+ * attributes until its style sets one. Its observer tells the size as soon as it starts watching.
+ */
+const unstyledCanvas = () => {
+  const style = new Map();
+  const canvas = {
+    width: 640,
+    height: 480,
+    style: {
+      getPropertyValue: (name) => style.get(name) ?? '',
+      setProperty: (name, value) => style.set(name, value),
+      removeProperty: (name) => style.delete(name),
+    },
+    getContext: (kind) => fromAnotherRealm().getContext(kind),
+  };
+  const browser = {
+    devicePixelRatio: 2,
+    getComputedStyle: () => ({ getPropertyValue: (name) => style.get(name) ?? `${canvas[name]}px` }),
+    ResizeObserver: class {
+      constructor(told) {
+        this.told = told;
+      }
+      observe() {
+        const devicePixelContentBoxSize = [{ inlineSize: 1280, blockSize: 960 }];
+        this.told([{ contentRect: { width: 640, height: 480 }, devicePixelContentBoxSize }]);
+      }
+      disconnect() {}
+    },
+  };
+  return { canvas, style, browser };
+};
+
+test('drawing sizes an unstyled canvas at the pixel ratio and holds its size in CSS', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const { canvas, style, browser } = unstyledCanvas();
+
+  inBrowser(browser, () => engine.attach(canvas));
+
+  assert.deepEqual([canvas.width, canvas.height], [1280, 960]);
+  assert.deepEqual(Object.fromEntries(style), { width: '640px', height: '480px' });
+});
+
+test('detaching gives the canvas back as it was before attaching', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const { canvas, style, browser } = unstyledCanvas();
+
+  inBrowser(browser, () => {
+    engine.attach(canvas);
+    engine.detach();
+  });
+
+  assert.deepEqual([canvas.width, canvas.height], [640, 480]);
+  assert.deepEqual(Object.fromEntries(style), {});
+});
+
 test('a canvas without WebGL2 is told as a value, not thrown', () => {
   const engine = new Engine(new Matrix(data), { date });
 

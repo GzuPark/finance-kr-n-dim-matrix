@@ -38,9 +38,11 @@ pub struct WebGlScene {
     _size: Option<SizeWatch>,
 }
 
-/// Draws again whenever the canvas's size changes, until dropped.
+/// Draws again whenever the canvas's size changes, until dropped. Dropping
+/// it gives the canvas back as it was before.
 struct SizeWatch {
     observer: ResizeObserver,
+    drawing: Rc<RefCell<Drawing>>,
     _resized: Closure<dyn FnMut(js_sys::Array)>,
 }
 
@@ -52,7 +54,11 @@ struct Drawing {
     /// Per block, its centre then its colour.
     instances: Vec<f32>,
     bounds: Bounds,
-    pinned: bool,
+    /// The canvas's `width` and `height` before drawing sized them.
+    attributes: [u32; 2],
+    /// The sides held in CSS, each with its inline value before; `None`
+    /// until the first size is known.
+    pinned: Option<Vec<(&'static str, String)>>,
 }
 
 /// The scene of `canvas`, or why there is none. The outer `Err` is what the
@@ -69,7 +75,8 @@ pub fn attach(canvas: &HtmlCanvasElement) -> Result<Result<WebGlScene, Unavailab
         blocks,
         instances: Vec::new(),
         bounds: camera::bounds(None, &[]),
-        pinned: false,
+        attributes: [canvas.width(), canvas.height()],
+        pinned: None,
     }));
     let size = web_sys::window().and_then(|_| SizeWatch::new(canvas, &drawing).ok());
     Ok(Ok(WebGlScene {
@@ -88,6 +95,7 @@ impl SizeWatch {
         canvas: &HtmlCanvasElement,
         drawing: &Rc<RefCell<Drawing>>,
     ) -> Result<SizeWatch, JsValue> {
+        let watched = Rc::clone(drawing);
         let drawing = Rc::clone(drawing);
         let resized = Closure::<dyn FnMut(js_sys::Array)>::new(move |entries: js_sys::Array| {
             if let Some(entry) = entries.iter().last() {
@@ -104,6 +112,7 @@ impl SizeWatch {
         }
         Ok(SizeWatch {
             observer,
+            drawing: watched,
             _resized: resized,
         })
     }
@@ -112,6 +121,7 @@ impl SizeWatch {
 impl Drop for SizeWatch {
     fn drop(&mut self) {
         self.observer.disconnect();
+        self.drawing.borrow_mut().give_back();
     }
 }
 
@@ -127,11 +137,13 @@ impl Drawing {
         let Some([width, height]) = canvas::drawing_size(css, device_pixels(entry), ratio) else {
             return;
         };
-        if !self.pinned {
-            self.pinned = true;
-            if let Some(window) = &window {
-                pin_unstyled_size(window, &self.canvas);
-            }
+        if self.pinned.is_none() {
+            self.pinned = Some(
+                window
+                    .as_ref()
+                    .map(|window| pin_unstyled_size(window, &self.canvas))
+                    .unwrap_or_default(),
+            );
         }
         if self.canvas.width() != width {
             self.canvas.set_width(width);
@@ -140,6 +152,21 @@ impl Drawing {
             self.canvas.set_height(height);
         }
         self.draw();
+    }
+
+    /// Puts back the canvas's attributes and the inline sizes `resize` set.
+    fn give_back(&mut self) {
+        let [width, height] = self.attributes;
+        self.canvas.set_width(width);
+        self.canvas.set_height(height);
+        let style = self.canvas.style();
+        for (side, before) in self.pinned.take().unwrap_or_default() {
+            if before.is_empty() {
+                let _ = style.remove_property(side);
+            } else {
+                let _ = style.set_property(side, &before);
+            }
+        }
     }
 
     fn draw(&self) {
@@ -169,10 +196,12 @@ fn device_pixels(entry: &ResizeObserverEntry) -> Option<[f64; 2]> {
 /// resize would grow it again. Each side whose computed size follows its
 /// attribute is held in CSS at the computed size it has now, which counts
 /// padding as the canvas's `box-sizing` does. A canvas sized by CSS is left
-/// to follow the page.
-fn pin_unstyled_size(window: &Window, canvas: &HtmlCanvasElement) {
+/// to follow the page. Gives the sides held, each with its inline value
+/// before.
+fn pin_unstyled_size(window: &Window, canvas: &HtmlCanvasElement) -> Vec<(&'static str, String)> {
+    let mut pinned = Vec::new();
     let Ok(Some(computed)) = window.get_computed_style(canvas) else {
-        return;
+        return pinned;
     };
     let style = canvas.style();
     for side in ["width", "height"] {
@@ -194,9 +223,13 @@ fn pin_unstyled_size(window: &Window, canvas: &HtmlCanvasElement) {
             .is_ok_and(|after| after != before);
         set_attribute(value);
         if follows {
-            let _ = style.set_property(side, &before);
+            let inline = style.get_property_value(side).unwrap_or_default();
+            if style.set_property(side, &before).is_ok() {
+                pinned.push((side, inline));
+            }
         }
     }
+    pinned
 }
 
 impl Scene for WebGlScene {
