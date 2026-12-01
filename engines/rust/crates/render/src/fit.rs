@@ -1,6 +1,6 @@
 //! Where the axis titles go on the screen. Every length here is on the
 //! screen in the unit of `Camera::seen`, and `unit` is how long a cell is
-//! seen at the middle of the cube. RUST_ENGINE.md "축의 제목".
+//! seen at the middle of the frame. RUST_ENGINE.md "축의 제목".
 
 use crate::axes::{self, Corner};
 use crate::camera::{Bounds, Camera};
@@ -28,7 +28,7 @@ const END_ON: f32 = 0.25;
 /// anything between is a slant.
 const SLANT: f32 = 2.0;
 
-/// How high a title is, in cells seen at the middle of the cube. The three
+/// How high a title is, in cells seen at the middle of the frame. The three
 /// titles are this high wherever they are, so they look the same size.
 pub const TITLE_HEIGHT: f32 = 0.72;
 
@@ -66,7 +66,7 @@ pub fn label(text: &str, height: f32, measure: impl Fn(&str, f32) -> f32) -> Lab
 
 impl Label {
     /// How wide and high its title is on the screen, where a cell at the
-    /// middle of the cube is `unit` long.
+    /// middle of the frame is `unit` long.
     pub fn size(&self, unit: f32) -> [f32; 2] {
         let height = TITLE_HEIGHT * unit;
         [height * self.width as f32 / self.height as f32, height]
@@ -134,10 +134,7 @@ pub fn titles(
     labels: &[Label],
     blocks: &[[f32; 3]],
 ) -> Vec<Option<Area>> {
-    let Some((_, unit)) = camera.seen(camera.pose.target) else {
-        return vec![None; labels.len()];
-    };
-    let Some((middle, _)) = camera.seen(frame.middle()) else {
+    let Some((middle, unit)) = camera.seen(frame.middle()) else {
         return vec![None; labels.len()];
     };
     let discs: Vec<Disc> = blocks
