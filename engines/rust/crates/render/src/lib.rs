@@ -1,3 +1,4 @@
+pub mod camera;
 mod gl;
 pub mod instances;
 pub mod mesh;
