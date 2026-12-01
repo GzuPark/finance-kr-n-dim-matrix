@@ -171,6 +171,8 @@ impl Engine {
     fn settle(&mut self, mut state: EngineState, asked: Asked) -> Result<Outcome, SliceError> {
         loop {
             match self.commit(state.clone()) {
+                // The whole cube has no slice to lose, so a `NotInCube` there
+                // has nothing to fall back to and is returned.
                 Err(SliceError::NotInCube { .. })
                     if asked == Asked::Accounts && state.view != CubeView::Full =>
                 {
