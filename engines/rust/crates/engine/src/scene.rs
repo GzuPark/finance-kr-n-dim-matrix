@@ -18,4 +18,6 @@ pub struct SceneInput<'a> {
     pub model: &'a CubeModel,
     /// Whether the cube turns by itself.
     pub auto_rotate: bool,
+    /// Whether a drag leaves the head-on view faced.
+    pub front_locked: bool,
 }

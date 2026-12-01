@@ -1,7 +1,7 @@
 mod support;
 
 use matrix_engine::{Engine, Outcome};
-use matrix_view::{CubeModel, CubeQuery, CubeView, cube};
+use matrix_view::{CubeModel, CubeQuery, CubeView, SliceRef, cube};
 use support::{DATE, matrix};
 
 /// The whole cube of `accounts` on the tests' date.
@@ -134,4 +134,33 @@ fn turning_auto_rotate_to_what_it_is_is_unchanged() {
     let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
 
     assert_eq!(engine.set_auto_rotate(false), Outcome::Unchanged);
+}
+
+#[test]
+fn a_new_engine_locks_turning_the_head_on_view() {
+    let engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    assert!(engine.state().front_locked());
+}
+
+#[test]
+fn unlocking_the_head_on_view_is_changed_and_kept_in_the_state() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    assert_eq!(engine.set_front_locked(false), Outcome::Changed);
+    assert!(!engine.state().front_locked());
+    assert_eq!(engine.set_front_locked(false), Outcome::Unchanged);
+}
+
+#[test]
+fn the_lock_stays_as_it_is_through_changes_of_view() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    engine.set_front_locked(false);
+    let slice = SliceRef::Account("pension".to_owned());
+
+    engine.set_view(CubeView::Front(slice)).unwrap();
+    engine.back().unwrap();
+    engine.back().unwrap();
+
+    assert!(!engine.state().front_locked());
 }

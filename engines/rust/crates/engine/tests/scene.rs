@@ -234,3 +234,38 @@ fn auto_rotate_turned_on_before_attaching_is_in_the_first_picture() {
 
     assert_eq!(*spins.borrow(), [true]);
 }
+
+/// A scene that writes down whether each picture it is given locks the
+/// head-on view.
+struct Locks(Rc<RefCell<Vec<bool>>>);
+
+impl Scene for Locks {
+    fn apply(&mut self, input: SceneInput<'_>) {
+        self.0.borrow_mut().push(input.front_locked);
+    }
+
+    fn reset_camera(&mut self) {}
+}
+
+#[test]
+fn locking_and_unlocking_the_head_on_view_tells_the_scene() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    let locks = Rc::new(RefCell::new(Vec::new()));
+    engine.attach(Box::new(Locks(Rc::clone(&locks))));
+
+    engine.set_front_locked(false);
+    engine.set_front_locked(true);
+
+    assert_eq!(*locks.borrow(), [true, false, true]);
+}
+
+#[test]
+fn a_lock_set_before_attaching_is_in_the_first_picture() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    let locks = Rc::new(RefCell::new(Vec::new()));
+    engine.set_front_locked(false);
+
+    engine.attach(Box::new(Locks(Rc::clone(&locks))));
+
+    assert_eq!(*locks.borrow(), [false]);
+}
