@@ -1,6 +1,6 @@
 mod support;
 
-use matrix_query::{GridSlice, IdKind, Matrix, QueryProblem};
+use matrix_query::{GridSlice, Matrix};
 use matrix_view::{Axis, SliceError, SliceQuery, slice};
 use serde_json::{Value, json};
 use support::rule;
@@ -186,15 +186,12 @@ fn an_account_not_put_in_has_no_slice() {
 }
 
 #[test]
-fn an_id_the_taxonomy_lacks_is_a_query_error() {
+fn an_id_the_taxonomy_lacks_is_not_in_the_cube() {
     let error = slice(&matrix().unwrap(), &query(GridSlice::Product("gold"))).unwrap_err();
 
     assert!(matches!(
         &error,
-        SliceError::Query(query) if query.problems() == [QueryProblem::UnknownId {
-            kind: IdKind::Product,
-            id: "gold".to_owned()
-        }]
+        SliceError::NotInCube { axis: Axis::Product, id } if id == "gold"
     ));
 }
 
@@ -216,11 +213,18 @@ fn an_account_slice_keeps_the_metrics_another_account_put_in_has_rules_for() {
 
 #[test]
 fn a_query_error_is_the_source_of_a_slice_error() {
-    let error = slice(&matrix().unwrap(), &query(GridSlice::Product("gold"))).unwrap_err();
+    let error = slice(
+        &matrix().unwrap(),
+        &SliceQuery {
+            date: "2026-02-30",
+            ..query(GridSlice::Product("stock"))
+        },
+    )
+    .unwrap_err();
 
     assert_eq!(
         std::error::Error::source(&error).map(ToString::to_string),
-        Some("product \"gold\" does not exist".to_owned())
+        Some("date \"2026-02-30\" is not a calendar day in YYYY-MM-DD".to_owned())
     );
 }
 

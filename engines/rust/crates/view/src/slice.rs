@@ -370,10 +370,13 @@ fn plans<'a>(axis: Axis, id: &'a str, shape: &Shape<'a>) -> Vec<Plan<'a>> {
 /// The values of one slice, each cell as `cell_value` gives it and the
 /// footnotes numbered as `table` numbers the slice's cells in reading order.
 pub fn slice(matrix: &Matrix, query: &SliceQuery<'_>) -> Result<Slice, SliceError> {
+    // The whole grid, as the cube reads it: the slice is checked against
+    // the cube's shape, so an ID the taxonomy lacks is not in the cube
+    // either, and the grid's own problems come first.
     let grid = matrix.grid(&GridQuery {
         date: query.date,
         accounts: query.accounts,
-        slice: Some(query.slice),
+        slice: None,
         include_pending: query.include_pending,
         include_unverified: false,
     })?;
