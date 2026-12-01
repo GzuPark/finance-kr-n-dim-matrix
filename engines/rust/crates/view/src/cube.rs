@@ -1,19 +1,53 @@
 use std::collections::HashMap;
 
-use matrix_query::{CellResult, GridQuery, Matrix, QueryError, RuledMetricsQuery};
+use matrix_query::{CellResult, GridQuery, Matrix, RuledMetricsQuery};
 
 use crate::cell_value::{CellValue, Kind, value_of};
 use crate::item::ShownState;
-use crate::slice::{Axis, Shape};
+use crate::slice::{Axis, Shape, SliceError};
 
-/// The grid the cube shows: the date, the accounts put in, and whether
-/// pending rules count.
+/// The grid the cube shows: the date, the accounts put in, what part of the
+/// cube is looked at, and whether pending rules count.
 #[derive(Debug, Clone, Copy)]
 pub struct CubeQuery<'a> {
     pub date: &'a str,
     /// The accounts to put in. `None` selects the default accounts.
     pub accounts: Option<&'a [&'a str]>,
+    pub view: &'a CubeView,
     pub include_pending: bool,
+}
+
+/// What part of the cube is looked at. One value, so a front view without a
+/// slice cannot be written.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CubeView {
+    Full,
+    Slice(SliceRef),
+    Front(SliceRef),
+}
+
+/// A slice of the cube: an axis and an ID of it, always together.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SliceRef {
+    Account(String),
+    Product(String),
+    Metric(String),
+}
+
+impl SliceRef {
+    pub fn axis(&self) -> Axis {
+        match self {
+            SliceRef::Account(_) => Axis::Account,
+            SliceRef::Product(_) => Axis::Product,
+            SliceRef::Metric(_) => Axis::Metric,
+        }
+    }
+
+    pub fn id(&self) -> &str {
+        match self {
+            SliceRef::Account(id) | SliceRef::Product(id) | SliceRef::Metric(id) => id,
+        }
+    }
 }
 
 /// Where and how to draw every cell of the whole cube. DISPLAY.md "3D 큐브".
@@ -66,10 +100,11 @@ impl Sliceable {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CubeCell {
     account: String,
-    product: String,
+    product: Option<String>,
     metric: String,
     at: [i32; 3],
     look: Look,
+    dimmed: bool,
 }
 
 /// What a cell is drawn as. An empty cell draws nothing, so it has no tone.
@@ -138,8 +173,9 @@ impl CubeCell {
         &self.account
     }
 
-    pub fn product(&self) -> &str {
-        &self.product
+    /// `None` on a cell of a metric asked per account.
+    pub fn product(&self) -> Option<&str> {
+        self.product.as_deref()
     }
 
     pub fn metric(&self) -> &str {
@@ -158,12 +194,19 @@ impl CubeCell {
     pub fn look(&self) -> Look {
         self.look
     }
+
+    /// Left in place while a slice is pulled out.
+    pub fn dimmed(&self) -> bool {
+        self.dimmed
+    }
 }
 
-/// The whole cube: every account put in by every product by every metric
-/// some rule of its own answers, in the default assumption. Metrics asked per account have no place on
-/// the product axis, so the whole cube leaves them out.
-pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, QueryError> {
+/// The cube: every account put in by every product by every metric some rule
+/// of its own answers, in the default assumption. Metrics asked per account
+/// have no place on the product axis, so the whole cube leaves them out. A
+/// slice or a front view pulls the slice's cells out of the cube and dims the
+/// rest; a slice the cube lacks is `SliceError::NotInCube`.
+pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceError> {
     let grid = matrix.grid(&GridQuery {
         date: query.date,
         accounts: query.accounts,
@@ -202,7 +245,7 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, QueryEr
                     answer.map_or(CellValue::Blank, |answer| value_of(matrix, answer, None));
                 cells.push(CubeCell {
                     account: account.clone(),
-                    product: (*product).to_owned(),
+                    product: Some((*product).to_owned()),
                     metric: (*metric).to_owned(),
                     at: [
                         offset(account_index, accounts.len()),
@@ -210,8 +253,24 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, QueryEr
                         offset(metric_index, metrics.len()),
                     ],
                     look: Look::of(&value),
+                    dimmed: false,
                 });
             }
+        }
+    }
+    let slice = match query.view {
+        CubeView::Full => None,
+        CubeView::Slice(slice) | CubeView::Front(slice) => Some(slice),
+    };
+    if let Some(slice) = slice {
+        if !shape.has_slice(slice.axis(), slice.id()) {
+            return Err(SliceError::NotInCube {
+                axis: slice.axis(),
+                id: slice.id().to_owned(),
+            });
+        }
+        for cell in &mut cells {
+            pull_out(cell, slice, [accounts.len(), products.len(), metrics.len()]);
         }
     }
     Ok(CubeModel {
@@ -223,6 +282,30 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, QueryEr
 
 /// Quarter cells in a cell.
 const CELL: i32 = 4;
+
+/// How far past the centre of the cube's outermost row a pulled-out slice
+/// stands, in quarter cells. DISPLAY.md "단면 분리".
+const PULL: i32 = 2 * CELL;
+
+/// Moves `cell` out of the cube along the axis of `slice` when it belongs to
+/// the slice, and dims it in place when not. `counts` is how many accounts,
+/// products and metrics stand in the row the cell is pulled out of.
+fn pull_out(cell: &mut CubeCell, slice: &SliceRef, counts: [usize; 3]) {
+    let [accounts, products, metrics] = counts;
+    let outermost = |count: usize| offset(count.saturating_sub(1), count);
+    match slice {
+        SliceRef::Account(id) if cell.account == *id => {
+            cell.at[0] = -(outermost(accounts) + PULL);
+        }
+        SliceRef::Product(id) if cell.product.as_deref() == Some(id) => {
+            cell.at[1] = outermost(products) + PULL;
+        }
+        SliceRef::Metric(id) if cell.metric == *id => {
+            cell.at[2] = outermost(metrics) + PULL;
+        }
+        SliceRef::Account(_) | SliceRef::Product(_) | SliceRef::Metric(_) => cell.dimmed = true,
+    }
+}
 
 /// The centre of the `index`-th of `count` cells in a row, in quarter cells
 /// from the middle of the row: `2 × (2 × index − (count − 1))`.
