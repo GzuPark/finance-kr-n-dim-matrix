@@ -103,7 +103,10 @@ test('a browser without ResizeObserver attaches and draws at the canvas attribut
  */
 const unstyledCanvas = () => {
   const style = new Map();
+  const listeners = new Map();
   const canvas = {
+    addEventListener: (name, listener, options) => listeners.set(name, { listener, options }),
+    removeEventListener: (name, listener) => listeners.get(name)?.listener === listener && listeners.delete(name),
     width: 640,
     height: 480,
     style: {
@@ -127,7 +130,7 @@ const unstyledCanvas = () => {
       disconnect() {}
     },
   };
-  return { canvas, style, browser };
+  return { canvas, style, listeners, browser };
 };
 
 test('drawing sizes an unstyled canvas at the pixel ratio and holds its size in CSS', () => {
@@ -137,12 +140,23 @@ test('drawing sizes an unstyled canvas at the pixel ratio and holds its size in 
   inBrowser(browser, () => engine.attach(canvas));
 
   assert.deepEqual([canvas.width, canvas.height], [1280, 960]);
-  assert.deepEqual(Object.fromEntries(style), { width: '640px', height: '480px' });
+  assert.deepEqual([style.get('width'), style.get('height')], ['640px', '480px']);
+});
+
+test('an attached canvas takes its touches and its wheel for turning and zooming the cube', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const { canvas, style, listeners, browser } = unstyledCanvas();
+
+  inBrowser(browser, () => engine.attach(canvas));
+
+  assert.deepEqual([...listeners.keys()].sort(), ['pointercancel', 'pointerdown', 'pointermove', 'pointerup', 'wheel']);
+  assert.equal(listeners.get('wheel').options.passive, false, 'the wheel can keep the page from scrolling');
+  assert.equal(style.get('touch-action'), 'none');
 });
 
 test('detaching gives the canvas back as it was before attaching', () => {
   const engine = new Engine(new Matrix(data), { date });
-  const { canvas, style, browser } = unstyledCanvas();
+  const { canvas, style, listeners, browser } = unstyledCanvas();
 
   inBrowser(browser, () => {
     engine.attach(canvas);
@@ -151,6 +165,7 @@ test('detaching gives the canvas back as it was before attaching', () => {
 
   assert.deepEqual([canvas.width, canvas.height], [640, 480]);
   assert.deepEqual(Object.fromEntries(style), {});
+  assert.deepEqual([...listeners.keys()], []);
 });
 
 test('a canvas without WebGL2 is told as a value, not thrown', () => {

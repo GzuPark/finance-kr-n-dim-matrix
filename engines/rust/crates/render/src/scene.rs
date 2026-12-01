@@ -5,14 +5,15 @@ use matrix_engine::{Scene, SceneInput};
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
-    HtmlCanvasElement, ResizeObserver, ResizeObserverBoxOptions, ResizeObserverEntry,
-    ResizeObserverOptions, Window,
+    AddEventListenerOptions, Event, HtmlCanvasElement, PointerEvent, ResizeObserver,
+    ResizeObserverBoxOptions, ResizeObserverEntry, ResizeObserverOptions, WheelEvent, Window,
 };
 
 use crate::camera::{Bounds, Camera};
+use crate::gesture::{Change, Gesture, WheelUnit};
 use crate::gl::{self, Frame, Instanced};
 use crate::light::LIGHT;
-use crate::{camera, canvas, instances, mesh, palette};
+use crate::{camera, canvas, gesture, instances, mesh, palette};
 
 /// The side of a block, in cells, and the radius of its rounded edges.
 const BLOCK: f32 = 0.8;
@@ -36,7 +37,21 @@ pub struct WebGlScene {
     /// Absent without a browser window, as in Node, or without
     /// `ResizeObserver`.
     _size: Option<SizeWatch>,
+    /// Absent without a browser window, as in Node.
+    _controls: Option<Controls>,
 }
+
+/// Turns and zooms the camera from the pointers and the wheel on the
+/// canvas, until dropped. Dropping it takes the listeners off and gives the
+/// canvas its `touch-action` back.
+struct Controls {
+    canvas: HtmlCanvasElement,
+    listeners: Vec<(&'static str, Listener)>,
+    /// The canvas's inline `touch-action` before.
+    touch_action: String,
+}
+
+type Listener = Closure<dyn FnMut(Event)>;
 
 /// Draws again whenever the canvas's size changes, until dropped. Dropping
 /// it gives the canvas back as it was before.
@@ -54,6 +69,8 @@ struct Drawing {
     /// Per block, its centre then its colour.
     instances: Vec<f32>,
     bounds: Bounds,
+    camera: Camera,
+    gesture: Gesture,
     /// The canvas's `width` and `height` before drawing sized them.
     attributes: [u32; 2],
     /// The sides held in CSS, each with its inline value before; `None`
@@ -70,18 +87,26 @@ pub fn attach(canvas: &HtmlCanvasElement) -> Result<Result<WebGlScene, Unavailab
     let Some(blocks) = gl::context(canvas)?.and_then(|gl| Instanced::new(gl, &mesh)) else {
         return Ok(Err(Unavailable::WebGl2));
     };
+    let bounds = camera::bounds(None, &[]);
     let drawing = Rc::new(RefCell::new(Drawing {
         canvas: canvas.clone(),
+        camera: Camera::start(blocks.aspect(), &bounds),
         blocks,
         instances: Vec::new(),
-        bounds: camera::bounds(None, &[]),
+        bounds,
+        gesture: Gesture::default(),
         attributes: [canvas.width(), canvas.height()],
         pinned: None,
     }));
-    let size = web_sys::window().and_then(|_| SizeWatch::new(canvas, &drawing).ok());
+    let window = web_sys::window();
+    let size = window
+        .as_ref()
+        .and_then(|_| SizeWatch::new(canvas, &drawing).ok());
+    let controls = window.and_then(|_| Controls::new(canvas, &drawing).ok());
     Ok(Ok(WebGlScene {
         drawing,
         _size: size,
+        _controls: controls,
     }))
 }
 
@@ -125,7 +150,120 @@ impl Drop for SizeWatch {
     }
 }
 
+impl Controls {
+    /// Listens on `canvas` for the pointers and the wheel. The canvas takes
+    /// every touch for itself (`touch-action: none`), so a finger on it
+    /// turns the cube instead of scrolling the page, and the wheel over it
+    /// zooms instead of scrolling. The page scrolls from outside the canvas.
+    fn new(
+        canvas: &HtmlCanvasElement,
+        drawing: &Rc<RefCell<Drawing>>,
+    ) -> Result<Controls, JsValue> {
+        type Handler = fn(&mut Drawing, &Event);
+        let handlers: [(&'static str, Handler); 5] = [
+            ("pointerdown", |drawing, event| {
+                drawing.pressed(event.unchecked_ref())
+            }),
+            ("pointermove", |drawing, event| {
+                drawing.pointer_moved(event.unchecked_ref())
+            }),
+            ("pointerup", |drawing, event| {
+                drawing.released(event.unchecked_ref())
+            }),
+            ("pointercancel", |drawing, event| {
+                drawing.released(event.unchecked_ref())
+            }),
+            ("wheel", |drawing, event| {
+                drawing.wheeled(event.unchecked_ref())
+            }),
+        ];
+        let options = AddEventListenerOptions::new();
+        options.set_passive(false);
+        let mut controls = Controls {
+            canvas: canvas.clone(),
+            listeners: Vec::new(),
+            touch_action: canvas
+                .style()
+                .get_property_value("touch-action")
+                .unwrap_or_default(),
+        };
+        for (name, handle) in handlers {
+            let drawing = Rc::clone(drawing);
+            let listener = Listener::new(move |event: Event| {
+                handle(&mut drawing.borrow_mut(), &event);
+            });
+            canvas.add_event_listener_with_callback_and_add_event_listener_options(
+                name,
+                listener.as_ref().unchecked_ref(),
+                &options,
+            )?;
+            controls.listeners.push((name, listener));
+        }
+        canvas.style().set_property("touch-action", "none")?;
+        Ok(controls)
+    }
+}
+
+impl Drop for Controls {
+    fn drop(&mut self) {
+        for (name, listener) in &self.listeners {
+            let _ = self
+                .canvas
+                .remove_event_listener_with_callback(name, listener.as_ref().unchecked_ref());
+        }
+        let style = self.canvas.style();
+        if self.touch_action.is_empty() {
+            let _ = style.remove_property("touch-action");
+        } else {
+            let _ = style.set_property("touch-action", &self.touch_action);
+        }
+    }
+}
+
 impl Drawing {
+    /// A pointer comes down: the primary button of a mouse, a pen, or a
+    /// finger. The canvas keeps its moves even off the canvas.
+    fn pressed(&mut self, event: &PointerEvent) {
+        if event.button() != 0 {
+            return;
+        }
+        let _ = self.canvas.set_pointer_capture(event.pointer_id());
+        self.gesture.pressed(event.pointer_id(), client(event));
+    }
+
+    fn released(&mut self, event: &PointerEvent) {
+        self.gesture.released(event.pointer_id());
+    }
+
+    fn pointer_moved(&mut self, event: &PointerEvent) {
+        let Some(change) = self.gesture.moved(event.pointer_id(), client(event)) else {
+            return;
+        };
+        self.camera = match change {
+            Change::Turn(by) => self.camera.dragged(by, self.canvas.client_height() as f32),
+            Change::Zoom(factor) => self
+                .camera
+                .zoomed(factor, self.blocks.aspect(), &self.bounds),
+        };
+        self.draw();
+    }
+
+    /// The wheel zooms, and the page does not scroll under it.
+    fn wheeled(&mut self, event: &WheelEvent) {
+        event.prevent_default();
+        let unit = match event.delta_mode() {
+            WheelEvent::DOM_DELTA_LINE => WheelUnit::Line,
+            WheelEvent::DOM_DELTA_PAGE => WheelUnit::Page,
+            _ => WheelUnit::Pixel,
+        };
+        let height = self.canvas.client_height() as f32;
+        let factor = gesture::wheel_zoom(event.delta_y() as f32, unit, height);
+        self.camera = self
+            .camera
+            .zoomed(factor, self.blocks.aspect(), &self.bounds);
+        self.draw();
+    }
+
     /// Sizes the drawing buffer to the canvas's content box, as `entry`
     /// tells it, at the screen's pixel ratio, then draws. A canvas without
     /// width or height, as a hidden one, is left as it is.
@@ -151,6 +289,7 @@ impl Drawing {
         if self.canvas.height() != height {
             self.canvas.set_height(height);
         }
+        self.camera = self.camera.resized(self.blocks.aspect(), &self.bounds);
         self.draw();
     }
 
@@ -171,12 +310,16 @@ impl Drawing {
 
     fn draw(&self) {
         self.blocks.draw(&Frame {
-            view_projection: Camera::start(self.blocks.aspect(), &self.bounds)
-                .matrix(self.blocks.aspect(), &self.bounds),
+            view_projection: self.camera.matrix(self.blocks.aspect(), &self.bounds),
             light: LIGHT,
             instances: &self.instances,
         });
     }
+}
+
+/// Where `event` is, in CSS pixels from the viewport's corner.
+fn client(event: &PointerEvent) -> [f32; 2] {
+    [event.client_x(), event.client_y()].map(|at| at as f32)
 }
 
 /// The content box of `entry` in screen pixels, when the browser tells it.
@@ -252,13 +395,18 @@ impl Scene for WebGlScene {
             .iter()
             .flat_map(|block| block.at.into_iter().chain(palette::color(block.tone)))
             .collect();
+        drawing.camera = drawing
+            .camera
+            .reframed(drawing.blocks.aspect(), &drawing.bounds, &bounds);
         drawing.bounds = bounds;
         drawing.draw();
     }
 
-    /// The camera always sits where it starts, so there is nothing to put
-    /// back yet.
-    fn reset_camera(&mut self) {}
+    fn reset_camera(&mut self) {
+        let mut drawing = self.drawing.borrow_mut();
+        drawing.camera = Camera::start(drawing.blocks.aspect(), &drawing.bounds);
+        drawing.draw();
+    }
 }
 
 /// A length of the model, in cells.
