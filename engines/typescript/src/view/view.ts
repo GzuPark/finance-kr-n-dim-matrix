@@ -196,6 +196,7 @@ export function createView(source: ViewSource): View {
     },
     displayTable(table) {
       const { cells, situation } = table;
+      if (!Array.isArray(cells)) throw new QueryError([{ code: 'invalid_argument', key: 'cells', expected: 'TableCell[]', message: 'cells must be a TableCell[]' }]);
       const shared = Object.fromEntries(SHARED_KEYS.flatMap((key) => (table[key] === undefined ? [] : [[key, table[key]]]))) as Pick<CellQuery, (typeof SHARED_KEYS)[number]>;
       const [answers, chosen] = readInSituation(situation, () => cells.map((cell) => source.cell({ ...shared, account: cell?.account, ...(cell?.product !== undefined && { product: cell.product }), metric: cell?.metric })));
       return numberFootnotes(answers.map((answer) => reduceCell(toInput(answer), chosen)));

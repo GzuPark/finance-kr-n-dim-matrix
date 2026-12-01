@@ -123,3 +123,18 @@ test('단면의 날짜와 축과 id 와 상황이 함께 틀리면 타입이 틀
 
   assert.deepStrictEqual(problemsOf(() => view.slice(query)), [AXIS_PROBLEM, ID_PROBLEM, SITUATION_PROBLEM]);
 });
+
+test('표의 칸이 목록이 아니면 cells 의 인자 오류이다', () => {
+  const query = { date: cell.date, cells: 'general' } as unknown as TableQuery;
+
+  assert.deepStrictEqual(problemsOf(() => view.displayTable(query)), [{ code: 'invalid_argument', key: 'cells', kind: undefined }]);
+});
+
+test('표의 칸 가운데 모양이 틀린 첫 칸을 그 키로 알린다', () => {
+  const good = { account: cell.account, ...(cell.product !== undefined && { product: cell.product }), metric: cell.metric };
+  const keys = (cells: unknown) => problemsOf(() => view.displayTable({ date: cell.date, cells } as unknown as TableQuery)).map((problem) => problem.key);
+
+  assert.deepStrictEqual(keys([good, null, { account: 1 }]), ['account', 'metric']);
+  assert.deepStrictEqual(keys([{ account: cell.account }]), ['metric']);
+  assert.deepStrictEqual(keys([{ account: cell.account, metric: cell.metric, product: 1 }]), ['product']);
+});
