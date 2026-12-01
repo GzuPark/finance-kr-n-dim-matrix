@@ -1,6 +1,9 @@
+use serde::Serialize;
 use serde_json::Value;
 
 /// The axes of the matrix, each in the order the taxonomy file lists them.
+#[derive(Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Taxonomy {
     accounts: Vec<Member>,
     products: Vec<Member>,
@@ -40,6 +43,8 @@ impl Taxonomy {
     }
 }
 
+#[derive(Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Member {
     id: String,
     name: String,
@@ -64,7 +69,11 @@ impl Member {
 }
 
 /// A metric, which is asked either per account or per account and product.
+#[derive(Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Metric {
+    #[serde(flatten)]
+    #[cfg_attr(feature = "ts", ts(flatten))]
     member: Member,
     scope: Scope,
 }
@@ -97,7 +106,9 @@ impl Metric {
 }
 
 /// Whether a query of the metric names a product.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "snake_case")]
 pub enum Scope {
     /// Asked per account and product.
     Combination,
