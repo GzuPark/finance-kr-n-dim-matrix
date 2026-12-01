@@ -107,7 +107,6 @@ fn every_slice_the_data_lists_keeps_the_frame_of_the_whole_cube() {
     let mut slices = 0;
     for date in files.rule_dates().unwrap() {
         let whole = cube(&matrix, &query(&date, &CubeView::Full)).unwrap();
-        assert!(whole.frame().is_some(), "{date}");
         for (axis, slice) in [
             (Axis::Account, SliceRef::Account as fn(String) -> SliceRef),
             (Axis::Product, SliceRef::Product),
@@ -124,4 +123,16 @@ fn every_slice_the_data_lists_keeps_the_frame_of_the_whole_cube() {
     }
 
     assert!(slices > 0);
+}
+
+#[test]
+fn the_whole_cube_of_the_data_has_a_frame_on_every_rule_date() {
+    let files = support::files("data").unwrap();
+    let matrix = Matrix::new(&files.input()).unwrap();
+
+    for date in files.rule_dates().unwrap() {
+        let whole = cube(&matrix, &query(&date, &CubeView::Full)).unwrap();
+
+        assert!(whole.frame().is_some(), "{date}");
+    }
 }
