@@ -99,6 +99,7 @@ export interface QueryError extends Error {
             matrix_engine::EngineState::decl(&config),
             matrix_view::CubeView::decl(&config),
             matrix_view::SliceRef::decl(&config),
+            matrix_view::CellRef::decl(&config),
             matrix_view::CubeModel::decl(&config),
             matrix_view::CubeCell::decl(&config),
             matrix_view::Look::decl(&config),
