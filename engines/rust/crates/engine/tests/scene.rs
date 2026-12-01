@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use matrix_engine::{Engine, Scene, SceneInput};
+use matrix_view::{CubeView, SliceRef};
 use support::{DATE, matrix};
 
 /// The accounts of every picture a scene was given, in order.
@@ -73,4 +74,27 @@ fn a_scene_attached_later_takes_over_the_drawing() {
 
     assert_eq!(first.borrow().len(), 1);
     assert_eq!(*second.borrow(), [vec!["general", "pension"], vec!["isa"]]);
+}
+
+#[test]
+fn a_change_of_view_draws_the_new_cube() {
+    let (mut engine, pictures) = attached().unwrap();
+
+    engine
+        .set_view(CubeView::Slice(SliceRef::Account("pension".to_owned())))
+        .unwrap();
+
+    assert_eq!(pictures.borrow().len(), 2);
+}
+
+#[test]
+fn taking_out_the_account_of_the_slice_draws_once() {
+    let (mut engine, pictures) = attached().unwrap();
+    engine
+        .set_view(CubeView::Slice(SliceRef::Account("pension".to_owned())))
+        .unwrap();
+
+    engine.set_accounts(&["general"]).unwrap();
+
+    assert_eq!(pictures.borrow().len(), 3);
 }
