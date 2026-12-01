@@ -114,3 +114,58 @@ fn taking_out_the_account_of_the_selection_draws_once() {
 
     assert_eq!(pictures.borrow().len(), 3);
 }
+
+#[test]
+fn a_detached_scene_draws_no_more() {
+    let (mut engine, pictures) = attached().unwrap();
+
+    engine.detach();
+    engine.set_accounts(&["isa"]).unwrap();
+
+    assert_eq!(pictures.borrow().len(), 1);
+}
+
+#[test]
+fn detaching_again_does_nothing_more() {
+    let (mut engine, pictures) = attached().unwrap();
+
+    engine.detach();
+    engine.detach();
+
+    assert_eq!(pictures.borrow().len(), 1);
+}
+
+/// A scene that notes when it is dropped, as a real one frees the GPU then.
+struct Dropped(Rc<RefCell<bool>>);
+
+impl Scene for Dropped {
+    fn apply(&mut self, _: SceneInput<'_>) {}
+}
+
+impl Drop for Dropped {
+    fn drop(&mut self) {
+        *self.0.borrow_mut() = true;
+    }
+}
+
+#[test]
+fn detaching_drops_the_scene() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    let dropped = Rc::new(RefCell::new(false));
+    engine.attach(Box::new(Dropped(Rc::clone(&dropped))));
+
+    engine.detach();
+
+    assert!(*dropped.borrow());
+}
+
+#[test]
+fn attaching_again_drops_the_scene_before() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    let dropped = Rc::new(RefCell::new(false));
+    engine.attach(Box::new(Dropped(Rc::clone(&dropped))));
+
+    engine.attach(Box::new(Dropped(Rc::new(RefCell::new(false)))));
+
+    assert!(*dropped.borrow());
+}
