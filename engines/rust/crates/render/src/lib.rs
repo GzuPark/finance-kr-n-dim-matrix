@@ -1,4 +1,5 @@
 mod gl;
+pub mod mesh;
 pub mod palette;
 mod scene;
 
