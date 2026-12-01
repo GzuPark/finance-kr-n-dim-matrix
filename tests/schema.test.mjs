@@ -283,6 +283,14 @@ describe('rule state and value', () => {
     accepts('rules', rulesWith({ value: { type: 'amount', amount: 0, currency: 'KRW' } }));
   });
 
+  test('an amount as large as JS holds exactly is accepted', () => {
+    accepts('rules', rulesWith({ value: { type: 'amount', amount: Number.MAX_SAFE_INTEGER, currency: 'KRW' } }));
+  });
+
+  test('an amount larger than JS holds exactly is rejected', () => {
+    rejects('rules', rulesWith({ value: { type: 'amount', amount: Number.MAX_SAFE_INTEGER + 1, currency: 'KRW' } }));
+  });
+
   test('a negative amount is rejected', () => {
     rejects('rules', rulesWith({ value: { type: 'amount', amount: -1, currency: 'KRW' } }));
   });
