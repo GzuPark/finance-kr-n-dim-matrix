@@ -980,7 +980,7 @@ engine.detach();                      // 그리기만 뗌. 엔진은 그대로
 - 계산만 하는 모듈이 `web-sys`를 쓰지 않는다는 규칙은 아직 리뷰가 지킵니다. 지금은 `gl`과 `scene` 두 모듈뿐이고 둘 다 브라우저를 부릅니다. 계산만 하는 첫 모듈이 생기는 #126에서 구조 검사로 옮길지 정합니다.
 - 테스트: `crates/engine/tests/scene.rs`가 떼면 그리지 않고 `Scene`이 버려지는 것을, `test/attach.test.mjs`가 `getContext`가 `null`인 가짜 canvas로 `webgl_unavailable`, 붙이지 못한 엔진의 나머지, 잘못된 canvas, `detach`를 확인합니다. 성공하는 길은 브라우저에서만 돌므로 확인 페이지로 봅니다.
 
-확인 페이지는 `engines/rust/check/`입니다. 저장소 루트에서 `pnpm run check:rust`가 패키지를 빌드하고 Vite로 띄웁니다. 페이지는 패키지의 공개 이름(`@gzupark/matrix-engine-rust`, `./data`)으로만 가져오고, `vite.config.mjs`가 그 이름을 `target/package`로 잇습니다. 오늘 날짜로 엔진을 만들어 canvas에 붙이고, 결과와 3D를 쓸 수 없는 이유를 글로 보입니다. 조작 UI는 없습니다. Chrome 158(화면 없음)에서 `attached`가, `--disable-3d-apis`로 3D를 끄면 `3D 를 쓸 수 없음: webgl_unavailable`이 나오는 것을 확인했습니다.
+확인 페이지는 `engines/rust/check/`입니다. 저장소 루트에서 `pnpm run check:rust`가 패키지를 빌드하고 Vite로 띄웁니다. 페이지는 패키지의 공개 이름(`@gzupark/matrix-engine-rust`, `./data`)으로만 가져오고, `vite.config.mjs`가 그 이름을 `target/package`로 잇습니다. 보는 사람의 지역 날짜로 엔진을 만들어 canvas에 붙이고, 결과와 3D를 쓸 수 없는 이유를 글로 보입니다. 시작하지 못하면(데이터, 엔진, canvas의 오류) 오류의 이름과 문제를 글로 보입니다. 조작 UI는 없습니다. Chrome 158(화면 없음)에서 `attached`가, `--disable-3d-apis`로 3D를 끄면 `3D 를 쓸 수 없음: webgl_unavailable`이 나오는 것을 확인했습니다.
 
 ## 도구
 
