@@ -78,6 +78,15 @@ impl Bounds {
     }
 }
 
+/// A face a head-on view looks at: the box of its cells, the unit
+/// direction from it to the viewer, and the screen's up.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Face {
+    pub bounds: Bounds,
+    pub toward: [f32; 3],
+    pub up: [f32; 3],
+}
+
 /// What the camera fits: the model's frame, grown to hold every block.
 /// Blocks pulled out of a slice, and the row of metrics asked per account,
 /// sit outside the frame, which is taken before they move. Without a frame
@@ -134,6 +143,32 @@ impl Camera {
             moved: false,
         }
         .fitted_to(aspect, bounds)
+    }
+
+    /// The camera facing `face` head on, its up up, as close as it can
+    /// while the whole face is on a canvas of `aspect`. Looking straight
+    /// down or up, the angle around the vertical is taken from `face.up`.
+    pub fn facing(aspect: f32, face: &Face) -> Camera {
+        let [x, y, z] = normalize(face.toward);
+        let polar = y.clamp(-1.0, 1.0).acos();
+        let [ux, _, uz] = face.up;
+        let azimuth = if x.hypot(z) > 1e-6 {
+            x.atan2(z)
+        } else if y > 0.0 {
+            (-ux).atan2(-uz)
+        } else {
+            ux.atan2(uz)
+        };
+        Camera {
+            pose: Pose {
+                target: face.bounds.middle(),
+                polar,
+                azimuth,
+                distance: 1.0,
+            },
+            moved: false,
+        }
+        .fitted_to(aspect, &face.bounds)
     }
 
     /// The camera after a drag of `by` (right, down) on a canvas `height`
@@ -239,7 +274,8 @@ impl Camera {
 
     /// The unit direction of the screen's right, which is level.
     pub fn right(&self) -> [f32; 3] {
-        normalize(cross([0.0, 1.0, 0.0], self.toward()))
+        let [_, right, _] = basis(self.pose.polar, self.pose.azimuth);
+        right
     }
 
     /// Where `point` is on the screen, in half heights of the screen from
@@ -250,9 +286,7 @@ impl Camera {
         let Pose {
             target, distance, ..
         } = self.pose;
-        let back = self.toward();
-        let right = self.right();
-        let up = cross(back, right);
+        let [back, right, up] = basis(self.pose.polar, self.pose.azimuth);
         let eye: [f32; 3] = std::array::from_fn(|i| at(&target, i) + at(&back, i) * distance);
         let from_eye = sub(point, eye);
         let depth = -dot(from_eye, back);
@@ -273,7 +307,7 @@ impl Camera {
         let Pose {
             target, distance, ..
         } = self.pose;
-        let back = back(self.pose.polar, self.pose.azimuth);
+        let [back, right, up] = basis(self.pose.polar, self.pose.azimuth);
         let radius = reach(bounds, target);
         let eye = std::array::from_fn(|i| at(&target, i) + at(&back, i) * distance);
         // The frame's corners are the corners of `bounds`, and the bars are
@@ -281,7 +315,10 @@ impl Camera {
         let radius = radius + DEPTH_ROOM;
         let near = (distance - radius).max(distance / 100.0);
         let far = distance + radius;
-        multiply(perspective(aspect, near, far), look_at(eye, target))
+        multiply(
+            perspective(aspect, near, far),
+            look_at(eye, [back, right, up]),
+        )
     }
 }
 
@@ -312,13 +349,22 @@ fn back(polar: f32, azimuth: f32) -> [f32; 3] {
     ]
 }
 
+/// The camera's unit directions for `polar` and `azimuth`: back towards it
+/// from the target, the screen's right, and the screen's up. The right
+/// comes from the angle around the vertical, so it stays level and defined
+/// looking straight down or up, where the up is the way the azimuth points
+/// away from the camera.
+fn basis(polar: f32, azimuth: f32) -> [[f32; 3]; 3] {
+    let back = back(polar, azimuth);
+    let right = [azimuth.cos(), 0.0, -azimuth.sin()];
+    [back, right, cross(back, right)]
+}
+
 /// How far from the middle of `bounds`, along the direction of `polar` and
 /// `azimuth`, the camera is when every corner of `bounds` is just on a
 /// canvas of `aspect`.
 fn fitted(aspect: f32, bounds: &Bounds, polar: f32, azimuth: f32) -> f32 {
-    let back = back(polar, azimuth);
-    let right = normalize(cross([0.0, 1.0, 0.0], back));
-    let up = cross(back, right);
+    let [back, right, up] = basis(polar, azimuth);
     let middle = bounds.middle();
     let reach_y = HALF_FOV.tan() * FILL;
     let reach_x = reach_y * usable(aspect);
@@ -357,11 +403,8 @@ fn perspective(aspect: f32, near: f32, far: f32) -> [f32; 16] {
     ]
 }
 
-/// The view from `eye` towards `target`, with +y up.
-fn look_at(eye: [f32; 3], target: [f32; 3]) -> [f32; 16] {
-    let back = normalize(sub(eye, target));
-    let right = normalize(cross([0.0, 1.0, 0.0], back));
-    let up = cross(back, right);
+/// The view from `eye` with the camera's `[back, right, up]`.
+fn look_at(eye: [f32; 3], [back, right, up]: [[f32; 3]; 3]) -> [f32; 16] {
     [
         right[0],
         up[0],
