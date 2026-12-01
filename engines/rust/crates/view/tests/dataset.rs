@@ -24,7 +24,7 @@ fn has_no_known_entry(
             .and_then(Value::as_str);
         own.is_none_or(|own| situation.is_some_and(|chosen| chosen.id() == own))
     };
-    let pending = |entry: &&matrix_query::Entry| matrix.pending(entry.rule_id()) == Some(true);
+    let pending = |entry: &&matrix_query::Entry| matrix.pending(entry.rule_id()).ok() == Some(true);
     let kept: Vec<_> = entries.iter().filter(chosen).collect();
     let current: Vec<_> = kept
         .iter()

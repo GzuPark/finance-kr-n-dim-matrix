@@ -180,7 +180,7 @@ fn a_rule_is_pending_exactly_when_it_is_proposed_or_passed() {
 
     let pending: Vec<Option<bool>> = ["proposed", "passed", "enacted", "notice", "missing"]
         .iter()
-        .map(|status| matrix.pending(&format!("rule_{status}")))
+        .map(|status| matrix.pending(&format!("rule_{status}")).ok())
         .collect();
 
     assert_eq!(
@@ -210,5 +210,17 @@ fn an_unknown_source_id_is_a_query_error_naming_it() {
     assert!(matches!(
         error.problems(),
         [QueryProblem::UnknownId { kind: IdKind::Source, id }] if id == "nowhere"
+    ));
+}
+
+#[test]
+fn asking_whether_an_unknown_rule_is_pending_is_a_query_error_naming_it() {
+    let matrix = Matrix::new(&support::files(DATASETS[0]).unwrap().input()).unwrap();
+
+    let error = matrix.pending("nowhere").unwrap_err();
+
+    assert!(matches!(
+        error.problems(),
+        [QueryProblem::UnknownId { kind: IdKind::Rule, id }] if id == "nowhere"
     ));
 }
