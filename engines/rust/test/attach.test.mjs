@@ -16,8 +16,9 @@ const withoutWebGl2 = () => ({ getContext: () => null });
  * A canvas from another realm, such as an iframe: its WebGL2 context is not an `instanceof` this realm's
  * `WebGL2RenderingContext`, but has its methods. Every method the fake does not name makes an object.
  */
-const fromAnotherRealm = () => {
+const fromAnotherRealm = (matrices = []) => {
   const named = {
+    uniformMatrix4fv: (location, transpose, matrix) => matrices.push([...matrix]),
     isContextLost: () => false,
     getShaderParameter: () => true,
     getProgramParameter: () => true,
@@ -104,6 +105,7 @@ test('a browser without ResizeObserver attaches and draws at the canvas attribut
 const unstyledCanvas = () => {
   const style = new Map();
   const listeners = new Map();
+  const matrices = [];
   const canvas = {
     addEventListener: (name, listener, options) => listeners.set(name, { listener, options }),
     removeEventListener: (name, listener) => listeners.get(name)?.listener === listener && listeners.delete(name),
@@ -114,7 +116,7 @@ const unstyledCanvas = () => {
       setProperty: (name, value) => style.set(name, value),
       removeProperty: (name) => style.delete(name),
     },
-    getContext: (kind) => fromAnotherRealm().getContext(kind),
+    getContext: (kind) => fromAnotherRealm(matrices).getContext(kind),
   };
   const browser = {
     devicePixelRatio: 2,
@@ -130,8 +132,37 @@ const unstyledCanvas = () => {
       disconnect() {}
     },
   };
-  return { canvas, style, listeners, browser };
+  return { canvas, style, listeners, matrices, browser };
 };
+
+/** Tells `listeners` that the left button of a mouse did `name` at `x`; gives the event. */
+const mouse = (listeners, name, x) => {
+  const event = { pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: 0, prevented: false };
+  event.preventDefault = () => (event.prevented = true);
+  listeners.get(name).listener(event);
+  return event;
+};
+
+const near = (a, b) => a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) < 1e-4);
+
+test('a drag as long as the content box is high turns half a turn, the padding left out', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const { canvas, listeners, matrices, browser } = unstyledCanvas();
+  canvas.clientHeight = 520;
+
+  const [before, after] = inBrowser(browser, () => {
+    engine.attach(canvas);
+    const before = matrices.at(-1);
+    mouse(listeners, 'pointerdown', 0);
+    mouse(listeners, 'pointermove', 480);
+    mouse(listeners, 'pointermove', 960);
+    return [before, matrices.at(-1)];
+  });
+
+  assert.ok(!near(before, matrices.at(-2)), 'the first half turn changes the view');
+  assert.ok(near(before, after), 'two half turns come back to the view before');
+});
+
 
 test('drawing sizes an unstyled canvas at the pixel ratio and holds its size in CSS', () => {
   const engine = new Engine(new Matrix(data), { date });

@@ -71,6 +71,9 @@ struct Drawing {
     bounds: Bounds,
     camera: Camera,
     gesture: Gesture,
+    /// The canvas's content box in CSS pixels, padding left out, once the
+    /// browser tells it.
+    content: Option<[f32; 2]>,
     /// The canvas's `width` and `height` before drawing sized them.
     attributes: [u32; 2],
     /// The sides held in CSS, each with its inline value before; `None`
@@ -95,6 +98,7 @@ pub fn attach(canvas: &HtmlCanvasElement) -> Result<Result<WebGlScene, Unavailab
         instances: Vec::new(),
         bounds,
         gesture: Gesture::default(),
+        content: None,
         attributes: [canvas.width(), canvas.height()],
         pinned: None,
     }));
@@ -246,7 +250,7 @@ impl Drawing {
             return;
         };
         self.camera = match change {
-            Change::Turn(by) => self.camera.dragged(by, self.canvas.client_height() as f32),
+            Change::Turn(by) => self.camera.dragged(by, self.content_height()),
             Change::Zoom(factor) => self
                 .camera
                 .zoomed(factor, self.blocks.aspect(), &self.bounds),
@@ -262,7 +266,7 @@ impl Drawing {
             WheelEvent::DOM_DELTA_PAGE => WheelUnit::Page,
             _ => WheelUnit::Pixel,
         };
-        let height = self.canvas.client_height() as f32;
+        let height = self.content_height();
         let Some(factor) = gesture::wheel_zoom(event.delta_y() as f32, unit, height) else {
             return;
         };
@@ -284,6 +288,7 @@ impl Drawing {
         let Some([width, height]) = canvas::drawing_size(css, device_pixels(entry), ratio) else {
             return;
         };
+        self.content = Some(css.map(|side| side as f32));
         if self.pinned.is_none() {
             self.pinned = Some(
                 window
@@ -300,6 +305,14 @@ impl Drawing {
         }
         self.camera = self.camera.resized(self.blocks.aspect(), &self.bounds);
         self.draw();
+    }
+
+    /// How high the canvas's content box is in CSS pixels: what a drag and
+    /// a wheel in pages measure against. Before the browser tells it, the
+    /// canvas's own height, padding and all.
+    fn content_height(&self) -> f32 {
+        self.content
+            .map_or(self.canvas.client_height() as f32, |[_, height]| height)
     }
 
     /// Puts back the canvas's attributes and the inline sizes `resize` set.
