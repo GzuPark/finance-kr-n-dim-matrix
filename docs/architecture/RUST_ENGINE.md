@@ -716,6 +716,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 - `DataError`와 `QueryError`는 `Error`를 넓힌 인터페이스로 그 파일에 적습니다. 두 인터페이스는 Rust 타입에서 만들 수 없어 그 테스트 안에 글로 둡니다.
 - 생성자와 `cell`의 인자와 결과에 `unchecked_param_type`, `unchecked_return_type`으로 타입의 이름을 붙입니다. `test/types.test.mjs`가 패키지의 `.d.ts`에 `any`가 없음을 확인합니다. wasm-bindgen이 `init()`의 결과로 적는 `InitOutput`은 wasm의 날 내보내기이고 `any`를 담으므로 이 검사에서 뺍니다.
 - `Entry`의 `value`는 기록된 그대로의 JSON이라 `JsonValue`로 적힙니다. 값의 종류마다 타입을 나누는 일은 하지 않았습니다.
+- `value`의 키는 규칙 파일에 적힌 순서로 나옵니다. `matrix-query`가 `serde_json`의 `preserve_order`를 켭니다. 끄면 키가 알파벳 순이 되어 TypeScript 엔진과 순서가 달라집니다.
 
 ### 금액의 범위
 
