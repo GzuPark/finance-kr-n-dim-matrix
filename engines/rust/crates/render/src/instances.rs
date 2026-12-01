@@ -24,6 +24,16 @@ pub fn blocks(cells: impl IntoIterator<Item = ([i32; 3], Look)>) -> Vec<Block> {
         .collect()
 }
 
+/// How much of a dimmed block shows: faint enough to see the blocks behind
+/// it. The same as the TypeScript engine's `FAINT_OPACITY`. DISPLAY.md
+/// "단면 분리".
+const FAINT: f32 = 0.12;
+
+/// How opaque the block of a cell is: faint when the model dims it.
+pub fn opacity(dimmed: bool) -> f32 {
+    if dimmed { FAINT } else { 1.0 }
+}
+
 /// The blocks of a picture in the order they are drawn.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Layers {
