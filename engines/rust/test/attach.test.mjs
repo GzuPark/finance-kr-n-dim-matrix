@@ -163,6 +163,17 @@ test('a drag as long as the content box is high turns half a turn, the padding l
   assert.ok(near(before, after), 'two half turns come back to the view before');
 });
 
+test('pressing on the canvas keeps the page from starting a selection', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const { canvas, listeners, browser } = unstyledCanvas();
+
+  const pressed = inBrowser(browser, () => {
+    engine.attach(canvas);
+    return mouse(listeners, 'pointerdown', 0);
+  });
+
+  assert.equal(pressed.prevented, true);
+});
 
 test('drawing sizes an unstyled canvas at the pixel ratio and holds its size in CSS', () => {
   const engine = new Engine(new Matrix(data), { date });
