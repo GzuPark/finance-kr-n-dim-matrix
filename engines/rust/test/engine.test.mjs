@@ -162,6 +162,35 @@ test('a listener that is not a function is an invalid argument', () => {
 
 const disposed = { name: 'QueryError', problems: [{ code: 'disposed' }] };
 
+test('a new engine does not rotate by itself', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  assert.equal(engine.state.autoRotate, false);
+});
+
+test('turning auto rotate on keeps it in the state and tells a listener once', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const told = [];
+  engine.subscribe((state) => told.push(state.autoRotate));
+
+  engine.setAutoRotate(true);
+  engine.setAutoRotate(true);
+
+  assert.equal(engine.state.autoRotate, true);
+  assert.deepEqual(told, [true]);
+});
+
+test('auto rotate that is not a boolean is an invalid argument', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  for (const given of ['yes', 1, undefined, null]) {
+    assert.deepEqual(thrown(() => engine.setAutoRotate(given)), {
+      name: 'QueryError',
+      problems: [{ code: 'invalid_argument', key: 'on', expected: 'boolean' }],
+    });
+  }
+});
+
 test('every call on a disposed engine is a QueryError', () => {
   const engine = new Engine(new Matrix(data), { date });
 
@@ -170,6 +199,7 @@ test('every call on a disposed engine is a QueryError', () => {
   assert.deepEqual(thrown(() => engine.state), disposed);
   assert.deepEqual(thrown(() => engine.setAccounts([taxonomyAccounts[0]])), disposed);
   assert.deepEqual(thrown(() => engine.subscribe(() => {})), disposed);
+  assert.deepEqual(thrown(() => engine.setAutoRotate(true)), disposed);
 });
 
 test('disposing again does nothing more', () => {
