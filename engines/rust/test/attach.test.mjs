@@ -496,14 +496,15 @@ test('a framed cube draws the twelve edges of its frame and its three bars', () 
 
 test('a cube with no frame, as one looked at head on, draws no frame or bars', () => {
   const engine = new Engine(new Matrix(data), { date });
-  const arrays = [];
-  engine.attach(fromAnotherRealm([], [], arrays));
-  const before = arrays.length;
+  const [clears, arrays] = [[], []];
+  engine.attach(fromAnotherRealm([], clears, arrays));
+  const before = { clears: clears.length, arrays: arrays.length };
 
   engine.setView({ mode: 'front', axis: 'account', id: engine.cube.sliceable.account[0] });
 
   assert.equal(engine.cube.frame, undefined);
-  assert.deepEqual(arrays.slice(before), []);
+  assert.equal(clears.length, before.clears + 1, 'the head-on view is drawn');
+  assert.deepEqual(arrays.slice(before.arrays), [], 'with no frame or bars');
 });
 
 test('a canvas without WebGL2 is told as a value, not thrown', () => {
