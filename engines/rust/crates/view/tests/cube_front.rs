@@ -262,15 +262,19 @@ fn a_front_cell_shows_its_value_and_footnote_numbers() {
 
 #[test]
 fn only_a_front_view_labels_its_cells() {
-    let slice_ref = SliceRef::Metric("tax".to_owned());
-
-    assert!(
-        model(&CubeView::Slice(slice_ref))
-            .unwrap()
-            .cells()
-            .iter()
-            .all(|cell| cell.label().is_none())
-    );
+    for view in [
+        CubeView::Full,
+        CubeView::Slice(SliceRef::Metric("tax".to_owned())),
+    ] {
+        assert!(
+            model(&view)
+                .unwrap()
+                .cells()
+                .iter()
+                .all(|cell| cell.label().is_none()),
+            "{view:?}"
+        );
+    }
 }
 
 /// A header as the tests read it: axis, ID, name, place, and the direction
