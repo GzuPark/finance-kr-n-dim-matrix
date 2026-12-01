@@ -248,7 +248,7 @@ engine.dispose();
 질의와 명령은 JS 객체 하나로 받습니다. 인자를 `&str`, `bool` 같은 Rust 값으로 하나씩 받지 않습니다.
 
 - wasm-bindgen은 `&str` 인자에 문자열이 아닌 값이 와도 막지 않습니다. 숫자를 넘기면 `RuntimeError: memory access out of bounds`가 났습니다(아래 "확인한 사실"). TypeScript는 타입으로 막지만 JS에서 부르는 쪽은 막지 못합니다.
-- 객체를 `serde-wasm-bindgen`으로 읽으면 타입이 틀린 값은 읽기 오류가 되고, 그것을 `QueryError`의 `invalid_argument`로 바꿉니다.
+- 객체의 키를 `js_sys`로 하나씩 읽고, 타입이 틀린 키를 `QueryError`의 `invalid_argument`로 바꿉니다. 처음에는 `serde-wasm-bindgen`으로 읽으려 했으나 첫 틀린 키에서 멈추므로 바꿨습니다(#116, 아래 "wasm 패키지").
 
 검사는 두 단계이고 단계마다 맡는 곳이 하나입니다.
 
@@ -290,7 +290,7 @@ engine.dispose();
 - 테스트가 아닌 코드에서는 모든 crate가 panic하지 않습니다. JS에서 닿는 입력에는 모두 오류를 돌려주는 길이 있습니다. 틀린 글자, 틀린 타입, 없는 ID, 다시 들어오는 호출, 없앤 뒤의 호출, 붙이지 않은 엔진이 여기에 듭니다.
 - workspace의 clippy 설정이 `unwrap_used`, `expect_used`, `panic`, `indexing_slicing`, `unreachable`, `todo`, `unimplemented`를 금합니다. 테스트에서는 `unwrap`, `expect`, 색인을 허용합니다.
 - 그래도 panic이 나면 wasm이 멈추고 JS에는 `RuntimeError: unreachable`이 보입니다. 그 뒤로 그 객체는 쓸 수 없습니다. panic 뒤에 같은 객체의 `free()`가 "빌린 값"이라며 실패했습니다(아래 "확인한 사실"). 복구하려 하지 않고, 쓰는 쪽은 엔진을 새로 만들어야 한다고 문서에 적습니다.
-- 개발 빌드에서만 panic의 메시지를 콘솔에 보이게 합니다. 배포 빌드에는 넣지 않습니다.
+- 개발 빌드에서만 panic의 메시지를 콘솔에 보이게 합니다. 배포 빌드에는 넣지 않습니다. #116의 `scripts/build-package.mjs`는 배포 빌드만 만들고, 개발 빌드와 panic 메시지는 아직 없습니다.
 
 ### 만들고 없애기
 
@@ -674,7 +674,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 | `matrix.cell(query)` | `CellQuery`. `date`, `account`, `metric`, 그리고 있을 수 있는 `product`, `include_pending`, `include_unverified` | `CellResult`. 계약 사례의 `expected`와 같은 모양 | `QueryError` |
 
 - 키의 이름은 계약 사례의 `query`와 같습니다. `include_pending`처럼 밑줄로 씁니다. 결과의 키(`rule_id`)와 맞춥니다.
-- 규칙 파일은 `rules` 객체의 키 순서대로 읽습니다. 이름은 문제를 알릴 때만 씁니다.
+- `rules`는 평범한 객체(`{}`나 `Object.create(null)`)여야 합니다. `Map`이나 배열은 타입이 틀린 값입니다. 규칙 파일을 넘기는 순서는 결과와 문제의 순서를 바꾸지 않습니다(아래 "데이터를 합치는 방법"). 이름은 문제를 알릴 때만 씁니다.
 - `cube` feature가 생기기 전(#117)이므로 빌드는 조회만 있는 하나입니다. `.`과 `./query`가 같은 빌드입니다.
 
 ### 질의의 모양
@@ -684,6 +684,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 - 문제의 순서는 `date`, `account`, `metric`, `product`, `include_pending`, `include_unverified`입니다. 객체가 아니면 `key`가 `query`(생성자는 `dataset`)인 문제 하나입니다.
 - `expected`는 `string`, `boolean`, `object`, `object of strings` 가운데 하나입니다. 글은 TypeScript 엔진과 같은 `<key> must be a <expected>`이고, 모음으로 시작하는 말 앞에는 `an`을 씁니다.
 - 처음에는 `serde-wasm-bindgen`으로 읽으려 했으나, 첫 틀린 키에서 멈추고 오류가 `QueryError`가 아니어서 직접 읽었습니다.
+- 읽다가 던지는 키(getter, Proxy)는 없는 값으로 보지 않고 타입이 틀린 값으로 알립니다. `rules`의 키를 읽는 `Object.entries`도 던지는 것을 잡습니다.
 
 ### 오류
 
@@ -719,6 +720,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 
 - 금액은 JS의 숫자로 나갑니다. `serde-wasm-bindgen`의 JSON 호환 모드는 `2^53 - 1`보다 큰 정수를 JS 숫자로 바꾸지 못해 오류를 냈고, `u64`보다 큰 수는 `serde_json`이 부동소수로 읽어 값이 바뀌었습니다.
 - 그래서 규칙 스키마(`schemas/rules.schema.json`)의 금액에 `maximum`을 `Number.MAX_SAFE_INTEGER`로 두었습니다. 저장소의 데이터와 패키지의 `./data`는 이 범위 안입니다. 패키지 밖의 데이터는 받치지 않습니다([RUST_PACKAGE.md](RUST_PACKAGE.md) "엔진 버전과 데이터의 짝").
+- 엔진은 스키마 검사를 하지 않으므로, 패키지 밖의 데이터가 범위 밖의 금액을 담으면 합치기는 통과합니다. 그 칸을 조회하면 `cell`이 `name`이 `Error`이고 `problems`가 없는 오류를 던집니다. 위 "오류"의 약속 밖입니다. 합칠 때 `DataError`로 막으려면 `matrix-query`가 금액의 범위를 알아야 하는데, 이 이슈는 조회 crate를 바꾸지 않았습니다.
 
 ### 테스트
 
@@ -744,7 +746,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 |---|---|
 | 전체 검사 | 루트에서 `pnpm test`. 데이터 검사, pnpm 패키지, Rust 검사의 차례 |
 | Rust 엔진만 검사 | 루트에서 `pnpm run test:rust`. `engines/rust`에서 `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, `node scripts/build-package.mjs`, `node --test "test/**/*.test.mjs"`를 차례로 실행 |
-| wasm 패키지 빌드 | `engines/rust`에서 `node scripts/build-package.mjs`. 결과는 `target/package`. wasm-pack은 루트의 `pnpm install`이 설치함 |
+| wasm 패키지 빌드 | `engines/rust`에서 `node scripts/build-package.mjs`. 결과는 `target/package`. 루트의 `pnpm install`이 npm의 `wasm-pack` 패키지를 두고, 그 패키지가 처음 불릴 때 wasm-pack을 GitHub에서 받음. wasm-pack은 다시 wasm-bindgen CLI와 wasm-opt를 받음. 그래서 처음 빌드할 때와 CI에서는 네트워크가 필요함. 설치 스크립트는 `pnpm-workspace.yaml`의 `allowBuilds`로 돌리지 않음 |
 | 선언 파일 다시 만들기 | `engines/rust`에서 `UPDATE_TYPES=1 cargo test -p matrix-wasm --lib` |
 
 - 명령은 `engines/rust` 안에서 실행합니다. rustup은 지금 디렉터리에서 `rust-toolchain.toml`을 찾으므로, 루트에서 `--manifest-path`로 부르면 고정한 버전을 쓰지 않습니다.
