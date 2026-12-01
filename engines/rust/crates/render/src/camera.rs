@@ -7,6 +7,10 @@ const HALF_FOV: f32 = std::f32::consts::PI / 8.0;
 /// above and in front of the middle.
 const FROM: [f32; 3] = [1.2, 1.0, 1.6];
 
+/// How close the camera comes to looking straight down or up, in radians.
+/// Past straight above, the picture would turn over.
+const POLAR_MARGIN: f32 = 0.05;
+
 /// How far out on the screen the bounds may reach, as a share of the half
 /// screen, so the cube does not touch the canvas's edge.
 const FILL: f32 = 0.9;
@@ -108,6 +112,28 @@ impl Camera {
                 distance: fitted(aspect, bounds, polar, azimuth),
             },
             moved: false,
+        }
+    }
+
+    /// The camera after a drag of `by` (right, down) on a canvas `height`
+    /// high, both in CSS pixels. A drag the canvas's height long turns half
+    /// a turn. The cube turns with the pointer: right turns the camera
+    /// left, and down lifts it, up to just short of straight above or
+    /// below.
+    pub fn dragged(self, by: [f32; 2], height: f32) -> Camera {
+        if !(height.is_finite() && height > 0.0) {
+            return self;
+        }
+        let [right, down] = by.map(|pixels| pixels / height * std::f32::consts::PI);
+        let polar =
+            (self.pose.polar - down).clamp(POLAR_MARGIN, std::f32::consts::PI - POLAR_MARGIN);
+        Camera {
+            pose: Pose {
+                azimuth: self.pose.azimuth - right,
+                polar,
+                ..self.pose
+            },
+            moved: true,
         }
     }
 
