@@ -190,3 +190,17 @@ test('a slice of the wrong shape is an invalid argument that expects a GridSlice
     },
   );
 });
+
+test('a key of the wrong type hides the problems of the IDs, so only shape problems are told', () => {
+  assert.throws(
+    () => createMatrix(gridInput()).grid({ date, include_pending: 'yes', slice: { axis: 'metric', id: 'missing' }, accounts: ['missing'] } as unknown as GridQuery),
+    (error: unknown) => {
+      assert.ok(error instanceof QueryError);
+      assert.deepStrictEqual(
+        error.problems.map(({ message, ...fields }) => fields),
+        [{ code: 'invalid_argument', key: 'include_pending', expected: 'boolean' }],
+      );
+      return true;
+    },
+  );
+});

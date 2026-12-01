@@ -44,13 +44,10 @@ for (const bad of ['non_annuity_withdrawal', 'unknown_situation', '', null, 7, t
   });
 }
 
-test('칸 조회의 잘못이 있으면 그 문제 뒤에 상황의 문제를 붙여 하나로 알린다', () => {
+test('고를 수 없는 상황은 칸 조회의 잘못을 가린다', () => {
   const query = { ...asQuery('non_annuity_withdrawal'), account: 'no_such_account' };
 
-  assert.deepStrictEqual(problemsOf(() => view.display(query)), [
-    { code: 'unknown_id', key: undefined, kind: 'account' },
-    SITUATION_PROBLEM,
-  ]);
+  assert.deepStrictEqual(problemsOf(() => view.display(query)), [SITUATION_PROBLEM]);
 });
 
 test('상황이 올바르면 칸 조회의 오류가 그대로 나온다', () => {
@@ -63,13 +60,10 @@ test('표도 잘못된 상황을 알린다', () => {
   assert.deepStrictEqual(problemsOf(() => view.displayTable(asTable('non_annuity_withdrawal'))), [SITUATION_PROBLEM]);
 });
 
-test('표는 칸이 틀려도 상황을 검사해 그 문제 뒤에 붙인다', () => {
+test('표의 고를 수 없는 상황은 칸의 잘못을 가린다', () => {
   const query = { ...asTable(null), cells: [{ ...cell, metric: 'no_such_metric' }] };
 
-  assert.deepStrictEqual(problemsOf(() => view.displayTable(query)), [
-    { code: 'unknown_id', key: undefined, kind: 'metric' },
-    SITUATION_PROBLEM,
-  ]);
+  assert.deepStrictEqual(problemsOf(() => view.displayTable(query)), [SITUATION_PROBLEM]);
 });
 
 const ACCOUNT_PROBLEM = { code: 'invalid_argument', key: 'account', kind: undefined };
@@ -115,17 +109,17 @@ test('Matrix 가 아닌 가짜 원천으로도 만들 수 있다', () => {
 const VIEW_PROBLEM = { code: 'invalid_argument', key: 'view', kind: undefined };
 const DATE_PROBLEM = { code: 'invalid_date', key: 'date', kind: undefined };
 
-test('큐브의 날짜와 보기가 함께 틀리면 오류 하나에 날짜의 문제와 보기의 문제가 차례로 담긴다', () => {
+test('큐브의 날짜와 보기가 함께 틀리면 타입이 틀린 보기의 문제만 담긴다', () => {
   const query = { date: 'not-a-date', view: { mode: 'slice', axis: 'x', id: 1 } } as unknown as Parameters<typeof view.cube>[0];
 
-  assert.deepStrictEqual(problemsOf(() => view.cube(query)), [DATE_PROBLEM, VIEW_PROBLEM]);
+  assert.deepStrictEqual(problemsOf(() => view.cube(query)), [VIEW_PROBLEM]);
 });
 
 const AXIS_PROBLEM = { code: 'invalid_argument', key: 'axis', kind: undefined };
 const ID_PROBLEM = { code: 'invalid_argument', key: 'id', kind: undefined };
 
-test('단면의 날짜와 축과 id 와 상황이 함께 틀리면 날짜, 축, id, 상황의 문제가 차례로 담긴다', () => {
+test('단면의 날짜와 축과 id 와 상황이 함께 틀리면 타입이 틀린 축, id, 상황의 문제만 담긴다', () => {
   const query = { date: 'not-a-date', axis: 'x', id: 1, situation: 'nope' } as unknown as Parameters<typeof view.slice>[0];
 
-  assert.deepStrictEqual(problemsOf(() => view.slice(query)), [DATE_PROBLEM, AXIS_PROBLEM, ID_PROBLEM, SITUATION_PROBLEM]);
+  assert.deepStrictEqual(problemsOf(() => view.slice(query)), [AXIS_PROBLEM, ID_PROBLEM, SITUATION_PROBLEM]);
 });
