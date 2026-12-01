@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use js_sys::{Function, Reflect};
 use matrix_engine::Outcome;
-use matrix_view::{CellRef, CubeView, Situation, SliceError, SliceRef};
+use matrix_view::{CellRef, CubeView, SliceError, SliceRef};
 use wasm_bindgen::prelude::*;
 
 use crate::argument::{Expected, Fields, Invalid, strings};
@@ -293,9 +293,7 @@ fn read_slice_options(value: Option<&SliceOptions>) -> Result<SliceArgs, Vec<Inv
     };
     let mut fields = Fields::of(value, "options")?;
     let read = SliceArgs {
-        situation: fields.optional("situation", Expected::SelectableSituation, |value| {
-            value.as_string().and_then(|id| Situation::parse(&id).ok())
-        }),
+        situation: crate::read_situation(&mut fields),
     };
     fields.finish(read)
 }

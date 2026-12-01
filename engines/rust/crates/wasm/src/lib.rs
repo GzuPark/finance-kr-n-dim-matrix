@@ -13,7 +13,9 @@ use wasm_bindgen::prelude::*;
 
 use crate::argument::Fields;
 use crate::argument::{Expected, Invalid, strings};
-use crate::types::{CellArgs, DatasetArgs, DiffArgs, GridArgs, GridAxis, GridSliceArgs};
+use crate::types::{
+    CellArgs, DatasetArgs, DiffArgs, DisplayArgs, GridArgs, GridAxis, GridSliceArgs,
+};
 
 #[wasm_bindgen(typescript_custom_section)]
 const TYPES: &str = include_str!("types.d.ts");
@@ -81,6 +83,31 @@ impl Matrix {
     #[wasm_bindgen(getter, unchecked_return_type = "Taxonomy")]
     pub fn taxonomy(&self) -> Result<JsValue, JsValue> {
         js::to_js(self.inner.taxonomy())
+    }
+
+    /// The one value of a cell with its footnotes, CELL_VALUE.md. Throws a
+    /// `QueryError` for a query the caller can fix, a `situation` a screen
+    /// cannot offer among them.
+    #[wasm_bindgen(unchecked_return_type = "CellDisplay")]
+    pub fn display(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "DisplayQuery")] query: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        let query = read_display(&query).map_err(|invalid| error::invalid(&invalid))?;
+        let value = matrix_view::cell_value(
+            &self.inner,
+            &CellQuery {
+                date: &query.date,
+                account: &query.account,
+                product: query.product.as_deref(),
+                metric: &query.metric,
+                include_pending: query.include_pending.unwrap_or(false),
+                include_unverified: query.include_unverified.unwrap_or(false),
+            },
+            query.situation,
+        )
+        .map_err(|error| error::query_error(&error))?;
+        js::to_js(&value)
     }
 
     /// The situations a screen can offer, for a picker. A new list on every
@@ -264,5 +291,28 @@ fn read_id(value: &JsValue) -> Result<String, JsValue> {
             key: "id",
             expected: Expected::String,
         }])
+    })
+}
+
+fn read_display(value: &JsValue) -> Result<DisplayArgs, Vec<Invalid>> {
+    let mut fields = Fields::of(value, "query")?;
+    let read = DisplayArgs {
+        date: fields.string("date"),
+        account: fields.string("account"),
+        metric: fields.string("metric"),
+        product: fields.optional_string("product"),
+        include_pending: fields.optional_flag("include_pending"),
+        include_unverified: fields.optional_flag("include_unverified"),
+        situation: read_situation(&mut fields),
+    };
+    fields.finish(read)
+}
+
+/// A situation a screen can offer, or `None` when `situation` is absent.
+pub(crate) fn read_situation(fields: &mut Fields) -> Option<matrix_view::Situation> {
+    fields.optional("situation", Expected::SelectableSituation, |value| {
+        value
+            .as_string()
+            .and_then(|id| matrix_view::Situation::parse(&id).ok())
     })
 }

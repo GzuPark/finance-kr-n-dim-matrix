@@ -30,6 +30,24 @@ pub(crate) struct CellArgs {
     pub(crate) include_unverified: Option<bool>,
 }
 
+/// What `display` takes: a cell query and the situation to read it in.
+/// CELL_VALUE.md "입력".
+#[derive(TS)]
+#[ts(rename = "DisplayQuery")]
+pub(crate) struct DisplayArgs {
+    pub(crate) date: String,
+    pub(crate) account: String,
+    #[ts(optional)]
+    pub(crate) product: Option<String>,
+    pub(crate) metric: String,
+    #[ts(optional)]
+    pub(crate) include_pending: Option<bool>,
+    #[ts(optional)]
+    pub(crate) include_unverified: Option<bool>,
+    #[ts(optional)]
+    pub(crate) situation: Option<matrix_view::Situation>,
+}
+
 /// What `grid` takes. QUERY.md "전체와 단면 조회".
 #[derive(TS)]
 #[ts(rename = "GridQuery")]
@@ -111,6 +129,15 @@ mod tests {
     /// keys; the engine reads only some of them.
     const RECORDED: &str = "export type Recorded = { [key in string]?: JsonValue };\n\n";
 
+    /// The value of one cell, CELL_VALUE.md "결과". A blank cell has no
+    /// other key, which the Rust type, serialized by hand, cannot declare.
+    const DISPLAY: &str = "\
+export type DisplayKind = \"blank\" | \"ineligible\" | \"not_applicable\" | \"exempt\" | \"deferred\" | \"unlimited\" | \"no_enrollment_requirement\" | \"allowed\" | \"rate\" | \"amount\" | \"duration\" | \"requirement\";
+
+export type CellDisplay = { kind: \"blank\", text: \"\" } | { kind: Exclude<DisplayKind, \"blank\">, text: string, footnotes?: Array<string>, pending?: true };
+
+";
+
     /// The two errors are real `Error`s told apart by `name`.
     const ERRORS: &str = "\
 export interface DataError extends Error {
@@ -133,6 +160,7 @@ export interface QueryError extends Error {
             CellResult::decl(&config),
             Entry::decl(&config),
             matrix_view::Situation::decl(&config),
+            super::DisplayArgs::decl(&config),
             Taxonomy::decl(&config),
             Member::decl(&config),
             Metric::decl(&config),
@@ -156,6 +184,7 @@ export interface QueryError extends Error {
             .map(|decl| format!("export {decl}\n\n"))
             .collect();
         text.push_str(RECORDED);
+        text.push_str(DISPLAY);
         text.push_str(ERRORS);
         text
     }

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { contractCases } from './support.mjs';
 
 const declarations = await readFile(new URL(import.meta.resolve('@gzupark/matrix-engine-rust/query').replace(/\.js$/, '.d.ts')), 'utf8');
 
@@ -31,6 +32,14 @@ test('a rule and a source are read by a string ID', () => {
 test('the situations are declared as a list of SelectableSituation', () => {
   assert.match(declarations, /readonly situations: SelectableSituation\[\];/);
   assert.match(declarations, /type SelectableSituation = "pension_over_threshold_separate";/);
+});
+
+test('display gives a CellDisplay whose blank kind has no other keys', async () => {
+  assert.match(declarations, /display\(query: DisplayQuery\): CellDisplay;/);
+  assert.match(declarations, /type CellDisplay = \{ kind: "blank", text: "" \} \| \{ kind: Exclude<DisplayKind, "blank">, text: string, footnotes\?: Array<string>, pending\?: true \};/);
+  const kinds = new Set((await contractCases('display')).map((one) => one.expected.kind));
+  const declared = declarations.match(/type DisplayKind = ([^;]*);/)[1];
+  for (const kind of kinds) assert.match(declared, new RegExp(`"${kind}"`), kind);
 });
 
 test('grid takes a GridQuery and gives a GridResult', () => {
