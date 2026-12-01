@@ -149,7 +149,10 @@ test('an attached canvas takes its touches and its wheel for turning and zooming
 
   inBrowser(browser, () => engine.attach(canvas));
 
-  assert.deepEqual([...listeners.keys()].sort(), ['pointercancel', 'pointerdown', 'pointermove', 'pointerup', 'wheel']);
+  assert.deepEqual(
+    [...listeners.keys()].sort(),
+    ['lostpointercapture', 'pointercancel', 'pointerdown', 'pointermove', 'pointerup', 'wheel'],
+  );
   assert.equal(listeners.get('wheel').options.passive, false, 'the wheel can keep the page from scrolling');
   assert.equal(style.get('touch-action'), 'none');
 });
