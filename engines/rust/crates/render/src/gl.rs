@@ -114,10 +114,10 @@ impl Instanced {
         })
     }
 
-    /// The canvas's width over its height.
+    /// The canvas's width over its height. Not finite or zero when the
+    /// canvas has no width or height; `camera::fixed` takes care of that.
     pub(crate) fn aspect(&self) -> f32 {
-        let height = self.gl.drawing_buffer_height().max(1);
-        self.gl.drawing_buffer_width() as f32 / height as f32
+        self.gl.drawing_buffer_width() as f32 / self.gl.drawing_buffer_height() as f32
     }
 
     /// Clears the canvas to transparent, so the page behind it shows
