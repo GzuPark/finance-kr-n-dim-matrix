@@ -54,6 +54,26 @@ impl Bounds {
     }
 }
 
+/// What the camera fits: the model's frame, grown to hold every block.
+/// Blocks pulled out of a slice, and the row of metrics asked per account,
+/// sit outside the frame, which is taken before they move. Without a frame
+/// it is the box around the blocks, and without blocks one cell at the
+/// origin.
+pub fn bounds(frame: Option<Bounds>, blocks: &[Block]) -> Bounds {
+    let around = Bounds::around(blocks);
+    match (frame, around) {
+        (Some(frame), Some(around)) => Bounds {
+            low: std::array::from_fn(|i| at(&frame.low, i).min(at(&around.low, i))),
+            high: std::array::from_fn(|i| at(&frame.high, i).max(at(&around.high, i))),
+        },
+        (Some(only), None) | (None, Some(only)) => only,
+        (None, None) => Bounds {
+            low: [-0.5; 3],
+            high: [0.5; 3],
+        },
+    }
+}
+
 /// The view and projection of a camera that looks at the middle of
 /// `bounds` from a fixed direction, as close as it can while every corner
 /// of `bounds` is on a canvas of `aspect` (width over height).

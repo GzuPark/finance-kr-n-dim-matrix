@@ -1,4 +1,4 @@
-use matrix_render::camera::{Bounds, fit};
+use matrix_render::camera::{Bounds, bounds, fit};
 use matrix_render::instances::Block;
 use matrix_view::Tone;
 
@@ -131,6 +131,54 @@ fn the_bounds_around_blocks_hold_the_whole_cell_of_each() {
             low: [-1.5, -2.5, -0.5],
             high: [1.5, 0.5, 3.5],
         })
+    );
+}
+
+fn value(at: [f32; 3]) -> Block {
+    Block {
+        at,
+        tone: Tone::Value,
+    }
+}
+
+#[test]
+fn the_fitted_bounds_hold_the_frame_and_blocks_pulled_out_of_it() {
+    let frame = Bounds {
+        low: [-2.0, -2.0, -2.0],
+        high: [2.0, 2.0, 2.0],
+    };
+
+    assert_eq!(
+        bounds(
+            Some(frame),
+            &[value([-4.0, 0.0, 0.0]), value([0.0, -3.0, 1.0])]
+        ),
+        Bounds {
+            low: [-4.5, -3.5, -2.0],
+            high: [2.0, 2.0, 2.0],
+        }
+    );
+}
+
+#[test]
+fn the_fitted_bounds_without_a_frame_are_around_the_blocks() {
+    assert_eq!(
+        bounds(None, &[value([1.0, 0.0, 0.0])]),
+        Bounds {
+            low: [0.5, -0.5, -0.5],
+            high: [1.5, 0.5, 0.5],
+        }
+    );
+}
+
+#[test]
+fn the_fitted_bounds_of_nothing_are_one_cell_at_the_origin() {
+    assert_eq!(
+        bounds(None, &[]),
+        Bounds {
+            low: [-0.5; 3],
+            high: [0.5; 3],
+        }
     );
 }
 
