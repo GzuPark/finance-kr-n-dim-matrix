@@ -566,6 +566,24 @@ test('titles the context cannot put in textures keep no room around the cube', (
   assert.ok(near(untitled.at(-1), unwritten.at(-1)), 'fitted as a cube without titles');
 });
 
+test('titles written again at a new pixel ratio are fitted again', () => {
+  // Letters measured at a bigger font are relatively narrower, as hinting can make them.
+  const measure = (text, font) => [...text].length * font + 12;
+  const reset = (moved) => {
+    const engine = new Engine(new Matrix(data), { date });
+    const { canvas, matrices, browser, resize } = unstyledCanvas();
+    return inBrowser({ ...browser, ...labelling([], measure), devicePixelRatio: moved ? 1 : 2 }, () => {
+      engine.attach(canvas);
+      globalThis.devicePixelRatio = 2;
+      resize([640, 480]);
+      engine.resetCamera();
+      return matrices.at(-1);
+    });
+  };
+
+  assert.ok(near(reset(true), reset(false)), 'as though attached at the new ratio');
+});
+
 test('a cube with no frame, as one looked at head on, draws no frame or bars', () => {
   const engine = new Engine(new Matrix(data), { date });
   const [clears, arrays] = [[], []];
