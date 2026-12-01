@@ -3,6 +3,8 @@ use std::rc::Rc;
 use matrix_query::Matrix;
 use matrix_view::{CubeModel, CubeQuery, CubeView, SliceError, cube};
 
+use crate::scene::{Scene, SceneInput};
+
 /// What the engine shows, as one value. RUST_ENGINE.md "엔진의 상태".
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EngineState {
@@ -35,6 +37,7 @@ pub struct Engine {
     matrix: Rc<Matrix>,
     state: EngineState,
     model: CubeModel,
+    scene: Option<Box<dyn Scene>>,
 }
 
 impl Engine {
@@ -49,6 +52,7 @@ impl Engine {
             matrix,
             state,
             model,
+            scene: None,
         })
     }
 
@@ -72,6 +76,19 @@ impl Engine {
         Ok(self.commit(state, model))
     }
 
+    /// Draws with `scene` from now on, starting with the cube as it is. A
+    /// scene attached before replaces the one before.
+    pub fn attach(&mut self, scene: Box<dyn Scene>) {
+        self.scene = Some(scene);
+        self.draw();
+    }
+
+    fn draw(&mut self) {
+        if let Some(scene) = &mut self.scene {
+            scene.apply(SceneInput { model: &self.model });
+        }
+    }
+
     /// The one place the state changes. `state` and `model` are already
     /// checked, so a change that failed never gets here.
     fn commit(&mut self, state: EngineState, model: CubeModel) -> Outcome {
@@ -80,6 +97,7 @@ impl Engine {
         }
         self.state = state;
         self.model = model;
+        self.draw();
         Outcome::Changed
     }
 }
