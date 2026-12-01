@@ -16,7 +16,11 @@ export type CubeModel = { accounts: Array<string>, cells: Array<CubeCell>, slice
  */
 axes: Array<Axis>, };
 
-export type CubeCell = { account: string, product?: string, metric: string, at: [number, number, number], look: Look, dimmed: boolean, label?: MarkedCell, };
+export type CubeCell = { account: string, product?: string, metric: string, at: [number, number, number], look: Look, dimmed: boolean, 
+/**
+ * The one cell the query's selection names. Never a dimmed cell.
+ */
+selected: boolean, label?: MarkedCell, };
 
 export type Look = { "shape": "empty" } | { "shape": "block", "tone": Tone };
 

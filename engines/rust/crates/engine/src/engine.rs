@@ -217,6 +217,7 @@ fn shown(
             date,
             accounts,
             view,
+            selection: None,
             include_pending: false,
         },
     )

@@ -77,6 +77,7 @@ fn model(view: &CubeView) -> Result<CubeModel, String> {
             date: "2026-01-01",
             accounts: Some(&BOTH),
             view,
+            selection: None,
             include_pending: false,
         },
     )
@@ -475,6 +476,7 @@ fn a_front_cell_without_a_block_still_shows_its_text() {
             date: "2026-01-01",
             accounts: Some(&BOTH),
             view: &view,
+            selection: None,
             include_pending: false,
         },
     )

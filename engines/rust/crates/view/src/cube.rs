@@ -16,6 +16,9 @@ pub struct CubeQuery<'a> {
     /// The accounts to put in. `None` selects the default accounts.
     pub accounts: Option<&'a [&'a str]>,
     pub view: &'a CubeView,
+    /// The cell to mark selected. One the cube cannot pick is
+    /// `SliceError::NotSelectable`.
+    pub selection: Option<&'a CellRef>,
     pub include_pending: bool,
 }
 
@@ -54,6 +57,18 @@ impl SliceRef {
             SliceRef::Account(id) | SliceRef::Product(id) | SliceRef::Metric(id) => id,
         }
     }
+}
+
+/// A cell by its coordinates: an account, a product unless the metric is
+/// asked per account, and a metric.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct CellRef {
+    pub account: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub product: Option<String>,
+    pub metric: String,
 }
 
 /// Where and how to draw every cell of the whole cube. DISPLAY.md "3D 큐브".
@@ -279,6 +294,8 @@ pub struct CubeCell {
     at: [i32; 3],
     look: Look,
     dimmed: bool,
+    /// The one cell the query's selection names. Never a dimmed cell.
+    selected: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(
         feature = "ts",
@@ -407,6 +424,15 @@ impl CubeCell {
         self.dimmed
     }
 
+    /// Whether this is the selected cell. DISPLAY.md "칸 고르기".
+    pub fn selected(&self) -> bool {
+        self.selected
+    }
+
+    fn is(&self, cell: &CellRef) -> bool {
+        self.account == cell.account && self.product == cell.product && self.metric == cell.metric
+    }
+
     /// In a front view, what the 2D table of the slice shows in this cell,
     /// with its footnote numbers. `None` where that is blank. A cell without
     /// a block can have text, such as `—` or `불가`, since the front shows
@@ -484,6 +510,7 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
             at,
             look: Look::of(&value),
             dimmed: false,
+            selected: false,
             label: None,
         };
         (cell, value)
@@ -551,6 +578,13 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
         if let Some(focus) = &focus {
             label(&mut cells, kept_values, focus);
             headers = headers_on(matrix, slice.axis(), &cells, focus);
+        }
+    }
+    if let Some(pick) = query.selection {
+        let picked = cells.iter_mut().find(|cell| !cell.dimmed && cell.is(pick));
+        match picked {
+            Some(cell) => cell.selected = true,
+            None => return Err(SliceError::NotSelectable(pick.clone())),
         }
     }
     Ok(CubeModel {

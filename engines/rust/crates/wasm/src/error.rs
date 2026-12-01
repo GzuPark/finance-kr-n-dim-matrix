@@ -179,6 +179,16 @@ pub(crate) enum QueryProblemView<'a> {
         id: &'a str,
         message: String,
     },
+    /// A selection the cube cannot pick.
+    #[cfg_attr(not(feature = "cube"), allow(dead_code))]
+    NotSelectable {
+        account: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        product: Option<&'a str>,
+        metric: &'a str,
+        message: String,
+    },
 }
 
 impl<'a> QueryProblemView<'a> {
@@ -258,6 +268,15 @@ pub(crate) fn slice_error(error: &matrix_view::SliceError) -> JsValue {
             let problems = [QueryProblemView::NotInCube {
                 axis: axis.id(),
                 id,
+                message: error.to_string(),
+            }];
+            named("QueryError", &error.to_string(), &problems)
+        }
+        matrix_view::SliceError::NotSelectable(cell) => {
+            let problems = [QueryProblemView::NotSelectable {
+                account: &cell.account,
+                product: cell.product.as_deref(),
+                metric: &cell.metric,
                 message: error.to_string(),
             }];
             named("QueryError", &error.to_string(), &problems)
