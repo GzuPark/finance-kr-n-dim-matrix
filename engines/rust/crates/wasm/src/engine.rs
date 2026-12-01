@@ -167,7 +167,7 @@ impl Engine {
         #[wasm_bindgen(unchecked_param_type = "HTMLCanvasElement")] canvas: JsValue,
     ) -> Result<JsValue, JsValue> {
         self.alive()?;
-        let canvas: web_sys::HtmlCanvasElement = canvas.unchecked_into();
+        let canvas = read_canvas(canvas).map_err(|invalid| error::invalid(&invalid))?;
         self.with_engine_mut(matrix_engine::Engine::detach)?;
         let attached = matrix_render::attach(&canvas);
         let outcome = match attached {
@@ -373,4 +373,18 @@ struct AttachOutcome {
     ok: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     reason: Option<&'static str>,
+}
+
+/// An object with a `getContext` function. Its `instanceof` is not checked,
+/// so a canvas from another realm, or a stand-in in a test, is read as one.
+fn read_canvas(value: JsValue) -> Result<web_sys::HtmlCanvasElement, Vec<Invalid>> {
+    let get_context = Reflect::get(&value, &JsValue::from_str("getContext")).ok();
+    if value.is_object() && get_context.is_some_and(|get| get.is_function()) {
+        Ok(value.unchecked_into())
+    } else {
+        Err(vec![Invalid {
+            key: "canvas",
+            expected: Expected::HtmlCanvasElement,
+        }])
+    }
 }

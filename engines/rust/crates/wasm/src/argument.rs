@@ -35,6 +35,8 @@ pub(crate) enum Expected {
     SelectableSituation,
     #[cfg(feature = "cube")]
     CellRef,
+    #[cfg(feature = "cube")]
+    HtmlCanvasElement,
 }
 
 impl Expected {
@@ -55,6 +57,8 @@ impl Expected {
             Expected::SelectableSituation => "SelectableSituation",
             #[cfg(feature = "cube")]
             Expected::CellRef => "CellRef",
+            #[cfg(feature = "cube")]
+            Expected::HtmlCanvasElement => "HTMLCanvasElement",
         }
     }
 
@@ -67,6 +71,8 @@ impl Expected {
             | Expected::SelectableSituation
             | Expected::TableCells => "a",
             Expected::Axis => "an",
+            #[cfg(feature = "cube")]
+            Expected::HtmlCanvasElement => "an",
             #[cfg(feature = "cube")]
             Expected::Function | Expected::CubeView | Expected::CellRef => "a",
             Expected::Object | Expected::ObjectOfStrings => "an",

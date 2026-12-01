@@ -29,3 +29,24 @@ test('an engine that could not attach still changes its state and reads its tabl
   assert.equal(told.length, 1);
   assert.ok(engine.slice().combination.cells.length > 0);
 });
+
+/** The name and problems of what `run` throws, without the messages. */
+function thrown(run) {
+  try {
+    run();
+  } catch (error) {
+    return { name: error.name, problems: error.problems.map(({ message, ...fields }) => fields) };
+  }
+  assert.fail('nothing was thrown');
+}
+
+test('a value that is not a canvas is an invalid argument', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  for (const canvas of [undefined, null, 'canvas', 1, {}]) {
+    assert.deepEqual(thrown(() => engine.attach(canvas)), {
+      name: 'QueryError',
+      problems: [{ code: 'invalid_argument', key: 'canvas', expected: 'HTMLCanvasElement' }],
+    });
+  }
+});
