@@ -107,3 +107,24 @@ test('a product given for a metric per account names the metric and the product'
 test('a product missing for a metric per product names the metric', () => {
   assert.deepEqual(queryProblems({ metric: 'sample_fee' }), [{ code: 'product_required', metric: 'sample_fee' }]);
 });
+
+/** A rule file whose one rule `big` has an amount written as `amount` in the JSON text. */
+const amountFile = (amount) =>
+  rulesFile([rule('big', { state: 'value', value: { type: 'amount', amount: '__AMOUNT__', currency: 'KRW' } })]).replace('"__AMOUNT__"', amount);
+
+test('a number in a rule value that JS cannot hold exactly names the rule', () => {
+  for (const amount of ['9007199254740992', '18446744073709551616']) {
+    assert.deepEqual(problems({ ...valid, rules: { 'a.json': amountFile(amount) } }), [{ code: 'unsupported_number', input: 'a.json', rule: 'big' }], amount);
+  }
+});
+
+test('the largest number JS holds exactly is merged', () => {
+  assert.doesNotThrow(() => new Matrix({ ...valid, rules: { 'a.json': amountFile('9007199254740991') } }));
+});
+
+test('a number JS cannot hold is reported with the other problems of the data', () => {
+  assert.deepEqual(problems({ ...valid, sources: '[', rules: { 'a.json': amountFile('9007199254740992') } }), [
+    { code: 'invalid_json', input: 'sources' },
+    { code: 'unsupported_number', input: 'a.json', rule: 'big' },
+  ]);
+});

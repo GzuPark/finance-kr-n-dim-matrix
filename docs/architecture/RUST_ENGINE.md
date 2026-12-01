@@ -699,6 +699,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 | | `unknown_component` | `input`, `rule`, `component` |
 | | `unsupported_rate` | `input`, `rule` |
 | | `unsupported_rate_sum` | `account`, 있으면 `product`, `metric` |
+| | `unsupported_number` | `input`, `rule`. `matrix-wasm`이 찾음 |
 | `QueryError` | `invalid_date` | `key`, `date` |
 | | `unknown_id` | `kind`, `id` |
 | | `product_not_allowed` | `metric`, `product` |
@@ -720,7 +721,8 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 
 - 금액은 JS의 숫자로 나갑니다. `serde-wasm-bindgen`의 JSON 호환 모드는 `2^53 - 1`보다 큰 정수를 JS 숫자로 바꾸지 못해 오류를 냈고, `u64`보다 큰 수는 `serde_json`이 부동소수로 읽어 값이 바뀌었습니다.
 - 그래서 규칙 스키마(`schemas/rules.schema.json`)의 금액에 `maximum`을 `Number.MAX_SAFE_INTEGER`로 두었습니다. 저장소의 데이터와 패키지의 `./data`는 이 범위 안입니다. 패키지 밖의 데이터는 받치지 않습니다([RUST_PACKAGE.md](RUST_PACKAGE.md) "엔진 버전과 데이터의 짝").
-- 엔진은 스키마 검사를 하지 않으므로, 패키지 밖의 데이터가 범위 밖의 금액을 담으면 합치기는 통과합니다. 그 칸을 조회하면 `cell`이 `name`이 `Error`이고 `problems`가 없는 오류를 던집니다. 위 "오류"의 약속 밖입니다. 합칠 때 `DataError`로 막으려면 `matrix-query`가 금액의 범위를 알아야 하는데, 이 이슈는 조회 crate를 바꾸지 않았습니다.
+- 엔진은 스키마 검사를 하지 않습니다. 그래서 `new Matrix`가 합치기 전에 `matrix-wasm`의 `src/number.rs`가 규칙의 `value` 안의 숫자를 봅니다. JS의 숫자가 정확히 담지 못하는 수(절댓값이 `Number.MAX_SAFE_INTEGER`보다 큰 정수, `u64`를 넘어 부동소수로 읽힌 수)가 있으면 그 규칙을 `unsupported_number` 문제로 알립니다. 합치기의 문제와 함께 `DataError` 하나에 담고, 합치기의 문제 뒤에 둡니다.
+- 이 검사는 JS로 내보낼 때만 생기는 제약이라 `matrix-wasm`에 둡니다. `matrix-query`는 바뀌지 않았습니다. 그래서 조회가 `cell`에서 이름 없는 `Error`를 던지는 길이 없습니다.
 
 ### 테스트
 

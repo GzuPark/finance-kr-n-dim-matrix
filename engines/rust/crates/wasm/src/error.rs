@@ -1,7 +1,8 @@
 use js_sys::{Error, Reflect};
-use matrix_query::{DataError, DataProblem, Place, QueryError, QueryProblem};
+use matrix_query::{DataProblem, Place, QueryError, QueryProblem};
 
 use crate::argument::Invalid;
+use crate::number::UnsupportedNumber;
 use serde::Serialize;
 use ts_rs::TS;
 use wasm_bindgen::JsValue;
@@ -47,6 +48,13 @@ pub(crate) enum DataProblemView<'a> {
         rule: &'a str,
         message: String,
     },
+    /// Found by `matrix-wasm`: a number in a rule value that JS cannot hold
+    /// exactly.
+    UnsupportedNumber {
+        input: &'a str,
+        rule: &'a str,
+        message: String,
+    },
     UnsupportedRateSum {
         account: &'a str,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -58,6 +66,19 @@ pub(crate) enum DataProblemView<'a> {
 }
 
 impl<'a> DataProblemView<'a> {
+    fn message(&self) -> &str {
+        match self {
+            DataProblemView::InvalidJson { message, .. }
+            | DataProblemView::UnsupportedVersion { message, .. }
+            | DataProblemView::MalformedFile { message, .. }
+            | DataProblemView::DuplicateId { message, .. }
+            | DataProblemView::UnknownComponent { message, .. }
+            | DataProblemView::UnsupportedRate { message, .. }
+            | DataProblemView::UnsupportedNumber { message, .. }
+            | DataProblemView::UnsupportedRateSum { message, .. } => message,
+        }
+    }
+
     fn of(problem: &'a DataProblem) -> DataProblemView<'a> {
         let message = problem.to_string();
         match problem {
@@ -174,11 +195,24 @@ impl<'a> QueryProblemView<'a> {
     }
 }
 
-/// The JS `Error` named `DataError` that holds every problem of `error`.
-pub(crate) fn data_error(error: &DataError) -> JsValue {
-    let problems: Vec<DataProblemView<'_>> =
-        error.problems().iter().map(DataProblemView::of).collect();
-    named("DataError", &error.to_string(), &problems)
+/// The JS `Error` named `DataError` that holds every problem the merge
+/// found and then every unsupported number.
+pub(crate) fn data_error(merge: &[DataProblem], numbers: &[UnsupportedNumber]) -> JsValue {
+    let mut problems: Vec<DataProblemView<'_>> = merge.iter().map(DataProblemView::of).collect();
+    problems.extend(
+        numbers
+            .iter()
+            .map(|number| DataProblemView::UnsupportedNumber {
+                input: &number.input,
+                rule: &number.rule,
+                message: format!(
+                    "{}: rule {} has a number JS cannot hold exactly",
+                    number.input, number.rule
+                ),
+            }),
+    );
+    let message: Vec<&str> = problems.iter().map(DataProblemView::message).collect();
+    named("DataError", &message.join("\n"), &problems)
 }
 
 /// The JS `Error` named `QueryError` that holds every problem of `error`.
