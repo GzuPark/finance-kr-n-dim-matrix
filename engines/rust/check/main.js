@@ -55,9 +55,13 @@ try {
   /** Attaches again in the chosen look. The page takes the theme too, so a transparent background shows it. */
   const attach = () => {
     document.body.dataset.theme = theme.value;
-    const attached = engine.attach(canvas, { theme: theme.value, background: background.value });
-    status.textContent = attached.ok ? 'attached' : `3D 를 쓸 수 없음: ${attached.reason}`;
-    status.dataset.result = JSON.stringify(attached);
+    try {
+      const attached = engine.attach(canvas, { theme: theme.value, background: background.value });
+      status.textContent = attached.ok ? 'attached' : `3D 를 쓸 수 없음: ${attached.reason}`;
+      status.dataset.result = JSON.stringify(attached);
+    } catch (error) {
+      status.textContent = `붙이지 못함: ${describe(error)}`;
+    }
   };
   attach();
   theme.addEventListener('change', attach);
