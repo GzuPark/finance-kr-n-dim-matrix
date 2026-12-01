@@ -62,7 +62,7 @@ pub fn attach(canvas: &HtmlCanvasElement) -> Result<Result<WebGlScene, Unavailab
         canvas: canvas.clone(),
         blocks,
         instances: Vec::new(),
-        bounds: UNIT,
+        bounds: camera::bounds(None, &[]),
         pinned: false,
     }));
     let size = match web_sys::window() {
@@ -99,12 +99,6 @@ impl Drop for SizeWatch {
         self.observer.disconnect();
     }
 }
-
-/// The bounds drawn at before the model gives any.
-const UNIT: Bounds = Bounds {
-    low: [-0.5; 3],
-    high: [0.5; 3],
-};
 
 impl Drawing {
     /// Sizes the drawing buffer to the canvas's CSS size at the screen's
@@ -170,15 +164,11 @@ impl Scene for WebGlScene {
                 .iter()
                 .map(|cell| (cell.at(), cell.look())),
         );
-        let bounds = input
-            .model
-            .frame()
-            .map(|frame| Bounds {
-                low: frame.low().map(cells),
-                high: frame.high().map(cells),
-            })
-            .or_else(|| Bounds::around(&blocks))
-            .unwrap_or(UNIT);
+        let frame = input.model.frame().map(|frame| Bounds {
+            low: frame.low().map(cells),
+            high: frame.high().map(cells),
+        });
+        let bounds = camera::bounds(frame, &blocks);
         let mut drawing = self.drawing.borrow_mut();
         drawing.instances = blocks
             .iter()
