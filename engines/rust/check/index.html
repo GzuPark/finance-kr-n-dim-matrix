@@ -6,11 +6,13 @@
     <style>
       body { margin: 0; font: 14px system-ui, sans-serif; background: #1d2430; color: #e8ecf2; }
       canvas { display: block; width: 640px; height: 480px; outline: 1px dashed #5a6577; }
-      p { margin: 8px; }
+      p, fieldset { margin: 8px; }
+      label { margin-right: 12px; }
     </style>
   </head>
   <body>
     <p id="status">불러오는 중</p>
+    <fieldset id="accounts"><legend>넣을 계좌</legend></fieldset>
     <canvas id="cube" width="640" height="480"></canvas>
     <script type="module" src="./main.js"></script>
   </body>

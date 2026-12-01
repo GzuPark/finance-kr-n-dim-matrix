@@ -2,16 +2,35 @@ import init, { Engine, Matrix } from '@gzupark/matrix-engine-rust';
 import data from '@gzupark/matrix-engine-rust/data';
 
 const status = document.querySelector('#status');
+const accounts = document.querySelector('#accounts');
 
 /** Today in the viewer's time zone, as `YYYY-MM-DD`. */
 const today = () => new Date().toLocaleDateString('sv-SE');
 
+/** A checkbox per account of the data, checked for those in the cube. */
+function showAccounts(engine, matrix) {
+  const inCube = new Set(engine.state.accounts);
+  for (const { id, name } of matrix.taxonomy.accounts) {
+    const label = document.createElement('label');
+    const box = Object.assign(document.createElement('input'), { type: 'checkbox', value: id });
+    box.checked = inCube.has(id);
+    label.append(box, ` ${name}`);
+    accounts.append(label);
+  }
+  accounts.addEventListener('change', () => {
+    const checked = [...accounts.querySelectorAll('input:checked')].map((box) => box.value);
+    engine.setAccounts(checked);
+  });
+}
+
 try {
   await init();
-  const engine = new Engine(new Matrix(data), { date: today() });
+  const matrix = new Matrix(data);
+  const engine = new Engine(matrix, { date: today() });
   const attached = engine.attach(document.querySelector('#cube'));
   status.textContent = attached.ok ? 'attached' : `3D 를 쓸 수 없음: ${attached.reason}`;
   status.dataset.result = JSON.stringify(attached);
+  showAccounts(engine, matrix);
 } catch (error) {
   const problems = (error.problems ?? []).map((problem) => problem.message).join(' / ');
   status.textContent = `시작하지 못함: ${error.name}: ${problems || error.message}`;
