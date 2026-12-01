@@ -155,3 +155,36 @@ test('a listener that is not a function is an invalid argument', () => {
     problems: [{ code: 'invalid_argument', key: 'listener', expected: 'function' }],
   });
 });
+
+const disposed = { name: 'QueryError', problems: [{ code: 'disposed' }] };
+
+test('every call on a disposed engine is a QueryError', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  engine.dispose();
+
+  assert.deepEqual(thrown(() => engine.state), disposed);
+  assert.deepEqual(thrown(() => engine.setAccounts([taxonomyAccounts[0]])), disposed);
+  assert.deepEqual(thrown(() => engine.subscribe(() => {})), disposed);
+});
+
+test('disposing again does nothing more', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  engine.dispose();
+
+  assert.doesNotThrow(() => engine.dispose());
+});
+
+test('a listener that disposes the engine leaves the later listeners untold', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  let later = 0;
+  engine.subscribe(() => engine.dispose());
+  engine.subscribe(() => {
+    later += 1;
+  });
+
+  engine.setAccounts([taxonomyAccounts[0]]);
+
+  assert.equal(later, 0);
+});
