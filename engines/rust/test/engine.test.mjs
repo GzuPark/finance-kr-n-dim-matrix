@@ -328,3 +328,46 @@ test('a listener that throws where there is no reportError goes to console.error
 
   assert.deepEqual(logged, ['listener failed']);
 });
+
+/** Defines an inherited `code` setter that runs `call` once while an error is built, and gives what that call threw. */
+function callOnErrorCode(context, call) {
+  let read = false;
+  let caught;
+  Object.defineProperty(Object.prototype, 'code', {
+    configurable: true,
+    set() {
+      if (read) return;
+      read = true;
+      try {
+        call();
+      } catch (error) {
+        caught = error;
+      }
+    },
+  });
+  context.after(() => delete Object.prototype.code);
+  return () => ({ read, caught: caught && caught.name });
+}
+
+test('building the error of a failed change does not hold the engine', (context) => {
+  const engine = new Engine(new Matrix(data), { date });
+  const reading = callOnErrorCode(context, () => engine.state);
+
+  const error = thrown(() => engine.setAccounts(['nowhere']));
+  delete Object.prototype.code;
+
+  assert.equal(error.name, 'QueryError');
+  assert.deepEqual(reading(), { read: true, caught: undefined });
+});
+
+test('building the error of a call on a disposed engine does not hold the engine', (context) => {
+  const engine = new Engine(new Matrix(data), { date });
+  engine.dispose();
+  const reading = callOnErrorCode(context, () => engine.setAccounts([taxonomyAccounts[0]]));
+
+  const error = thrown(() => engine.state);
+  delete Object.prototype.code;
+
+  assert.equal(error.name, 'QueryError');
+  assert.deepEqual(reading(), { read: true, caught: 'QueryError' });
+});
