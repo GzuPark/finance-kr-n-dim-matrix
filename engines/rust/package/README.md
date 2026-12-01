@@ -39,7 +39,7 @@ engine.dispose();
 ```
 
 - `init()`이 끝난 뒤에 다른 것을 부릅니다.
-- 다 쓴 엔진에는 `dispose()`를 부릅니다. 그 뒤의 호출은 `QueryError`입니다.
+- 다 쓴 엔진에는 `dispose()`를 부릅니다. 여러 번 불러도 되고, 그 뒤의 호출은 `QueryError`입니다. `free()`나 `using`(`[Symbol.dispose]()`)은 `dispose()` 뒤에 씁니다. `free()` 뒤에는 `dispose()`도 오류를 던집니다.
 - 오류는 `Error`이고 `name`이 `DataError` 또는 `QueryError`입니다. `problems`에 문제의 목록이 있습니다.
 - TypeScript에서는 `lib`에 `esnext`를 넣거나 `skipLibCheck`를 켭니다. 선언 파일이 `Symbol.dispose`를 씁니다.
 - 다 쓴 객체에는 `free()`를 부릅니다. 가비지 수집이 푸는 것에 기대지 않습니다.

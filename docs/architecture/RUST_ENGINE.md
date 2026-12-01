@@ -758,11 +758,15 @@ engine.dispose();
 
 - 메서드의 이름은 JS의 관례대로 `setAccounts`처럼 씁니다. 객체의 키(`include_pending`, `rule_id`)는 계약 사례와 맞추려고 밑줄로 쓰므로 둘이 다릅니다.
 - 같은 값으로 바꾸거나 바꾸기에 실패하면 알리지 않습니다. 엔진의 `Outcome`이 `Changed`일 때만 알립니다(#114).
-- 알림은 엔진의 빌림이 모두 끝난 뒤에 부릅니다. 메서드는 모두 `&self`를 받고 `RefCell`을 짧게 빌리므로, 알림 안에서 엔진을 다시 불러도 panic하지 않습니다. 알림 안에서 바꾸면 그 변경의 알림이 바로 이어서 갑니다.
+- 알림은 엔진의 빌림이 모두 끝난 뒤에 부릅니다. 메서드는 모두 `&self`를 받고 `RefCell`을 짧게 빌리므로, 알림 안에서 엔진을 다시 불러도 panic하지 않습니다. JS 객체를 만드는 동안에도(상속된 setter가 JS를 부를 수 있음) 엔진을 빌려 두지 않습니다.
+- 알림은 바뀐 순서대로 갑니다. 알림 안에서 바꾸면 그 변경은 지금 알리는 변경이 모든 알림 함수에 간 뒤에 알립니다. 그래서 알림 함수가 마지막으로 받은 상태가 늘 가장 새 상태입니다.
+- 알림 함수마다 따로 만든 상태 객체를 받습니다. 한 함수가 받은 객체를 바꿔도 다른 함수에 닿지 않습니다.
 - 알림 함수가 던지면 `globalThis.reportError`로 알리고, 없으면(Node) `console.error`로 알립니다. 다른 알림 함수는 계속 부르고, 상태를 바꾼 쪽은 예외를 받지 않습니다.
 - 알림 함수의 목록은 부르기 전에 복사합니다. 알림 안에서 멈추거나 더한 함수는 다음 변경부터 적용됩니다. 알림 안에서 엔진을 없애면 남은 알림 함수는 부르지 않습니다.
 - 멈추는 함수는 여러 번 불러도 같습니다.
-- `dispose()`는 여러 번 불러도 같습니다. 그 뒤의 호출은 `code`가 `disposed`인 `QueryError`입니다. wasm-bindgen이 만드는 `free()`와 `[Symbol.dispose]()`도 그대로 있습니다. 알림 안에서 `free()`를 부르면 wasm-bindgen이 오류를 던집니다.
+- `dispose()`는 여러 번 불러도 같습니다. 그 뒤의 호출은 `code`가 `disposed`인 `QueryError`입니다.
+- wasm-bindgen이 만드는 `free()`와 `[Symbol.dispose]()`도 그대로 있습니다. `[Symbol.dispose]()`는 `free()`를 부르므로 `using`으로 만든 엔진도 `free()`로 풀립니다. `free()` 뒤의 호출은 `disposed`가 아니라 wasm-bindgen의 `Error`(`null pointer passed to rust`)이고, `free()` 뒤의 `dispose()`도 그 오류를 던집니다. 그래서 쓰는 쪽은 `dispose()`를 부르고, 필요하면 그 뒤에 `free()`를 부릅니다.
+- 알림 안에서 `free()`를 부르면 wasm-bindgen이 "attempted to take ownership of Rust value while it was borrowed"를 던지지만 풀기는 이뤄집니다. 바깥의 호출이 끝나면 엔진이 풀리고, 그 뒤의 호출은 위와 같은 wasm-bindgen의 `Error`입니다.
 - 받는 값은 엔진을 빌리기 전에 모두 읽습니다. 읽는 동안 JS가 던지면 빌림이 남지 않게 하려는 것입니다.
 - `state`와 `cube`는 엔진의 값을 JSON 호환 모드로 바꾼 것입니다. 바인딩에 사본 타입을 두지 않으려고 `EngineState`(`matrix-engine`)와 `CubeModel`(`matrix-view`)이 `Serialize`와 feature `ts`의 `ts_rs::TS`를 가집니다. 화면 모델의 축 목록과 정면의 가로, 세로는 직렬화되도록 만들 때 정해 필드로 둡니다.
 - `CubeModel`의 자리와 길이는 `CELL`(20) 단위의 정수입니다. 칸의 모양(`look`)은 `{ shape: "empty" }` 또는 `{ shape: "block", tone }`입니다.
