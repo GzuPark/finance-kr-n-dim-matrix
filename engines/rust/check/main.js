@@ -50,9 +50,18 @@ try {
   await init();
   const matrix = new Matrix(data);
   const engine = new Engine(matrix, { date: today() });
-  const attached = engine.attach(canvas);
-  status.textContent = attached.ok ? 'attached' : `3D 를 쓸 수 없음: ${attached.reason}`;
-  status.dataset.result = JSON.stringify(attached);
+  const theme = document.querySelector('#theme');
+  const background = document.querySelector('#background');
+  /** Attaches again in the chosen look. The page takes the theme too, so a transparent background shows it. */
+  const attach = () => {
+    document.body.dataset.theme = theme.value;
+    const attached = engine.attach(canvas, { theme: theme.value, background: background.value });
+    status.textContent = attached.ok ? 'attached' : `3D 를 쓸 수 없음: ${attached.reason}`;
+    status.dataset.result = JSON.stringify(attached);
+  };
+  attach();
+  theme.addEventListener('change', attach);
+  background.addEventListener('change', attach);
   showAccounts(engine, matrix);
   document.querySelector('#reset').addEventListener('click', () => engine.resetCamera());
   const spin = document.querySelector('#spin');
