@@ -494,6 +494,51 @@ test('a framed cube draws the twelve edges of its frame and its three bars', () 
   ]);
 });
 
+const TRIANGLE_STRIP = 5;
+
+/**
+ * A page whose `document` makes 2D canvases that keep what is written on them in `labels`. A text is measured as
+ * wide as its font size per letter.
+ */
+const labelling = (labels) => ({
+  document: {
+    createElement: () => {
+      const label = { width: 300, height: 150, written: [] };
+      const context = {
+        font: '',
+        measureText: (text) => ({ width: [...text].length * Number.parseFloat(context.font.split(' ')[1]) }),
+        fillText: (text) => label.written.push({ text, font: context.font }),
+      };
+      label.getContext = (kind) => (kind === '2d' ? context : null);
+      labels.push(label);
+      return label;
+    },
+  },
+});
+
+test('a framed cube on a page draws the title of each bar, written at the pixel ratio', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const [arrays, labels] = [[], []];
+
+  inBrowser({ devicePixelRatio: 2, ...labelling(labels) }, () => engine.attach(fromAnotherRealm([], [], arrays)));
+
+  assert.deepEqual(
+    labels.flatMap(({ written }) => written.map(({ text }) => text)),
+    ['계좌', '상품', '항목'],
+  );
+  inBrowser({ devicePixelRatio: 1, ...labelling(labels) }, () => engine.attach(fromAnotherRealm()));
+  const [first, , , again] = labels;
+  assert.equal(first.height, again.height * 2, 'twice as many pixels at a ratio of 2');
+  assert.ok(first.width > first.height, 'as wide as its text');
+  assert.deepEqual(arrays, [
+    [LINES, 24],
+    [TRIANGLES, 18],
+    [TRIANGLE_STRIP, 4],
+    [TRIANGLE_STRIP, 4],
+    [TRIANGLE_STRIP, 4],
+  ]);
+});
+
 test('a cube with no frame, as one looked at head on, draws no frame or bars', () => {
   const engine = new Engine(new Matrix(data), { date });
   const [clears, arrays] = [[], []];

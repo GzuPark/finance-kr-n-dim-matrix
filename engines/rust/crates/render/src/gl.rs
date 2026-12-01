@@ -1,7 +1,7 @@
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
     HtmlCanvasElement, WebGl2RenderingContext as Gl, WebGlBuffer, WebGlProgram, WebGlShader,
-    WebGlUniformLocation, WebGlVertexArrayObject,
+    WebGlTexture, WebGlUniformLocation, WebGlVertexArrayObject,
 };
 
 use crate::axes::{Strokes as Drawn, Vertex};
@@ -69,6 +69,31 @@ in vec4 v_color;
 out vec4 out_color;
 void main() {
   out_color = vec4(v_color.rgb * v_color.a, v_color.a);
+}
+";
+
+const TITLE_VERTEX: &str = r"#version 300 es
+layout(location = 0) in vec2 position;
+layout(location = 1) in vec2 texel;
+out vec2 v_texel;
+void main() {
+  v_texel = texel;
+  gl_Position = vec4(position, 0.0, 1.0);
+}
+";
+
+/// The letters are white on a clear canvas, so the texture's alpha is how
+/// much of a pixel they cover; they take their colour from `ink`. The
+/// canvas's alpha is premultiplied.
+const TITLE_FRAGMENT: &str = r"#version 300 es
+precision mediump float;
+in vec2 v_texel;
+uniform sampler2D letters;
+uniform vec3 ink;
+out vec4 out_color;
+void main() {
+  float cover = texture(letters, v_texel).a;
+  out_color = vec4(ink * cover, cover);
 }
 ";
 
@@ -296,6 +321,133 @@ impl Strokes {
 
 impl Drop for Strokes {
     fn drop(&mut self) {
+        self.gl.delete_buffer(Some(&self.buffer));
+        self.gl.delete_vertex_array(Some(&self.vertex_array));
+        self.gl.delete_program(Some(&self.program));
+    }
+}
+
+/// Texts on the screen, each from a canvas it was written on, drawn over
+/// everything else and facing the viewer. Dropping it frees what WebGL2
+/// holds for it.
+pub(crate) struct Titles {
+    gl: Gl,
+    program: WebGlProgram,
+    vertex_array: WebGlVertexArrayObject,
+    buffer: WebGlBuffer,
+    ink: Option<WebGlUniformLocation>,
+    textures: Vec<WebGlTexture>,
+}
+
+impl Titles {
+    /// The program and buffer to draw texts, or `None` when the context
+    /// cannot make them. On `None` it keeps nothing it made.
+    pub(crate) fn new(gl: Gl) -> Option<Titles> {
+        let made = (
+            program(&gl, TITLE_VERTEX, TITLE_FRAGMENT),
+            gl.create_vertex_array(),
+            gl.create_buffer(),
+        );
+        let (Some(program), Some(vertex_array), Some(buffer)) = made else {
+            let (program, vertex_array, buffer) = made;
+            gl.delete_buffer(buffer.as_ref());
+            gl.delete_vertex_array(vertex_array.as_ref());
+            gl.delete_program(program.as_ref());
+            return None;
+        };
+        gl.bind_vertex_array(Some(&vertex_array));
+        gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&buffer));
+        const FLOAT: i32 = 4;
+        gl.enable_vertex_attrib_array(0);
+        gl.vertex_attrib_pointer_with_i32(0, 2, Gl::FLOAT, false, 4 * FLOAT, 0);
+        gl.enable_vertex_attrib_array(1);
+        gl.vertex_attrib_pointer_with_i32(1, 2, Gl::FLOAT, false, 4 * FLOAT, 2 * FLOAT);
+        gl.bind_vertex_array(None);
+        Some(Titles {
+            ink: gl.get_uniform_location(&program, "ink"),
+            program,
+            vertex_array,
+            buffer,
+            gl,
+            textures: Vec::new(),
+        })
+    }
+
+    /// Puts `canvases` in textures, in their order, in place of the ones
+    /// before. A canvas that cannot get a texture leaves the ones after it
+    /// out.
+    pub(crate) fn write(&mut self, canvases: &[HtmlCanvasElement]) {
+        let gl = &self.gl;
+        for texture in self.textures.drain(..) {
+            gl.delete_texture(Some(&texture));
+        }
+        gl.pixel_storei(Gl::UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
+        for canvas in canvases {
+            let Some(texture) = gl.create_texture() else {
+                break;
+            };
+            gl.bind_texture(Gl::TEXTURE_2D, Some(&texture));
+            for (name, value) in [
+                (Gl::TEXTURE_MIN_FILTER, Gl::LINEAR),
+                (Gl::TEXTURE_MAG_FILTER, Gl::LINEAR),
+                (Gl::TEXTURE_WRAP_S, Gl::CLAMP_TO_EDGE),
+                (Gl::TEXTURE_WRAP_T, Gl::CLAMP_TO_EDGE),
+            ] {
+                gl.tex_parameteri(Gl::TEXTURE_2D, name, value as i32);
+            }
+            let _ = gl.tex_image_2d_with_u32_and_u32_and_html_canvas_element(
+                Gl::TEXTURE_2D,
+                0,
+                Gl::RGBA as i32,
+                Gl::RGBA,
+                Gl::UNSIGNED_BYTE,
+                canvas,
+            );
+            self.textures.push(texture);
+        }
+        gl.pixel_storei(Gl::UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
+        gl.bind_texture(Gl::TEXTURE_2D, None);
+    }
+
+    /// Draws each texture in `ink` over the box of `places` at its index,
+    /// as `[left, bottom, right, top]` in clip space, or not at all where
+    /// it has none. It sets every state it draws with.
+    pub(crate) fn draw(&self, ink: [f32; 3], places: &[Option<[f32; 4]>]) {
+        let gl = &self.gl;
+        gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
+        gl.use_program(Some(&self.program));
+        gl.uniform3fv_with_f32_array(self.ink.as_ref(), &ink);
+        gl.bind_vertex_array(Some(&self.vertex_array));
+        gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&self.buffer));
+        gl.active_texture(Gl::TEXTURE0);
+        gl.disable(Gl::DEPTH_TEST);
+        gl.disable(Gl::CULL_FACE);
+        gl.enable(Gl::BLEND);
+        gl.blend_func(Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA);
+        for (texture, place) in self.textures.iter().zip(places) {
+            let Some([left, bottom, right, top]) = *place else {
+                continue;
+            };
+            // The canvas's first row is its top, and goes up as written.
+            let corners = [
+                left, bottom, 0.0, 1.0, right, bottom, 1.0, 1.0, left, top, 0.0, 0.0, right, top,
+                1.0, 0.0,
+            ];
+            gl.buffer_data_with_u8_array(Gl::ARRAY_BUFFER, &bytes(&corners), Gl::DYNAMIC_DRAW);
+            gl.bind_texture(Gl::TEXTURE_2D, Some(texture));
+            gl.draw_arrays(Gl::TRIANGLE_STRIP, 0, 4);
+        }
+        gl.bind_texture(Gl::TEXTURE_2D, None);
+        gl.disable(Gl::BLEND);
+        gl.bind_vertex_array(None);
+    }
+}
+
+impl Drop for Titles {
+    fn drop(&mut self) {
+        for texture in &self.textures {
+            self.gl.delete_texture(Some(texture));
+        }
         self.gl.delete_buffer(Some(&self.buffer));
         self.gl.delete_vertex_array(Some(&self.vertex_array));
         self.gl.delete_program(Some(&self.program));
