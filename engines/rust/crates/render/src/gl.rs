@@ -139,7 +139,7 @@ impl Instanced {
     }
 
     /// The canvas's width over its height. Not finite or zero when the
-    /// canvas has no width or height; `camera::fixed` takes care of that.
+    /// canvas has no width or height; `camera::fit` takes care of that.
     pub(crate) fn aspect(&self) -> f32 {
         self.gl.drawing_buffer_width() as f32 / self.gl.drawing_buffer_height() as f32
     }
