@@ -457,3 +457,19 @@ fn a_drag_of_nothing_leaves_the_camera_as_it_was() {
 
     assert_eq!(camera.dragged([0.0, 0.0], 400.0), camera);
 }
+
+#[test]
+fn after_many_turns_a_one_pixel_drag_still_turns_by_its_share() {
+    let (camera, _) = started();
+    let spun = (0..100_000).fold(camera, |camera, _| camera.dragged([400.0, 0.0], 400.0));
+
+    let nudged = spun.dragged([1.0, 0.0], 400.0);
+
+    assert!(
+        (0.0..std::f32::consts::TAU).contains(&spun.pose.azimuth),
+        "{}",
+        spun.pose.azimuth
+    );
+    let step = turn(spun.pose.azimuth, nudged.pose.azimuth).abs();
+    assert!((step - std::f32::consts::PI / 400.0).abs() < 1e-4, "{step}");
+}

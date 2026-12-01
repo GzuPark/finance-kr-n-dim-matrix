@@ -138,7 +138,7 @@ impl Camera {
             (self.pose.polar - down).clamp(POLAR_MARGIN, std::f32::consts::PI - POLAR_MARGIN);
         Camera {
             pose: Pose {
-                azimuth: self.pose.azimuth - right,
+                azimuth: (self.pose.azimuth - right).rem_euclid(std::f32::consts::TAU),
                 polar,
                 ..self.pose
             },
