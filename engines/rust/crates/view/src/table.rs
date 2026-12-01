@@ -110,6 +110,20 @@ pub(crate) fn number(values: Vec<CellValue>) -> Table {
     Table { cells, footnotes }
 }
 
+/// The shape `MarkedCell` serializes to, for its TypeScript declaration.
+#[cfg(feature = "ts")]
+#[derive(ts_rs::TS)]
+#[ts(rename = "MarkedCell")]
+#[allow(dead_code, reason = "only its declaration is used")]
+pub struct MarkedCellShape {
+    kind: String,
+    text: String,
+    #[ts(optional)]
+    pending: Option<bool>,
+    #[ts(optional)]
+    marks: Option<Vec<usize>>,
+}
+
 impl Serialize for MarkedCell {
     /// The keys of the `display_table` contract cases. A key that does not
     /// apply is absent.
