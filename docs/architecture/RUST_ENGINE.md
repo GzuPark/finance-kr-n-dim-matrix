@@ -187,6 +187,7 @@ engine.state();                          // EngineState: date(), accounts()
 engine.model();                          // 지금 큐브의 화면 모델
 engine.set_accounts(&["general"])?;      // Outcome::Changed 또는 Unchanged
 engine.attach(Box::new(scene));          // 붙이면 지금의 그림을 바로 넘김
+engine.detach();                         // Scene을 버림. 여러 번 불러도 같음(#125)
 ```
 
 - `Engine::new`는 `Rc<Matrix>`와 조회일을 받습니다. 처음 넣는 계좌는 #102의 기본 선택입니다. 날짜가 틀리면 `SliceError::Query`입니다.
@@ -348,7 +349,7 @@ engine.dispose();
 
 `matrix-wasm`에 기본으로 켜진 feature `cube`를 둡니다. `cube`가 `matrix-engine`, `matrix-render`, `web-sys`와 `Engine` 클래스를 켭니다. 끄고 빌드하면 `Matrix`와 오류만 있는 wasm이 나옵니다. 3D 없이 표만 보이는 쪽이 렌더러를 받지 않게 하려는 것입니다. 2D 표에 필요한 값(값 하나, 표의 각주 번호, 단면의 값, 상황의 목록)은 `Matrix`의 메서드이고 두 빌드에 모두 있습니다. 그래서 `matrix-view`는 #121부터 `cube`와 상관없이 늘 들어갑니다.
 
-- `cube`는 엔진의 바인딩을 처음 만든 #117에서 생겼습니다. 지금은 `matrix-engine`과 `Engine` 클래스를 켜고, `matrix-render`와 `web-sys`는 렌더러를 붙이는 이슈에서 더합니다. `pnpm test`가 두 빌드를 모두 빌드하고 테스트합니다.
+- `cube`는 엔진의 바인딩을 처음 만든 #117에서 생겼습니다. #125부터 `matrix-engine`, `matrix-render`, `web-sys`와 `Engine` 클래스를 켭니다. `pnpm test`가 두 빌드를 모두 빌드하고 테스트합니다.
 - 두 빌드를 한 패키지의 두 진입점(`.`과 `./query`)으로 담습니다([RUST_PACKAGE.md](RUST_PACKAGE.md) "조회만 쓰는 진입점").
 
 ## 데이터를 합치는 방법
@@ -818,6 +819,8 @@ engine.dispose();
 | `engine.back()` | 정면은 같은 단면으로, 단면은 전체로 되돌림. 전체에서는 아무 일도 없음 | 없앤 뒤 `disposed` |
 | `engine.slice(options?)` | 지금 단면의 값(`Slice`). 전체 보기에서는 `undefined`. `options.situation`으로 상황을 고름 | `options`가 객체가 아니면 `invalid_argument`(`key`가 `options`, `expected`가 `object`), 고를 수 없는 상황이면 `invalid_argument`(`expected`가 `SelectableSituation`). 없앤 뒤 `disposed` |
 | `engine.subscribe(listener)` | 바뀔 때마다 새 상태로 `listener`를 부름. 멈추는 함수를 돌려줌 | 함수가 아니면 `QueryError` |
+| `engine.attach(canvas)` | canvas에 붙여 그림(#125). 앞에 붙인 것을 먼저 뗌. `AttachResult`(`{ ok: true }` 또는 `{ ok: false, reason: 'webgl_unavailable' }`)를 돌려줌 | `getContext` 함수가 없는 값이면 `invalid_argument`(`key`가 `canvas`, `expected`가 `HTMLCanvasElement`). 없앤 뒤 `disposed`. 3D를 쓸 수 없는 것은 던지지 않음 |
+| `engine.detach()` | 그리기를 떼어 그리기에 쓴 자원을 풂. 엔진은 그대로 쓸 수 있음. 여러 번 불러도 같음(#125) | 없앤 뒤 `disposed` |
 | `engine.dispose()` | 엔진과 듣는 쪽을 버림 | 던지지 않음 |
 
 - 메서드의 이름은 JS의 관례대로 `setAccounts`처럼 씁니다. 객체의 키(`include_pending`, `rule_id`)는 계약 사례와 맞추려고 밑줄로 쓰므로 둘이 다릅니다.
@@ -836,7 +839,7 @@ engine.dispose();
 - `state`와 `cube`는 엔진의 값을 JSON 호환 모드로 바꾼 것입니다. 바인딩에 사본 타입을 두지 않으려고 `EngineState`(`matrix-engine`)와 `CubeModel`(`matrix-view`)이 `Serialize`와 feature `ts`의 `ts_rs::TS`를 가집니다. 화면 모델의 축 목록과 정면의 가로, 세로는 직렬화되도록 만들 때 정해 필드로 둡니다.
 - `CubeModel`의 자리와 길이는 `CELL`(20) 단위의 정수입니다. 칸의 모양(`look`)은 `{ shape: "empty" }` 또는 `{ shape: "block", tone }`입니다.
 - 선언은 `crates/wasm/src/cube.d.ts`에 커밋하고 feature `cube`일 때만 패키지의 `.d.ts`에 넣습니다. `types.d.ts`와 같은 테스트가 어긋남을 잡습니다.
-- 3D에 붙이는 `attach`는 #125에서 더합니다.
+- 3D에 붙이는 `attach`와 떼는 `detach`는 아래 "렌더러"의 "붙이기와 떼기"에 있습니다(#125).
 - `test/selection.test.mjs`가 칸 고르기, 같은 칸, 지우기, 거절, 계좌 변경 때 지워지는 알림을 계약 사례의 고정 데이터로 확인합니다(#119).
 - `test/view.test.mjs`가 보기 바꾸기, 되돌리기, 계좌 변경 때 전체로 돌아가는 알림, 단면의 값과 상황을 확인합니다(#118). 상황은 값이 바뀌는 항목이 있는 계약 사례의 고정 데이터로 확인합니다.
 - `test/engine.test.mjs`가 만들기, 계좌 바꾸기, 알림, 멈추기, 던지는 알림, 알림 안의 호출, 없애기, 화면 모델을, `test/builds.test.mjs`가 두 진입점의 내보내기를, `test/types.test.mjs`가 `.` 진입점의 선언을 확인합니다. 엔진의 테스트는 저장소의 `data/`를 넘깁니다.
@@ -957,6 +960,26 @@ engine.dispose();
 - 화면 없이 테스트하는 것: 위 표의 계산만 하는 모듈 전부. 칸의 자리와 그리는 차례, 시점과 화면에 맞추기, 축이 만나는 꼭짓점 고르기, 움직임과 시간, 광선과 상자의 교차, 글자 맞추기, 색의 대비입니다. 네이티브 `cargo test -p matrix-render`입니다.
 - 브라우저에서 눈으로 보는 것: 실제로 그려진 모양, 색, 글자, 움직임의 느낌, 터치와 마우스 조작. `engines/rust/check/`의 확인 페이지에서 봅니다. 확인 페이지는 루트의 `data/`를 읽어 엔진에 넘기고, 루트 devDependencies의 `vite`로 띄웁니다. TypeScript 엔진의 `check/`와 같은 역할이고, 예제(#56)가 아닙니다. 확인 페이지는 #125에서 만듭니다.
 - 브라우저 안의 자동 검사(화면 없는 Chrome의 스크린샷 비교 따위)는 지금 두지 않습니다. 그림이 맞는지는 대부분 눈으로 판단하는 일이고, 맞아야 하는 계산은 위의 순수 함수가 확인합니다. 스크린샷 비교는 GPU와 글꼴에 따라 픽셀이 달라질 것으로 예상하지만 재 보지 않았습니다. 렌더러가 생긴 뒤 필요하면 다시 봅니다.
+
+### 붙이기와 떼기
+
+이슈 [#125](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/125)에서 `matrix-render` crate를 만들었습니다. 지금은 canvas의 WebGL2 문맥을 얻어 배경을 투명하게 지우는 데까지입니다.
+
+```js
+const result = engine.attach(canvas); // { ok: true } 또는 { ok: false, reason: 'webgl_unavailable' }
+engine.detach();                      // 그리기만 뗌. 엔진은 그대로
+```
+
+- `matrix-render`는 `attach(&HtmlCanvasElement) -> Result<WebGlScene, Unavailable>` 하나를 내보입니다. `WebGlScene`이 `Scene`을 구현하고 `apply`마다 배경을 투명하게 지웁니다. WebGL2를 부르는 곳은 `src/gl.rs`뿐입니다.
+- `getContext("webgl2")`가 `null`이거나, WebGL2 문맥이 아니거나, 이미 잃은 문맥이면 `Unavailable::WebGl2`이고 JS에는 `reason: 'webgl_unavailable'`로 갑니다. 이름은 TypeScript 엔진의 `AttachResult`와 같습니다.
+- `matrix-wasm`의 `attach`는 앞의 `Scene`을 먼저 떼고 새 문맥을 얻습니다. 실패해도 앞의 것은 떼어진 채입니다. 한 엔진이 canvas 둘에 그리지 않습니다. `getContext`를 부르는 동안 엔진을 빌려 두지 않습니다.
+- canvas는 `getContext` 함수를 가진 객체인지만 봅니다. `instanceof HTMLCanvasElement`를 보지 않으므로 다른 realm의 canvas와 테스트의 가짜 canvas도 받습니다.
+- 떼면 엔진이 `Scene`을 버리고, `Drop`이 그리기에 쓴 자원을 풉니다. 지금 만드는 GPU 자원은 없습니다. 그리기 문맥은 canvas의 것이라 버리지 않습니다. 브라우저는 같은 canvas에 같은 문맥을 돌려주므로 다시 붙여도 문맥이 늘지 않습니다. 확인 페이지와 같은 서버에 띄운 임시 페이지에서 Chrome 158(화면 없음)으로 붙이고 떼기를 500번 되풀이하니, 결과는 모두 `{ ok: true }`였고 문맥은 하나였으며 잃지 않았습니다.
+- 그리는 중에 문맥을 잃는 일(`webglcontextlost`)은 지금 알리지 않고, 다시 얻는 일(`webglcontextrestored`)도 받치지 않습니다. 잃은 뒤 다시 붙이면 `webgl_unavailable`입니다. 붙이기는 그 자리에서 결과를 돌려주므로 나중에 잃는 일을 같은 값으로 알릴 수 없고, 알리려면 엔진에 알림의 길이 하나 더 생깁니다. 그리는 자원이 생기는 #126 뒤에 필요해지면 다시 정합니다. TypeScript 엔진도 문맥을 잃는 일을 다루지 않습니다.
+- 계산만 하는 모듈이 `web-sys`를 쓰지 않는다는 규칙은 아직 리뷰가 지킵니다. 지금은 `gl`과 `scene` 두 모듈뿐이고 둘 다 브라우저를 부릅니다. 계산만 하는 첫 모듈이 생기는 #126에서 구조 검사로 옮길지 정합니다.
+- 테스트: `crates/engine/tests/scene.rs`가 떼면 그리지 않고 `Scene`이 버려지는 것을, `test/attach.test.mjs`가 `getContext`가 `null`인 가짜 canvas로 `webgl_unavailable`, 붙이지 못한 엔진의 나머지, 잘못된 canvas, `detach`를 확인합니다. 성공하는 길은 브라우저에서만 돌므로 확인 페이지로 봅니다.
+
+확인 페이지는 `engines/rust/check/`입니다. 저장소 루트에서 `pnpm run check:rust`가 패키지를 빌드하고 Vite로 띄웁니다. 페이지는 패키지의 공개 이름(`@gzupark/matrix-engine-rust`, `./data`)으로만 가져오고, `vite.config.mjs`가 그 이름을 `target/package`로 잇습니다. 오늘 날짜로 엔진을 만들어 canvas에 붙이고, 결과와 3D를 쓸 수 없는 이유를 글로 보입니다. 조작 UI는 없습니다. Chrome 158(화면 없음)에서 `attached`가, `--disable-3d-apis`로 3D를 끄면 `3D 를 쓸 수 없음: webgl_unavailable`이 나오는 것을 확인했습니다.
 
 ## 도구
 
