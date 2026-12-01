@@ -19,14 +19,14 @@ pub enum CellValue {
 /// A cell that shows something. `footnotes` holds each sentence once.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shown {
-    kind: Kind,
+    pub(crate) kind: Kind,
     text: String,
     footnotes: Vec<String>,
     pending: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Kind {
+pub(crate) enum Kind {
     NotApplicable,
     State(ShownState),
     Amount(u64),

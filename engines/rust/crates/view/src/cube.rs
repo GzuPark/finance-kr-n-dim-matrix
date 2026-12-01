@@ -1,5 +1,8 @@
 use matrix_query::{GridQuery, Matrix, QueryError, RuledMetricsQuery, Scope};
 
+use crate::cell_value::{CellValue, Kind, value_of};
+use crate::item::ShownState;
+
 /// The grid the cube shows: the date, the accounts put in, and whether
 /// pending rules count.
 #[derive(Debug, Clone, Copy)]
@@ -24,6 +27,48 @@ pub struct CubeCell {
     product: String,
     metric: String,
     at: [i32; 3],
+    look: Look,
+}
+
+/// What a cell is drawn as. An empty cell draws nothing, so it has no tone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Look {
+    Empty,
+    Block(Tone),
+}
+
+/// The name of a block's colour. The renderer holds the colours.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tone {
+    Value,
+    Exempt,
+    Deferred,
+    Allowed,
+}
+
+impl Look {
+    /// DISPLAY.md "칸의 모양과 색": what each value of the 2D table becomes.
+    /// The matches name every kind, so a new kind does not compile until it
+    /// has a look here.
+    fn of(value: &CellValue) -> Look {
+        let CellValue::Shown(shown) = value else {
+            return Look::Empty;
+        };
+        let tone = match shown.kind {
+            Kind::NotApplicable => None,
+            Kind::State(state) => match state {
+                ShownState::Exempt => Some(Tone::Exempt),
+                ShownState::Deferred => Some(Tone::Deferred),
+                ShownState::Allowed => Some(Tone::Allowed),
+                ShownState::Unlimited | ShownState::NoEnrollmentRequirement => Some(Tone::Value),
+                ShownState::Ineligible => None,
+            },
+            Kind::Amount(_) | Kind::Duration(_) | Kind::Requirement | Kind::Rate { .. } => {
+                Some(Tone::Value)
+            }
+        };
+        tone.map_or(Look::Empty, Look::Block)
+    }
 }
 
 impl CubeModel {
@@ -57,10 +102,14 @@ impl CubeCell {
     pub fn at(&self) -> [i32; 3] {
         self.at
     }
+
+    pub fn look(&self) -> Look {
+        self.look
+    }
 }
 
 /// The whole cube: every account put in by every product by every metric
-/// some rule of its own answers. Metrics asked per account have no place on
+/// some rule of its own answers, in the default assumption. Metrics asked per account have no place on
 /// the product axis, so the whole cube leaves them out.
 pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, QueryError> {
     let grid = matrix.grid(&GridQuery {
@@ -110,6 +159,7 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, QueryEr
                 -place(&products, cell.product()),
                 place(&metrics, cell.metric()),
             ],
+            look: Look::of(&value_of(matrix, cell.result(), None)),
         })
         .collect();
     Ok(CubeModel {
