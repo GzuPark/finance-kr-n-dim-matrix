@@ -7,5 +7,6 @@ pub mod light;
 pub mod mesh;
 pub mod palette;
 mod scene;
+pub mod spin;
 
 pub use scene::{Unavailable, WebGlScene, attach};
