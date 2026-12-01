@@ -392,3 +392,15 @@ test('building a listener\'s state runs no inherited setter', (context) => {
   assert.equal(called, false);
   assert.deepEqual(told, [[taxonomyAccounts[0]]]);
 });
+
+test('a disposed engine says so before it reads the arguments of a call', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  engine.dispose();
+
+  assert.deepEqual(thrown(() => engine.setAccounts('general')), disposed);
+  assert.deepEqual(thrown(() => engine.setView({ mode: 'side' })), disposed);
+  assert.deepEqual(thrown(() => engine.select({ account: 1 })), disposed);
+  assert.deepEqual(thrown(() => engine.slice({ situation: 'nope' })), disposed);
+  assert.deepEqual(thrown(() => engine.subscribe('not a function')), disposed);
+});

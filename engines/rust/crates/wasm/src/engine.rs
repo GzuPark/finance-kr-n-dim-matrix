@@ -70,6 +70,7 @@ impl Engine {
         &self,
         #[wasm_bindgen(unchecked_param_type = "string[]")] accounts: JsValue,
     ) -> Result<(), JsValue> {
+        self.alive()?;
         let accounts =
             strings(&accounts, "accounts").map_err(|invalid| error::invalid(&invalid))?;
         let accounts: Vec<&str> = accounts.iter().map(String::as_str).collect();
@@ -83,6 +84,7 @@ impl Engine {
         &self,
         #[wasm_bindgen(unchecked_param_type = "CubeView")] view: JsValue,
     ) -> Result<(), JsValue> {
+        self.alive()?;
         let view = read_view(&view).map_err(|invalid| error::invalid(&invalid))?;
         self.change(|engine| engine.set_view(view))
     }
@@ -99,6 +101,7 @@ impl Engine {
         &self,
         #[wasm_bindgen(unchecked_param_type = "CellRef | null | undefined")] cell: JsValue,
     ) -> Result<(), JsValue> {
+        self.alive()?;
         let cell = read_cell(&cell).map_err(|invalid| error::invalid(&invalid))?;
         self.change(|engine| engine.select(cell))
     }
@@ -107,6 +110,7 @@ impl Engine {
     /// read in the chosen `situation`. `undefined` for the whole cube.
     #[wasm_bindgen(unchecked_return_type = "Slice | undefined")]
     pub fn slice(&self, options: Option<SliceOptions>) -> Result<JsValue, JsValue> {
+        self.alive()?;
         let options =
             read_slice_options(options.as_ref()).map_err(|invalid| error::invalid(&invalid))?;
         let values = self.with_engine(|engine| engine.slice(options.situation))?;
@@ -137,7 +141,7 @@ impl Engine {
         &self,
         #[wasm_bindgen(unchecked_param_type = "(state: EngineState) => void")] listener: JsValue,
     ) -> Result<JsValue, JsValue> {
-        self.with_engine(|_| ())?;
+        self.alive()?;
         let listener: Function = listener.dyn_into().map_err(|_| {
             error::invalid(&[Invalid {
                 key: "listener",
@@ -170,6 +174,12 @@ impl Engine {
     fn with_engine<T>(&self, read: impl FnOnce(&matrix_engine::Engine) -> T) -> Result<T, JsValue> {
         let read = self.inner.borrow().as_ref().map(read);
         read.ok_or_else(error::disposed)
+    }
+
+    /// The `disposed` error once the engine is disposed. Every call checks
+    /// it before it reads its arguments, so a disposed engine says so first.
+    fn alive(&self) -> Result<(), JsValue> {
+        self.with_engine(|_| ())
     }
 
     /// Makes `change` on the engine and then tells the listeners. The error
