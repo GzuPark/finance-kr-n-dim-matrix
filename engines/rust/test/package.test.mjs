@@ -16,14 +16,15 @@ const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding:
 
 let scratch;
 let tarball;
+let packed;
 let project;
 
 // The package as it is released: `npm pack` of the built package, installed
 // into a project outside the repository's workspace, offline.
 before(async () => {
   scratch = await mkdtemp(join(tmpdir(), 'matrix-engine-rust-'));
-  const packed = JSON.parse(run('npm', ['pack', join(engine, 'target/package'), '--json', '--pack-destination', scratch], scratch));
-  tarball = join(scratch, packed[0].filename);
+  [packed] = JSON.parse(run('npm', ['pack', join(engine, 'target/package'), '--json', '--pack-destination', scratch], scratch));
+  tarball = join(scratch, packed.filename);
   project = join(scratch, 'consumer');
   await cp(consumer, project, { recursive: true });
   run('npm', ['install', tarball, '--offline', '--no-audit', '--no-fund', '--ignore-scripts', '--no-package-lock'], project);
@@ -33,7 +34,9 @@ after(async () => {
   await rm(scratch, { recursive: true, force: true });
 });
 
-test('the package holds exactly the files a release needs', () => {
+test('the package holds exactly the files a release needs', (t) => {
+  // RUST_PACKAGE.md "크기": recorded, not bounded, until the renderer settles it.
+  t.diagnostic(`package ${packed.size} bytes, unpacked ${packed.unpackedSize} bytes`);
   const files = run('tar', ['-tzf', tarball], scratch)
     .split('\n')
     .filter(Boolean)
