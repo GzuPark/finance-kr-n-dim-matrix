@@ -302,6 +302,9 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
             pull_out(cell, slice, [accounts.len(), products.len(), row]);
         }
     }
+    if let CubeView::Front(_) = query.view {
+        cells.retain(|cell| !cell.dimmed);
+    }
     Ok(CubeModel {
         accounts: accounts.to_vec(),
         cells,

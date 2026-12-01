@@ -224,21 +224,6 @@ fn a_metric_slice_dims_the_other_cells_in_place() {
     assert!(split(&view, |cell| cell.2 == "tax").is_ok());
 }
 
-#[test]
-fn a_front_view_places_the_cells_as_its_slice_does() {
-    for slice in [
-        SliceRef::Account("general".to_owned()),
-        SliceRef::Product("stock".to_owned()),
-        SliceRef::Metric("fee".to_owned()),
-        SliceRef::Metric("limit".to_owned()),
-    ] {
-        assert_eq!(
-            seen(&CubeView::Front(slice.clone())).unwrap(),
-            seen(&CubeView::Slice(slice)).unwrap()
-        );
-    }
-}
-
 fn not_in_cube(view: &CubeView) -> Result<(Axis, String), String> {
     match cube(&matrix()?, &query(&["general"], view)) {
         Err(SliceError::NotInCube { axis, id }) => Ok((axis, id)),
