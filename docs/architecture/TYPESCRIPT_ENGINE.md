@@ -231,10 +231,13 @@ if (result.status === 'resolved') for (const entry of result.entries) matrix.rul
 | `unknown_id` | 없는 ID. `kind`가 `account`, `product`, `metric`, `rule`, `source` 가운데 하나이고 `id`를 적음 |
 | `product_not_allowed` | 계좌 단위 항목에 `product`를 줌 |
 | `product_required` | 조합 단위 항목에 `product`를 주지 않음 |
-| `invalid_argument` | 값의 타입이 틀림. `key`와 `expected`를 적음. `date`(`diff`는 `from`과 `to`), `account`, `metric`은 문자열, `product`는 있으면 문자열, `include_pending`과 `include_unverified`는 있으면 불리언. `view`는 없거나 `{ mode: 'full' }`이거나 축과 문자열 `id`를 가진 단면, 정면 |
+| `not_in_cube` | 큐브에 없는 단면. `axis`와 `id`를 적음. 분류에 없는 ID도 포함 |
+| `not_selectable` | 고를 수 없는 칸. `account`, 있으면 `product`, `metric`을 적음 |
+| `invalid_argument` | 값의 타입이 틀림. `key`와 `expected`를 적음. `date`(`diff`는 `from`과 `to`), `account`, `metric`은 문자열, `product`는 있으면 문자열, `include_pending`과 `include_unverified`는 있으면 불리언. `view`는 없거나 `{ mode: 'full' }`이거나 축과 문자열 `id`를 가진 단면, 정면. 원시 타입이 아닌 `expected`는 선언의 타입 이름(`GridSlice`, `CubeView`, `CellRef`, `SelectableSituation`, `Axis`, `TableCell[]`)입니다 |
 
-- 항목이 없으면 상품이 항목에 맞는지는 따지지 않습니다. 그래도 상품이 분류에 없으면 그것도 함께 알립니다. 계좌 단위 항목에 상품을 주면 그 상품이 있는지는 보지 않고 `product_not_allowed`만 알립니다.
+- 항목이 없으면 상품이 항목에 맞는지는 따지지 않습니다. 그래도 상품이 분류에 없으면 그것도 함께 알립니다. 항목의 타입이 틀리면 위 규칙대로 상품의 문제는 나오지 않습니다. 계좌 단위 항목에 상품을 주면 그 상품이 있는지는 보지 않고 `product_not_allowed`만 알립니다.
 - 타입이 틀린 키는 그 키의 나머지 검사를 건너뜁니다. 문자열이 아닌 `date`는 `invalid_date`가 아니라 `invalid_argument`만 알립니다. 타입이 틀린 `include_pending`을 참으로 보지 않습니다.
+- 타입이 틀린 키가 하나라도 있으면 `QueryError`는 `invalid_argument` 문제만 담습니다. 없는 ID, 날짜, 큐브에 없는 단면 같은 뜻의 문제는 모양이 맞을 때만 나옵니다. 이 거르기는 `QueryError`의 생성자 한 곳이 합니다. #121에서 Rust 엔진과 같은 규칙으로 맞췄고, 그 전에는 뜻의 문제도 함께 담았습니다.
 - 문제는 `date`, `account`, `metric`, `product`, `include_pending`, `include_unverified`의 순서로 담습니다. `diff`는 `date` 자리에 `from`, `to`가 차례로 옵니다. 부르는 쪽이 보는 순서이므로 테스트가 고정합니다.
 - `cell`이 `QueryError`만 던진다고 말할 수 있는 조건은 둘입니다. 데이터가 스키마와 `tools/check-dataset.mjs`의 검사를 통과했고, 질의가 객체입니다. 객체가 아닌 값(`null`, 문자열)은 계약 밖이고 무엇이 던져지는지 정하지 않습니다.
 - 잘못된 질문에 `unknown`을 돌려주지 않습니다. `unknown`은 아직 수집하지 않았다는 뜻입니다([QUERY.md](../data/QUERY.md)).
@@ -294,7 +297,7 @@ matrix.diffGrid({ from: '2025-12-31', to: '2026-01-01', slice: { axis: 'metric',
 | `product` | 해당 상품의 `combination`만 남음. `account`는 비어 있음 |
 | `metric` | 조합 단위 항목이면 `combination`만, 계좌 단위 항목이면 `account`만 남음 |
 
-인자는 좌표를 나열하기 전에 한 번 검사합니다. 빈 계좌 목록에서도 날짜, 불리언, 계좌 ID, 단면을 검사합니다. 없는 계좌나 단면 ID는 `unknown_id`이고, `kind`는 해당 축입니다. `accounts`가 문자열 배열이 아니면 `invalid_argument`, `key: 'accounts'`, `expected: 'string[]'`입니다. 배열의 빈 자리도 잘못입니다. `slice`의 축이나 ID 타입이 틀리면 `invalid_argument`, `key: 'slice'`, `expected: 'slice'`입니다. 문제 순서는 날짜, `include_pending`, `include_unverified`, `slice`, `accounts`입니다. `diffGrid`는 날짜 자리에 `from`, `to`를 차례로 검사합니다. 객체가 아닌 최상위 질의는 `cell`처럼 계약 밖입니다.
+인자는 좌표를 나열하기 전에 한 번 검사합니다. 빈 계좌 목록에서도 날짜, 불리언, 계좌 ID, 단면을 검사합니다. 없는 계좌나 단면 ID는 `unknown_id`이고, `kind`는 해당 축입니다. `accounts`가 문자열 배열이 아니면 `invalid_argument`, `key: 'accounts'`, `expected: 'string[]'`입니다. 배열의 빈 자리도 잘못입니다. `slice`의 축이나 ID 타입이 틀리면 `invalid_argument`, `key: 'slice'`, `expected: 'GridSlice'`입니다. 문제 순서는 날짜, `include_pending`, `include_unverified`, `slice`, `accounts`입니다. `diffGrid`는 날짜 자리에 `from`, `to`를 차례로 검사합니다. 객체가 아닌 최상위 질의는 `cell`처럼 계약 밖입니다.
 
 코드는 `src/query/grid.ts`에 있습니다. 두 메서드는 좌표 나열을 함께 쓰고, 규칙의 선택과 비교는 기존 칸 조회 함수에 맡깁니다. 기본 비교 계좌를 두 날짜의 합집합으로 골라 사라진 계좌와 새 계좌의 변화를 함께 돌려줍니다. 계좌 단위 항목은 상품 없이 나열하므로 상품 수만큼 같은 결과를 반복하지 않습니다. 표의 방향과 그리기는 부르는 쪽이 정합니다.
 
@@ -327,7 +330,7 @@ view.displayTable({ date: '2026-01-01', cells: [{ account: 'general', product: '
 - 답은 부를 때마다 새 객체입니다. 받은 쪽이 고쳐도 다음 답에 영향이 없습니다. `displayTable`은 칸 하나라도 잘못이면 잘못된 첫 칸의 문제만 `QueryError`에 담습니다.
 - `createView`는 분류를 한 번 읽어 세목의 이름을 두고, 칸을 물을 때마다 건의 규칙을 읽어 `situation`과 `legal_status`를 얻습니다.
 
-고를 수 없는 `situation`은 `QueryError`로 알립니다. 코드는 `invalid_argument`, `key`는 `situation`, `expected`는 `situation`입니다. 값이 없거나 `undefined`이면 기본 가정이고, 그 밖의 값은 모두 잘못입니다. 데이터에는 있어도 고를 수 없는 `non_annuity_withdrawal`, 문자열이 아닌 값도 같습니다. 칸의 인자도 잘못이면 오류는 하나이고, 칸의 문제 뒤에 `situation`의 문제가 옵니다. `displayTable`은 칸이 틀려도 `situation`을 검사합니다.
+고를 수 없는 `situation`은 `QueryError`로 알립니다. 코드는 `invalid_argument`, `key`는 `situation`, `expected`는 `SelectableSituation`입니다. 값이 없거나 `undefined`이면 기본 가정이고, 그 밖의 값은 모두 잘못입니다. 데이터에는 있어도 고를 수 없는 `non_annuity_withdrawal`, 문자열이 아닌 값도 같습니다. 타입이 틀린 키이므로 칸의 뜻의 문제(없는 ID 따위)를 가립니다. `displayTable`은 칸이 틀려도 `situation`을 검사합니다. `cells`가 목록이 아니면 `invalid_argument`(`key: 'cells'`, `expected: 'TableCell[]'`)입니다.
 
 ### 단면의 값
 
@@ -337,7 +340,7 @@ view.displayTable({ date: '2026-01-01', cells: [{ account: 'general', product: '
 - 계좌 단면은 상품 × 조합 항목의 `combination`과 계좌 한 줄 × 계좌 단위 항목의 `account`, 상품 단면은 조합 항목 × 계좌의 `combination`, 조합 항목의 단면은 상품 × 계좌의 `combination`, 계좌 단위 항목의 단면은 그 항목 한 줄 × 계좌의 `account`입니다. 정면 보기가 계좌를 가로로 놓으므로 계좌가 있는 표는 계좌가 열이고, 표를 주어진 대로 그리면 정면에서 본 큐브와 칸마다 같은 자리에 같은 값이 나옵니다.
 - 항목은 큐브와 같은 것이 빠집니다. 빠지는 항목은 아래 "화면 모델"이 정하고, 단면 하나만 보고 정하지 않고 격자 전체로 정합니다.
 - 칸의 값은 `view.displayTable`과 같습니다. 같은 `reduceCell`과 `numberFootnotes`를 쓰고 값을 다시 계산하지 않습니다. 각주 번호는 두 표를 하나로 이어 조합 표가 먼저이고 각 표는 행 순서대로 매깁니다. 정면 보기의 `label`도 같은 순서(`readingOrder`)로 매기므로 큐브의 칸과 표의 같은 칸은 같은 번호를 가집니다.
-- 오류도 큐브와 같습니다. 분류에 없거나 큐브에 없는 `id`는 `unknown_id`, 축이나 `id`의 모양이 틀리면 `invalid_argument`(`key: 'view'`), 고를 수 없는 `situation`은 `display`처럼 마지막에 붙는 `invalid_argument`입니다. 여럿이 함께 틀리면 오류 하나에 격자의 문제, 축과 `id`의 모양의 문제, `situation`의 문제가 이 차례로 담깁니다. 단면에 표가 하나도 없는 경우(넣은 계좌가 없는 상품 단면 따위)도 `unknown_id`입니다.
+- 오류도 큐브와 같습니다. 분류에 없거나 큐브에 없는 `id`는 `not_in_cube`, 축이 셋 가운데 하나가 아니면 `invalid_argument`(`key: 'axis'`, `expected: 'Axis'`), `id`가 문자열이 아니면 `invalid_argument`(`key: 'id'`), 고를 수 없는 `situation`은 `display`처럼 마지막에 붙는 `invalid_argument`입니다. 타입이 틀린 키가 있으면 그 문제만 담기므로, 여럿이 함께 틀리면 축, `id`, `situation`의 문제가 이 차례로 담깁니다. 단면에 표가 하나도 없는 경우(넣은 계좌가 없는 상품 단면 따위)도 `not_in_cube`입니다.
 
 `src/index.ts`는 `export *`를 쓰지 않고 내보낼 것을 하나씩 적습니다. 값은 `createMatrix`, `createView`, `createEngine`, `DataError`, `QueryError` 다섯뿐입니다. 정부안 판정처럼 모듈이 다른 모듈에 내주는 것은 공개되지 않습니다.
 
@@ -368,8 +371,8 @@ engine.dispose();
 `view.cube({ date, accounts, include_pending })`가 `CubeModel`을 돌려줍니다. 코드는 `src/view/cube.ts`와 `src/view/model.ts`에 있습니다.
 
 - `cube`는 `grid`를 한 번 부르고, 칸마다 값 하나 계산(`reduceCell`)을 기본 상황으로 거쳐 모양과 색을 정합니다. 배치는 `layoutCube`가 평범한 값만 받아 계산합니다.
-- `view.cube`는 `view`(`CubeView`)를 받아 큐브의 어느 부분을 보는지 정합니다. 없으면 전체입니다. `CubeView`는 `{ mode: 'full' }` 또는 `{ mode: 'slice' | 'front', axis, id }` 하나의 값이므로 "단면 없는 정면"은 쓸 수 없습니다. 모양이 틀리면 `invalid_argument`(`key`와 `expected`가 `view`)로 알립니다. 격자의 인자(날짜 따위)도 틀리면 오류는 하나이고, 격자의 문제가 정해진 차례대로 먼저, `view`의 문제가 마지막에 옵니다. 한쪽만 틀리면 그쪽의 오류가 그대로 나옵니다. 모델은 받은 `view`를 그대로 담고, 칸마다 `dimmed`를 가집니다. 전체 보기에서는 모두 `false`입니다. 단면과 정면은 같은 자리에 칸을 놓습니다. 단면의 칸은 `dimmed: false`로 큐브의 가장 바깥 줄에서 두 칸 밖으로 나가고, 나머지는 제자리에서 `dimmed: true`입니다. 정면에서는 축이 `[]`이고 `frame`이 없습니다. 계좌 단위 항목의 칸(`product`가 없는 칸)은 전체 보기에 없습니다. 계좌 단면은 그 계좌의 칸만, 계좌 단위 항목의 단면은 그 항목의 줄(계좌마다 한 칸)만, 상품 단면과 조합 항목의 단면은 하나도 모델에 담지 않습니다. 담긴 칸은 단면의 칸과 함께 판의 높이에서 빠집니다(계산은 `src/view/slice.ts`의 `withSlice`). 빠지는 방향과 거리의 이유는 DISPLAY.md의 "단면 분리"에 있고, 계산은 `src/view/slice.ts`의 표 하나가 축마다 정합니다. 분류에 없는 `id`, 큐브에 넣지 않은 계좌, 큐브에서 빠진 항목처럼 단면에 칸이 하나도 없으면 `unknown_id`(`kind`가 축, `id`)입니다.
-- 모델은 단면을 고를 수 있는 자리를 `sliceable`로 말합니다. 축마다 단면이 성립하는 `id`를 분류의 차례로 담고, `metric`은 큐브의 항목 다음에 계좌 단위 항목이 옵니다. 큐브에서 빠진 항목, 넣지 않은 계좌, 조합 항목이 없을 때의 상품은 들어 있지 않습니다. 단면을 읽는 쪽이 칸을 훑어 자리를 모으지 않아도 되도록 모델이 말하고, 어느 보기에서나 같은 격자면 같은 값입니다. `sliceable`에 든 `id`로는 언제나 단면이 성립하고, 든 것이 아니면 `unknown_id`입니다. 계산은 단면의 표를 짜는 `src/view/slice-table.ts`의 계획(`planSlice`)과 같은 표를 쓰므로 둘이 어긋나지 않습니다.
+- `view.cube`는 `view`(`CubeView`)를 받아 큐브의 어느 부분을 보는지 정합니다. 없으면 전체입니다. `CubeView`는 `{ mode: 'full' }` 또는 `{ mode: 'slice' | 'front', axis, id }` 하나의 값이므로 "단면 없는 정면"은 쓸 수 없습니다. 모양이 틀리면 `invalid_argument`(`key`가 `view`, `expected`가 `CubeView`)로 알립니다. 격자의 인자도 틀리면 오류는 하나이고, 타입이 틀린 격자의 인자가 정해진 차례대로 먼저, `view`의 문제가 마지막에 옵니다. 날짜 같은 뜻의 문제는 `view`의 모양이 틀리면 나오지 않습니다. 모델은 받은 `view`를 그대로 담고, 칸마다 `dimmed`를 가집니다. 전체 보기에서는 모두 `false`입니다. 단면과 정면은 같은 자리에 칸을 놓습니다. 단면의 칸은 `dimmed: false`로 큐브의 가장 바깥 줄에서 두 칸 밖으로 나가고, 나머지는 제자리에서 `dimmed: true`입니다. 정면에서는 축이 `[]`이고 `frame`이 없습니다. 계좌 단위 항목의 칸(`product`가 없는 칸)은 전체 보기에 없습니다. 계좌 단면은 그 계좌의 칸만, 계좌 단위 항목의 단면은 그 항목의 줄(계좌마다 한 칸)만, 상품 단면과 조합 항목의 단면은 하나도 모델에 담지 않습니다. 담긴 칸은 단면의 칸과 함께 판의 높이에서 빠집니다(계산은 `src/view/slice.ts`의 `withSlice`). 빠지는 방향과 거리의 이유는 DISPLAY.md의 "단면 분리"에 있고, 계산은 `src/view/slice.ts`의 표 하나가 축마다 정합니다. 분류에 없는 `id`, 큐브에 넣지 않은 계좌, 큐브에서 빠진 항목처럼 단면에 칸이 하나도 없으면 `not_in_cube`(`axis`, `id`)입니다.
+- 모델은 단면을 고를 수 있는 자리를 `sliceable`로 말합니다. 축마다 단면이 성립하는 `id`를 분류의 차례로 담고, `metric`은 큐브의 항목 다음에 계좌 단위 항목이 옵니다. 큐브에서 빠진 항목, 넣지 않은 계좌, 조합 항목이 없을 때의 상품은 들어 있지 않습니다. 단면을 읽는 쪽이 칸을 훑어 자리를 모으지 않아도 되도록 모델이 말하고, 어느 보기에서나 같은 격자면 같은 값입니다. `sliceable`에 든 `id`로는 언제나 단면이 성립하고, 든 것이 아니면 `not_in_cube`입니다. 계산은 단면의 표를 짜는 `src/view/slice-table.ts`의 계획(`planSlice`)과 같은 표를 쓰므로 둘이 어긋나지 않습니다.
 - 정면에서는 모델이 `focus`(`CubeFocus`)를 가집니다. `center`는 단면의 칸이 놓인 범위의 가운데, `toward`는 단면에서 보는 쪽으로 가는 단위 벡터, `up`은 화면의 위쪽, `width`와 `height`는 단면의 칸이 화면의 가로와 세로로 차지하는 크기(칸 하나가 1)입니다. 방향은 `src/view/front.ts`의 표 하나가 축마다 정합니다. `toward`는 항목 단면에서 `+z`, 계좌 단면에서 `-x`(왼쪽에서 봅니다), 상품 단면에서 `+y`입니다. `up`은 상품 단면에서 `-z`이고 나머지는 `+y`입니다. 그래서 어느 단면이든 화면의 오른쪽(`up` × `toward`)으로 계좌나 항목이, 아래쪽으로 상품이나(상품 단면에서는) 항목이 분류의 순서대로 늘어납니다. 정면의 단면 칸은 `label`(2D 표와 같은 글자와 각주 번호 `marks`)을 가집니다. 번호는 단면의 칸을 `Slice`의 표와 같은 순서로 읽어 매기므로 `view.slice`의 같은 칸과 같습니다. 글자가 없는 칸, 흐린 칸, 정면이 아닌 보기의 칸에는 `label`이 없습니다.
 - 정면에서는 단면의 행과 열에 `headers`(`CubeHeader`)가 하나씩 붙습니다. 축, `id`, 분류의 이름 `text`, 자리 `at`, 글자가 자라는 방향 `away`입니다. 자리는 그 줄의 좌표를 따르고 단면과 같은 판 위입니다. 바깥쪽 거리는 그 이름들이 붙는 칸에서 잽니다. 계좌 단면에서 상품과 위의 항목의 이름은 판을 뺀 칸에서, 판의 이름은 판의 칸에서 한 칸 밖입니다. 판은 자기 항목의 수로 가운데를 맞추므로 위의 칸보다 넓을 수 있고, 판까지 재면 상품의 이름이 자기 줄에서 떨어지기 때문입니다. 보는 사람의 왼쪽(`toward` × `up`)에는 `up` 방향으로 늘어선 줄(`away`가 왼쪽)이, 위에는 가로로 늘어선 줄(`away`가 `up`)이 놓입니다. 계좌 단면의 판에는 따로 열이 있으므로 계좌 단위 항목의 이름은 판의 아래(`away`가 `-up`)에 놓입니다. 고정한 축의 이름은 붙이지 않습니다. 정면이 아니면 `[]`입니다.
 - `CubeModel`은 `accounts`(큐브에 든 계좌), `cells`, `axes`, `view`, `headers`입니다. 칸은 좌표의 ID, 자리 `at`, 모양(`block` 또는 `empty`)을 가지고, 블록만 색의 이름 `tone`을 가집니다. 빈칸에 색이 있는 상태는 타입이 막습니다. 빈칸도 자리와 함께 모델에 남습니다.
@@ -424,7 +427,7 @@ engine.dispose();
 | `cube` | 지금 큐브의 화면 모델 |
 | `setAccounts(ids)` | 넣을 계좌를 바꾸고 큐브를 다시 배치. 없는 계좌는 `QueryError`이고 아무것도 바뀌지 않음 |
 | `setView(view)` | 보기를 전체, 단면, 정면 가운데 하나로 바꾸고 큐브를 다시 배치. 큐브에 없는 단면이나 모양이 틀린 보기는 `QueryError`이고 아무것도 바뀌지 않음. 같은 보기면 알리지 않음 |
-| `select(cell)` | 칸(`CellRef`)을 고르거나 `undefined`로 지움. 같은 칸이면 알리지 않음. 큐브에 없거나 흐려진 칸은 `QueryError`(`invalid_argument`, `key`와 `expected`가 `selection`)이고 아무것도 바뀌지 않음. `undefined`는 언제나 됨 |
+| `select(cell)` | 칸(`CellRef`)을 고르거나 `null`, `undefined`로 지움. 같은 칸이면 알리지 않음. 큐브에 없거나 흐려진 칸은 `QueryError`(`not_selectable`)이고, 모양이 틀린 칸은 `invalid_argument`(`key`가 `cell`, `expected`가 `CellRef`)이며 둘 다 아무것도 바뀌지 않음. `null`과 `undefined`는 언제나 됨 |
 | `back()` | 정면에서 단면으로, 단면에서 전체로 한 걸음 나옴. 전체에서는 아무 일도 없고 알리지 않음 |
 | `slice(options?)` | 지금 단면의 값(`Slice`)을 상태의 조회일과 넣은 계좌로 읽음. 전체 보기에서는 `undefined`. `options.situation`으로 상황을 고름 |
 | `setAutoRotate(on)` | 자동 회전을 켜고 끔. 붙이기 전에 정해도 붙일 때 적용됨 |
