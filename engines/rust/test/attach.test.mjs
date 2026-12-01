@@ -74,6 +74,29 @@ for (const fail of ['createProgram', 'createVertexArray', 'createBuffer', 'shade
   });
 }
 
+/**
+ * Runs `run` as if Node's global were a browser window, with what `browser` adds to it, and takes it all away after.
+ * The engine finds the window with `instanceof Window`.
+ */
+function inBrowser(browser, run) {
+  const added = { Window: { [Symbol.hasInstance]: () => true }, ...browser };
+  Object.assign(globalThis, added);
+  try {
+    return run();
+  } finally {
+    for (const name of Object.keys(added)) delete globalThis[name];
+  }
+}
+
+test('a browser without ResizeObserver attaches and draws at the canvas attributes', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  assert.deepEqual(
+    inBrowser({ devicePixelRatio: 2 }, () => engine.attach(fromAnotherRealm())),
+    { ok: true },
+  );
+});
+
 test('a canvas without WebGL2 is told as a value, not thrown', () => {
   const engine = new Engine(new Matrix(data), { date });
 

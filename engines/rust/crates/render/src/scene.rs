@@ -33,7 +33,8 @@ pub enum Unavailable {
 /// the canvas, which the page owns.
 pub struct WebGlScene {
     drawing: Rc<RefCell<Drawing>>,
-    /// Absent without a browser window, as in Node.
+    /// Absent without a browser window, as in Node, or without
+    /// `ResizeObserver`.
     _size: Option<SizeWatch>,
 }
 
@@ -55,7 +56,9 @@ struct Drawing {
 }
 
 /// The scene of `canvas`, or why there is none. The outer `Err` is what the
-/// canvas's `getContext` or the browser's `ResizeObserver` threw.
+/// canvas's `getContext` threw. Without a way to watch the canvas's size, a
+/// browser without `ResizeObserver` or Node, it draws at the canvas's
+/// attributes.
 pub fn attach(canvas: &HtmlCanvasElement) -> Result<Result<WebGlScene, Unavailable>, JsValue> {
     let mesh = mesh::rounded_box(BLOCK, ROUNDING, ROUNDING_STEPS);
     let Some(blocks) = gl::context(canvas)?.and_then(|gl| Instanced::new(gl, &mesh)) else {
@@ -68,10 +71,7 @@ pub fn attach(canvas: &HtmlCanvasElement) -> Result<Result<WebGlScene, Unavailab
         bounds: camera::bounds(None, &[]),
         pinned: false,
     }));
-    let size = match web_sys::window() {
-        Some(_) => Some(SizeWatch::new(canvas, &drawing)?),
-        None => None,
-    };
+    let size = web_sys::window().and_then(|_| SizeWatch::new(canvas, &drawing).ok());
     Ok(Ok(WebGlScene {
         drawing,
         _size: size,
