@@ -1,7 +1,7 @@
 mod support;
 
 use matrix_query::Matrix;
-use matrix_view::{CubeQuery, cube};
+use matrix_view::{CubeQuery, Look, Tone, cube};
 use serde_json::{Value, json};
 use support::rule;
 
@@ -92,4 +92,108 @@ fn a_cell_sits_in_half_cells_from_the_centre_accounts_across_products_down_metri
     assert_eq!(at("general", "stock", "tax"), Some([-1, 2, -1]));
     assert_eq!(at("pension", "bond", "fee"), Some([1, 0, 1]));
     assert_eq!(at("pension", "fund", "tax"), Some([1, -2, -1]));
+}
+
+/// The look of `general`, `stock`, `metric` in a cube of `rules`.
+fn look_of(metric: &str, rules: &[Value]) -> Result<Look, String> {
+    let matrix = support::matrix(rules)?;
+    let model = cube(&matrix, &query()).map_err(|error| error.to_string())?;
+    model
+        .cells()
+        .iter()
+        .find(|cell| {
+            cell.account() == "general" && cell.product() == "stock" && cell.metric() == metric
+        })
+        .map(|cell| cell.look())
+        .ok_or_else(|| format!("no cell of {metric}"))
+}
+
+fn state(state: &str) -> Value {
+    json!({ "state": state })
+}
+
+fn value(value: Value) -> Value {
+    json!({ "state": "value", "value": value })
+}
+
+#[test]
+fn every_kind_of_value_has_its_shape_and_tone() {
+    let tax = |fields: Value| vec![on("tax_a001", "general", "stock", "tax", fields)];
+    let cases = [
+        ("rate", tax(rate("0.1")), Look::Block(Tone::Value)),
+        (
+            "amount",
+            tax(value(
+                json!({ "type": "amount", "amount": 10_000, "currency": "KRW" }),
+            )),
+            Look::Block(Tone::Value),
+        ),
+        (
+            "duration",
+            tax(value(json!({ "type": "duration", "years": 3 }))),
+            Look::Block(Tone::Value),
+        ),
+        (
+            "requirement",
+            tax(value(json!({ "type": "text", "text": "요건" }))),
+            Look::Block(Tone::Value),
+        ),
+        (
+            "unlimited",
+            tax(state("unlimited")),
+            Look::Block(Tone::Value),
+        ),
+        (
+            "no_enrollment_requirement",
+            tax(state("no_enrollment_requirement")),
+            Look::Block(Tone::Value),
+        ),
+        ("exempt", tax(state("exempt")), Look::Block(Tone::Exempt)),
+        (
+            "deferred",
+            tax(state("deferred")),
+            Look::Block(Tone::Deferred),
+        ),
+        ("not_applicable", tax(state("not_applicable")), Look::Empty),
+        ("unknown", tax(state("unknown")), Look::Empty),
+        (
+            "blank",
+            vec![on("tax_a001", "pension", "stock", "tax", rate("0.1"))],
+            Look::Empty,
+        ),
+        (
+            "ineligible",
+            vec![
+                on("tax_a001", "general", "stock", "tax", rate("0.1")),
+                on(
+                    "eligibility_a001",
+                    "general",
+                    "stock",
+                    "eligibility",
+                    state("ineligible"),
+                ),
+            ],
+            Look::Empty,
+        ),
+    ];
+
+    for (kind, rules, expected) in cases {
+        assert_eq!(look_of("tax", &rules).unwrap(), expected, "{kind}");
+    }
+}
+
+#[test]
+fn an_allowed_cell_is_a_block_of_the_allowed_tone() {
+    let rules = [on(
+        "eligibility_a001",
+        "general",
+        "stock",
+        "eligibility",
+        state("allowed"),
+    )];
+
+    assert_eq!(
+        look_of("eligibility", &rules).unwrap(),
+        Look::Block(Tone::Allowed)
+    );
 }
