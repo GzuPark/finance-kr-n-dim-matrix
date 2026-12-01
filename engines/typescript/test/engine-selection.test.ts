@@ -91,8 +91,9 @@ test('모델에 없는 칸을 고르면 QueryError 이고 아무것도 바뀌지
       assert.ok(error instanceof QueryError);
       const [problem] = error.problems;
       assert.equal(error.problems.length, 1);
-      assert.ok(problem?.code === 'invalid_argument');
-      assert.deepStrictEqual([problem.key, problem.expected], ['selection', 'selection']);
+      assert.ok(problem?.code === 'not_selectable');
+      assert.deepStrictEqual([problem.account, problem.product, problem.metric], ['nope', undefined, 'nothing']);
+      assert.equal('product' in problem, false);
       return true;
     },
   );
@@ -100,6 +101,34 @@ test('모델에 없는 칸을 고르면 QueryError 이고 아무것도 바뀌지
   assert.equal(engine.state, before);
   assert.deepStrictEqual(selected(engine.cube), [inA]);
   assert.equal(heard.length, 1);
+});
+
+test('모양이 틀린 칸은 key 가 cell 이고 expected 가 CellRef 인 invalid_argument 이다', () => {
+  const { engine } = engineWithHeard();
+
+  for (const given of ['general', { account: 'general' }, { account: 'general', product: 1, metric: 'm' }]) {
+    assert.throws(
+      () => engine.select(given as unknown as CellRef),
+      (error: unknown) => {
+        assert.ok(error instanceof QueryError);
+        assert.deepStrictEqual(
+          error.problems.map(({ message, ...fields }) => fields),
+          [{ code: 'invalid_argument', key: 'cell', expected: 'CellRef' }],
+        );
+        return true;
+      },
+    );
+  }
+});
+
+test('null 을 고르면 선택을 지운다', () => {
+  const { engine, heard } = engineWithHeard();
+  engine.select(inA);
+
+  engine.select(null);
+
+  assert.equal('selection' in engine.state, false);
+  assert.equal(heard.length, 2);
 });
 
 test('흐려진 칸을 고르면 QueryError 이다', () => {
