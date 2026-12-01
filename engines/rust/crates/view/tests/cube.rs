@@ -90,22 +90,22 @@ fn at(account: &str, product: &str, metric: &str) -> Result<[i32; 3], String> {
 }
 
 #[test]
-fn accounts_run_across_in_half_cells_from_the_centre() {
-    assert_eq!(at("general", "stock", "tax").unwrap()[0], -1);
-    assert_eq!(at("pension", "stock", "tax").unwrap()[0], 1);
+fn accounts_run_across_in_quarter_cells_from_the_centre() {
+    assert_eq!(at("general", "stock", "tax").unwrap()[0], -2);
+    assert_eq!(at("pension", "stock", "tax").unwrap()[0], 2);
 }
 
 #[test]
-fn products_run_down_in_half_cells_from_the_centre() {
-    assert_eq!(at("general", "stock", "tax").unwrap()[1], 2);
+fn products_run_down_in_quarter_cells_from_the_centre() {
+    assert_eq!(at("general", "stock", "tax").unwrap()[1], 4);
     assert_eq!(at("general", "bond", "tax").unwrap()[1], 0);
-    assert_eq!(at("general", "fund", "tax").unwrap()[1], -2);
+    assert_eq!(at("general", "fund", "tax").unwrap()[1], -4);
 }
 
 #[test]
-fn metrics_run_forward_in_half_cells_from_the_centre() {
-    assert_eq!(at("general", "stock", "tax").unwrap()[2], -1);
-    assert_eq!(at("general", "stock", "fee").unwrap()[2], 1);
+fn metrics_run_forward_in_quarter_cells_from_the_centre() {
+    assert_eq!(at("general", "stock", "tax").unwrap()[2], -2);
+    assert_eq!(at("general", "stock", "fee").unwrap()[2], 2);
 }
 
 /// The look of `general`, `stock`, `metric` in a cube of `rules`.
