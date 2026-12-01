@@ -200,3 +200,37 @@ fn resetting_the_camera_of_an_engine_not_attached_does_nothing() {
 
     assert_eq!(*engine.state(), before);
 }
+
+/// A scene that writes down whether each picture it is given rotates.
+struct Spins(Rc<RefCell<Vec<bool>>>);
+
+impl Scene for Spins {
+    fn apply(&mut self, input: SceneInput<'_>) {
+        self.0.borrow_mut().push(input.auto_rotate);
+    }
+
+    fn reset_camera(&mut self) {}
+}
+
+#[test]
+fn turning_auto_rotate_on_and_off_tells_the_scene() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    let spins = Rc::new(RefCell::new(Vec::new()));
+    engine.attach(Box::new(Spins(Rc::clone(&spins))));
+
+    engine.set_auto_rotate(true);
+    engine.set_auto_rotate(false);
+
+    assert_eq!(*spins.borrow(), [false, true, false]);
+}
+
+#[test]
+fn auto_rotate_turned_on_before_attaching_is_in_the_first_picture() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    let spins = Rc::new(RefCell::new(Vec::new()));
+    engine.set_auto_rotate(true);
+
+    engine.attach(Box::new(Spins(Rc::clone(&spins))));
+
+    assert_eq!(*spins.borrow(), [true]);
+}

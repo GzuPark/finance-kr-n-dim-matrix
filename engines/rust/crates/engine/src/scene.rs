@@ -16,4 +16,6 @@ pub trait Scene {
 #[derive(Debug, Clone, Copy)]
 pub struct SceneInput<'a> {
     pub model: &'a CubeModel,
+    /// Whether the cube turns by itself.
+    pub auto_rotate: bool,
 }

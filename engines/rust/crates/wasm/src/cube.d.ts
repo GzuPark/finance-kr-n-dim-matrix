@@ -8,7 +8,11 @@ export type EngineState = { date: string, accounts: Array<string>, view: CubeVie
 /**
  * Only a cell the model can pick: in the cube and not dimmed.
  */
-selection?: CellRef, };
+selection?: CellRef, 
+/**
+ * Named as the TypeScript engine names it in JS.
+ */
+autoRotate: boolean, };
 
 export type CubeView = { "mode": "full" } | { "mode": "slice" } & SliceRef | { "mode": "front" } & SliceRef;
 

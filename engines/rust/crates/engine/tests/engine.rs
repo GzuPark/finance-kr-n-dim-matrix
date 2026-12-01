@@ -113,3 +113,25 @@ fn taking_out_every_account_leaves_an_empty_cube() {
     assert!(engine.state().accounts().is_empty());
     assert!(engine.model().cells().is_empty());
 }
+
+#[test]
+fn a_new_engine_does_not_rotate_by_itself() {
+    let engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    assert!(!engine.state().auto_rotate());
+}
+
+#[test]
+fn turning_auto_rotate_on_is_changed_and_kept_in_the_state() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    assert_eq!(engine.set_auto_rotate(true), Outcome::Changed);
+    assert!(engine.state().auto_rotate());
+}
+
+#[test]
+fn turning_auto_rotate_to_what_it_is_is_unchanged() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    assert_eq!(engine.set_auto_rotate(false), Outcome::Unchanged);
+}
