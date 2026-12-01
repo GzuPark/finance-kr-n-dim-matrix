@@ -298,6 +298,27 @@ test('auto rotate turned on before attaching turns the cube once attached', () =
   assert.equal(clock.frames.size, 1);
 });
 
+test('a cube looked at head on does not turn by itself', () => {
+  const { clock } = spinning((engine, { canvas }) => {
+    engine.attach(canvas);
+    engine.setView({ mode: 'front', axis: 'account', id: engine.cube.sliceable.account[0] });
+    engine.setAutoRotate(true);
+  });
+
+  assert.equal(clock.frames.size, 0);
+});
+
+test('leaving the head-on view turns the cube again', () => {
+  const { clock } = spinning((engine, { canvas }) => {
+    engine.attach(canvas);
+    engine.setAutoRotate(true);
+    engine.setView({ mode: 'front', axis: 'account', id: engine.cube.sliceable.account[0] });
+    engine.back();
+  });
+
+  assert.equal(clock.frames.size, 1);
+});
+
 test('turning auto rotate off cancels the frame asked for and asks for no more', () => {
   const { clock } = spinning((engine, { canvas }, clock) => {
     engine.attach(canvas);

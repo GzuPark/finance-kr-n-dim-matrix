@@ -495,7 +495,8 @@ impl Scene for WebGlScene {
             .reframed(drawing.blocks.aspect(), &drawing.bounds, &bounds);
         drawing.bounds = bounds;
         drawing.draw();
-        drawing.set_spinning(input.auto_rotate);
+        // A slice looked at head on stays faced: only that view has a focus.
+        drawing.set_spinning(input.auto_rotate && input.model.focus().is_none());
     }
 
     fn reset_camera(&mut self) {
