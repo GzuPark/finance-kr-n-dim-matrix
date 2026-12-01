@@ -270,7 +270,7 @@ engine.dispose();
 - 만든 선언을 `matrix-wasm`의 파일 하나로 저장하고 커밋합니다. 같은 테스트가 커밋된 파일이 지금 만든 선언과 다르면 실패합니다.
 - `matrix-wasm`이 그 파일을 `typescript_custom_section`으로 패키지의 `.d.ts`에 넣고, 메서드에는 `unchecked_param_type`과 `unchecked_return_type`으로 그 타입의 이름을 붙입니다. 공개 `.d.ts`에 `any`가 없습니다.
 - 클래스와 메서드의 목록은 wasm-bindgen이 Rust의 `impl`에서 만듭니다. API의 목록은 Rust 코드 하나입니다.
-- `ts-rs`는 `u64`를 `bigint`로 적습니다. 금액은 JS에서 숫자로 나가야 하므로 타입과 값의 범위를 #116에서 정합니다.
+- `ts-rs`는 `u64`를 `bigint`로 적습니다. 금액은 결과의 `value` 안에 기록된 그대로의 JSON 숫자로 있으므로 `JsonValue`의 `number`로 적히고, JS에서 숫자로 나갑니다. 값의 범위는 아래 "wasm 패키지"의 "금액의 범위"입니다.
 
 ### 오류
 
@@ -282,7 +282,7 @@ engine.dispose();
 | 엔진의 결함 | panic | `WebAssembly.RuntimeError`. 약속에 들지 않음 |
 
 - 두 오류는 진짜 `Error`입니다. `instanceof Error`가 참이고 `stack`이 있습니다. wasm-bindgen이 내보인 Rust 구조체를 던지면 `instanceof`로 종류를 가릴 수 있지만 `Error`가 아니고 `stack`도 없었습니다(아래 "확인한 사실"). 오류를 `Error`로만 다루는 프레임워크와 로그 도구가 많아 `name`으로 가리는 쪽을 택했습니다.
-- 두 오류의 TypeScript 타입은 선언 파일에 `Error`를 넓힌 인터페이스로 적습니다. 가리는 방법(`name` 비교 또는 가리는 함수)은 #116에서 정합니다.
+- 두 오류의 TypeScript 타입은 선언 파일에 `Error`를 넓힌 인터페이스로 적습니다. 가리는 방법은 `name` 비교입니다(#116). 가리는 함수를 따로 두지 않습니다.
 - 3D를 쓸 수 없는 경우를 던지지 않는 이유는 TypeScript 엔진과 같습니다. 쓰는 쪽이 표만 보이는 화면으로 넘어가야 하므로 흐름을 끊지 않습니다.
 
 ### panic
@@ -325,7 +325,7 @@ matrix.source(id);            // 기록된 출처
 - `Matrix::new`는 파일의 글자를 받습니다. `rules`는 부르는 쪽이 고른 이름(보통 파일 이름)과 그 파일의 글자의 짝입니다. 이름은 오류를 알릴 때만 씁니다.
 - 규칙과 출처는 ID로 색인합니다. 같은 ID가 두 번 나오면 파일을 가로질러도 `DataError`입니다. 어느 쪽을 쓸지 고르지 않으므로 규칙 파일을 넘기는 순서는 결과를 바꾸지 않습니다. 문제 목록의 순서도 넘기는 순서와 상관없이 같습니다.
 - `taxonomy()`는 계좌, 상품, 항목, 세목을 분류 파일에 적힌 순서로 돌려줍니다. 이 순서가 축의 순서입니다. `id`와 `name`을 읽고, 항목(`Metric`)은 `scope`(`Scope::Combination`, `Scope::Account`)도 읽습니다.
-- `rule(id)`와 `source(id)`는 파일에 기록된 그대로의 JSON 값(`serde_json::Value`)을 돌려줍니다. 없는 ID이면 `None`입니다. #100은 칸 조회의 입력만 다뤘으므로 이 둘은 그대로 `None`을 돌려줍니다. JS에서 없는 ID를 어떻게 알릴지는 #116에서 정합니다.
+- `rule(id)`와 `source(id)`는 파일에 기록된 그대로의 JSON 값(`serde_json::Value`)을 돌려줍니다. 없는 ID이면 `None`입니다. #100은 칸 조회의 입력만 다뤘으므로 이 둘은 그대로 `None`을 돌려줍니다. JS에서 없는 ID를 어떻게 알릴지는 이 둘을 바인딩하는 #120에서 정합니다.
 - 규칙은 합칠 때 칸 조회가 읽는 타입(`src/rule.rs`의 `Rule`)으로 읽고, 기록된 값도 함께 가집니다. #97에서는 미뤘고 칸 조회(#99)에서 더했습니다.
 - 안에 무엇을 어떻게 저장하는지는 밖에 보이지 않습니다. 부르는 쪽은 위 메서드로 묻기만 합니다.
 - 합칠 수 없는 데이터는 `DataError`로 돌려줍니다. 아래 "쓸 수 없는 데이터"입니다.
@@ -350,7 +350,7 @@ matrix.source(id);            // 기록된 출처
 - 문제의 순서는 분류, 출처, 이름순(이름이 같으면 글자순)의 규칙 파일에서 나온 파일의 문제, 그다음 겹치는 ID(계좌, 상품, 항목, 세목, 출처, 규칙의 차례, 한 종류 안에서는 ID순), 그다음 분류에 없는 세목(규칙 ID순, TypeScript 엔진과 같음), 그다음 계산할 수 없는 비율(규칙 ID순), 그다음 비율의 합이 넘는 칸(계좌, 상품, 항목의 ID순, 상품이 없는 칸이 먼저)입니다. 규칙 파일을 넘기는 순서와 상관없이 같습니다.
 - 문제가 있는 파일은 그 뒤의 검사에 아무것도 내지 않습니다. 그 파일의 ID는 겹침을 셀 때 빠지고, 분류를 읽지 못하면 세목은 견주지 않습니다. 그래서 한 파일의 문제 때문에 엉뚱한 두 번째 문제가 따라 생기지 않습니다. 읽을 수 있는 파일끼리의 겹침은 다른 파일의 문제와 함께 알립니다.
 - 나머지는 스키마와 `tools/check-dataset.mjs`가 이미 검사합니다. 엔진이 되풀이하면 두 곳의 규칙이 어긋납니다.
-- `DataError`는 `std::error::Error`이고, 문제마다 `입력: 내용` 한 줄로 보입니다. 겹치는 ID는 그 ID가 나온 입력들을 쉼표로 이어 앞에 둡니다(`a.json, b.json: rule id shared appears more than once`). JS에서의 모양(`name`, `problems`, `code`)은 #116에서 정합니다.
+- `DataError`는 `std::error::Error`이고, 문제마다 `입력: 내용` 한 줄로 보입니다. 겹치는 ID는 그 ID가 나온 입력들을 쉼표로 이어 앞에 둡니다(`a.json, b.json: rule id shared appears more than once`). JS에서의 모양은 아래 "wasm 패키지"의 "오류"입니다.
 
 `Matrix::new`가 돌아오면 아래가 참입니다.
 
@@ -405,7 +405,7 @@ let result = matrix.cell(&CellQuery {
 - 항목이 없으면 상품이 항목에 맞는지는 따지지 않고, 준 상품이 있는지만 따집니다.
 - 계좌 단위 항목에 상품을 주면 `ProductNotAllowed`만 알리고, 그 상품이 있는지는 따지지 않습니다.
 - 고르기(`select`)는 `ValidCell`만 받으므로 검사를 거치지 않은 질의가 닿을 수 없습니다. `ValidCell`은 검사를 거친 `Day`와 `Target`으로만 만듭니다. `Day`는 `Day::parse`와 `Day::check`가, 계좌와 상품과 항목을 담은 `Target`은 `Target::check`가 만듭니다. 칸 조회와 두 날짜 비교가 이 두 검사를 함께 씁니다.
-- `QueryError`는 `std::error::Error`이고, 문제마다 한 줄로 보입니다. 글은 TypeScript 엔진의 `message`와 같습니다. 따옴표 안의 값은 `JSON.stringify`처럼 JSON 문자열로 적습니다. JS에서의 모양(`name`, `problems`, `code`)은 #116에서 정합니다.
+- `QueryError`는 `std::error::Error`이고, 문제마다 한 줄로 보입니다. 글은 TypeScript 엔진의 `message`와 같습니다. 따옴표 안의 값은 `JSON.stringify`처럼 JSON 문자열로 적습니다. JS에서의 모양은 아래 "wasm 패키지"의 "오류"입니다.
 - 규칙의 계좌와 상품은 검사하지 않습니다. 데이터의 참조가 있는지는 `tools/check-dataset.mjs`의 몫입니다.
 
 ## 두 날짜 비교
@@ -483,7 +483,7 @@ let value = cell_value(&matrix, &cell_query, Some(situation))?;
 Situation::selectable(); // 화면에서 고를 수 있는 상황
 ```
 
-- `situation`은 문자열이 아니라 `Situation`으로 받습니다. 고를 수 없는 상황은 `Situation::parse`가 `UnselectableSituation`으로 알리므로, 계산에는 고를 수 있는 상황만 닿습니다. 데이터의 `situation`에 있어도 화면에서 고를 수 없는 값(`non_annuity_withdrawal`)은 같은 오류입니다. 칸 조회의 잘못된 입력은 그대로 `QueryError`입니다. 두 오류를 JS에서 함께 알리는 모양은 #116에서 정합니다.
+- `situation`은 문자열이 아니라 `Situation`으로 받습니다. 고를 수 없는 상황은 `Situation::parse`가 `UnselectableSituation`으로 알리므로, 계산에는 고를 수 있는 상황만 닿습니다. 데이터의 `situation`에 있어도 화면에서 고를 수 없는 값(`non_annuity_withdrawal`)은 같은 오류입니다. 칸 조회의 잘못된 입력은 그대로 `QueryError`입니다. 두 오류를 JS에서 함께 알리는 모양은 값 하나를 바인딩하는 #121에서 정합니다.
 - 결과 `CellValue`는 `Blank`와 `Shown` 가운데 하나입니다. 각주와 `pending`은 `Shown`에만 있으므로 빈칸에 붙을 수 없습니다. `kind()`, `text()`, `footnotes()`, `pending()`으로 읽고, `serde::Serialize`로 계약 사례와 같은 키를 냅니다. 없는 키는 적지 않습니다.
 - `cell_value`는 `Result<CellValue, QueryError>`를 돌려줍니다. 모든 칸이 값 하나를 가집니다. `tests/dataset.rs`가 실제 데이터의 모든 칸을 규칙이 시작하거나 끝나는 날마다, 상황과 정부안 포함 여부를 바꿔 가며 조회합니다. 빈칸은 칸 조회만 읽어 1번부터 5번까지 남는 건이 모두 미확인인 칸이어야 하고, 나머지 칸은 글자가 있어야 합니다.
 - 8번에서 칸에 보이는 것은 `Kind`입니다. 상태는 `Kind::State(ShownState)`로 담고, 상태의 `kind`와 한 마디는 `ShownState`의 `match` 한 곳에서 정합니다. 상태를 더하면 그곳을 고치기 전에는 컴파일되지 않습니다. 1번의 거래 불가도 `ShownState::Ineligible`을 씁니다.
@@ -657,6 +657,75 @@ model.axes();                          // 틀이 있을 때 계좌, 상품, 항�
 - `tests/cube_data.rs`가 실제 데이터에서 칸의 수와 자리가 겹치지 않음을, 고를 수 있는 모든 단면에서 빠진 칸이 있고 자리가 겹치지 않으며 틀이 전체 큐브와 같음을 확인합니다.
 - 선택(#119)은 아직 없습니다.
 
+## wasm 패키지
+
+이슈 [#116](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/116)에서 `matrix-wasm` crate를 만들었습니다. 데이터를 받아 합치고 칸 조회를 부르는 데까지입니다. 묶음의 모양은 [RUST_PACKAGE.md](RUST_PACKAGE.md)를 따릅니다.
+
+```js
+import init, { Matrix } from '@gzupark/matrix-engine-rust/query';
+await init();
+const matrix = new Matrix({ taxonomy, sources, rules: { 'rules/isa.json': isaText } });
+const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' });
+```
+
+| 이름 | 받는 것 | 돌려주는 것 | 던지는 것 |
+|---|---|---|---|
+| `new Matrix(dataset)` | `Dataset`. `taxonomy`, `sources`는 글자, `rules`는 이름을 키로 한 글자 | `Matrix` | `DataError`, 모양이 틀리면 `QueryError` |
+| `matrix.cell(query)` | `CellQuery`. `date`, `account`, `metric`, 그리고 있을 수 있는 `product`, `include_pending`, `include_unverified` | `CellResult`. 계약 사례의 `expected`와 같은 모양 | `QueryError` |
+
+- 키의 이름은 계약 사례의 `query`와 같습니다. `include_pending`처럼 밑줄로 씁니다. 결과의 키(`rule_id`)와 맞춥니다.
+- 규칙 파일은 `rules` 객체의 키 순서대로 읽습니다. 이름은 문제를 알릴 때만 씁니다.
+- `cube` feature가 생기기 전(#117)이므로 빌드는 조회만 있는 하나입니다. `.`과 `./query`가 같은 빌드입니다.
+
+### 질의의 모양
+
+- 받는 값을 `js_sys`로 직접 읽습니다(`src/argument.rs`). 키마다 타입을 보고, 틀린 키를 모두 모아 `invalid_argument` 문제로 알립니다. 모양이 틀리면 뜻(없는 ID, 날짜)은 검사하지 않습니다.
+- `undefined`는 없는 값입니다. `null`은 없는 값이 아니라 타입이 틀린 값입니다. TypeScript 엔진과 같습니다.
+- 문제의 순서는 `date`, `account`, `metric`, `product`, `include_pending`, `include_unverified`입니다. 객체가 아니면 `key`가 `query`(생성자는 `dataset`)인 문제 하나입니다.
+- `expected`는 `string`, `boolean`, `object`, `object of strings` 가운데 하나입니다. 글은 TypeScript 엔진과 같은 `<key> must be a <expected>`이고, 모음으로 시작하는 말 앞에는 `an`을 씁니다.
+- 처음에는 `serde-wasm-bindgen`으로 읽으려 했으나, 첫 틀린 키에서 멈추고 오류가 `QueryError`가 아니어서 직접 읽었습니다.
+
+### 오류
+
+- `DataError`와 `QueryError`는 `js_sys::Error`에 `name`과 `problems`를 넣은 진짜 `Error`입니다. 쓰는 쪽은 `name`으로 가립니다.
+- 문제는 `{ code, ...필드, message }`입니다. `code`는 Rust 열거형의 이름을 밑줄로 쓴 것이고, `message`는 Rust의 `Display`와 같은 한 줄입니다. `Error`의 `message`는 문제의 `message`를 줄바꿈으로 이은 것입니다.
+
+| 오류 | `code` | 필드 |
+|---|---|---|
+| `DataError` | `invalid_json`, `unsupported_version` | `input` |
+| | `malformed_file` | `input`, 있으면 `key`, `index` |
+| | `duplicate_id` | `kind`, `id`, `inputs` |
+| | `unknown_component` | `input`, `rule`, `component` |
+| | `unsupported_rate` | `input`, `rule` |
+| | `unsupported_rate_sum` | `account`, 있으면 `product`, `metric` |
+| `QueryError` | `invalid_date` | `key`, `date` |
+| | `unknown_id` | `kind`, `id` |
+| | `product_not_allowed` | `metric`, `product` |
+| | `product_required` | `metric` |
+| | `invalid_argument` | `key`, `expected` |
+
+- 문제를 JS의 모양으로 바꾸는 것은 `matrix-wasm`의 `src/error.rs`입니다. `matrix-query`의 오류 타입은 바뀌지 않았습니다.
+- TypeScript 엔진의 `DataError`는 문제가 나온 곳을 `origin`으로 적지만 이 엔진은 `input`으로 적습니다. QUERY.md가 오류의 모양을 엔진마다 정하게 했습니다.
+
+### TypeScript 타입
+
+- `matrix-query`의 feature `ts`가 `CellResult`와 `Entry`에 `ts_rs::TS`를 derive합니다. `matrix-wasm`은 그 feature를 켜고, 입력(`Dataset`, `CellQuery`)과 문제(`DataProblem`, `QueryProblem`)를 자기 타입에서 만듭니다.
+- 선언은 `crates/wasm/src/types.d.ts`에 커밋하고 `typescript_custom_section`으로 패키지의 `.d.ts`에 넣습니다. `src/types.rs`의 테스트가 커밋된 파일과 Rust 타입이 만드는 선언을 견주고, 다르면 실패합니다.
+- `DataError`와 `QueryError`는 `Error`를 넓힌 인터페이스로 그 파일에 적습니다. 두 인터페이스는 Rust 타입에서 만들 수 없어 그 테스트 안에 글로 둡니다.
+- 생성자와 `cell`의 인자와 결과에 `unchecked_param_type`, `unchecked_return_type`으로 타입의 이름을 붙입니다. `test/types.test.mjs`가 패키지의 `.d.ts`에 `any`가 없음을 확인합니다. wasm-bindgen이 `init()`의 결과로 적는 `InitOutput`은 wasm의 날 내보내기이고 `any`를 담으므로 이 검사에서 뺍니다.
+- `Entry`의 `value`는 기록된 그대로의 JSON이라 `JsonValue`로 적힙니다. 값의 종류마다 타입을 나누는 일은 하지 않았습니다.
+
+### 금액의 범위
+
+- 금액은 JS의 숫자로 나갑니다. `serde-wasm-bindgen`의 JSON 호환 모드는 `2^53 - 1`보다 큰 정수를 JS 숫자로 바꾸지 못해 오류를 냈고, `u64`보다 큰 수는 `serde_json`이 부동소수로 읽어 값이 바뀌었습니다.
+- 그래서 규칙 스키마(`schemas/rules.schema.json`)의 금액에 `maximum`을 `Number.MAX_SAFE_INTEGER`로 두었습니다. 저장소의 데이터와 패키지의 `./data`는 이 범위 안입니다. 패키지 밖의 데이터는 받치지 않습니다([RUST_PACKAGE.md](RUST_PACKAGE.md) "엔진 버전과 데이터의 짝").
+
+### 테스트
+
+- `test/`의 JS 테스트는 `scripts/build-package.mjs`가 만든 `target/package`를 `test/node_modules/@gzupark/matrix-engine-rust`로 이어 패키지의 이름으로만 가져옵니다. 묶음의 안쪽 파일을 경로로 가져오지 않습니다.
+- `cell.test.mjs`는 `tests/contract/data`를 넘겨 `cases.json`의 `cell` 사례를 모두 견줍니다. `errors.test.mjs`, `problems.test.mjs`, `arguments.test.mjs`가 오류의 이름과 문제를, `copies.test.mjs`가 받은 값과 넘긴 값을 바꿔도 답이 그대로임을, `types.test.mjs`가 선언을 확인합니다.
+- Node에서는 `initSync`에 wasm의 바이트를 넘겨 띄웁니다.
+
 ## 도구
 
 | 항목 | 결정 |
@@ -674,13 +743,15 @@ model.axes();                          // 틀이 있을 때 계좌, 상품, 항�
 | 하는 일 | 명령 |
 |---|---|
 | 전체 검사 | 루트에서 `pnpm test`. 데이터 검사, pnpm 패키지, Rust 검사의 차례 |
-| Rust 엔진만 검사 | 루트에서 `pnpm run test:rust`. `engines/rust`에서 `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`를 차례로 실행 |
+| Rust 엔진만 검사 | 루트에서 `pnpm run test:rust`. `engines/rust`에서 `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, `node scripts/build-package.mjs`, `node --test "test/**/*.test.mjs"`를 차례로 실행 |
+| wasm 패키지 빌드 | `engines/rust`에서 `node scripts/build-package.mjs`. 결과는 `target/package`. wasm-pack은 루트의 `pnpm install`이 설치함 |
+| 선언 파일 다시 만들기 | `engines/rust`에서 `UPDATE_TYPES=1 cargo test -p matrix-wasm --lib` |
 
 - 명령은 `engines/rust` 안에서 실행합니다. rustup은 지금 디렉터리에서 `rust-toolchain.toml`을 찾으므로, 루트에서 `--manifest-path`로 부르면 고정한 버전을 쓰지 않습니다.
 - `rust-toolchain.toml`의 버전이 없으면 `engines/rust`에서 `rustup toolchain install`이 그 버전을 설치합니다. CI도 같은 명령을 쓰고, `Swatinem/rust-cache`로 `engines/rust`의 빌드 결과를 캐시합니다.
 - `--locked`는 `Cargo.lock`과 `Cargo.toml`이 어긋나면 실패합니다. `Cargo.lock`은 커밋합니다.
 
-wasm은 wasm-pack으로 묶고 wasm-pack이 wasm-opt를 돌립니다. 빌드 대상, 배포 빌드의 설정, 묶음의 모양은 [RUST_PACKAGE.md](RUST_PACKAGE.md)에 있고, 묶는 명령은 #116에서 만듭니다.
+wasm은 wasm-pack으로 묶고 wasm-pack이 wasm-opt를 돌립니다. 빌드 대상, 배포 빌드의 설정, 묶음의 모양은 [RUST_PACKAGE.md](RUST_PACKAGE.md)에 있고, 묶는 명령은 아래 "명령"의 표에 있습니다.
 
 ### 소수
 
@@ -785,4 +856,3 @@ TypeScript 엔진을 가리키는 규칙은 Cargo의 의존만 봅니다. 소스
 - API의 이름과 인자. 각 기능 이슈
 - 렌더러로 무엇을 쓸지와 `matrix-render` 안의 구조. 이슈 #124
 - 비율 자릿수의 한도. 이슈 #104
-- 금액을 JS에 숫자로 내보내는 방법, 오류를 가리는 방법, `null`을 없는 값으로 볼지. 이슈 #116
