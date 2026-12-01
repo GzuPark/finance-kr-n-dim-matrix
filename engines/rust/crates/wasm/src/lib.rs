@@ -1,5 +1,6 @@
 mod argument;
 mod error;
+mod number;
 mod types;
 
 use matrix_query::{CellQuery, DatasetText};
@@ -27,7 +28,8 @@ impl Matrix {
         #[wasm_bindgen(unchecked_param_type = "Dataset")] dataset: JsValue,
     ) -> Result<Matrix, JsValue> {
         let dataset = read_dataset(&dataset).map_err(|invalid| error::invalid(&invalid))?;
-        let inner = matrix_query::Matrix::new(&DatasetText {
+        let numbers = number::unsupported_numbers(&dataset.rules);
+        let merged = matrix_query::Matrix::new(&DatasetText {
             taxonomy: &dataset.taxonomy,
             sources: &dataset.sources,
             rules: dataset
@@ -35,9 +37,12 @@ impl Matrix {
                 .iter()
                 .map(|(name, text)| (name.as_str(), text.as_str()))
                 .collect(),
-        })
-        .map_err(|error| error::data_error(&error))?;
-        Ok(Matrix { inner })
+        });
+        match merged {
+            Ok(inner) if numbers.is_empty() => Ok(Matrix { inner }),
+            Ok(_) => Err(error::data_error(&[], &numbers)),
+            Err(error) => Err(error::data_error(error.problems(), &numbers)),
+        }
     }
 
     /// The entries that answer one cell, as QUERY.md "칸 조회" gives them.
