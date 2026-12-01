@@ -25,6 +25,10 @@ pub struct EngineState {
     #[serde(rename = "autoRotate")]
     #[cfg_attr(feature = "ts", ts(rename = "autoRotate"))]
     auto_rotate: bool,
+    /// Named as the TypeScript engine names it in JS.
+    #[serde(rename = "frontLocked")]
+    #[cfg_attr(feature = "ts", ts(rename = "frontLocked"))]
+    front_locked: bool,
 }
 
 impl EngineState {
@@ -51,6 +55,12 @@ impl EngineState {
     /// Whether the cube turns by itself. Off at first.
     pub fn auto_rotate(&self) -> bool {
         self.auto_rotate
+    }
+
+    /// Whether a drag leaves the head-on view faced. Locked at first.
+    /// DISPLAY.md "단면 분리".
+    pub fn front_locked(&self) -> bool {
+        self.front_locked
     }
 }
 
@@ -80,6 +90,7 @@ impl Engine {
             view: CubeView::Full,
             selection: None,
             auto_rotate: false,
+            front_locked: true,
         };
         Ok(Engine {
             matrix,
@@ -141,6 +152,17 @@ impl Engine {
         Outcome::Changed
     }
 
+    /// Locks turning the head-on view, or unlocks it. Like auto rotate, it
+    /// changes the scene only, and stays through changes of view.
+    pub fn set_front_locked(&mut self, on: bool) -> Outcome {
+        if on == self.state.front_locked {
+            return Outcome::Unchanged;
+        }
+        self.state.front_locked = on;
+        self.draw();
+        Outcome::Changed
+    }
+
     /// Steps out of the front into its slice, and out of a slice into the
     /// whole cube. In the whole cube it is unchanged.
     pub fn back(&mut self) -> Result<Outcome, SliceError> {
@@ -198,6 +220,7 @@ impl Engine {
             scene.apply(SceneInput {
                 model: &self.model,
                 auto_rotate: self.state.auto_rotate,
+                front_locked: self.state.front_locked,
             });
         }
     }

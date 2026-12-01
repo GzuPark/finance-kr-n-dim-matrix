@@ -18,7 +18,11 @@ selection?: CellRef,
 /**
  * Named as the TypeScript engine names it in JS.
  */
-autoRotate: boolean, };
+autoRotate: boolean, 
+/**
+ * Named as the TypeScript engine names it in JS.
+ */
+frontLocked: boolean, };
 
 export type CubeView = { "mode": "full" } | { "mode": "slice" } & SliceRef | { "mode": "front" } & SliceRef;
 
