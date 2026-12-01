@@ -1,6 +1,6 @@
 mod support;
 
-use matrix_query::{Matrix, Member, Scope};
+use matrix_query::{IdKind, Matrix, Member, QueryProblem, Scope};
 use serde_json::Value;
 
 const DATASETS: [&str; 2] = ["tests/contract/data", "data"];
@@ -15,7 +15,7 @@ fn every_rule_is_read_by_its_id_as_recorded() {
         assert!(!recorded.is_empty());
         for rule in &recorded {
             let id = rule.get("id").and_then(|id| id.as_str()).unwrap();
-            assert_eq!(matrix.rule(id), Some(rule), "{dir} {id}");
+            assert_eq!(matrix.rule(id).ok(), Some(rule), "{dir} {id}");
         }
     }
 }
@@ -98,7 +98,7 @@ fn every_source_is_read_by_its_id_as_recorded() {
         assert!(!recorded.is_empty());
         for source in &recorded {
             let id = source.get("id").and_then(|id| id.as_str()).unwrap();
-            assert_eq!(matrix.source(id), Some(source), "{dir} {id}");
+            assert_eq!(matrix.source(id).ok(), Some(source), "{dir} {id}");
         }
     }
 }
@@ -118,7 +118,7 @@ fn the_order_of_rule_files_does_not_change_the_result() {
             let other = Matrix::new(&input).unwrap();
             for rule in files.recorded_rules().unwrap() {
                 let id = rule.get("id").and_then(|id| id.as_str()).unwrap();
-                assert_eq!(other.rule(id), matrix.rule(id), "{dir} {id}");
+                assert_eq!(other.rule(id).ok(), matrix.rule(id).ok(), "{dir} {id}");
             }
             assert_eq!(axis_ids(&other), axis_ids(&matrix), "{dir}");
         }
@@ -187,4 +187,28 @@ fn a_rule_is_pending_exactly_when_it_is_proposed_or_passed() {
         pending,
         [Some(true), Some(true), Some(false), Some(false), None]
     );
+}
+
+#[test]
+fn an_unknown_rule_id_is_a_query_error_naming_it() {
+    let matrix = Matrix::new(&support::files(DATASETS[0]).unwrap().input()).unwrap();
+
+    let error = matrix.rule("nowhere").unwrap_err();
+
+    assert!(matches!(
+        error.problems(),
+        [QueryProblem::UnknownId { kind: IdKind::Rule, id }] if id == "nowhere"
+    ));
+}
+
+#[test]
+fn an_unknown_source_id_is_a_query_error_naming_it() {
+    let matrix = Matrix::new(&support::files(DATASETS[0]).unwrap().input()).unwrap();
+
+    let error = matrix.source("nowhere").unwrap_err();
+
+    assert!(matches!(
+        error.problems(),
+        [QueryProblem::UnknownId { kind: IdKind::Source, id }] if id == "nowhere"
+    ));
 }

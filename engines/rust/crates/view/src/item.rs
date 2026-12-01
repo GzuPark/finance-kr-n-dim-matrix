@@ -74,7 +74,7 @@ impl<'m> Item<'m> {
     /// Reads the entry, and its rule through `Matrix::rule`. A state or a
     /// value the schema does not allow reads as unknown.
     pub(crate) fn read(matrix: &'m Matrix, entry: &'m Entry) -> Item<'m> {
-        let rule = matrix.rule(entry.rule_id());
+        let rule = matrix.rule(entry.rule_id()).ok();
         Item {
             component: entry.component().and_then(|id| {
                 matrix

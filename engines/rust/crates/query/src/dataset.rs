@@ -5,7 +5,7 @@ use serde_json::{Map, Value};
 use crate::cell::{CellQuery, CellResult, ValidCell, has_own_rule, resolve, select};
 use crate::decimal::{Decimal, RateSum};
 use crate::diff::{self, DiffQuery, DiffResult};
-use crate::error::{DataError, DataProblem, IdKind, Place, QueryError};
+use crate::error::{DataError, DataProblem, IdKind, Place, QueryError, QueryProblem};
 use crate::grid::{self, GridQuery, GridResult, RuledMetricsQuery};
 use crate::rule::Rule;
 use crate::taxonomy::{Member, Metric, Taxonomy};
@@ -103,12 +103,14 @@ impl Matrix {
         &self.taxonomy
     }
 
-    /// The rule with this ID, as recorded in its file.
-    pub fn rule(&self, id: &str) -> Option<&Value> {
+    /// The rule with this ID, as recorded in its file. An ID no file has is
+    /// a `QueryError`.
+    pub fn rule(&self, id: &str) -> Result<&Value, QueryError> {
         self.rule_index
             .get(id)
             .and_then(|index| self.rules.get(*index))
             .map(|rule| &rule.recorded)
+            .ok_or_else(|| unknown(IdKind::Rule, id))
     }
 
     /// Whether the rule with this ID is a proposal or a passed bill, as
@@ -120,9 +122,12 @@ impl Matrix {
             .map(|rule| rule.pending)
     }
 
-    /// The source with this ID, as recorded in the sources file.
-    pub fn source(&self, id: &str) -> Option<&Value> {
-        self.sources.get(id)
+    /// The source with this ID, as recorded in the sources file. An ID the
+    /// file lacks is a `QueryError`.
+    pub fn source(&self, id: &str) -> Result<&Value, QueryError> {
+        self.sources
+            .get(id)
+            .ok_or_else(|| unknown(IdKind::Source, id))
     }
 
     /// The rules that apply to one cell, as `docs/data/QUERY.md` selects them.
@@ -421,4 +426,11 @@ fn malformed(input: &str, place: Place) -> DataProblem {
 /// check do, so `1.0` and values that round to 1 are version 1.
 fn is_one(version: &Value) -> bool {
     version.as_f64() == Some(1.0)
+}
+
+fn unknown(kind: IdKind, id: &str) -> QueryError {
+    QueryError::new(vec![QueryProblem::UnknownId {
+        kind,
+        id: id.to_owned(),
+    }])
 }
