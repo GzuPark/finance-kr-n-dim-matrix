@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use matrix_query::{CellQuery, Matrix, QueryError};
 use serde::Serialize;
-use serde::ser::{SerializeMap, Serializer};
+use serde::ser::Serializer;
 
 use crate::cell_value::{CellValue, cell_value};
 use crate::situation::Situation;
@@ -110,33 +110,30 @@ pub(crate) fn number(values: Vec<CellValue>) -> Table {
     Table { cells, footnotes }
 }
 
-/// The shape `MarkedCell` serializes to, for its TypeScript declaration.
-#[cfg(feature = "ts")]
-#[derive(ts_rs::TS)]
-#[ts(rename = "MarkedCell")]
-#[allow(dead_code, reason = "only its declaration is used")]
-pub struct MarkedCellShape {
-    kind: String,
-    text: String,
-    #[ts(optional)]
+/// What a `MarkedCell` serializes to: the keys of the `display_table`
+/// contract cases. A key that does not apply is absent. Serializing through
+/// this one type keeps the TypeScript declaration and the output alike.
+#[derive(Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "MarkedCell"))]
+pub struct MarkedCellShape<'a> {
+    kind: &'a str,
+    text: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pending: Option<bool>,
-    #[ts(optional)]
-    marks: Option<Vec<usize>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    marks: Option<&'a [usize]>,
 }
 
 impl Serialize for MarkedCell {
-    /// The keys of the `display_table` contract cases. A key that does not
-    /// apply is absent.
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut map = serializer.serialize_map(None)?;
-        map.serialize_entry("kind", self.value.kind())?;
-        map.serialize_entry("text", self.value.text())?;
-        if self.value.pending() {
-            map.serialize_entry("pending", &true)?;
+        MarkedCellShape {
+            kind: self.value.kind(),
+            text: self.value.text(),
+            pending: self.value.pending().then_some(true),
+            marks: (!self.marks.is_empty()).then_some(self.marks.as_slice()),
         }
-        if !self.marks.is_empty() {
-            map.serialize_entry("marks", &self.marks)?;
-        }
-        map.end()
+        .serialize(serializer)
     }
 }

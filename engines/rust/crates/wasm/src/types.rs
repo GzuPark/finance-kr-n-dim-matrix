@@ -95,7 +95,7 @@ export interface QueryError extends Error {
             matrix_view::Header::decl(&config),
             matrix_view::Frame::decl(&config),
             matrix_view::Axis::decl(&config),
-            matrix_view::MarkedCellShape::decl(&config),
+            matrix_view::MarkedCellShape::<'static>::decl(&config),
         ];
         types
             .iter()

@@ -278,7 +278,7 @@ pub struct CubeCell {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[cfg_attr(
         feature = "ts",
-        ts(optional, as = "Option<crate::table::MarkedCellShape>")
+        ts(optional, as = "Option<crate::table::MarkedCellShape<'static>>")
     )]
     label: Option<MarkedCell>,
 }
