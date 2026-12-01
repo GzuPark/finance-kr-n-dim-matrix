@@ -245,7 +245,7 @@ engine.select(None)?;         // 지우기
 - `select`는 다음 상태의 `selection`만 바꿔 `commit`합니다. 고를 수 없는 칸은 오류이고 아무것도 바뀌지 않습니다. 같은 칸이나, 선택이 없을 때의 `None`은 `Unchanged`입니다.
 - 계좌나 보기를 바꾸는 변경은 `settle`을 거칩니다. `commit`이 거절하면 그 변경이 바꾸려던 것이 아닌 것을 내려놓고 다시 `commit`합니다. 계좌 변경에서 보기가 성립하지 않으면 전체 보기로 돌아가고, 계좌나 보기의 변경에서 선택을 더 고를 수 없으면 지웁니다. 바꾸려던 보기가 성립하지 않으면 오류입니다. 실패한 `commit`은 아무것도 바꾸지 않으므로 `Outcome`과 그림은 하나입니다. 무엇을 바꾸려던 변경인지는 `Asked`가 담습니다.
 - TypeScript 엔진은 고를 수 없는 칸을 화면 모델에서 조용히 무시하고 엔진이 오류로 알립니다. 이 엔진은 모델을 만드는 `cube`가 오류를 냅니다. 고를 수 있는지를 정하는 곳이 모델 하나이기 때문입니다.
-- JS에서의 오류도 두 엔진이 다릅니다. 이 엔진은 `code`가 `not_selectable`이고 칸의 `account`, `product`, `metric`을 담습니다. TypeScript 엔진은 `invalid_argument`(`key`가 `selection`, `expected`가 `selection`)입니다. 큐브에 없는 단면을 이 엔진은 `not_in_cube`로, TypeScript 엔진은 `unknown_id`로 알리는 것과 같은 차이이므로 그 차이와 함께 맞춥니다.
+- JS에서의 오류는 두 엔진이 같습니다(#121). 고를 수 없는 칸은 `not_selectable`이고 칸의 `account`, 있으면 `product`, `metric`을 담습니다. 모양이 틀린 칸은 `key`가 `cell`, `expected`가 `CellRef`인 `invalid_argument`이고, `null`과 `undefined`는 선택을 지웁니다.
 - 테스트는 `tests/selection.rs`가 고르기, 지우기, 거절, 계좌와 보기 변경 때 지워지는 경우와 남는 경우를, `tests/scene.rs`가 선택이 지워져도 그림이 한 번 넘어가는 것을 확인합니다.
 
 ## JS와 맞닿는 경계
@@ -346,7 +346,7 @@ engine.dispose();
 
 ### 조회만 쓰는 빌드
 
-`matrix-wasm`에 기본으로 켜진 feature `cube`를 둡니다. `cube`가 `matrix-engine`, `matrix-render`, `web-sys`와 `Engine` 클래스를 켭니다. 끄고 빌드하면 `Matrix`와 오류만 있는 wasm이 나옵니다. 3D 없이 표만 보이는 쪽이 렌더러를 받지 않게 하려는 것입니다.
+`matrix-wasm`에 기본으로 켜진 feature `cube`를 둡니다. `cube`가 `matrix-engine`, `matrix-render`, `web-sys`와 `Engine` 클래스를 켭니다. 끄고 빌드하면 `Matrix`와 오류만 있는 wasm이 나옵니다. 3D 없이 표만 보이는 쪽이 렌더러를 받지 않게 하려는 것입니다. 2D 표에 필요한 값(값 하나, 표의 각주 번호, 단면의 값, 상황의 목록)은 `Matrix`의 메서드이고 두 빌드에 모두 있습니다. 그래서 `matrix-view`는 #121부터 `cube`와 상관없이 늘 들어갑니다.
 
 - `cube`는 엔진의 바인딩을 처음 만든 #117에서 생겼습니다. 지금은 `matrix-engine`과 `Engine` 클래스를 켜고, `matrix-render`와 `web-sys`는 렌더러를 붙이는 이슈에서 더합니다. `pnpm test`가 두 빌드를 모두 빌드하고 테스트합니다.
 - 두 빌드를 한 패키지의 두 진입점(`.`과 `./query`)으로 담습니다([RUST_PACKAGE.md](RUST_PACKAGE.md) "조회만 쓰는 진입점").
@@ -527,7 +527,7 @@ let value = cell_value(&matrix, &cell_query, Some(situation))?;
 Situation::selectable(); // 화면에서 고를 수 있는 상황
 ```
 
-- `situation`은 문자열이 아니라 `Situation`으로 받습니다. 고를 수 없는 상황은 `Situation::parse`가 `UnselectableSituation`으로 알리므로, 계산에는 고를 수 있는 상황만 닿습니다. 데이터의 `situation`에 있어도 화면에서 고를 수 없는 값(`non_annuity_withdrawal`)은 같은 오류입니다. 칸 조회의 잘못된 입력은 그대로 `QueryError`입니다. 두 오류를 JS에서 함께 알리는 모양은 값 하나를 바인딩하는 #121에서 정합니다.
+- `situation`은 문자열이 아니라 `Situation`으로 받습니다. 고를 수 없는 상황은 `Situation::parse`가 `UnselectableSituation`으로 알리므로, 계산에는 고를 수 있는 상황만 닿습니다. 데이터의 `situation`에 있어도 화면에서 고를 수 없는 값(`non_annuity_withdrawal`)은 같은 오류입니다. 칸 조회의 잘못된 입력은 그대로 `QueryError`입니다. JS에서는 고를 수 없는 상황이 `key`가 `situation`, `expected`가 `SelectableSituation`인 `invalid_argument`이고, 아래 "질의의 모양"의 규칙대로 칸 조회의 문제를 가립니다(#121).
 - 결과 `CellValue`는 `Blank`와 `Shown` 가운데 하나입니다. 각주와 `pending`은 `Shown`에만 있으므로 빈칸에 붙을 수 없습니다. `kind()`, `text()`, `footnotes()`, `pending()`으로 읽고, `serde::Serialize`로 계약 사례와 같은 키를 냅니다. 없는 키는 적지 않습니다.
 - `cell_value`는 `Result<CellValue, QueryError>`를 돌려줍니다. 모든 칸이 값 하나를 가집니다. `tests/dataset.rs`가 실제 데이터의 모든 칸을 규칙이 시작하거나 끝나는 날마다, 상황과 정부안 포함 여부를 바꿔 가며 조회합니다. 빈칸은 칸 조회만 읽어 1번부터 5번까지 남는 건이 모두 미확인인 칸이어야 하고, 나머지 칸은 글자가 있어야 합니다.
 - 8번에서 칸에 보이는 것은 `Kind`입니다. 상태는 `Kind::State(ShownState)`로 담고, 상태의 `kind`와 한 마디는 `ShownState`의 `match` 한 곳에서 정합니다. 상태를 더하면 그곳을 고치기 전에는 컴파일되지 않습니다. 1번의 거래 불가도 `ShownState::Ineligible`을 씁니다.
@@ -596,7 +596,7 @@ let shown = slice(&matrix, &SliceQuery {
 - 계좌는 넣은 계좌, 상품은 분류의 모든 상품, 항목은 넣은 계좌 전체를 보고 `ruled_metrics`가 남기는 항목입니다(#103). 모두 분류의 순서입니다. 계좌 단면도 그 계좌 하나가 아니라 넣은 계좌 전체로 항목을 정하므로, 큐브와 같은 열을 가집니다. 행이나 열이 없는 표는 만들지 않습니다.
 - 읽는 순서는 `combination`의 행을 위에서 아래로 한 행씩, 그다음 `account`입니다. DISPLAY.md의 정면 보기와 같습니다. 칸의 값은 `grid`가 이미 조회한 칸의 답에 `cell_value`와 같은 계산(`value_of`)을 적용해 얻고, 번호는 `table`과 같은 함수(`number`)로 이 순서대로 매깁니다. 칸마다 다시 조회하지 않으면서도 값은 값 하나 계산과, 번호는 #108의 표와 같습니다. `tests/slice_data.rs`가 실제 데이터의 고를 수 있는 모든 단면에서 이것과, 행과 열이 위 모양인지를 확인합니다.
 - 미검증 규칙은 넣지 않습니다. 큐브의 격자와 같습니다.
-- 넣은 계좌와 단면 ID의 검사는 `grid`에 맡깁니다. 날짜, 단면, 계좌의 `QueryError`가 `SliceError::Query`로 옵니다. 분류에 있지만 큐브에 없는 ID(넣지 않은 계좌, 규칙이 없는 항목, 남는 항목이 없을 때의 상품)는 `SliceError::NotInCube`입니다. 글은 TypeScript 엔진과 같은 `<축> "<ID>" is not in the cube`입니다. TypeScript 엔진은 분류에 없는 ID도 이 글로 알리지만, Rust는 `grid`의 검사를 그대로 써 `UnknownId`로 알립니다. 두 엔진의 JS에서의 모양은 #121에서 맞춥니다.
+- 날짜와 넣은 계좌의 검사는 `grid`에 맡깁니다. `cube`처럼 단면을 고정하지 않은 전체 격자를 읽고, 그 `QueryError`가 `SliceError::Query`로 먼저 옵니다. 그다음 단면이 큐브의 모양에 있는지 보고, 없으면 `SliceError::NotInCube`입니다. 분류에 없는 ID, 넣지 않은 계좌, 규칙이 없는 항목, 남는 항목이 없을 때의 상품이 모두 여기에 듭니다. 글은 `<축> "<ID>" is not in the cube`입니다. #121 전에는 단면을 고정한 격자를 읽어 분류에 없는 ID가 `UnknownId`였습니다. 두 엔진이 같은 오류를 내도록 바꿨고, 전체 격자를 읽는 만큼 조회가 늘어납니다.
 - 표의 행과 열을 바꾸는 일은 하지 않습니다. 예제의 표가 합니다.
 
 ## 큐브의 화면 모델
@@ -658,7 +658,7 @@ model.axes();                          // 틀이 있을 때 계좌, 상품, 항�
 
 - `sliceable().ids(axis)`가 축마다 단면이 성립하는 ID를 분류의 순서로 줍니다. 항목은 큐브의 항목 다음에 계좌 단위 항목이 옵니다. 넣지 않은 계좌, 규칙이 없어 뺀 항목, 큐브 항목이 하나도 없을 때의 상품은 없습니다.
 - 단면이 성립하는지는 `slice.rs`의 `Shape::has_slice` 한 곳이 정합니다. 단면의 값(`slice`)의 표를 만드는 계획이 비지 않는지를 보므로, 큐브의 목록, 큐브의 보기 검사, 단면의 값이 같은 판단을 씁니다. 예제와 엔진은 이 목록을 읽습니다.
-- 목록에 없는 단면으로 `cube`를 부르면 `SliceError::NotInCube`입니다. 분류에 없는 ID도 같습니다. `slice`나 `grid`를 부르기 전에 `has_slice`가 ID를 거르므로 `UnknownId`가 나오지 않습니다. 두 경우가 오류 하나로 오는 것은 TypeScript 엔진과 같지만, TypeScript 엔진은 그 오류를 `unknown_id` 코드의 `QueryError`로 냅니다. 두 엔진의 JS에서의 모양은 #121에서 맞춥니다.
+- 목록에 없는 단면으로 `cube`를 부르면 `SliceError::NotInCube`입니다. 분류에 없는 ID도 같습니다. `slice`나 `grid`를 부르기 전에 `has_slice`가 ID를 거르므로 `UnknownId`가 나오지 않습니다. JS에서는 두 엔진 모두 `axis`와 `id`를 담은 `not_in_cube`입니다(#121).
 
 ### 정면
 
@@ -720,11 +720,15 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 | `matrix.grid(query)` | `GridQuery`. `date`, 있을 수 있는 `accounts`(`string[]`), `slice`(`{ axis, id }`), `include_pending`, `include_unverified`(#120) | `GridResult`(`accounts`, `combination`, `account`). 칸마다 `cell`의 답 | `QueryError` |
 | `matrix.taxonomy` | 없음. 읽을 때마다 새 객체(#120) | `Taxonomy`. 네 축의 `id`, `name`과 항목의 `scope`, 파일의 순서 | 없음 |
 | `matrix.rule(id)`, `matrix.source(id)` | 문자열 ID(#120) | `Recorded`. 파일에 기록된 그대로 | 없는 ID는 `unknown_id`, 문자열이 아니면 `invalid_argument`(`key`가 `id`) |
+| `matrix.display(query)` | `DisplayQuery`. `cell`의 질의와 있을 수 있는 `situation`(#121) | `CellDisplay`. 계약 사례 `display`의 `expected`와 같은 모양 | `QueryError`. 고를 수 없는 상황은 `invalid_argument`(`expected`가 `SelectableSituation`) |
+| `matrix.displayTable(query)` | `TableQuery`. `date`, `cells`(`{ account, product?, metric }`의 목록), 있을 수 있는 `situation`, `include_pending`, `include_unverified`(#121) | `DisplayTable`. 계약 사례 `display_table`의 `expected`와 같은 모양 | `QueryError`. 잘못된 첫 칸의 문제. `cells`가 목록이 아니면 `invalid_argument`(`expected`가 `TableCell[]`) |
+| `matrix.slice(query)` | `SliceQuery`. `date`, 있을 수 있는 `accounts`, `include_pending`, `axis`, `id`, 있을 수 있는 `situation`(#121) | `Slice`. 엔진의 `slice()`와 같은 모양 | `QueryError`. 큐브에 없는 단면은 `not_in_cube`, 틀린 축은 `invalid_argument`(`key`가 `axis`, `expected`가 `Axis`) |
+| `matrix.situations` | 없음. 읽을 때마다 새 목록(#121) | `SelectableSituation[]` | 없음 |
 
 - 키의 이름은 계약 사례의 `query`와 같습니다. `include_pending`처럼 밑줄로 씁니다. 결과의 키(`rule_id`)와 맞춥니다.
 - `rules`는 평범한 객체(`{}`나 `Object.create(null)`)여야 합니다. 프로토타입이 `null`이거나 프로토타입의 프로토타입이 `null`인 객체로 보므로, iframe이나 Node의 `vm`처럼 다른 realm에서 만든 객체도 받습니다. `Map`이나 배열은 타입이 틀린 값입니다. 규칙 파일을 넘기는 순서는 결과와 문제의 순서를 바꾸지 않습니다(아래 "데이터를 합치는 방법"). 이름은 문제를 알릴 때만 씁니다.
 - `taxonomy`는 엔진이 읽는 키만 줍니다. TypeScript 엔진은 분류 파일의 다른 키(`note`, 상품의 `kind`, `listing`, `exposure`)도 주지만, 이 엔진의 `matrix-query`는 그 키를 읽지 않습니다. 필요해지면 그때 더합니다.
-- `grid`의 `slice`가 `{ axis, id }`가 아니거나 `axis`가 셋 가운데 하나가 아니면 `key`가 `slice`, `expected`가 `GridSlice`인 `invalid_argument`입니다. 이 엔진의 `expected`는 원시 타입이 아니면 선언의 타입 이름(`CubeView`, `CellRef`, `SelectableSituation`)을 씁니다. 쓰는 쪽이 선언에서 그 이름을 찾을 수 있기 때문입니다. TypeScript 엔진은 `expected`가 `slice`이고, 두 엔진의 차이는 #121에서 맞춥니다.
+- `grid`의 `slice`가 `{ axis, id }`가 아니거나 `axis`가 셋 가운데 하나가 아니면 `key`가 `slice`, `expected`가 `GridSlice`인 `invalid_argument`입니다. `expected`는 원시 타입이 아니면 선언의 타입 이름(`GridSlice`, `CubeView`, `CellRef`, `SelectableSituation`, `Axis`, `TableCell[]`)을 씁니다. 쓰는 쪽이 선언에서 그 이름을 찾을 수 있기 때문입니다. 두 엔진의 선언이 같은 이름을 쓰므로 TypeScript 엔진도 같은 값을 씁니다(#121).
 - `.`은 feature `cube`를 켠 빌드(`Engine`과 조회), `./query`는 끈 빌드(조회만)입니다. 빌드 스크립트가 두 번 빌드합니다.
 
 ### 질의의 모양
@@ -732,8 +736,9 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 - 받는 값을 `js_sys`로 직접 읽습니다(`src/argument.rs`). 키마다 타입을 보고, 틀린 키를 모두 모아 `invalid_argument` 문제로 알립니다. 모양이 틀리면 뜻(없는 ID, 날짜)은 검사하지 않습니다.
 - `undefined`는 없는 값입니다. `null`은 없는 값이 아니라 타입이 틀린 값입니다. TypeScript 엔진과 같습니다.
 - 문제의 순서는 `date`, `account`, `metric`, `product`, `include_pending`, `include_unverified`입니다. `grid`는 `date`, `include_pending`, `include_unverified`, `slice`, `accounts`입니다. 둘 다 TypeScript 엔진이 읽는 순서와 같습니다.
-- `grid`도 모양이 틀리면 `slice`와 `accounts`의 ID를 검사하지 않습니다. TypeScript 엔진은 플래그의 타입이 틀려도 ID를 검사해 `unknown_id`를 함께 알립니다. 이 엔진은 모든 질의에서 모양을 먼저 보고 뜻은 모양이 맞을 때만 보는 규칙 하나를 지킵니다. 두 엔진의 차이는 #121에서 맞춥니다. 객체가 아니면 `key`가 `query`(생성자는 `dataset`)인 문제 하나입니다.
-- `expected`는 `string`, `boolean`, `object`, `object of strings`, `string[]`, `GridSlice` 가운데 하나이고, 엔진의 메서드는 `function`, `CubeView`, `SelectableSituation`, `CellRef`도 씁니다. 글은 TypeScript 엔진과 같은 `<key> must be a <expected>`이고, 모음으로 시작하는 말 앞에는 `an`을 씁니다.
+- 타입이 틀린 키가 하나라도 있으면 그 `invalid_argument` 문제만 알립니다. 없는 ID, 날짜, 큐브에 없는 단면, 고를 수 없는 상황 같은 뜻의 문제는 모양이 맞을 때만 봅니다. 모든 질의에 같은 규칙이고, `grid`도 모양이 틀리면 `slice`와 `accounts`의 ID를 검사하지 않습니다. 타입이 틀린 값으로는 질의의 나머지를 뜻으로 읽을 수 없기 때문입니다. #121에서 TypeScript 엔진도 이 규칙을 따르게 했습니다. 그 전의 TypeScript 엔진은 뜻의 문제를 함께 알렸습니다.
+- 객체가 아니면 `key`가 `query`(생성자는 `dataset`)인 문제 하나입니다.
+- `expected`는 `string`, `boolean`, `object`, `object of strings`, `string[]`, `GridSlice`, `SelectableSituation`, `TableCell[]`, `Axis` 가운데 하나이고, 엔진의 메서드는 `function`, `CubeView`, `CellRef`도 씁니다. 글은 TypeScript 엔진과 같은 `<key> must be a <expected>`이고, 모음으로 시작하는 말 앞에는 `an`을 씁니다.
 - 처음에는 `serde-wasm-bindgen`으로 읽으려 했으나, 첫 틀린 키에서 멈추고 오류가 `QueryError`가 아니어서 직접 읽었습니다.
 - 읽다가 던지는 키(getter, Proxy)는 없는 값으로 보지 않고 타입이 틀린 값으로 알립니다. `rules`의 키를 읽는 `Object.entries`도 던지는 것을 잡습니다.
 
@@ -756,7 +761,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 | | `product_not_allowed` | `metric`, `product` |
 | | `product_required` | `metric` |
 | | `invalid_argument` | `key`, `expected` |
-| | `not_in_cube` | `axis`, `id`. 큐브에 없는 단면 |
+| | `not_in_cube` | `axis`, `id`. 큐브에 없는 단면. 분류에 없는 ID도 포함 |
 | | `not_selectable` | `account`, 있으면 `product`, `metric`. 고를 수 없는 칸 |
 | | `disposed` | 없음. 없앤 엔진을 부름 |
 
@@ -766,6 +771,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 ### TypeScript 타입
 
 - `matrix-query`의 feature `ts`가 `CellResult`, `Entry`, `DiffResult`, `GridResult`, `Taxonomy`와 그 안의 타입에 `ts_rs::TS`를 derive합니다. `DiffResult`의 `DiffStatus`와 `Change`의 `kind`, 항목의 `Scope`는 선언에서도 union입니다. `matrix-wasm`은 그 feature를 켜고, 입력(`Dataset`, `CellQuery`)과 문제(`DataProblem`, `QueryProblem`)를 자기 타입에서 만듭니다.
+- 값 하나(`CellDisplay`)와 표의 칸(`MarkedCell`)은 `kind`마다 있을 수 있는 키가 다릅니다. 빈칸(`blank`)은 `kind`와 빈 `text`만 가집니다. Rust의 `CellValue`와 `MarkedCell`은 손으로 직렬화하므로 ts-rs가 이 나뉨을 만들 수 없어, `DisplayKind`와 두 타입을 `src/types.rs`의 테스트 안에 글로 둡니다. `test/types.test.mjs`가 계약 사례의 모든 `kind`가 `DisplayKind`에 있는지 확인합니다(#121).
 - 선언은 `crates/wasm/src/types.d.ts`에 커밋하고 `typescript_custom_section`으로 패키지의 `.d.ts`에 넣습니다. `src/types.rs`의 테스트가 커밋된 파일과 Rust 타입이 만드는 선언을 견주고, 다르면 실패합니다.
 - `DataError`와 `QueryError`는 `Error`를 넓힌 인터페이스로 그 파일에 적습니다. 두 인터페이스는 Rust 타입에서 만들 수 없어 그 테스트 안에 글로 둡니다.
 - 생성자와 `cell`의 인자와 결과에 `unchecked_param_type`, `unchecked_return_type`으로 타입의 이름을 붙입니다. `test/types.test.mjs`가 패키지의 `.d.ts`에 `any`가 없음을 확인합니다. wasm-bindgen이 `init()`의 결과로 적는 `InitOutput`은 wasm의 날 내보내기이고 `any`를 담으므로 이 검사에서 뺍니다.
@@ -783,7 +789,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 ### 테스트
 
 - `test/`의 JS 테스트는 `scripts/build-package.mjs`가 만든 `target/package`를 `test/node_modules/@gzupark/matrix-engine-rust`로 이어 패키지의 이름으로만 가져옵니다. 묶음의 안쪽 파일을 경로로 가져오지 않습니다.
-- `cell.test.mjs`는 `tests/contract/data`를 넘겨 `cases.json`의 `cell` 사례를 모두 견줍니다. `diff.test.mjs`는 `diff` 사례를 모두 견주고, `grid.test.mjs`는 전체 조회의 칸마다 `cell`의 답과 같음과 단면, 계좌, 잘못된 입력을, `records.test.mjs`는 분류와 기록된 규칙, 출처를 확인합니다(#120). `errors.test.mjs`, `problems.test.mjs`, `arguments.test.mjs`가 오류의 이름과 문제를, `copies.test.mjs`가 받은 값과 넘긴 값을 바꿔도 답이 그대로임을, `types.test.mjs`가 선언을 확인합니다.
+- `cell.test.mjs`는 `tests/contract/data`를 넘겨 `cases.json`의 `cell` 사례를 모두 견줍니다. `diff.test.mjs`는 `diff` 사례를 모두 견주고, `grid.test.mjs`는 전체 조회의 칸마다 `cell`의 답과 같음과 단면, 계좌, 잘못된 입력을, `records.test.mjs`는 분류와 기록된 규칙, 출처를 확인합니다(#120). `display.test.mjs`는 `display`, `display_table` 사례를 모두 견주고 상황의 목록과 잘못된 입력을, `slice.test.mjs`는 단면의 칸이 `display`와 같음과 상황, 계좌, 잘못된 입력을 확인합니다(#121). `errors.test.mjs`, `problems.test.mjs`, `arguments.test.mjs`가 오류의 이름과 문제를, `copies.test.mjs`가 받은 값과 넘긴 값을 바꿔도 답이 그대로임을, `types.test.mjs`가 선언을 확인합니다.
 - Node에서는 `initSync`에 wasm의 바이트를 넘겨 띄웁니다.
 
 ## 엔진의 JS 바인딩
