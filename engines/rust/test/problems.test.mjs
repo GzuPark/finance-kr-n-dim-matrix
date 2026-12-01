@@ -1,0 +1,109 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Matrix } from '@gzupark/matrix-engine-rust/query';
+import { dataset } from './support.mjs';
+
+const valid = await dataset('tests/contract/data');
+
+/** A rule of `general` and `sample_limit` with `fields` on top. */
+const rule = (id, fields = {}) => ({
+  id,
+  accounts: ['general'],
+  metric: 'sample_limit',
+  state: 'unknown',
+  effective_from: '2020-01-01',
+  effective_to: null,
+  date_basis: 'trade_date',
+  legal_status: 'enacted',
+  review_status: 'verified',
+  ...fields,
+});
+
+const rulesFile = (rules) => JSON.stringify({ schema_version: 1, rules });
+
+const rate = (id, value, fields = {}) =>
+  rule(id, { state: 'value', value: { type: 'rate', rate: value, base: 'sale_proceeds' }, ...fields });
+
+/** The problems of merging `input`, each without its message. */
+function problems(input) {
+  try {
+    new Matrix(input);
+  } catch (error) {
+    return error.problems.map(({ message, ...fields }) => fields);
+  }
+  assert.fail('the data was merged');
+}
+
+test('a file of another schema version or of a bad shape names the file and the place', () => {
+  const input = {
+    ...valid,
+    taxonomy: JSON.stringify({ schema_version: 2 }),
+    sources: '[]',
+    rules: { 'a.json': rulesFile([{ note: 'no id' }]), 'b.json': JSON.stringify({ schema_version: 1 }) },
+  };
+
+  assert.deepEqual(problems(input), [
+    { code: 'unsupported_version', input: 'taxonomy' },
+    { code: 'malformed_file', input: 'sources' },
+    { code: 'malformed_file', input: 'a.json', key: 'rules', index: 0 },
+    { code: 'malformed_file', input: 'b.json', key: 'rules' },
+  ]);
+});
+
+test('an ID used twice names its kind and every input that holds it', () => {
+  const file = rulesFile([rule('twice')]);
+
+  assert.deepEqual(problems({ ...valid, rules: { 'a.json': file, 'b.json': file } }), [
+    { code: 'duplicate_id', kind: 'rule', id: 'twice', inputs: ['a.json', 'b.json'] },
+  ]);
+});
+
+test('a component the taxonomy lacks names the rule and the component', () => {
+  const file = rulesFile([rule('lost', { component: 'nowhere' })]);
+
+  assert.deepEqual(problems({ ...valid, rules: { 'a.json': file } }), [
+    { code: 'unknown_component', input: 'a.json', rule: 'lost', component: 'nowhere' },
+  ]);
+});
+
+test('a rate the engine cannot compute exactly names the rule', () => {
+  const file = rulesFile([rate('sixteen_places', '0.0000000000000001')]);
+
+  assert.deepEqual(problems({ ...valid, rules: { 'a.json': file } }), [
+    { code: 'unsupported_rate', input: 'a.json', rule: 'sixteen_places' },
+  ]);
+});
+
+test('rates of one cell adding up too far name the cell, without a product for a metric per account', () => {
+  const fee = (id, value) => rate(id, value, { metric: 'sample_fee', products: ['sample_product'] });
+  const file = rulesFile([rate('d', '600'), rate('e', '400.000000000000001'), fee('a', '600'), fee('b', '400.000000000000001')]);
+
+  assert.deepEqual(problems({ ...valid, rules: { 'a.json': file } }), [
+    { code: 'unsupported_rate_sum', account: 'general', metric: 'sample_limit' },
+    { code: 'unsupported_rate_sum', account: 'general', product: 'sample_product', metric: 'sample_fee' },
+  ]);
+});
+
+test('text that is not JSON names the input', () => {
+  assert.deepEqual(problems({ ...valid, rules: { 'a.json': '{' } }), [{ code: 'invalid_json', input: 'a.json' }]);
+});
+
+/** The problems of the `cell` query with `query` on top of a date and an account, each without its message. */
+function queryProblems(query) {
+  try {
+    new Matrix(valid).cell({ date: '2026-01-01', account: 'general', ...query });
+  } catch (error) {
+    return error.problems.map(({ message, ...fields }) => fields);
+  }
+  assert.fail('the query was answered');
+}
+
+test('a product given for a metric per account names the metric and the product', () => {
+  assert.deepEqual(queryProblems({ metric: 'sample_limit', product: 'sample_product' }), [
+    { code: 'product_not_allowed', metric: 'sample_limit', product: 'sample_product' },
+  ]);
+});
+
+test('a product missing for a metric per product names the metric', () => {
+  assert.deepEqual(queryProblems({ metric: 'sample_fee' }), [{ code: 'product_required', metric: 'sample_fee' }]);
+});
