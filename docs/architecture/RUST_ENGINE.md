@@ -721,7 +721,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 | `matrix.taxonomy` | 없음. 읽을 때마다 새 객체(#120) | `Taxonomy`. 네 축의 `id`, `name`과 항목의 `scope`, 파일의 순서 | 없음 |
 | `matrix.rule(id)`, `matrix.source(id)` | 문자열 ID(#120) | `Recorded`. 파일에 기록된 그대로 | 없는 ID는 `unknown_id`, 문자열이 아니면 `invalid_argument`(`key`가 `id`) |
 | `matrix.display(query)` | `DisplayQuery`. `cell`의 질의와 있을 수 있는 `situation`(#121) | `CellDisplay`. 계약 사례 `display`의 `expected`와 같은 모양 | `QueryError`. 고를 수 없는 상황은 `invalid_argument`(`expected`가 `SelectableSituation`) |
-| `matrix.displayTable(query)` | `TableQuery`. `date`, `cells`(`{ account, product?, metric }`의 목록), 있을 수 있는 `situation`, `include_pending`, `include_unverified`(#121) | `DisplayTable`. 계약 사례 `display_table`의 `expected`와 같은 모양 | `QueryError`. 잘못된 첫 칸의 문제. `cells`가 목록이 아니면 `invalid_argument`(`expected`가 `TableCell[]`) |
+| `matrix.displayTable(query)` | `TableQuery`. `date`, `cells`(`{ account, product?, metric }`의 목록), 있을 수 있는 `situation`, `include_pending`, `include_unverified`(#121) | `DisplayTable`. 계약 사례 `display_table`의 `expected`와 같은 모양 | `QueryError`. 키의 타입을 `date`, `cells`, 두 플래그, `situation`의 차례로 먼저 모두 보고(칸은 모양이 틀린 첫 칸의 `account`, `metric`, `product`, 목록이 아니면 `expected`가 `TableCell[]`), 타입이 맞으면 잘못된 첫 칸의 문제 |
 | `matrix.slice(query)` | `SliceQuery`. `date`, 있을 수 있는 `accounts`, `include_pending`, `axis`, `id`, 있을 수 있는 `situation`(#121) | `Slice`. 엔진의 `slice()`와 같은 모양 | `QueryError`. 큐브에 없는 단면은 `not_in_cube`, 틀린 축은 `invalid_argument`(`key`가 `axis`, `expected`가 `Axis`) |
 | `matrix.situations` | 없음. 읽을 때마다 새 목록(#121) | `SelectableSituation[]` | 없음 |
 

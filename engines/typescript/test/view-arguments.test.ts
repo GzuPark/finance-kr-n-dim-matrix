@@ -138,3 +138,18 @@ test('표의 칸 가운데 모양이 틀린 첫 칸을 그 키로 알린다', ()
   assert.deepStrictEqual(keys([{ account: cell.account }]), ['metric']);
   assert.deepStrictEqual(keys([{ account: cell.account, metric: cell.metric, product: 1 }]), ['product']);
 });
+
+const keysOf = (table: unknown) => problemsOf(() => view.displayTable(table as TableQuery)).map((problem) => problem.key);
+
+test('표의 칸이 목록이 아니어도 다른 키의 타입을 함께 알린다', () => {
+  assert.deepStrictEqual(keysOf({ date: cell.date, cells: 'x', include_pending: 'yes', situation: 'nope' }), ['cells', 'include_pending', 'situation']);
+});
+
+test('표의 칸이 없어도 공통 키의 타입을 검사한다', () => {
+  assert.deepStrictEqual(keysOf({ date: 5, cells: [] }), ['date']);
+  assert.deepStrictEqual(keysOf({ date: cell.date, cells: [], include_unverified: 'no' }), ['include_unverified']);
+});
+
+test('표는 칸을 조회하기 전에 모든 칸의 모양을 본다', () => {
+  assert.deepStrictEqual(keysOf({ date: cell.date, cells: [{ account: 'no_such_account', metric: cell.metric }, { account: 1 }] }), ['account', 'metric']);
+});
