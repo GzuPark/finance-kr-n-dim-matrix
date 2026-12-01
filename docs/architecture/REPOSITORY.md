@@ -59,7 +59,7 @@ docs/           문서
 | 폴더 | 패키지 이름 |
 |---|---|
 | `engines/typescript` | `matrix-engine-typescript` |
-| `engines/rust` | crate `matrix-query`, `matrix-view`, `matrix-engine`, `matrix-render`, `matrix-wasm`, 그리고 구조 규칙 검사만 하는 `matrix-architecture`. [RUST_ENGINE.md](RUST_ENGINE.md) |
+| `engines/rust` | crate `matrix-query`, `matrix-view`, `matrix-engine`, `matrix-render`, `matrix-wasm`, 그리고 구조 규칙 검사만 하는 `matrix-architecture`. [RUST_ENGINE.md](RUST_ENGINE.md). 내보내는 npm 패키지는 `@gzupark/matrix-engine-rust`. [RUST_PACKAGE.md](RUST_PACKAGE.md) |
 | `examples/typescript` | `example-typescript` |
 | `examples/rust` | `example-rust` |
 
