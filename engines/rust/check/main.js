@@ -89,10 +89,15 @@ function showViews(engine, matrix) {
   face.addEventListener('click', tried(() => engine.setView({ mode: 'front', axis: axis.value, id: slice.value })));
   document.querySelector('#back').addEventListener('click', tried(() => engine.back()));
   lock.checked = engine.state.frontLocked;
-  lock.addEventListener('change', () => engine.setFrontLocked(lock.checked));
+  lock.addEventListener('change', () => {
+    tried(() => engine.setFrontLocked(lock.checked))();
+    // A lock the engine did not take is unticked back to what it holds.
+    lock.checked = engine.state.frontLocked;
+  });
   engine.subscribe((state) => {
     fill();
     show(state);
+    lock.checked = state.frontLocked;
   });
   fill();
   show(engine.state);
