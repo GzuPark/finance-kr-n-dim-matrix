@@ -106,7 +106,7 @@ await init();
 const matrix = new Matrix(data);
 ```
 
-`Matrix`와 그 인자의 모양은 #116이 정합니다. 위의 이름은 예입니다.
+`Matrix`와 그 인자의 모양은 [RUST_ENGINE.md](RUST_ENGINE.md)의 "wasm 패키지"에 있습니다.
 
 ### 번들러 없이 쓰기
 
@@ -143,7 +143,7 @@ const matrix = new Matrix(data);
 wasm-pack으로 빌드합니다.
 
 - wasm-pack은 crate가 쓰는 wasm-bindgen과 같은 버전의 CLI를 받아 쓰고, wasm-opt를 돌립니다. 두 버전을 손으로 맞추지 않아도 됩니다.
-- wasm-pack이 만드는 `package.json`은 쓰지 않습니다. 진입점 둘, 데이터, 고지를 담는 `package.json`은 저장소에 두고, 빌드한 파일을 그 옆에 모아 묶음을 만듭니다. 모으는 명령은 #116에서 만듭니다.
+- wasm-pack이 만드는 `package.json`은 쓰지 않습니다. 진입점 둘, 데이터, 고지를 담는 `package.json`은 저장소에 두고, 빌드한 파일을 그 옆에 모아 묶음을 만듭니다. 모으는 명령은 `engines/rust/scripts/build-package.mjs`이고, 저장소의 `package.json`과 `README.md`는 `engines/rust/package/`에 있습니다.
 - 확인한 wasm-pack은 0.15.1이고, 이때 wasm-bindgen은 0.2.130이었습니다.
 
 ### `--weak-refs`
@@ -228,7 +228,7 @@ import data from '@gzupark/matrix-engine-rust/data';
 
 - 저장소의 `LICENSE`(MIT)를 담습니다.
 - 데이터를 함께 담으므로 `docs/data/THIRD_PARTY.md`를 `THIRD_PARTY.md`로 담습니다. 이 문서는 데이터가 가져온 외부 자료의 이용조건과, 이 프로젝트의 라이선스가 외부 자료의 권리에 닿지 않는다는 것을 적습니다. 패키지로 받은 쪽도 같은 내용을 읽어야 합니다.
-- `README.md`에 설치 명령, `init()`, TypeScript의 `lib` 요구, 저장소 주소를 적습니다. 내용은 #116에서 씁니다.
+- `README.md`에 설치 명령, `init()`, TypeScript의 `lib` 요구, 저장소 주소를 적습니다. `engines/rust/package/README.md`에 있습니다.
 
 ## 크기
 
