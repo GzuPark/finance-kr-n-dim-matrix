@@ -17,6 +17,11 @@ test('the constructor takes a Dataset and cell takes a CellQuery and gives a Cel
   assert.match(declarations, /cell\(query: CellQuery\): CellResult;/);
 });
 
+test('grid takes a GridQuery and gives a GridResult', () => {
+  assert.match(declarations, /grid\(query: GridQuery\): GridResult;/);
+  assert.match(declarations, /type GridSlice = \{ axis: "account" \| "product" \| "metric", id: string, \}/);
+});
+
 test('diff takes a DiffQuery and gives a DiffResult whose status and change kind are unions', () => {
   assert.match(declarations, /diff\(query: DiffQuery\): DiffResult;/);
   assert.match(declarations, /type DiffStatus = "resolved" \| "unknown" \| "ineligible";/);
