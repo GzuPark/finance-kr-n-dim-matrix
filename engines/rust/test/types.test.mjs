@@ -17,6 +17,13 @@ test('the constructor takes a Dataset and cell takes a CellQuery and gives a Cel
   assert.match(declarations, /cell\(query: CellQuery\): CellResult;/);
 });
 
+test('diff takes a DiffQuery and gives a DiffResult whose status and change kind are unions', () => {
+  assert.match(declarations, /diff\(query: DiffQuery\): DiffResult;/);
+  assert.match(declarations, /type DiffStatus = "resolved" \| "unknown" \| "ineligible";/);
+  assert.match(declarations, /\{ "kind": "added", to: Side, \}/);
+  assert.match(declarations, /\{ "kind": "state_changed", from: Side, to: Side, \}/);
+});
+
 test('the result and the two errors have declared types', () => {
   for (const name of ['Dataset', 'CellQuery', 'CellResult', 'Entry', 'DataProblem', 'QueryProblem', 'DataError', 'QueryError']) {
     assert.match(declarations, new RegExp(`(type|interface) ${name}\\b`), name);

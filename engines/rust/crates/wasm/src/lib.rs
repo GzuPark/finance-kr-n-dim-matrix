@@ -8,11 +8,11 @@ mod types;
 
 use std::rc::Rc;
 
-use matrix_query::{CellQuery, DatasetText};
+use matrix_query::{CellQuery, DatasetText, DiffQuery};
 use wasm_bindgen::prelude::*;
 
 use crate::argument::Fields;
-use crate::types::{CellArgs, DatasetArgs};
+use crate::types::{CellArgs, DatasetArgs, DiffArgs};
 
 #[wasm_bindgen(typescript_custom_section)]
 const TYPES: &str = include_str!("types.d.ts");
@@ -74,6 +74,29 @@ impl Matrix {
             .map_err(|error| error::query_error(&error))?;
         js::to_js(&result)
     }
+
+    /// How one cell differs between two dates, as QUERY.md "두 날짜 비교"
+    /// gives it. Throws a `QueryError` for a query the caller can fix.
+    #[wasm_bindgen(unchecked_return_type = "DiffResult")]
+    pub fn diff(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "DiffQuery")] query: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        let query = read_diff(&query).map_err(|invalid| error::invalid(&invalid))?;
+        let result = self
+            .inner
+            .diff(&DiffQuery {
+                from: &query.from,
+                to: &query.to,
+                account: &query.account,
+                product: query.product.as_deref(),
+                metric: &query.metric,
+                include_pending: query.include_pending.unwrap_or(false),
+                include_unverified: query.include_unverified.unwrap_or(false),
+            })
+            .map_err(|error| error::query_error(&error))?;
+        js::to_js(&result)
+    }
 }
 
 fn read_dataset(value: &JsValue) -> Result<DatasetArgs, Vec<argument::Invalid>> {
@@ -90,6 +113,20 @@ fn read_cell(value: &JsValue) -> Result<CellArgs, Vec<argument::Invalid>> {
     let mut fields = Fields::of(value, "query")?;
     let read = CellArgs {
         date: fields.string("date"),
+        account: fields.string("account"),
+        metric: fields.string("metric"),
+        product: fields.optional_string("product"),
+        include_pending: fields.optional_flag("include_pending"),
+        include_unverified: fields.optional_flag("include_unverified"),
+    };
+    fields.finish(read)
+}
+
+fn read_diff(value: &JsValue) -> Result<DiffArgs, Vec<argument::Invalid>> {
+    let mut fields = Fields::of(value, "query")?;
+    let read = DiffArgs {
+        from: fields.string("from"),
+        to: fields.string("to"),
         account: fields.string("account"),
         metric: fields.string("metric"),
         product: fields.optional_string("product"),

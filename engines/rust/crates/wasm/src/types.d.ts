@@ -11,6 +11,16 @@ export type CellResult = { "status": "resolved", entries: Array<Entry>, } | { "s
 
 export type Entry = { rule_id: string, component?: string, conditions?: Array<string>, state: string, value?: JsonValue, };
 
+export type DiffQuery = { from: string, to: string, account: string, product?: string, metric: string, include_pending?: boolean, include_unverified?: boolean, };
+
+export type DiffResult = { from_status: DiffStatus, to_status: DiffStatus, changes: Array<Change>, };
+
+export type DiffStatus = "resolved" | "unknown" | "ineligible";
+
+export type Change = { component?: string, conditions?: Array<string>, } & ({ "kind": "added", to: Side, } | { "kind": "removed", from: Side, } | { "kind": "state_changed", from: Side, to: Side, } | { "kind": "value_changed", from: Side, to: Side, });
+
+export type Side = { rule_id: string, state: string, value?: JsonValue, };
+
 export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null;
 
 export type DataProblem = { "code": "invalid_json", input: string, message: string, } | { "code": "unsupported_version", input: string, message: string, } | { "code": "malformed_file", input: string, key?: string, index?: number, message: string, } | { "code": "duplicate_id", kind: string, id: string, inputs: Array<string>, message: string, } | { "code": "unknown_component", input: string, rule: string, component: string, message: string, } | { "code": "unsupported_rate", input: string, rule: string, message: string, } | { "code": "unsupported_number", input: string, rule: string, message: string, } | { "code": "unsupported_rate_sum", account: string, product?: string, metric: string, message: string, };
