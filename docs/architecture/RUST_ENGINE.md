@@ -369,7 +369,7 @@ matrix.source(id);            // 기록된 출처
 - `Matrix::new`는 파일의 글자를 받습니다. `rules`는 부르는 쪽이 고른 이름(보통 파일 이름)과 그 파일의 글자의 짝입니다. 이름은 오류를 알릴 때만 씁니다.
 - 규칙과 출처는 ID로 색인합니다. 같은 ID가 두 번 나오면 파일을 가로질러도 `DataError`입니다. 어느 쪽을 쓸지 고르지 않으므로 규칙 파일을 넘기는 순서는 결과를 바꾸지 않습니다. 문제 목록의 순서도 넘기는 순서와 상관없이 같습니다.
 - `taxonomy()`는 계좌, 상품, 항목, 세목을 분류 파일에 적힌 순서로 돌려줍니다. 이 순서가 축의 순서입니다. `id`와 `name`을 읽고, 항목(`Metric`)은 `scope`(`Scope::Combination`, `Scope::Account`)도 읽습니다.
-- `rule(id)`와 `source(id)`는 파일에 기록된 그대로의 JSON 값(`serde_json::Value`)을 돌려줍니다. 없는 ID이면 `None`입니다. #100은 칸 조회의 입력만 다뤘으므로 이 둘은 그대로 `None`을 돌려줍니다. JS에서 없는 ID를 어떻게 알릴지는 이 둘을 바인딩하는 #120에서 정합니다.
+- `rule(id)`와 `source(id)`는 파일에 기록된 그대로의 JSON 값(`serde_json::Value`)을 돌려줍니다. 없는 ID는 QUERY.md의 잘못된 입력이므로 `kind`가 `rule`이나 `source`인 `UnknownId`의 `QueryError`입니다. #100에서는 `None`이었고, 이 둘을 JS에 내보인 #120에서 `Result`로 바꿨습니다. 없는 ID를 판단하는 곳을 조회 하나로 두려는 것입니다.
 - 규칙은 합칠 때 칸 조회가 읽는 타입(`src/rule.rs`의 `Rule`)으로 읽고, 기록된 값도 함께 가집니다. #97에서는 미뤘고 칸 조회(#99)에서 더했습니다.
 - 안에 무엇을 어떻게 저장하는지는 밖에 보이지 않습니다. 부르는 쪽은 위 메서드로 묻기만 합니다.
 - 합칠 수 없는 데이터는 `DataError`로 돌려줍니다. 아래 "쓸 수 없는 데이터"입니다.
@@ -716,9 +716,15 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 |---|---|---|---|
 | `new Matrix(dataset)` | `Dataset`. `taxonomy`, `sources`는 글자, `rules`는 이름을 키로 한 글자 | `Matrix` | `DataError`, 모양이 틀리면 `QueryError` |
 | `matrix.cell(query)` | `CellQuery`. `date`, `account`, `metric`, 그리고 있을 수 있는 `product`, `include_pending`, `include_unverified` | `CellResult`. 계약 사례의 `expected`와 같은 모양 | `QueryError` |
+| `matrix.diff(query)` | `DiffQuery`. `cell`의 `date` 대신 `from`, `to`(#120) | `DiffResult`. 계약 사례의 `expected`와 같은 모양 | `QueryError` |
+| `matrix.grid(query)` | `GridQuery`. `date`, 있을 수 있는 `accounts`(`string[]`), `slice`(`{ axis, id }`), `include_pending`, `include_unverified`(#120) | `GridResult`(`accounts`, `combination`, `account`). 칸마다 `cell`의 답 | `QueryError` |
+| `matrix.taxonomy` | 없음. 읽을 때마다 새 객체(#120) | `Taxonomy`. 네 축의 `id`, `name`과 항목의 `scope`, 파일의 순서 | 없음 |
+| `matrix.rule(id)`, `matrix.source(id)` | 문자열 ID(#120) | `Recorded`. 파일에 기록된 그대로 | 없는 ID는 `unknown_id`, 문자열이 아니면 `invalid_argument`(`key`가 `id`) |
 
 - 키의 이름은 계약 사례의 `query`와 같습니다. `include_pending`처럼 밑줄로 씁니다. 결과의 키(`rule_id`)와 맞춥니다.
 - `rules`는 평범한 객체(`{}`나 `Object.create(null)`)여야 합니다. 프로토타입이 `null`이거나 프로토타입의 프로토타입이 `null`인 객체로 보므로, iframe이나 Node의 `vm`처럼 다른 realm에서 만든 객체도 받습니다. `Map`이나 배열은 타입이 틀린 값입니다. 규칙 파일을 넘기는 순서는 결과와 문제의 순서를 바꾸지 않습니다(아래 "데이터를 합치는 방법"). 이름은 문제를 알릴 때만 씁니다.
+- `taxonomy`는 엔진이 읽는 키만 줍니다. TypeScript 엔진은 분류 파일의 다른 키(`note`, 상품의 `kind`, `listing`, `exposure`)도 주지만, 이 엔진의 `matrix-query`는 그 키를 읽지 않습니다. 필요해지면 그때 더합니다.
+- `grid`의 `slice`가 `{ axis, id }`가 아니거나 `axis`가 셋 가운데 하나가 아니면 `key`가 `slice`, `expected`가 `GridSlice`인 `invalid_argument`입니다. TypeScript 엔진은 `expected`가 `slice`입니다.
 - `.`은 feature `cube`를 켠 빌드(`Engine`과 조회), `./query`는 끈 빌드(조회만)입니다. 빌드 스크립트가 두 번 빌드합니다.
 
 ### 질의의 모양
@@ -726,7 +732,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 - 받는 값을 `js_sys`로 직접 읽습니다(`src/argument.rs`). 키마다 타입을 보고, 틀린 키를 모두 모아 `invalid_argument` 문제로 알립니다. 모양이 틀리면 뜻(없는 ID, 날짜)은 검사하지 않습니다.
 - `undefined`는 없는 값입니다. `null`은 없는 값이 아니라 타입이 틀린 값입니다. TypeScript 엔진과 같습니다.
 - 문제의 순서는 `date`, `account`, `metric`, `product`, `include_pending`, `include_unverified`입니다. 객체가 아니면 `key`가 `query`(생성자는 `dataset`)인 문제 하나입니다.
-- `expected`는 `string`, `boolean`, `object`, `object of strings` 가운데 하나입니다. 글은 TypeScript 엔진과 같은 `<key> must be a <expected>`이고, 모음으로 시작하는 말 앞에는 `an`을 씁니다.
+- `expected`는 `string`, `boolean`, `object`, `object of strings`, `string[]`, `GridSlice` 가운데 하나이고, 엔진의 메서드는 `function`, `CubeView`, `SelectableSituation`, `CellRef`도 씁니다. 글은 TypeScript 엔진과 같은 `<key> must be a <expected>`이고, 모음으로 시작하는 말 앞에는 `an`을 씁니다.
 - 처음에는 `serde-wasm-bindgen`으로 읽으려 했으나, 첫 틀린 키에서 멈추고 오류가 `QueryError`가 아니어서 직접 읽었습니다.
 - 읽다가 던지는 키(getter, Proxy)는 없는 값으로 보지 않고 타입이 틀린 값으로 알립니다. `rules`의 키를 읽는 `Object.entries`도 던지는 것을 잡습니다.
 
@@ -750,6 +756,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 | | `product_required` | `metric` |
 | | `invalid_argument` | `key`, `expected` |
 | | `not_in_cube` | `axis`, `id`. 큐브에 없는 단면 |
+| | `not_selectable` | `account`, 있으면 `product`, `metric`. 고를 수 없는 칸 |
 | | `disposed` | 없음. 없앤 엔진을 부름 |
 
 - 문제를 JS의 모양으로 바꾸는 것은 `matrix-wasm`의 `src/error.rs`입니다. `matrix-query`의 오류 타입은 바뀌지 않았습니다.
@@ -757,10 +764,11 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 
 ### TypeScript 타입
 
-- `matrix-query`의 feature `ts`가 `CellResult`와 `Entry`에 `ts_rs::TS`를 derive합니다. `matrix-wasm`은 그 feature를 켜고, 입력(`Dataset`, `CellQuery`)과 문제(`DataProblem`, `QueryProblem`)를 자기 타입에서 만듭니다.
+- `matrix-query`의 feature `ts`가 `CellResult`, `Entry`, `DiffResult`, `GridResult`, `Taxonomy`와 그 안의 타입에 `ts_rs::TS`를 derive합니다. `DiffResult`의 `DiffStatus`와 `Change`의 `kind`, 항목의 `Scope`는 선언에서도 union입니다. `matrix-wasm`은 그 feature를 켜고, 입력(`Dataset`, `CellQuery`)과 문제(`DataProblem`, `QueryProblem`)를 자기 타입에서 만듭니다.
 - 선언은 `crates/wasm/src/types.d.ts`에 커밋하고 `typescript_custom_section`으로 패키지의 `.d.ts`에 넣습니다. `src/types.rs`의 테스트가 커밋된 파일과 Rust 타입이 만드는 선언을 견주고, 다르면 실패합니다.
 - `DataError`와 `QueryError`는 `Error`를 넓힌 인터페이스로 그 파일에 적습니다. 두 인터페이스는 Rust 타입에서 만들 수 없어 그 테스트 안에 글로 둡니다.
 - 생성자와 `cell`의 인자와 결과에 `unchecked_param_type`, `unchecked_return_type`으로 타입의 이름을 붙입니다. `test/types.test.mjs`가 패키지의 `.d.ts`에 `any`가 없음을 확인합니다. wasm-bindgen이 `init()`의 결과로 적는 `InitOutput`은 wasm의 날 내보내기이고 `any`를 담으므로 이 검사에서 뺍니다.
+- `rule`과 `source`가 돌려주는 기록은 `Recorded`(`{ [key in string]?: JsonValue }`)입니다. 키는 스키마가 정하고 엔진은 그 일부만 읽으므로, 스키마의 모양을 타입으로 옮기지 않았습니다. `Recorded`도 `src/types.rs`의 테스트 안에 글로 둡니다.
 - `Entry`의 `value`는 기록된 그대로의 JSON이라 `JsonValue`로 적힙니다. 값의 종류마다 타입을 나누는 일은 하지 않았습니다.
 - `value`의 키는 규칙 파일에 적힌 순서로 나옵니다. `matrix-query`가 `serde_json`의 `preserve_order`를 켭니다. 끄면 키가 알파벳 순이 되어 TypeScript 엔진과 순서가 달라집니다.
 
@@ -774,7 +782,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 ### 테스트
 
 - `test/`의 JS 테스트는 `scripts/build-package.mjs`가 만든 `target/package`를 `test/node_modules/@gzupark/matrix-engine-rust`로 이어 패키지의 이름으로만 가져옵니다. 묶음의 안쪽 파일을 경로로 가져오지 않습니다.
-- `cell.test.mjs`는 `tests/contract/data`를 넘겨 `cases.json`의 `cell` 사례를 모두 견줍니다. `errors.test.mjs`, `problems.test.mjs`, `arguments.test.mjs`가 오류의 이름과 문제를, `copies.test.mjs`가 받은 값과 넘긴 값을 바꿔도 답이 그대로임을, `types.test.mjs`가 선언을 확인합니다.
+- `cell.test.mjs`는 `tests/contract/data`를 넘겨 `cases.json`의 `cell` 사례를 모두 견줍니다. `diff.test.mjs`는 `diff` 사례를 모두 견주고, `grid.test.mjs`는 전체 조회의 칸마다 `cell`의 답과 같음과 단면, 계좌, 잘못된 입력을, `records.test.mjs`는 분류와 기록된 규칙, 출처를 확인합니다(#120). `errors.test.mjs`, `problems.test.mjs`, `arguments.test.mjs`가 오류의 이름과 문제를, `copies.test.mjs`가 받은 값과 넘긴 값을 바꿔도 답이 그대로임을, `types.test.mjs`가 선언을 확인합니다.
 - Node에서는 `initSync`에 wasm의 바이트를 넘겨 띄웁니다.
 
 ## 엔진의 JS 바인딩
