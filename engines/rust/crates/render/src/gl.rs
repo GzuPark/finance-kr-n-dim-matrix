@@ -72,14 +72,52 @@ pub(crate) struct Instanced {
 
 impl Instanced {
     /// The program and buffers to draw `mesh`, or `None` when the context
-    /// cannot make them, as when it is lost.
+    /// cannot make them, as when it is lost. On `None` it keeps nothing it
+    /// made.
     pub(crate) fn new(gl: Gl, mesh: &Mesh) -> Option<Instanced> {
-        let program = program(&gl)?;
-        let vertex_array = gl.create_vertex_array()?;
-        gl.bind_vertex_array(Some(&vertex_array));
+        let made = (
+            program(&gl),
+            gl.create_vertex_array(),
+            [gl.create_buffer(), gl.create_buffer(), gl.create_buffer()],
+            i32::try_from(mesh.indices.len()).ok(),
+        );
+        let (
+            Some(program),
+            Some(vertex_array),
+            [Some(vertices), Some(instances), Some(indices)],
+            Some(index_count),
+        ) = made
+        else {
+            let (program, vertex_array, buffers, _) = made;
+            for buffer in &buffers {
+                gl.delete_buffer(buffer.as_ref());
+            }
+            gl.delete_vertex_array(vertex_array.as_ref());
+            gl.delete_program(program.as_ref());
+            return None;
+        };
+        let instanced = Instanced {
+            view_projection: gl.get_uniform_location(&program, "view_projection"),
+            light: gl.get_uniform_location(&program, "light"),
+            ambient: gl.get_uniform_location(&program, "ambient"),
+            index_count,
+            buffers: [vertices, instances, indices],
+            vertex_array,
+            program,
+            gl,
+        };
+        instanced.upload(mesh);
+        Some(instanced)
+    }
 
-        let vertices = gl.create_buffer()?;
-        gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&vertices));
+    /// Puts `mesh` in the buffers and tells the vertex array how to read
+    /// them and the instances.
+    fn upload(&self, mesh: &Mesh) {
+        let gl = &self.gl;
+        let [vertices, instances, indices] = &self.buffers;
+        gl.bind_vertex_array(Some(&self.vertex_array));
+
+        gl.bind_buffer(Gl::ARRAY_BUFFER, Some(vertices));
         let interleaved: Vec<f32> = mesh
             .positions
             .iter()
@@ -87,30 +125,17 @@ impl Instanced {
             .flat_map(|(position, normal)| position.iter().chain(normal).copied())
             .collect();
         gl.buffer_data_with_u8_array(Gl::ARRAY_BUFFER, &bytes(&interleaved), Gl::STATIC_DRAW);
-        attribute(&gl, 0, 6, 0, 0);
-        attribute(&gl, 1, 6, 3, 0);
+        attribute(gl, 0, 6, 0, 0);
+        attribute(gl, 1, 6, 3, 0);
 
-        let instances = gl.create_buffer()?;
-        gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&instances));
-        attribute(&gl, 2, 6, 0, 1);
-        attribute(&gl, 3, 6, 3, 1);
+        gl.bind_buffer(Gl::ARRAY_BUFFER, Some(instances));
+        attribute(gl, 2, 6, 0, 1);
+        attribute(gl, 3, 6, 3, 1);
 
-        let indices = gl.create_buffer()?;
-        gl.bind_buffer(Gl::ELEMENT_ARRAY_BUFFER, Some(&indices));
+        gl.bind_buffer(Gl::ELEMENT_ARRAY_BUFFER, Some(indices));
         let index_bytes: Vec<u8> = mesh.indices.iter().flat_map(|i| i.to_le_bytes()).collect();
         gl.buffer_data_with_u8_array(Gl::ELEMENT_ARRAY_BUFFER, &index_bytes, Gl::STATIC_DRAW);
         gl.bind_vertex_array(None);
-
-        Some(Instanced {
-            view_projection: gl.get_uniform_location(&program, "view_projection"),
-            light: gl.get_uniform_location(&program, "light"),
-            ambient: gl.get_uniform_location(&program, "ambient"),
-            index_count: i32::try_from(mesh.indices.len()).ok()?,
-            buffers: [vertices, instances, indices],
-            vertex_array,
-            program,
-            gl,
-        })
     }
 
     /// The canvas's width over its height. Not finite or zero when the
@@ -192,27 +217,33 @@ fn bytes(values: &[f32]) -> Vec<u8> {
         .collect()
 }
 
+/// The linked program, or `None` keeping nothing it made.
 fn program(gl: &Gl) -> Option<WebGlProgram> {
-    let vertex = shader(gl, Gl::VERTEX_SHADER, VERTEX)?;
-    let fragment = shader(gl, Gl::FRAGMENT_SHADER, FRAGMENT)?;
-    let program = gl.create_program()?;
-    gl.attach_shader(&program, &vertex);
-    gl.attach_shader(&program, &fragment);
-    gl.link_program(&program);
-    gl.delete_shader(Some(&vertex));
-    gl.delete_shader(Some(&fragment));
-    if gl
-        .get_program_parameter(&program, Gl::LINK_STATUS)
-        .as_bool()
-        .unwrap_or(false)
-    {
-        Some(program)
+    let vertex = shader(gl, Gl::VERTEX_SHADER, VERTEX);
+    let fragment = shader(gl, Gl::FRAGMENT_SHADER, FRAGMENT);
+    let program = gl.create_program();
+    let linked = match (&vertex, &fragment, &program) {
+        (Some(vertex), Some(fragment), Some(program)) => {
+            gl.attach_shader(program, vertex);
+            gl.attach_shader(program, fragment);
+            gl.link_program(program);
+            gl.get_program_parameter(program, Gl::LINK_STATUS)
+                .as_bool()
+                .unwrap_or(false)
+        }
+        _ => false,
+    };
+    gl.delete_shader(vertex.as_ref());
+    gl.delete_shader(fragment.as_ref());
+    if linked {
+        program
     } else {
-        gl.delete_program(Some(&program));
+        gl.delete_program(program.as_ref());
         None
     }
 }
 
+/// The compiled shader, or `None` keeping nothing it made.
 fn shader(gl: &Gl, kind: u32, source: &str) -> Option<WebGlShader> {
     let shader = gl.create_shader(kind)?;
     gl.shader_source(&shader, source);

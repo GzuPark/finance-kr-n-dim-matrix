@@ -34,6 +34,46 @@ test('a canvas of another realm attaches', () => {
   assert.deepEqual(engine.attach(fromAnotherRealm()), { ok: true });
 });
 
+/**
+ * A canvas whose WebGL2 context fails at one step, and what the context made that is not yet freed. `fail` names the
+ * step: a `create` method that answers `null`, `shader` for the second shader not compiling, or `link`.
+ */
+const failingAt = (fail) => {
+  const made = [];
+  const freed = new Set();
+  const named = {
+    isContextLost: () => false,
+    getShaderParameter: (shader) => !(fail === 'shader' && shader === made.filter((o) => o.kind === 'createShader')[1]),
+    getProgramParameter: () => fail !== 'link',
+    drawingBufferWidth: 300,
+    drawingBufferHeight: 150,
+  };
+  const make = (kind) => () => {
+    if (kind === fail) return null;
+    const object = { kind };
+    made.push(object);
+    return object;
+  };
+  const free = (object) => object && freed.add(object);
+  const get = (target, name) =>
+    name in target ? target[name] : name.startsWith('create') ? make(name) : name.startsWith('delete') ? free : () => ({});
+  const context = new Proxy(named, { get });
+  return {
+    canvas: { getContext: (kind) => (kind === 'webgl2' ? context : null) },
+    unfreed: () => made.filter((object) => !freed.has(object)).map((object) => object.kind),
+  };
+};
+
+for (const fail of ['createProgram', 'createVertexArray', 'createBuffer', 'shader', 'link']) {
+  test(`a context that fails at ${fail} is unavailable and keeps nothing the engine made`, () => {
+    const engine = new Engine(new Matrix(data), { date });
+    const { canvas, unfreed } = failingAt(fail);
+
+    assert.deepEqual(engine.attach(canvas), { ok: false, reason: 'webgl_unavailable' });
+    assert.deepEqual(unfreed(), []);
+  });
+}
+
 test('a canvas without WebGL2 is told as a value, not thrown', () => {
   const engine = new Engine(new Matrix(data), { date });
 
