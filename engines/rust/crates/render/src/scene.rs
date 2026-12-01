@@ -3,17 +3,13 @@ use wasm_bindgen::JsValue;
 use web_sys::HtmlCanvasElement;
 
 use crate::gl::{self, Frame, Instanced};
+use crate::light::LIGHT;
 use crate::{camera, instances, mesh, palette};
 
 /// The side of a block, in cells, and the radius of its rounded edges.
 const BLOCK: f32 = 0.8;
 const ROUNDING: f32 = 0.1;
 const ROUNDING_STEPS: u16 = 4;
-
-/// The light comes from above, a little right and in front, so the top,
-/// the right and the front of a block each look different from the camera.
-const LIGHT: [f32; 3] = [0.37, 0.86, 0.35];
-const AMBIENT: f32 = 0.45;
 
 /// Why a canvas cannot be drawn on. RUST_ENGINE.md "렌더러" "3D를 쓸 수
 /// 없음".
@@ -56,7 +52,6 @@ impl Scene for WebGlScene {
         self.blocks.draw(&Frame {
             view_projection: camera::fixed(self.blocks.aspect(), &blocks),
             light: LIGHT,
-            ambient: AMBIENT,
             instances: &instances,
         });
     }

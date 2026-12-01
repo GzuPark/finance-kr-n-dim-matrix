@@ -1,6 +1,7 @@
 pub mod camera;
 mod gl;
 pub mod instances;
+pub mod light;
 pub mod mesh;
 pub mod palette;
 mod scene;
