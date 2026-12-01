@@ -102,10 +102,15 @@ test('a browser without ResizeObserver attaches and draws at the canvas attribut
  * A 640 × 480 canvas the page gives no CSS size, on a screen of pixel ratio 2: its computed size follows its
  * attributes until its style sets one. Its observer tells the size as soon as it starts watching.
  */
-const unstyledCanvas = () => {
+const unstyledCanvas = (content = [640, 480]) => {
   const style = new Map();
   const listeners = new Map();
   const matrices = [];
+  const observers = [];
+  /** What the observer tells of a content box of `width` × `height` CSS pixels. */
+  const sized = ([width, height]) => [
+    { contentRect: { width, height }, devicePixelContentBoxSize: [{ inlineSize: width * 2, blockSize: height * 2 }] },
+  ];
   const canvas = {
     addEventListener: (name, listener, options) => listeners.set(name, { listener, options }),
     removeEventListener: (name, listener) => listeners.get(name)?.listener === listener && listeners.delete(name),
@@ -124,15 +129,19 @@ const unstyledCanvas = () => {
     ResizeObserver: class {
       constructor(told) {
         this.told = told;
+        observers.push(this);
       }
       observe() {
-        const devicePixelContentBoxSize = [{ inlineSize: 1280, blockSize: 960 }];
-        this.told([{ contentRect: { width: 640, height: 480 }, devicePixelContentBoxSize }]);
+        this.told(sized(content));
       }
-      disconnect() {}
+      disconnect() {
+        observers.splice(observers.indexOf(this), 1);
+      }
     },
   };
-  return { canvas, style, listeners, matrices, browser };
+  /** The canvas's content box becomes `size`, as when it shows, and the observers are told. */
+  const resize = (size) => observers.forEach((observer) => observer.told(sized(size)));
+  return { canvas, style, listeners, matrices, browser, resize };
 };
 
 /** Tells `listeners` that the left button of a mouse did `name` at `x`; gives the event. */
@@ -259,9 +268,9 @@ const frameClock = () => {
 };
 
 /** An engine attached to a canvas of `unstyledCanvas` in a browser of `clock`; runs `steps` there. */
-function spinning(steps) {
+function spinning(steps, content) {
   const engine = new Engine(new Matrix(data), { date });
-  const canvas = unstyledCanvas();
+  const canvas = unstyledCanvas(content);
   const clock = frameClock();
   inBrowser({ ...canvas.browser, ...clock.browser }, () => steps(engine, canvas, clock));
   return { engine, canvas, clock };
@@ -316,6 +325,26 @@ test('a cube held by a pointer stops turning by itself until the pointer goes up
 
   assert.ok(near(drawn.held, drawn.pressed), 'held, it stays');
   assert.ok(!near(drawn.released, drawn.held), 'let go, it turns again');
+});
+
+test('a turning cube on a canvas hidden from view stops asking for frames until it shows', () => {
+  let drawnWhileHidden;
+  const { clock } = spinning(
+    (engine, { canvas, matrices, resize }, clock) => {
+      engine.attach(canvas);
+      engine.setAutoRotate(true);
+      const drawn = matrices.length;
+      clock.run(0);
+      clock.run(16);
+      drawnWhileHidden = matrices.length - drawn;
+      assert.equal(clock.frames.size, 0, 'hidden, it asks for no frame');
+      resize([640, 480]);
+    },
+    [0, 0],
+  );
+
+  assert.equal(drawnWhileHidden, 0);
+  assert.equal(clock.frames.size, 1, 'shown, it asks for a frame again');
 });
 
 test('a cube looked at head on does not turn by itself', () => {

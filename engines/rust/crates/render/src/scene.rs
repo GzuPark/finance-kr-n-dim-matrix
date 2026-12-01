@@ -80,6 +80,11 @@ struct Drawing {
     content: Option<[f32; 2]>,
     /// Whether the cube turns by itself, and the time of its frames.
     spinning: bool,
+    /// Whether the canvas has a size to draw at. False once the browser
+    /// tells it has none, as when it or a parent is hidden: a frame asked
+    /// for there would draw what nobody sees. Without `ResizeObserver` it
+    /// cannot be told and stays true.
+    shown: bool,
     spin: Spin,
     /// The frame asked for and not yet run, by `requestAnimationFrame`'s id.
     /// Only a turning cube asks for frames; a still one draws only when
@@ -113,6 +118,7 @@ pub fn attach(canvas: &HtmlCanvasElement) -> Result<Result<WebGlScene, Unavailab
         gesture: Gesture::default(),
         content: None,
         spinning: false,
+        shown: true,
         spin: Spin::default(),
         frame: None,
         tick: None,
@@ -315,8 +321,10 @@ impl Drawing {
         let content = entry.content_rect();
         let css = [content.width(), content.height()];
         let Some([width, height]) = canvas::drawing_size(css, device_pixels(entry), ratio) else {
+            self.shown = false;
             return;
         };
+        self.shown = true;
         self.content = Some(css.map(|side| side as f32));
         if self.pinned.is_none() {
             self.pinned = Some(
@@ -334,6 +342,9 @@ impl Drawing {
         }
         self.camera = self.camera.resized(self.blocks.aspect(), &self.bounds);
         self.draw();
+        if self.spinning {
+            self.ask_for_frame();
+        }
     }
 
     /// Starts or stops turning by itself. Turning asks for a frame; stopping
@@ -366,6 +377,11 @@ impl Drawing {
     fn ticked(&mut self, now: f64) {
         self.frame = None;
         if !self.spinning {
+            return;
+        }
+        if !self.shown {
+            // It asks again once it has a size, starting from a still frame.
+            self.spin.stop();
             return;
         }
         // The time runs on while a pointer holds the cube, so letting go
