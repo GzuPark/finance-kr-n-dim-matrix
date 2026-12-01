@@ -173,7 +173,6 @@ pub(crate) enum QueryProblemView<'a> {
         message: String,
     },
     /// A slice the cube has no cells for.
-    #[cfg_attr(not(feature = "cube"), allow(dead_code))]
     NotInCube {
         axis: &'a str,
         id: &'a str,
@@ -260,7 +259,6 @@ pub(crate) fn disposed() -> JsValue {
 }
 
 /// The JS `Error` for a slice the cube lacks or a query the caller can fix.
-#[cfg(feature = "cube")]
 pub(crate) fn slice_error(error: &matrix_view::SliceError) -> JsValue {
     match error {
         matrix_view::SliceError::Query(error) => query_error(error),

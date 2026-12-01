@@ -27,6 +27,7 @@ pub(crate) enum Expected {
     Strings,
     GridSlice,
     TableCells,
+    Axis,
     #[cfg(feature = "cube")]
     Function,
     #[cfg(feature = "cube")]
@@ -46,6 +47,7 @@ impl Expected {
             Expected::Strings => "string[]",
             Expected::GridSlice => "GridSlice",
             Expected::TableCells => "TableCell[]",
+            Expected::Axis => "Axis",
             #[cfg(feature = "cube")]
             Expected::Function => "function",
             #[cfg(feature = "cube")]
@@ -64,6 +66,7 @@ impl Expected {
             | Expected::GridSlice
             | Expected::SelectableSituation
             | Expected::TableCells => "a",
+            Expected::Axis => "an",
             #[cfg(feature = "cube")]
             Expected::Function | Expected::CubeView | Expected::CellRef => "a",
             Expected::Object | Expected::ObjectOfStrings => "an",

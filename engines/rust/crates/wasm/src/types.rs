@@ -73,6 +73,22 @@ pub(crate) struct TableCellArgs {
     pub(crate) metric: String,
 }
 
+/// What `slice` takes: the grid of the cube, one slice of it, and the
+/// situation to read it in.
+#[derive(TS)]
+#[ts(rename = "SliceQuery")]
+pub(crate) struct SliceQueryArgs {
+    pub(crate) date: String,
+    #[ts(optional)]
+    pub(crate) accounts: Option<Vec<String>>,
+    #[ts(optional)]
+    pub(crate) include_pending: Option<bool>,
+    pub(crate) axis: matrix_view::Axis,
+    pub(crate) id: String,
+    #[ts(optional)]
+    pub(crate) situation: Option<matrix_view::Situation>,
+}
+
 /// What `grid` takes. QUERY.md "전체와 단면 조회".
 #[derive(TS)]
 #[ts(rename = "GridQuery")]
@@ -94,16 +110,8 @@ pub(crate) struct GridArgs {
 #[ts(rename = "GridSlice")]
 pub(crate) struct GridSliceArgs {
     #[ts(inline)]
-    pub(crate) axis: GridAxis,
+    pub(crate) axis: matrix_view::Axis,
     pub(crate) id: String,
-}
-
-#[derive(TS, Clone, Copy)]
-#[ts(rename_all = "lowercase")]
-pub(crate) enum GridAxis {
-    Account,
-    Product,
-    Metric,
 }
 
 /// What `diff` takes. QUERY.md "두 날짜 비교".
@@ -191,6 +199,11 @@ export interface QueryError extends Error {
             super::TableArgs::decl(&config),
             super::TableCellArgs::decl(&config),
             matrix_view::Table::decl(&config),
+            super::SliceQueryArgs::decl(&config),
+            matrix_view::Slice::decl(&config),
+            matrix_view::SliceTable::decl(&config),
+            matrix_view::SliceMember::decl(&config),
+            matrix_view::Axis::decl(&config),
             Taxonomy::decl(&config),
             Member::decl(&config),
             Metric::decl(&config),
@@ -238,10 +251,6 @@ export interface QueryError extends Error {
             matrix_view::Focus::decl(&config),
             matrix_view::Header::decl(&config),
             matrix_view::Frame::decl(&config),
-            matrix_view::Axis::decl(&config),
-            matrix_view::Slice::decl(&config),
-            matrix_view::SliceTable::decl(&config),
-            matrix_view::SliceMember::decl(&config),
         ];
         types
             .iter()
