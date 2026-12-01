@@ -23,7 +23,8 @@ type Listeners = Rc<RefCell<Vec<(u32, Function)>>>;
 /// RUST_ENGINE.md "알림".
 #[wasm_bindgen]
 pub struct Engine {
-    inner: RefCell<matrix_engine::Engine>,
+    /// `None` once disposed.
+    inner: RefCell<Option<matrix_engine::Engine>>,
     listeners: Listeners,
     next_listener: Cell<u32>,
 }
@@ -40,7 +41,7 @@ impl Engine {
         let inner = matrix_engine::Engine::new(matrix.inner.clone(), &options.date)
             .map_err(|error| error::slice_error(&error))?;
         Ok(Engine {
-            inner: RefCell::new(inner),
+            inner: RefCell::new(Some(inner)),
             listeners: Rc::default(),
             next_listener: Cell::new(0),
         })
@@ -59,6 +60,8 @@ impl Engine {
         let outcome = self
             .inner
             .borrow_mut()
+            .as_mut()
+            .ok_or_else(error::disposed)?
             .set_accounts(&accounts)
             .map_err(|error| error::slice_error(&error))?;
         self.tell(outcome)
@@ -67,7 +70,13 @@ impl Engine {
     /// A new object on every read.
     #[wasm_bindgen(getter, unchecked_return_type = "EngineState")]
     pub fn state(&self) -> Result<JsValue, JsValue> {
-        let state = self.inner.borrow().state().clone();
+        let state = self
+            .inner
+            .borrow()
+            .as_ref()
+            .ok_or_else(error::disposed)?
+            .state()
+            .clone();
         Ok(state.serialize(&serde_wasm_bindgen::Serializer::json_compatible())?)
     }
 
@@ -78,6 +87,9 @@ impl Engine {
         &self,
         #[wasm_bindgen(unchecked_param_type = "(state: EngineState) => void")] listener: JsValue,
     ) -> Result<JsValue, JsValue> {
+        if self.inner.borrow().is_none() {
+            return Err(error::disposed());
+        }
         let listener: Function = listener.dyn_into().map_err(|_| {
             error::invalid(&[Invalid {
                 key: "listener",
@@ -92,6 +104,13 @@ impl Engine {
             listeners.borrow_mut().retain(|(each, _)| *each != id);
         });
         Ok(stop.into_js_value())
+    }
+
+    /// Drops the engine and its listeners. Every later call is a
+    /// `QueryError` whose code is `disposed`; disposing again does nothing.
+    pub fn dispose(&self) {
+        self.inner.borrow_mut().take();
+        self.listeners.borrow_mut().clear();
     }
 }
 
@@ -111,6 +130,9 @@ impl Engine {
             .map(|(_, listener)| listener.clone())
             .collect();
         for listener in listeners {
+            if self.inner.borrow().is_none() {
+                break;
+            }
             if let Err(thrown) = listener.call1(&JsValue::NULL, &state) {
                 report(&thrown);
             }
