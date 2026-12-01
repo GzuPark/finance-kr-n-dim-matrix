@@ -38,6 +38,15 @@ pub(crate) struct EngineArgs {
     pub(crate) date: String,
 }
 
+/// What `engine.slice` takes.
+#[cfg(feature = "cube")]
+#[derive(TS)]
+#[ts(rename = "SliceOptions")]
+pub(crate) struct SliceArgs {
+    #[ts(optional)]
+    pub(crate) situation: Option<matrix_view::Situation>,
+}
+
 #[cfg(test)]
 mod tests {
     use matrix_query::{CellResult, Entry};
@@ -85,6 +94,8 @@ export interface QueryError extends Error {
         let config = Config::default();
         let types = [
             super::EngineArgs::decl(&config),
+            super::SliceArgs::decl(&config),
+            matrix_view::Situation::decl(&config),
             matrix_engine::EngineState::decl(&config),
             matrix_view::CubeView::decl(&config),
             matrix_view::SliceRef::decl(&config),
@@ -97,6 +108,9 @@ export interface QueryError extends Error {
             matrix_view::Header::decl(&config),
             matrix_view::Frame::decl(&config),
             matrix_view::Axis::decl(&config),
+            matrix_view::Slice::decl(&config),
+            matrix_view::SliceTable::decl(&config),
+            matrix_view::SliceMember::decl(&config),
             matrix_view::MarkedCellShape::<'static>::decl(&config),
         ];
         types

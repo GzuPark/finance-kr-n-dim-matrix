@@ -3,6 +3,11 @@ use std::fmt;
 /// A situation a screen can offer, CELL_VALUE.md "입력". Other situations of
 /// the data are not here, so a value of this type is always selectable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(rename = "SelectableSituation", rename_all = "snake_case")
+)]
 pub enum Situation {
     PensionOverThresholdSeparate,
 }

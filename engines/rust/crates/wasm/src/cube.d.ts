@@ -1,5 +1,9 @@
 export type EngineOptions = { date: string, };
 
+export type SliceOptions = { situation?: SelectableSituation, };
+
+export type SelectableSituation = "pension_over_threshold_separate";
+
 export type EngineState = { date: string, accounts: Array<string>, view: CubeView, };
 
 export type CubeView = { "mode": "full" } | { "mode": "slice" } & SliceRef | { "mode": "front" } & SliceRef;
@@ -27,6 +31,25 @@ export type Header = { axis: Axis, id: string, name: string, at: [number, number
 export type Frame = { low: [number, number, number], high: [number, number, number], };
 
 export type Axis = "account" | "product" | "metric";
+
+export type Slice = { axis: Axis, id: string, 
+/**
+ * The cells of metrics asked per account and product.
+ */
+combination?: SliceTable, 
+/**
+ * The cells of metrics asked per account.
+ */
+account?: SliceTable, 
+/**
+ * One numbering over both tables, the combination one first, each read
+ * row by row.
+ */
+footnotes: Array<string>, };
+
+export type SliceTable = { rowAxis: Axis, columnAxis: Axis, rows: Array<SliceMember>, columns: Array<SliceMember>, cells: Array<Array<MarkedCell>>, };
+
+export type SliceMember = { id: string, name: string, };
 
 export type MarkedCell = { kind: string, text: string, pending?: boolean, marks?: Array<number>, };
 

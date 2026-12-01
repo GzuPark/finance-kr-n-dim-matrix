@@ -55,14 +55,17 @@ impl Axis {
 
 /// The values of one slice for a table without 3D, DISPLAY.md "정면".
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Slice {
     axis: Axis,
     id: String,
     /// The cells of metrics asked per account and product.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     combination: Option<SliceTable>,
     /// The cells of metrics asked per account.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     account: Option<SliceTable>,
     /// One numbering over both tables, the combination one first, each read
     /// row by row.
@@ -71,17 +74,23 @@ pub struct Slice {
 
 /// One rectangular table. `cells[r][c]` belongs to `rows[r]` and `columns[c]`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct SliceTable {
     row_axis: Axis,
     column_axis: Axis,
     rows: Vec<SliceMember>,
     columns: Vec<SliceMember>,
+    #[cfg_attr(
+        feature = "ts",
+        ts(as = "Vec<Vec<crate::table::MarkedCellShape<'static>>>")
+    )]
     cells: Vec<Vec<MarkedCell>>,
 }
 
 /// A row or a column, with its taxonomy name.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SliceMember {
     id: String,
     name: String,

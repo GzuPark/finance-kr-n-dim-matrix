@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { isDeepStrictEqual } from 'node:util';
 import { initSync, Engine, Matrix } from '@gzupark/matrix-engine-rust';
 import { dataset } from './support.mjs';
 
@@ -137,3 +138,45 @@ test('taking out the account of the slice looks at the whole cube in one change'
   assert.ok(!told[1].accounts.includes(slice.id));
 });
 
+test('the whole cube has no slice values', () => {
+  const { engine } = watched();
+
+  assert.equal(engine.slice(), undefined);
+});
+
+test('a slice gives the values of its tables', () => {
+  const { engine } = watched();
+  const slice = firstAccount(engine);
+  engine.setView({ mode: 'front', ...slice });
+
+  const values = engine.slice();
+
+  assert.equal(values.axis, slice.axis);
+  assert.equal(values.id, slice.id);
+  assert.ok(values.combination.cells.length > 0);
+  assert.ok(Array.isArray(values.footnotes));
+});
+
+test('the slice values are read in the chosen situation', () => {
+  const { engine } = watched();
+  const situation = 'pension_over_threshold_separate';
+
+  const changed = engine.cube.sliceable.account.filter((id) => {
+    engine.setView({ mode: 'slice', axis: 'account', id });
+    return !isDeepStrictEqual(engine.slice({ situation }), engine.slice());
+  });
+
+  assert.ok(changed.length > 0);
+});
+
+test('a situation a screen cannot offer is an invalid argument', () => {
+  const { engine } = watched();
+  engine.setView({ mode: 'slice', ...firstAccount(engine) });
+
+  for (const situation of ['non_annuity_withdrawal', 1]) {
+    assert.deepEqual(thrown(() => engine.slice({ situation })), {
+      name: 'QueryError',
+      problems: [{ code: 'invalid_argument', key: 'situation', expected: 'SelectableSituation' }],
+    });
+  }
+});

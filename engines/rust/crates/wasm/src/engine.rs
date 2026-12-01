@@ -4,16 +4,23 @@ use std::rc::Rc;
 
 use js_sys::{Function, Reflect};
 use matrix_engine::Outcome;
-use matrix_view::{CubeView, SliceError, SliceRef};
+use matrix_view::{CubeView, Situation, SliceError, SliceRef};
 use wasm_bindgen::prelude::*;
 
 use crate::argument::{Expected, Fields, Invalid, strings};
 use crate::js::to_js;
-use crate::types::EngineArgs;
+use crate::types::{EngineArgs, SliceArgs};
 use crate::{Matrix, error};
 
 #[wasm_bindgen(typescript_custom_section)]
 const CUBE_TYPES: &str = include_str!("cube.d.ts");
+
+#[wasm_bindgen]
+extern "C" {
+    /// What `slice` takes, as JS passes it. Read with `read_slice_options`.
+    #[wasm_bindgen(typescript_type = "SliceOptions")]
+    pub type SliceOptions;
+}
 
 /// The listeners, each with the number its stop function removes.
 type Listeners = Rc<RefCell<Vec<(u32, Function)>>>;
@@ -84,6 +91,19 @@ impl Engine {
     /// whole cube. In the whole cube it does nothing.
     pub fn back(&self) -> Result<(), JsValue> {
         self.change(matrix_engine::Engine::back)
+    }
+
+    /// The values of the slice looked at, on the state's date and accounts,
+    /// read in the chosen `situation`. `undefined` for the whole cube.
+    #[wasm_bindgen(unchecked_return_type = "Slice | undefined")]
+    pub fn slice(&self, options: Option<SliceOptions>) -> Result<JsValue, JsValue> {
+        let options =
+            read_slice_options(options.as_ref()).map_err(|invalid| error::invalid(&invalid))?;
+        let values = self.with_engine(|engine| engine.slice(options.situation))?;
+        match values.map_err(|error| error::slice_error(&error))? {
+            Some(values) => to_js(&values),
+            None => Ok(JsValue::UNDEFINED),
+        }
     }
 
     /// A new object on every read.
@@ -253,4 +273,18 @@ fn read_slice(fields: &mut Fields) -> Option<SliceRef> {
         "metric" => Some(SliceRef::Metric(id)),
         _ => None,
     }
+}
+
+/// No options read as the default situation.
+fn read_slice_options(value: Option<&SliceOptions>) -> Result<SliceArgs, Vec<Invalid>> {
+    let Some(value) = value else {
+        return Ok(SliceArgs { situation: None });
+    };
+    let mut fields = Fields::of(value, "options")?;
+    let read = SliceArgs {
+        situation: fields.optional("situation", Expected::SelectableSituation, |value| {
+            value.as_string().and_then(|id| Situation::parse(&id).ok())
+        }),
+    };
+    fields.finish(read)
 }
