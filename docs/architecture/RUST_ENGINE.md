@@ -674,7 +674,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 | `matrix.cell(query)` | `CellQuery`. `date`, `account`, `metric`, 그리고 있을 수 있는 `product`, `include_pending`, `include_unverified` | `CellResult`. 계약 사례의 `expected`와 같은 모양 | `QueryError` |
 
 - 키의 이름은 계약 사례의 `query`와 같습니다. `include_pending`처럼 밑줄로 씁니다. 결과의 키(`rule_id`)와 맞춥니다.
-- `rules`는 평범한 객체(`{}`나 `Object.create(null)`)여야 합니다. `Map`이나 배열은 타입이 틀린 값입니다. 규칙 파일을 넘기는 순서는 결과와 문제의 순서를 바꾸지 않습니다(아래 "데이터를 합치는 방법"). 이름은 문제를 알릴 때만 씁니다.
+- `rules`는 평범한 객체(`{}`나 `Object.create(null)`)여야 합니다. 프로토타입이 `null`이거나 프로토타입의 프로토타입이 `null`인 객체로 보므로, iframe이나 Node의 `vm`처럼 다른 realm에서 만든 객체도 받습니다. `Map`이나 배열은 타입이 틀린 값입니다. 규칙 파일을 넘기는 순서는 결과와 문제의 순서를 바꾸지 않습니다(아래 "데이터를 합치는 방법"). 이름은 문제를 알릴 때만 씁니다.
 - `cube` feature가 생기기 전(#117)이므로 빌드는 조회만 있는 하나입니다. `.`과 `./query`가 같은 빌드입니다.
 
 ### 질의의 모양
