@@ -59,21 +59,22 @@ test('the package holds exactly the files a release needs', (t) => {
   ]);
 });
 
-test('the installed package answers a cell query, init finding the wasm next to its glue', async () => {
-  const result = JSON.parse(run('node', ['cell.mjs'], project));
+test('both entries of the installed package run, init finding each wasm next to its glue', async () => {
+  const { cell, accounts } = JSON.parse(run('node', ['cell.mjs'], project));
 
-  assert.equal(result.status, 'resolved');
-  assert.ok(result.entries.length > 0);
+  assert.equal(cell.status, 'resolved');
+  assert.ok(cell.entries.length > 0);
+  assert.ok(accounts.length > 0, 'the engine of the main entry starts');
 });
 
-test('a bundler build of the installed package emits the wasm and points the glue at it', async () => {
+test('a bundler build of the installed package emits the wasm of each entry and points the glue at it', async () => {
   run(bin('vite'), ['build', '--logLevel', 'error'], project);
 
   const assets = await readdir(join(project, 'dist', 'assets'));
   const wasm = assets.filter((name) => name.endsWith('.wasm'));
-  assert.equal(wasm.length, 1);
+  assert.equal(wasm.length, 2, 'one wasm for each entry');
   const scripts = await Promise.all(assets.filter((name) => name.endsWith('.js')).map((name) => readFile(join(project, 'dist', 'assets', name), 'utf8')));
-  assert.ok(scripts.some((script) => script.includes(wasm[0])), 'the glue names the emitted wasm');
+  for (const name of wasm) assert.ok(scripts.some((script) => script.includes(name)), `the glue names ${name}`);
 });
 
 test('the declarations of the installed package type check', () => {
