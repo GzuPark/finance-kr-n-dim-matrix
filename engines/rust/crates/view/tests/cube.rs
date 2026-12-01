@@ -76,22 +76,36 @@ fn every_account_product_and_ruled_metric_has_one_cell_and_account_metrics_have_
     assert_eq!(cells, expected);
 }
 
-#[test]
-fn a_cell_sits_in_half_cells_from_the_centre_accounts_across_products_down_metrics_forward() {
-    let model = cube(&matrix().unwrap(), &query()).unwrap();
-    let at = |account: &str, product: &str, metric: &str| {
-        model
-            .cells()
-            .iter()
-            .find(|cell| {
-                cell.account() == account && cell.product() == product && cell.metric() == metric
-            })
-            .map(|cell| cell.at())
-    };
+/// Where the cell of `account`, `product`, `metric` sits.
+fn at(account: &str, product: &str, metric: &str) -> Result<[i32; 3], String> {
+    let model = cube(&matrix()?, &query()).map_err(|error| error.to_string())?;
+    model
+        .cells()
+        .iter()
+        .find(|cell| {
+            cell.account() == account && cell.product() == product && cell.metric() == metric
+        })
+        .map(|cell| cell.at())
+        .ok_or_else(|| "no cell".to_owned())
+}
 
-    assert_eq!(at("general", "stock", "tax"), Some([-1, 2, -1]));
-    assert_eq!(at("pension", "bond", "fee"), Some([1, 0, 1]));
-    assert_eq!(at("pension", "fund", "tax"), Some([1, -2, -1]));
+#[test]
+fn accounts_run_across_in_half_cells_from_the_centre() {
+    assert_eq!(at("general", "stock", "tax").unwrap()[0], -1);
+    assert_eq!(at("pension", "stock", "tax").unwrap()[0], 1);
+}
+
+#[test]
+fn products_run_down_in_half_cells_from_the_centre() {
+    assert_eq!(at("general", "stock", "tax").unwrap()[1], 2);
+    assert_eq!(at("general", "bond", "tax").unwrap()[1], 0);
+    assert_eq!(at("general", "fund", "tax").unwrap()[1], -2);
+}
+
+#[test]
+fn metrics_run_forward_in_half_cells_from_the_centre() {
+    assert_eq!(at("general", "stock", "tax").unwrap()[2], -1);
+    assert_eq!(at("general", "stock", "fee").unwrap()[2], 1);
 }
 
 /// The look of `general`, `stock`, `metric` in a cube of `rules`.
@@ -116,70 +130,73 @@ fn value(value: Value) -> Value {
     json!({ "state": "value", "value": value })
 }
 
+/// The look of `general`, `stock`, `tax` with one rule of `fields`.
+fn tax_look(fields: Value) -> Result<Look, String> {
+    look_of("tax", &[on("tax_a001", "general", "stock", "tax", fields)])
+}
+
 #[test]
-fn every_kind_of_value_has_its_shape_and_tone() {
-    let tax = |fields: Value| vec![on("tax_a001", "general", "stock", "tax", fields)];
-    let cases = [
-        ("rate", tax(rate("0.1")), Look::Block(Tone::Value)),
-        (
-            "amount",
-            tax(value(
-                json!({ "type": "amount", "amount": 10_000, "currency": "KRW" }),
-            )),
+fn a_number_a_requirement_or_a_limit_state_is_a_value_block() {
+    let values = [
+        rate("0.1"),
+        value(json!({ "type": "amount", "amount": 10_000, "currency": "KRW" })),
+        value(json!({ "type": "duration", "years": 3 })),
+        value(json!({ "type": "text", "text": "요건" })),
+        state("unlimited"),
+        state("no_enrollment_requirement"),
+    ];
+
+    for fields in values {
+        assert_eq!(
+            tax_look(fields.clone()).unwrap(),
             Look::Block(Tone::Value),
-        ),
-        (
-            "duration",
-            tax(value(json!({ "type": "duration", "years": 3 }))),
-            Look::Block(Tone::Value),
-        ),
-        (
-            "requirement",
-            tax(value(json!({ "type": "text", "text": "요건" }))),
-            Look::Block(Tone::Value),
-        ),
-        (
-            "unlimited",
-            tax(state("unlimited")),
-            Look::Block(Tone::Value),
-        ),
-        (
-            "no_enrollment_requirement",
-            tax(state("no_enrollment_requirement")),
-            Look::Block(Tone::Value),
-        ),
-        ("exempt", tax(state("exempt")), Look::Block(Tone::Exempt)),
-        (
-            "deferred",
-            tax(state("deferred")),
-            Look::Block(Tone::Deferred),
-        ),
-        ("not_applicable", tax(state("not_applicable")), Look::Empty),
-        ("unknown", tax(state("unknown")), Look::Empty),
-        (
-            "blank",
-            vec![on("tax_a001", "pension", "stock", "tax", rate("0.1"))],
-            Look::Empty,
-        ),
-        (
-            "ineligible",
-            vec![
-                on("tax_a001", "general", "stock", "tax", rate("0.1")),
-                on(
-                    "eligibility_a001",
-                    "general",
-                    "stock",
-                    "eligibility",
-                    state("ineligible"),
-                ),
-            ],
-            Look::Empty,
+            "{fields}"
+        );
+    }
+}
+
+#[test]
+fn an_exempt_cell_is_a_block_of_the_exempt_tone() {
+    assert_eq!(
+        tax_look(state("exempt")).unwrap(),
+        Look::Block(Tone::Exempt)
+    );
+}
+
+#[test]
+fn a_deferred_cell_is_a_block_of_the_deferred_tone() {
+    assert_eq!(
+        tax_look(state("deferred")).unwrap(),
+        Look::Block(Tone::Deferred)
+    );
+}
+
+#[test]
+fn a_not_applicable_cell_is_empty() {
+    assert_eq!(tax_look(state("not_applicable")).unwrap(), Look::Empty);
+}
+
+#[test]
+fn a_blank_cell_is_empty() {
+    assert_eq!(tax_look(state("unknown")).unwrap(), Look::Empty);
+    let elsewhere = [on("tax_a001", "pension", "stock", "tax", rate("0.1"))];
+    assert_eq!(look_of("tax", &elsewhere).unwrap(), Look::Empty);
+}
+
+#[test]
+fn an_ineligible_cell_is_empty() {
+    let rules = [
+        on("tax_a001", "general", "stock", "tax", rate("0.1")),
+        on(
+            "eligibility_a001",
+            "general",
+            "stock",
+            "eligibility",
+            state("ineligible"),
         ),
     ];
 
-    for (kind, rules, expected) in cases {
-        assert_eq!(look_of("tax", &rules).unwrap(), expected, "{kind}");
-    }
+    assert_eq!(look_of("tax", &rules).unwrap(), Look::Empty);
 }
 
 #[test]
