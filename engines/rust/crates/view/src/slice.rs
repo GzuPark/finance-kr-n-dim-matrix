@@ -370,18 +370,9 @@ fn plans<'a>(axis: Axis, id: &'a str, shape: &Shape<'a>) -> Vec<Plan<'a>> {
 /// The values of one slice, each cell as `cell_value` gives it and the
 /// footnotes numbered as `table` numbers the slice's cells in reading order.
 pub fn slice(matrix: &Matrix, query: &SliceQuery<'_>) -> Result<Slice, SliceError> {
-    // The whole grid, as the cube reads it: the slice is checked against
-    // the cube's shape, so an ID the taxonomy lacks is not in the cube
-    // either, and the grid's own problems come first.
-    let grid = matrix.grid(&GridQuery {
-        date: query.date,
-        accounts: query.accounts,
-        slice: None,
-        include_pending: query.include_pending,
-        include_unverified: false,
-    })?;
     // Every account put in, not the one an account slice narrows the grid
-    // to: a metric stays when some account put in has a rule for it.
+    // to: a metric stays when some account put in has a rule for it. It
+    // checks the date and the accounts before the slice, as `cube` does.
     let ruled = matrix.ruled_metrics(&RuledMetricsQuery {
         date: query.date,
         accounts: query.accounts,
@@ -389,18 +380,31 @@ pub fn slice(matrix: &Matrix, query: &SliceQuery<'_>) -> Result<Slice, SliceErro
         include_unverified: false,
     })?;
     let taxonomy = matrix.taxonomy();
-    let shape = Shape::new(taxonomy, grid.accounts(), &ruled);
     let (axis, id) = match query.slice {
         GridSlice::Account(id) => (Axis::Account, id),
         GridSlice::Product(id) => (Axis::Product, id),
         GridSlice::Metric(id) => (Axis::Metric, id),
     };
+    let not_in_cube = || SliceError::NotInCube {
+        axis,
+        id: id.to_owned(),
+    };
+    // An ID the taxonomy lacks is not in the cube either, so the grid never
+    // sees it and only the slice's cells are read.
+    if name_of(taxonomy, axis, id).is_none() {
+        return Err(not_in_cube());
+    }
+    let grid = matrix.grid(&GridQuery {
+        date: query.date,
+        accounts: query.accounts,
+        slice: Some(query.slice),
+        include_pending: query.include_pending,
+        include_unverified: false,
+    })?;
+    let shape = Shape::new(taxonomy, grid.accounts(), &ruled);
     let plans = plans(axis, id, &shape);
     if plans.is_empty() {
-        return Err(SliceError::NotInCube {
-            axis,
-            id: id.to_owned(),
-        });
+        return Err(not_in_cube());
     }
     // The grid has already answered every cell of the slice, so each value
     // comes from its answer instead of a second query.
