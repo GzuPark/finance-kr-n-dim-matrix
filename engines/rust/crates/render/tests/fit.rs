@@ -268,6 +268,10 @@ fn at_the_start_view_every_title_is_whole_on_a_wide_a_square_and_a_tall_screen()
     }
 }
 
+/// How far a block's outline reaches from its centre at most, in cells: a
+/// box 0.8 on a side rounded by 0.1, seen along a diagonal of its core.
+const OUTLINE: f32 = 0.3 * 1.732_050_8 + 0.1;
+
 /// The blocks of `cube` with one outer slice pulled two cells out along
 /// `axis`, the way DISPLAY.md pulls a slice: accounts left, products up,
 /// metrics forward. The frame stays.
@@ -302,6 +306,10 @@ fn all_the_way_round_every_title_shown_is_past_the_end_of_its_bar_and_off_every_
             corner = Some(chosen);
             let placed = titles(&camera, &frame, chosen, &labels(), &blocks);
             let unit = camera.seen(camera.pose.target).expect("in front").1;
+            assert!(
+                placed.iter().flatten().count() >= 2,
+                "step {step}: {placed:?}"
+            );
 
             for (area, [_, end]) in placed.into_iter().zip(bars(&frame, chosen)) {
                 let Some(area) = area else { continue };
@@ -314,7 +322,7 @@ fn all_the_way_round_every_title_shown_is_past_the_end_of_its_bar_and_off_every_
                 for block in &blocks {
                     let (centre, scale) = camera.seen(*block).expect("in front");
                     assert!(
-                        distance_to(area, centre) > 0.4 * scale,
+                        distance_to(area, centre) > OUTLINE * scale,
                         "step {step}: {area:?} is on a block at {block:?}"
                     );
                 }
