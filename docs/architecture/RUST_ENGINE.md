@@ -824,6 +824,7 @@ engine.dispose();
 - 명령은 `engines/rust` 안에서 실행합니다. rustup은 지금 디렉터리에서 `rust-toolchain.toml`을 찾으므로, 루트에서 `--manifest-path`로 부르면 고정한 버전을 쓰지 않습니다.
 - `rust-toolchain.toml`의 버전이 없으면 `engines/rust`에서 `rustup toolchain install`이 그 버전을 설치합니다. CI도 같은 명령을 쓰고, `Swatinem/rust-cache`로 `engines/rust`의 빌드 결과를 캐시합니다.
 - CI는 `actions/cache`로 wasm-pack 실행 파일(npm 패키지 안의 `binary/`)과 wasm-pack이 받는 wasm-bindgen CLI, wasm-opt(`~/.cache/.wasm-pack`)를 캐시합니다. 실행마다 GitHub에서 받다가 받기가 실패하면 코드와 상관없이 `pnpm test`가 실패했기 때문입니다(#168). 키는 운영체제와 `pnpm-lock.yaml`, `engines/rust/Cargo.lock`입니다. 앞의 것이 wasm-pack의, 뒤의 것이 wasm-bindgen의 버전을 정합니다. 키가 바뀌면 처음부터 다시 받습니다. 앞의 캐시에서 시작하면 옛 버전의 폴더도 함께 되살아나 새 키로 다시 저장되므로, 버전을 올릴 때마다 캐시가 커지기 때문입니다.
+- 로컬에서는 실행 파일이 `node_modules` 안에, wasm-bindgen과 wasm-opt가 wasm-pack이 정하는 운영체제의 캐시 디렉터리(Linux는 `~/.cache/.wasm-pack`, macOS는 `~/Library/Caches/.wasm-pack`)에 남으므로 처음 한 번만 받습니다. 다른 자리를 쓰려면 `WASM_PACK_CACHE`를 정합니다.
 - `--locked`는 `Cargo.lock`과 `Cargo.toml`이 어긋나면 실패합니다. `Cargo.lock`은 커밋합니다.
 
 wasm은 wasm-pack으로 묶고 wasm-pack이 wasm-opt를 돌립니다. 빌드 대상, 배포 빌드의 설정, 묶음의 모양은 [RUST_PACKAGE.md](RUST_PACKAGE.md)에 있고, 묶는 명령은 아래 "명령"의 표에 있습니다.
