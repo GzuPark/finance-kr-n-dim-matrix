@@ -29,3 +29,21 @@ test('the data module is declared as the Dataset the constructor takes', async (
   assert.match(data, /import type \{ Dataset \} from '\.\.\/query\/matrix_wasm\.js';/);
   assert.match(data, /declare const data: Dataset;/);
 });
+
+const main = (await readFile(new URL(import.meta.resolve('@gzupark/matrix-engine-rust').replace(/\.js$/, '.d.ts')), 'utf8')).replace(
+  /export interface InitOutput \{[^}]*\}/,
+  '',
+);
+
+test('the declarations of the main entry have no any', () => {
+  assert.doesNotMatch(main, /\bany\b/);
+});
+
+test('the engine declares its options, state, cube, and listener by type', () => {
+  assert.match(main, /constructor\(matrix: Matrix, options: EngineOptions\);/);
+  assert.match(main, /readonly state: EngineState;/);
+  assert.match(main, /readonly cube: CubeModel;/);
+  assert.match(main, /setAccounts\(accounts: string\[\]\): void;/);
+  assert.match(main, /subscribe\(listener: \(state: EngineState\) => void\): \(\) => void;/);
+  assert.match(main, /dispose\(\): void;/);
+});
