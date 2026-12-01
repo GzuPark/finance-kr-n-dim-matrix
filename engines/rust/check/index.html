@@ -7,6 +7,7 @@
       body { margin: 0; font: 14px system-ui, sans-serif; background: #1d2430; color: #e8ecf2; }
       canvas { display: block; outline: 1px dashed #5a6577; }
       canvas.fill { width: calc(100% - 16px); height: 70vh; margin: 0 8px; }
+      canvas.padded { box-sizing: border-box; padding: 0 100px; }
       nav a { color: #9cc8ff; margin-right: 12px; }
       p, nav, fieldset { margin: 8px; }
       label { margin-right: 12px; }
@@ -19,6 +20,7 @@
       <a href="?">창을 따라감</a>
       <a href="?canvas=unstyled">CSS 크기 없음</a>
       <a href="?canvas=hidden">숨겼다가 보임</a>
+      <a href="?canvas=padded">padding 있음</a>
     </nav>
     <fieldset id="accounts"><legend>넣을 계좌</legend></fieldset>
     <canvas id="cube" width="640" height="480"></canvas>
