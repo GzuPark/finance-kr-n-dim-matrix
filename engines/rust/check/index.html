@@ -38,6 +38,16 @@
       </label>
       끌어서 돌리고, 휠이나 두 손가락으로 확대합니다.
     </p>
+    <p>
+      <label>
+        단면
+        <select id="axis"><option value="account">계좌</option><option value="product">상품</option><option value="metric">항목</option></select>
+        <select id="slice"></select>
+      </label>
+      <button id="pull" type="button">빼내기</button>
+      <button id="back" type="button">되돌리기</button>
+      <span id="viewing"></span>
+    </p>
     <canvas id="cube" width="640" height="480"></canvas>
     <script type="module" src="./main.js"></script>
   </body>
