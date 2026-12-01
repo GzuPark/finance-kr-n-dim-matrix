@@ -102,8 +102,9 @@ impl CubeCell {
         &self.metric
     }
 
-    /// The centre of the cell in half cells from the centre of the cube, so
-    /// it stays an exact integer: half of it is the position in cells. `x`
+    /// The centre of the cell in quarter cells from the centre of the cube,
+    /// so it stays an exact integer: a quarter of it is the position in
+    /// cells. `x`
     /// runs along accounts left to right, `y` along products top to bottom
     /// going down, and `z` along metrics going forward.
     pub fn at(&self) -> [i32; 3] {
@@ -185,11 +186,15 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, QueryEr
     })
 }
 
-/// The centre of the `index`-th of `count` cells in a row, in half cells
-/// from the middle of the row: `2 × index − (count − 1)`.
+/// Quarter cells in a cell.
+const CELL: i32 = 4;
+
+/// The centre of the `index`-th of `count` cells in a row, in quarter cells
+/// from the middle of the row: `2 × (2 × index − (count − 1))`.
 fn offset(index: usize, count: usize) -> i32 {
     let whole = |value: usize| i32::try_from(value).unwrap_or(i32::MAX);
     whole(index)
         .saturating_mul(2)
         .saturating_sub(whole(count).saturating_sub(1))
+        .saturating_mul(CELL / 2)
 }
