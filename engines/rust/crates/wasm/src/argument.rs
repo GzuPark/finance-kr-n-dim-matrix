@@ -28,6 +28,8 @@ pub(crate) enum Expected {
     Strings,
     #[cfg(feature = "cube")]
     Function,
+    #[cfg(feature = "cube")]
+    CubeView,
 }
 
 impl Expected {
@@ -41,6 +43,8 @@ impl Expected {
             Expected::Strings => "string[]",
             #[cfg(feature = "cube")]
             Expected::Function => "function",
+            #[cfg(feature = "cube")]
+            Expected::CubeView => "CubeView",
         }
     }
 
@@ -48,7 +52,7 @@ impl Expected {
         match self {
             Expected::String | Expected::Boolean => "a",
             #[cfg(feature = "cube")]
-            Expected::Strings | Expected::Function => "a",
+            Expected::Strings | Expected::Function | Expected::CubeView => "a",
             Expected::Object | Expected::ObjectOfStrings => "an",
         }
     }

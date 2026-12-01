@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use js_sys::{Function, Reflect};
 use matrix_engine::Outcome;
+use matrix_view::{CubeView, SliceError, SliceRef};
 use wasm_bindgen::prelude::*;
 
 use crate::argument::{Expected, Fields, Invalid, strings};
@@ -65,15 +66,18 @@ impl Engine {
         let accounts =
             strings(&accounts, "accounts").map_err(|invalid| error::invalid(&invalid))?;
         let accounts: Vec<&str> = accounts.iter().map(String::as_str).collect();
-        let outcome = self
-            .inner
-            .borrow_mut()
-            .as_mut()
-            .map(|engine| engine.set_accounts(&accounts));
-        let outcome = outcome
-            .ok_or_else(error::disposed)?
-            .map_err(|error| error::slice_error(&error))?;
-        self.tell(outcome)
+        self.change(|engine| engine.set_accounts(&accounts))
+    }
+
+    /// Looks at `view`: the whole cube, a slice pulled out of it, or a slice
+    /// head on. A slice the cube lacks is a `QueryError` and changes nothing.
+    #[wasm_bindgen(js_name = setView)]
+    pub fn set_view(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "CubeView")] view: JsValue,
+    ) -> Result<(), JsValue> {
+        let view = read_view(&view).map_err(|invalid| error::invalid(&invalid))?;
+        self.change(|engine| engine.set_view(view))
     }
 
     /// A new object on every read.
@@ -130,6 +134,19 @@ impl Engine {
     fn with_engine<T>(&self, read: impl FnOnce(&matrix_engine::Engine) -> T) -> Result<T, JsValue> {
         let read = self.inner.borrow().as_ref().map(read);
         read.ok_or_else(error::disposed)
+    }
+
+    /// Makes `change` on the engine and then tells the listeners. The error
+    /// is built after the borrow ends.
+    fn change(
+        &self,
+        change: impl FnOnce(&mut matrix_engine::Engine) -> Result<Outcome, SliceError>,
+    ) -> Result<(), JsValue> {
+        let outcome = self.inner.borrow_mut().as_mut().map(change);
+        let outcome = outcome
+            .ok_or_else(error::disposed)?
+            .map_err(|error| error::slice_error(&error))?;
+        self.tell(outcome)
     }
 
     /// Tells every listener of a change, after every borrow of the engine has
@@ -200,4 +217,34 @@ fn read_options(value: &JsValue) -> Result<EngineArgs, Vec<Invalid>> {
         date: fields.string("date"),
     };
     fields.finish(read)
+}
+
+/// A view of the wrong shape is invalid as a whole: which key is wrong
+/// depends on the `mode`.
+fn read_view(value: &JsValue) -> Result<CubeView, Vec<Invalid>> {
+    let invalid = || {
+        vec![Invalid {
+            key: "view",
+            expected: Expected::CubeView,
+        }]
+    };
+    let mut fields = Fields::of(value, "view").map_err(|_| invalid())?;
+    let view = match fields.string("mode").as_str() {
+        "full" => Some(CubeView::Full),
+        "slice" => read_slice(&mut fields).map(CubeView::Slice),
+        "front" => read_slice(&mut fields).map(CubeView::Front),
+        _ => None,
+    };
+    fields.finish(view).ok().flatten().ok_or_else(invalid)
+}
+
+fn read_slice(fields: &mut Fields) -> Option<SliceRef> {
+    let axis = fields.string("axis");
+    let id = fields.string("id");
+    match axis.as_str() {
+        "account" => Some(SliceRef::Account(id)),
+        "product" => Some(SliceRef::Product(id)),
+        "metric" => Some(SliceRef::Metric(id)),
+        _ => None,
+    }
 }
