@@ -181,6 +181,21 @@ impl Fields {
         read
     }
 
+    /// `undefined` and `null` are absent; `read` gives `None` for a value
+    /// of the wrong type. A getter that throws is of the wrong type.
+    #[cfg(feature = "cube")]
+    pub(crate) fn nullable<T>(
+        &mut self,
+        key: &'static str,
+        expected: Expected,
+        read: impl Fn(&JsValue) -> Option<T>,
+    ) -> Option<T> {
+        if self.get(key).is_some_and(|value| value.is_null()) {
+            return None;
+        }
+        self.optional(key, expected, read)
+    }
+
     /// A plain object whose every value is a string, as name and text pairs
     /// in the order of its keys. A `Map` or an array is not one.
     pub(crate) fn texts(&mut self, key: &'static str) -> Vec<(String, String)> {
