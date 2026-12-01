@@ -197,3 +197,40 @@ fn an_allowed_cell_is_a_block_of_the_allowed_tone() {
         Look::Block(Tone::Allowed)
     );
 }
+
+/// The look of `general`, `stock`, `tax` with one proposed rule of `fields`,
+/// pending rules included.
+fn proposed_look(mut fields: Value) -> Result<Look, String> {
+    if let Some(fields) = fields.as_object_mut() {
+        fields.insert("legal_status".to_owned(), json!("proposed"));
+    }
+    let matrix = support::matrix(&[on("tax_a001", "general", "stock", "tax", fields)])?;
+    let mut pending = query();
+    pending.include_pending = true;
+    let model = cube(&matrix, &pending).map_err(|error| error.to_string())?;
+    model
+        .cells()
+        .iter()
+        .find(|cell| {
+            cell.account() == "general" && cell.product() == "stock" && cell.metric() == "tax"
+        })
+        .map(|cell| cell.look())
+        .ok_or_else(|| "no cell".to_owned())
+}
+
+#[test]
+fn a_block_of_proposed_rules_only_has_the_pending_tone() {
+    assert_eq!(
+        proposed_look(rate("0.1")).unwrap(),
+        Look::Block(Tone::Pending)
+    );
+    assert_eq!(
+        proposed_look(state("exempt")).unwrap(),
+        Look::Block(Tone::Pending)
+    );
+}
+
+#[test]
+fn an_empty_cell_of_proposed_rules_only_stays_empty() {
+    assert_eq!(proposed_look(state("not_applicable")).unwrap(), Look::Empty);
+}

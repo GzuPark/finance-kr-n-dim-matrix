@@ -22,7 +22,7 @@ pub struct Shown {
     pub(crate) kind: Kind,
     text: String,
     footnotes: Vec<String>,
-    pending: bool,
+    pub(crate) pending: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

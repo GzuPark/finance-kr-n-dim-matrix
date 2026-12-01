@@ -44,6 +44,8 @@ pub enum Tone {
     Exempt,
     Deferred,
     Allowed,
+    /// A value only proposals give, whatever the value is.
+    Pending,
 }
 
 impl Look {
@@ -67,7 +69,10 @@ impl Look {
                 Some(Tone::Value)
             }
         };
-        tone.map_or(Look::Empty, Look::Block)
+        let pending = shown.pending;
+        tone.map_or(Look::Empty, |tone| {
+            Look::Block(if pending { Tone::Pending } else { tone })
+        })
     }
 }
 
