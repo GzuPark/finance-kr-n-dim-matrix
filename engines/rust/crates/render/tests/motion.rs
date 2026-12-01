@@ -221,3 +221,12 @@ fn with_reduced_motion_a_change_shows_the_new_model_at_once() {
     assert!(at_once.done(100.0));
     assert_eq!(at_once.at(100.0), movement.to);
 }
+
+#[test]
+fn a_movement_that_takes_no_time_shows_the_new_model_even_before_its_start() {
+    let movement = movement();
+    let at_once = Movement::new(movement.from.clone(), movement.to.clone(), 100.0, 0.0);
+
+    assert!(at_once.done(99.0));
+    assert_eq!(at_once.at(99.0), movement.to);
+}
