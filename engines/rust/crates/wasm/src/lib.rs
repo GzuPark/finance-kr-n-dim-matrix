@@ -452,7 +452,10 @@ fn read_slice_query(value: &JsValue) -> Result<SliceQueryArgs, Vec<Invalid>> {
     let date = fields.string("date");
     let accounts = read_accounts(&mut fields);
     let include_pending = fields.optional_flag("include_pending");
-    let axis = read_axis(&fields.string("axis"));
+    let axis = fields
+        .optional_value("axis")
+        .and_then(|axis| axis.as_string())
+        .and_then(|axis| read_axis(&axis));
     if axis.is_none() {
         fields.reject("axis", Expected::Axis);
     }

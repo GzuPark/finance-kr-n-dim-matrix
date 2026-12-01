@@ -189,7 +189,7 @@ test('분류에 없거나 큐브에 없는 id 는 not_in_cube 이다', () => {
 });
 
 test('축이 셋 가운데 하나가 아니면 axis 의 인자 오류이다', () => {
-  for (const query of [{ axis: 'plate', id: 'a' }, { id: 'a' }]) {
+  for (const query of [{ axis: 'plate', id: 'a' }, { axis: 1, id: 'a' }, { id: 'a' }]) {
     assert.deepStrictEqual(problemsOf(ask(query)), [{ code: 'invalid_argument', key: 'axis', expected: 'Axis' }]);
   }
 });
