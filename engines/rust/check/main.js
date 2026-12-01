@@ -4,6 +4,12 @@ import data from '@gzupark/matrix-engine-rust/data';
 const status = document.querySelector('#status');
 const accounts = document.querySelector('#accounts');
 
+/** What an error says, with the problems an engine error carries. */
+const describe = (error) => {
+  const problems = (error.problems ?? []).map((problem) => problem.message).join(' / ');
+  return `${error.name}: ${problems || error.message}`;
+};
+
 /** Today in the viewer's time zone, as `YYYY-MM-DD`. */
 const today = () => new Date().toLocaleDateString('sv-SE');
 
@@ -19,7 +25,11 @@ function showAccounts(engine, matrix) {
   }
   accounts.addEventListener('change', () => {
     const checked = [...accounts.querySelectorAll('input:checked')].map((box) => box.value);
-    engine.setAccounts(checked);
+    try {
+      engine.setAccounts(checked);
+    } catch (error) {
+      status.textContent = `계좌를 바꾸지 못함: ${describe(error)}`;
+    }
   });
 }
 
@@ -32,6 +42,5 @@ try {
   status.dataset.result = JSON.stringify(attached);
   showAccounts(engine, matrix);
 } catch (error) {
-  const problems = (error.problems ?? []).map((problem) => problem.message).join(' / ');
-  status.textContent = `시작하지 못함: ${error.name}: ${problems || error.message}`;
+  status.textContent = `시작하지 못함: ${describe(error)}`;
 }
