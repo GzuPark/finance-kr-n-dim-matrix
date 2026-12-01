@@ -130,13 +130,15 @@ impl SliceMember {
     }
 }
 
-/// Why a slice cannot be read.
+/// Why a slice, or a cube looked at through one, cannot be read.
 #[derive(Debug)]
 pub enum SliceError {
-    /// The date, the accounts, or an ID the taxonomy lacks.
+    /// The date or the accounts. From `slice`, also an ID the taxonomy
+    /// lacks.
     Query(QueryError),
-    /// The ID is real but the cube has no slice there: an account not put
-    /// in, or a metric no rule answers.
+    /// The cube has no slice there: an account not put in, a metric no rule
+    /// answers, or a product when the cube has no metric. From `cube`, also
+    /// an ID the taxonomy lacks, since its view never reaches the grid.
     NotInCube { axis: Axis, id: String },
 }
 
