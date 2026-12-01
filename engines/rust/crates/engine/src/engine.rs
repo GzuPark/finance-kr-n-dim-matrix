@@ -75,14 +75,22 @@ impl Engine {
         &self.model
     }
 
-    /// Puts `accounts` in the cube, in taxonomy order once each. An account
-    /// the taxonomy lacks is an error and changes nothing.
+    /// Puts `accounts` in the cube, in taxonomy order once each. The view
+    /// stays unless the cube loses its slice, and then the whole cube is
+    /// looked at, in the same change. An account the taxonomy lacks is an
+    /// error and changes nothing.
     pub fn set_accounts(&mut self, accounts: &[&str]) -> Result<Outcome, SliceError> {
         let state = EngineState {
             accounts: in_taxonomy_order(&self.matrix, accounts),
             ..self.state.clone()
         };
-        self.commit(state)
+        match self.commit(state.clone()) {
+            Err(SliceError::NotInCube { .. }) => self.commit(EngineState {
+                view: CubeView::Full,
+                ..state
+            }),
+            committed => committed,
+        }
     }
 
     /// Looks at `view`. A slice the cube lacks is an error and changes

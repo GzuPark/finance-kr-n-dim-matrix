@@ -142,3 +142,88 @@ fn going_back_from_the_whole_cube_is_unchanged() {
     assert_eq!(outcome, Outcome::Unchanged);
     assert_eq!(*engine.state().view(), CubeView::Full);
 }
+
+/// The cube of `accounts` on the tests' date, looked at as `view`.
+fn cube_with(accounts: &[&str], view: &CubeView) -> Result<CubeModel, String> {
+    let matrix = matrix()?;
+    cube(
+        &matrix,
+        &CubeQuery {
+            date: DATE,
+            accounts: Some(accounts),
+            view,
+            include_pending: false,
+        },
+    )
+    .map_err(|error| error.to_string())
+}
+
+#[test]
+fn other_accounts_keep_a_view_the_cube_still_has() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    let view = CubeView::Front(SliceRef::Product("bond".to_owned()));
+    engine.set_view(view.clone()).unwrap();
+
+    engine.set_accounts(&["general", "pension", "isa"]).unwrap();
+
+    assert_eq!(*engine.state().view(), view);
+    assert_eq!(
+        *engine.model(),
+        cube_with(&["general", "pension", "isa"], &view).unwrap()
+    );
+}
+
+#[test]
+fn taking_out_the_account_of_the_slice_looks_at_the_whole_cube() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    engine
+        .set_view(CubeView::Front(account("pension")))
+        .unwrap();
+
+    let outcome = engine.set_accounts(&["general"]).unwrap();
+
+    assert_eq!(outcome, Outcome::Changed);
+    assert_eq!(*engine.state().view(), CubeView::Full);
+    assert_eq!(
+        *engine.model(),
+        cube_with(&["general"], &CubeView::Full).unwrap()
+    );
+}
+
+#[test]
+fn a_metric_that_leaves_the_cube_looks_at_the_whole_cube() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    engine
+        .set_view(CubeView::Slice(SliceRef::Metric("tax".to_owned())))
+        .unwrap();
+
+    engine.set_accounts(&["isa"]).unwrap();
+
+    assert_eq!(*engine.state().view(), CubeView::Full);
+    assert_eq!(engine.state().accounts(), ["isa"]);
+}
+
+#[test]
+fn taking_out_every_account_looks_at_the_whole_cube() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    engine
+        .set_view(CubeView::Slice(SliceRef::Product("stock".to_owned())))
+        .unwrap();
+
+    engine.set_accounts(&[]).unwrap();
+
+    assert_eq!(*engine.state().view(), CubeView::Full);
+    assert!(engine.state().accounts().is_empty());
+}
+
+#[test]
+fn an_unknown_account_changes_neither_the_accounts_nor_the_view() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    engine
+        .set_view(CubeView::Slice(account("general")))
+        .unwrap();
+    let before = (engine.state().clone(), engine.model().clone());
+
+    assert!(engine.set_accounts(&["pension", "nowhere"]).is_err());
+    assert_eq!((engine.state().clone(), engine.model().clone()), before);
+}
