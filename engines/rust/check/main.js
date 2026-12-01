@@ -3,6 +3,18 @@ import data from '@gzupark/matrix-engine-rust/data';
 
 const status = document.querySelector('#status');
 const accounts = document.querySelector('#accounts');
+const canvas = document.querySelector('#cube');
+
+/**
+ * The canvas as a host page might give it, by `?canvas=`: sized by CSS to follow the window (the default), with
+ * no CSS size, or hidden when attached and shown a second later.
+ */
+const layout = new URLSearchParams(location.search).get('canvas');
+if (layout !== 'unstyled') canvas.classList.add('fill');
+if (layout === 'hidden') {
+  canvas.style.display = 'none';
+  setTimeout(() => (canvas.style.display = ''), 1000);
+}
 
 /** What an error says, with the problems an engine error carries. */
 const describe = (error) => {
@@ -37,7 +49,7 @@ try {
   await init();
   const matrix = new Matrix(data);
   const engine = new Engine(matrix, { date: today() });
-  const attached = engine.attach(document.querySelector('#cube'));
+  const attached = engine.attach(canvas);
   status.textContent = attached.ok ? 'attached' : `3D 를 쓸 수 없음: ${attached.reason}`;
   status.dataset.result = JSON.stringify(attached);
   showAccounts(engine, matrix);
