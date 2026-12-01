@@ -85,3 +85,9 @@ fn a_dimmed_cell_is_faint_enough_to_see_behind_and_any_other_is_solid() {
     assert!(faint > 0.0 && faint < 0.5, "{faint}");
     assert_eq!(opacity(false), 1.0);
 }
+
+#[test]
+fn a_dimmed_cell_is_as_faint_as_the_typescript_engine_draws_it() {
+    // FAINT_OPACITY in engines/typescript/src/renderer/cells.ts.
+    assert_eq!(opacity(true), 0.12);
+}
