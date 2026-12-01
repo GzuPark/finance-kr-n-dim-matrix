@@ -95,6 +95,12 @@ impl Engine {
         self.commit(state)
     }
 
+    /// Steps out of the front into its slice, and out of a slice into the
+    /// whole cube. In the whole cube it is unchanged.
+    pub fn back(&mut self) -> Result<Outcome, SliceError> {
+        self.set_view(back_of(&self.state.view))
+    }
+
     /// Draws with `scene` from now on, starting with the cube as it is. A
     /// scene attached before replaces the one before.
     pub fn attach(&mut self, scene: Box<dyn Scene>) {
@@ -141,6 +147,14 @@ fn in_taxonomy_order(matrix: &Matrix, accounts: &[&str]) -> Vec<String> {
         }
     }
     ordered
+}
+
+/// Where `back` goes from each view. DISPLAY.md "단면 분리".
+fn back_of(view: &CubeView) -> CubeView {
+    match view {
+        CubeView::Full | CubeView::Slice(_) => CubeView::Full,
+        CubeView::Front(slice) => CubeView::Slice(slice.clone()),
+    }
 }
 
 fn model_of(matrix: &Matrix, state: &EngineState) -> Result<CubeModel, SliceError> {
