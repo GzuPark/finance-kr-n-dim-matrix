@@ -737,7 +737,7 @@ impl Scene for WebGlScene {
                             Shown {
                                 at,
                                 tone,
-                                opacity: 1.0,
+                                opacity: instances::opacity(cell.dimmed()),
                             },
                         )
                     })
