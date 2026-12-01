@@ -3,13 +3,15 @@ use matrix_query::{DataError, DataProblem, Place, QueryError, QueryProblem};
 
 use crate::argument::Invalid;
 use serde::Serialize;
+use ts_rs::TS;
 use wasm_bindgen::JsValue;
 
 /// A problem of a `DataError` as JS sees it: a `code`, the fields of that
 /// code, and the `message` of the problem.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(tag = "code", rename_all = "snake_case")]
-enum DataProblemView<'a> {
+#[ts(rename = "DataProblem")]
+pub(crate) enum DataProblemView<'a> {
     InvalidJson {
         input: &'a str,
         message: String,
@@ -21,8 +23,10 @@ enum DataProblemView<'a> {
     MalformedFile {
         input: &'a str,
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
         key: Option<&'a str>,
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
         index: Option<usize>,
         message: String,
     },
@@ -46,6 +50,7 @@ enum DataProblemView<'a> {
     UnsupportedRateSum {
         account: &'a str,
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
         product: Option<&'a str>,
         metric: &'a str,
         message: String,
@@ -111,9 +116,10 @@ impl<'a> DataProblemView<'a> {
 }
 
 /// A problem of a `QueryError` as JS sees it.
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 #[serde(tag = "code", rename_all = "snake_case")]
-enum QueryProblemView<'a> {
+#[ts(rename = "QueryProblem")]
+pub(crate) enum QueryProblemView<'a> {
     InvalidDate {
         key: String,
         date: &'a str,

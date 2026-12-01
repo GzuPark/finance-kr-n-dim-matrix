@@ -195,6 +195,7 @@ pub(crate) fn find<'m, T>(
 
 /// The answer for one cell. Only `resolved` has entries.
 #[derive(Debug, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum CellResult {
     Resolved {
@@ -215,14 +216,18 @@ const ELIGIBILITY: &str = "eligibility";
 
 /// One selected rule, with the keys the rule has.
 #[derive(Debug, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Entry {
     rule_id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     component: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     conditions: Option<Vec<String>>,
     state: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     value: Option<Value>,
 }
 

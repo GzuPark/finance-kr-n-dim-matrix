@@ -1,0 +1,84 @@
+use std::collections::HashMap;
+
+use ts_rs::TS;
+
+/// What `new Matrix` takes: the text of each data file. RUST_ENGINE.md
+/// "받는 데이터".
+#[derive(TS)]
+#[ts(rename = "Dataset")]
+pub(crate) struct DatasetArgs {
+    pub(crate) taxonomy: String,
+    pub(crate) sources: String,
+    /// The text of each rule file, by a name the problems use, in the order
+    /// of the object's keys.
+    #[ts(as = "HashMap<String, String>")]
+    pub(crate) rules: Vec<(String, String)>,
+}
+
+/// What `cell` takes. QUERY.md "칸 조회".
+#[derive(TS)]
+#[ts(rename = "CellQuery")]
+pub(crate) struct CellArgs {
+    pub(crate) date: String,
+    pub(crate) account: String,
+    #[ts(optional)]
+    pub(crate) product: Option<String>,
+    pub(crate) metric: String,
+    #[ts(optional)]
+    pub(crate) include_pending: Option<bool>,
+    #[ts(optional)]
+    pub(crate) include_unverified: Option<bool>,
+}
+
+#[cfg(test)]
+mod tests {
+    use matrix_query::{CellResult, Entry};
+    use ts_rs::{Config, TS};
+
+    use super::{CellArgs, DatasetArgs};
+    use crate::error::{DataProblemView, QueryProblemView};
+
+    /// The two errors are real `Error`s told apart by `name`.
+    const ERRORS: &str = "\
+export interface DataError extends Error {
+  name: \"DataError\";
+  problems: Array<DataProblem>;
+}
+
+export interface QueryError extends Error {
+  name: \"QueryError\";
+  problems: Array<QueryProblem>;
+}
+";
+
+    /// The declarations `src/types.d.ts` holds, made from the Rust types.
+    fn declarations() -> String {
+        let config = Config::default();
+        let types = [
+            DatasetArgs::decl(&config),
+            CellArgs::decl(&config),
+            CellResult::decl(&config),
+            Entry::decl(&config),
+            <serde_json::Value as TS>::decl(&config),
+            DataProblemView::decl(&config),
+            QueryProblemView::decl(&config),
+        ];
+        let mut text: String = types
+            .iter()
+            .map(|decl| format!("export {decl}\n\n"))
+            .collect();
+        text.push_str(ERRORS);
+        text
+    }
+
+    /// Set `UPDATE_TYPES` to write the file from the Rust types.
+    #[test]
+    fn the_committed_declarations_are_the_ones_the_rust_types_make() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/types.d.ts");
+        let made = declarations();
+        if std::env::var_os("UPDATE_TYPES").is_some() {
+            std::fs::write(path, &made).unwrap();
+        }
+        assert_eq!(std::fs::read_to_string(path).unwrap(), made);
+    }
+}
