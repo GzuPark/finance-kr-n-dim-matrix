@@ -146,6 +146,19 @@ impl Camera {
         }
     }
 
+    /// The camera turned by itself `angle` radians around the cube, the
+    /// way a drag to the right turns it. Turning by itself is not the
+    /// viewer moving the camera, so `moved` stays as it is.
+    pub fn spun(self, angle: f32) -> Camera {
+        Camera {
+            pose: Pose {
+                azimuth: (self.pose.azimuth - angle).rem_euclid(std::f32::consts::TAU),
+                ..self.pose
+            },
+            moved: self.moved,
+        }
+    }
+
     /// The camera after zooming by `factor`, which scales the distance to
     /// the target: below 1 comes closer. The distance stays between just
     /// outside `bounds` and three times the distance fitted from where it
