@@ -11,6 +11,14 @@ const FROM: [f32; 3] = [1.2, 1.0, 1.6];
 /// Past straight above, the picture would turn over.
 const POLAR_MARGIN: f32 = 0.05;
 
+/// The closest the camera comes, as a share past the farthest corner of the
+/// bounds from the target, so it never goes in among the blocks.
+const CLOSEST: f32 = 1.1;
+
+/// The farthest the camera goes, as a multiple of the distance it is fitted
+/// at from where it looks.
+const FARTHEST: f32 = 3.0;
+
 /// How far out on the screen the bounds may reach, as a share of the half
 /// screen, so the cube does not touch the canvas's edge.
 const FILL: f32 = 0.9;
@@ -137,6 +145,26 @@ impl Camera {
         }
     }
 
+    /// The camera after zooming by `factor`, which scales the distance to
+    /// the target: below 1 comes closer. The distance stays between just
+    /// outside `bounds` and three times the distance fitted from where it
+    /// looks on a canvas of `aspect`.
+    pub fn zoomed(self, factor: f32, aspect: f32, bounds: &Bounds) -> Camera {
+        if !(factor.is_finite() && factor > 0.0) {
+            return self;
+        }
+        let Pose { polar, azimuth, .. } = self.pose;
+        let closest = reach(bounds, self.pose.target) * CLOSEST;
+        let farthest = (fitted(aspect, bounds, polar, azimuth) * FARTHEST).max(closest);
+        Camera {
+            pose: Pose {
+                distance: (self.pose.distance * factor).clamp(closest, farthest),
+                ..self.pose
+            },
+            moved: true,
+        }
+    }
+
     /// The view and projection, column-major as WebGL takes it, on a
     /// canvas of `aspect`, with depth enough for `bounds`.
     pub fn matrix(&self, aspect: f32, bounds: &Bounds) -> [f32; 16] {
@@ -145,15 +173,20 @@ impl Camera {
             target, distance, ..
         } = self.pose;
         let back = back(self.pose.polar, self.pose.azimuth);
-        let radius = bounds
-            .corners()
-            .map(|corner| length(sub(corner, target)))
-            .fold(0.0, f32::max);
+        let radius = reach(bounds, target);
         let eye = std::array::from_fn(|i| at(&target, i) + at(&back, i) * distance);
         let near = (distance - radius).max(distance / 100.0);
         let far = distance + radius;
         multiply(perspective(aspect, near, far), look_at(eye, target))
     }
+}
+
+/// How far the farthest corner of `bounds` is from `point`.
+fn reach(bounds: &Bounds, point: [f32; 3]) -> f32 {
+    bounds
+        .corners()
+        .map(|corner| length(sub(corner, point)))
+        .fold(0.0, f32::max)
 }
 
 /// A canvas with no width or height shows nothing; its aspect is taken as

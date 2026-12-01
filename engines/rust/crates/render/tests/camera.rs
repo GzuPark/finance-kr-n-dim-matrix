@@ -296,3 +296,62 @@ fn a_drag_on_a_canvas_without_height_turns_nothing() {
 
     assert_eq!(dragged.pose, camera.pose);
 }
+
+#[test]
+fn zooming_scales_the_distance_to_the_cube() {
+    let (camera, bounds) = started();
+
+    let zoomed = camera.zoomed(0.8, SQUARE, &bounds);
+
+    assert!((zoomed.pose.distance - camera.pose.distance * 0.8).abs() < 1e-4);
+    assert_eq!(zoomed.pose.target, camera.pose.target);
+    assert_eq!(
+        (zoomed.pose.polar, zoomed.pose.azimuth),
+        (camera.pose.polar, camera.pose.azimuth)
+    );
+}
+
+#[test]
+fn zooming_in_as_far_as_it_goes_keeps_every_corner_in_front_of_the_camera() {
+    let (camera, bounds) = started();
+
+    let closest = camera.zoomed(1e-6, SQUARE, &bounds);
+    let matrix = closest.matrix(SQUARE, &bounds);
+
+    for corner in corners(&bounds) {
+        screen(matrix, corner);
+    }
+    assert_eq!(closest.zoomed(0.5, SQUARE, &bounds).pose, closest.pose);
+}
+
+#[test]
+fn zooming_out_as_far_as_it_goes_stops_at_three_times_the_fitted_distance() {
+    for aspect in [WIDE, TALL] {
+        let [bounds, ..] = boxes();
+        let camera = Camera::start(aspect, &bounds);
+
+        let farthest = camera.zoomed(1e6, aspect, &bounds);
+
+        assert!(
+            (farthest.pose.distance - camera.pose.distance * 3.0).abs() < 1e-3,
+            "aspect {aspect}: {} {}",
+            farthest.pose.distance,
+            camera.pose.distance
+        );
+    }
+}
+
+#[test]
+fn a_zoom_moves_the_camera() {
+    let (camera, bounds) = started();
+
+    assert!(camera.zoomed(0.9, SQUARE, &bounds).moved);
+}
+
+#[test]
+fn a_zoom_by_a_factor_that_is_not_a_finite_positive_number_changes_nothing() {
+    let (camera, bounds) = started();
+    for factor in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+        assert_eq!(camera.zoomed(factor, SQUARE, &bounds), camera, "{factor}");
+    }
+}
