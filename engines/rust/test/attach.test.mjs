@@ -229,6 +229,98 @@ test('detaching gives the canvas back as it was before attaching', () => {
   assert.deepEqual([...listeners.keys()], []);
 });
 
+/**
+ * A browser whose frames come only when the test runs them: `frames` holds each asked-for callback by its id, and
+ * `run(now)` runs the ones asked for so far at `now` milliseconds.
+ */
+const frameClock = () => {
+  const frames = new Map();
+  const cancelled = [];
+  let next = 1;
+  return {
+    frames,
+    cancelled,
+    browser: {
+      requestAnimationFrame: (callback) => {
+        frames.set(next, callback);
+        return next++;
+      },
+      cancelAnimationFrame: (id) => {
+        cancelled.push(id);
+        frames.delete(id);
+      },
+    },
+    run(now) {
+      const due = [...frames.values()];
+      frames.clear();
+      for (const callback of due) callback(now);
+    },
+  };
+};
+
+/** An engine attached to a canvas of `unstyledCanvas` in a browser of `clock`; runs `steps` there. */
+function spinning(steps) {
+  const engine = new Engine(new Matrix(data), { date });
+  const canvas = unstyledCanvas();
+  const clock = frameClock();
+  inBrowser({ ...canvas.browser, ...clock.browser }, () => steps(engine, canvas, clock));
+  return { engine, canvas, clock };
+}
+
+test('a still cube asks for no frames', () => {
+  const { clock } = spinning((engine, { canvas }) => engine.attach(canvas));
+
+  assert.equal(clock.frames.size, 0);
+});
+
+test('turning auto rotate on turns the cube a little more on every frame', () => {
+  const drawn = [];
+  spinning((engine, { canvas, matrices }, clock) => {
+    engine.attach(canvas);
+    engine.setAutoRotate(true);
+    for (const now of [0, 16, 32]) {
+      clock.run(now);
+      drawn.push(matrices.at(-1));
+    }
+    assert.equal(clock.frames.size, 1, 'each frame asks for the next');
+  });
+
+  assert.ok(!near(drawn[1], drawn[0]), 'the second frame turns');
+  assert.ok(!near(drawn[2], drawn[1]), 'the third frame turns again');
+});
+
+test('auto rotate turned on before attaching turns the cube once attached', () => {
+  const { clock } = spinning((engine, { canvas }) => {
+    engine.setAutoRotate(true);
+    engine.attach(canvas);
+  });
+
+  assert.equal(clock.frames.size, 1);
+});
+
+test('turning auto rotate off cancels the frame asked for and asks for no more', () => {
+  const { clock } = spinning((engine, { canvas }, clock) => {
+    engine.attach(canvas);
+    engine.setAutoRotate(true);
+    clock.run(0);
+    engine.setAutoRotate(false);
+  });
+
+  assert.equal(clock.frames.size, 0);
+  assert.equal(clock.cancelled.length, 1);
+});
+
+test('detaching a turning cube cancels its frame', () => {
+  const { clock } = spinning((engine, { canvas }) => {
+    engine.attach(canvas);
+    engine.setAutoRotate(true);
+    engine.detach();
+  });
+
+  assert.equal(clock.frames.size, 0);
+  assert.equal(clock.cancelled.length, 1);
+});
+
 test('a canvas without WebGL2 is told as a value, not thrown', () => {
   const engine = new Engine(new Matrix(data), { date });
 
