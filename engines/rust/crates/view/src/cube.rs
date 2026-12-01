@@ -151,12 +151,15 @@ impl Focus {
         self.up
     }
 
-    /// How far the slice's cells reach across the screen, edge to edge.
+    /// How far the slice's cells reach across the screen, edge to edge. The
+    /// span covers the cells only: the headers stand one cell outside them,
+    /// so a camera that fits the face has to take `CubeModel::headers` in.
     pub fn width(&self) -> i32 {
         self.extent(cross(self.up, self.toward))
     }
 
-    /// How far the slice's cells reach along the screen's up, edge to edge.
+    /// How far the slice's cells reach along the screen's up, edge to edge,
+    /// without the headers as `width` says.
     pub fn height(&self) -> i32 {
         self.extent(self.up)
     }
@@ -323,7 +326,9 @@ impl CubeCell {
     }
 
     /// In a front view, what the 2D table of the slice shows in this cell,
-    /// with its footnote numbers. `None` where that is blank.
+    /// with its footnote numbers. `None` where that is blank. A cell without
+    /// a block can have text, such as `—` or `불가`, since the front shows
+    /// what the table shows.
     pub fn label(&self) -> Option<&MarkedCell> {
         self.label.as_ref()
     }
@@ -340,8 +345,10 @@ impl CubeCell {
 /// The cube: every account put in by every product by every metric some rule
 /// of its own answers, in the default assumption. Metrics asked per account
 /// have no place on the product axis, so the whole cube leaves them out. A
-/// slice or a front view pulls the slice's cells out of the cube and dims the
-/// rest; a slice the cube lacks is `SliceError::NotInCube`.
+/// slice view pulls the slice's cells out of the cube and dims the rest. A
+/// front view keeps only the slice's cells, where the slice view puts them,
+/// and adds the focus, the labels and the headers. A slice the cube lacks is
+/// `SliceError::NotInCube`.
 pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceError> {
     let grid = matrix.grid(&GridQuery {
         date: query.date,
