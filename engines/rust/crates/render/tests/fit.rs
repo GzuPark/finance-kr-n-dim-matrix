@@ -1,4 +1,4 @@
-use matrix_render::fit::{Area, Disc, Title, place};
+use matrix_render::fit::{Area, Disc, Title, label, place};
 
 const MIDDLE: [f32; 2] = [0.0, 0.0];
 const SIZE: [f32; 2] = [1.0, 0.5];
@@ -138,4 +138,61 @@ fn the_gap_and_the_push_grow_with_the_length_of_a_cell_on_the_screen() {
 
     assert!((gap(&at_two) - 2.0 * gap(&at_one)).abs() < 1e-5);
     assert!(pushed[0].is_some_and(|area| !touches(area, block)));
+}
+
+/// Measures as a browser font would that is `share` of its size wide per
+/// letter, and keeps the sizes it was asked at.
+fn measuring(share: f32, sizes: &std::cell::RefCell<Vec<f32>>) -> impl Fn(&str, f32) -> f32 {
+    move |text: &str, font: f32| {
+        sizes.borrow_mut().push(font);
+        text.chars().count() as f32 * share * font
+    }
+}
+
+#[test]
+fn a_label_is_as_high_as_asked_and_holds_the_measured_text_with_room_around_it() {
+    let sizes = std::cell::RefCell::new(Vec::new());
+    let label = label("계좌", 64.0, measuring(1.0, &sizes));
+    let font = sizes.borrow().first().copied().expect("measured");
+
+    assert_eq!(label.font, font);
+    assert_eq!(label.height, 64);
+    assert!(label.font < 64.0, "{label:?}");
+    assert!(label.left > 0.0, "{label:?}");
+    assert!(
+        label.width as f32 >= 2.0 * font + 2.0 * label.left,
+        "{label:?}"
+    );
+}
+
+#[test]
+fn a_wider_text_makes_a_wider_label() {
+    let sizes = std::cell::RefCell::new(Vec::new());
+
+    let narrow = label("항목", 64.0, measuring(0.5, &sizes));
+    let wide = label("항목", 64.0, measuring(1.0, &sizes));
+
+    assert!(wide.width > narrow.width, "{narrow:?} {wide:?}");
+}
+
+#[test]
+fn a_label_twice_as_high_is_twice_as_wide() {
+    let sizes = std::cell::RefCell::new(Vec::new());
+
+    let one = label("상품", 64.0, measuring(1.0, &sizes));
+    let two = label("상품", 128.0, measuring(1.0, &sizes));
+
+    assert!(two.width.abs_diff(one.width * 2) <= 1, "{one:?} {two:?}");
+}
+
+#[test]
+fn a_title_on_the_screen_is_a_fixed_number_of_cells_high_and_has_the_shape_of_its_label() {
+    let sizes = std::cell::RefCell::new(Vec::new());
+    let label = label("계좌", 64.0, measuring(1.0, &sizes));
+
+    let [width, height] = label.size(1.0);
+    let [twice_width, twice_height] = label.size(2.0);
+
+    assert!((width / height - label.width as f32 / label.height as f32).abs() < 1e-5);
+    assert_eq!([twice_width, twice_height], [width * 2.0, height * 2.0]);
 }

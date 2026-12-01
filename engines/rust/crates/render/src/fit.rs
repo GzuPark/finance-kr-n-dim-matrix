@@ -20,7 +20,50 @@ const END_ON: f32 = 0.25;
 /// anything between is a slant.
 const SLANT: f32 = 2.0;
 
+/// How high a title is, in cells seen at the middle of the cube. The three
+/// titles are this high wherever they are, so they look the same size.
+pub const TITLE_HEIGHT: f32 = 0.72;
+
+/// How much of a label's height its letters and the room on each side of
+/// them take. The room keeps the letters' edges off the label's.
+const FONT_SHARE: f32 = 37.0 / 64.0;
+const SIDE_SHARE: f32 = 6.0 / 64.0;
+
 pub type Point = [f32; 2];
+
+/// A title as a 2D canvas draws it: `width` and `height` in pixels, the
+/// letters `font` pixels big starting `left` pixels in, centred up and
+/// down.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Label {
+    pub width: u32,
+    pub height: u32,
+    pub font: f32,
+    pub left: f32,
+}
+
+/// The label of `text` `height` pixels high. `measure` gives how wide a
+/// text is in pixels at a font size: the browser's `measureText`.
+pub fn label(text: &str, height: f32, measure: impl Fn(&str, f32) -> f32) -> Label {
+    let font = height * FONT_SHARE;
+    let left = height * SIDE_SHARE;
+    let width = measure(text, font) + 2.0 * left;
+    Label {
+        width: width.ceil().max(1.0) as u32,
+        height: height.round().max(1.0) as u32,
+        font,
+        left,
+    }
+}
+
+impl Label {
+    /// How wide and high its title is on the screen, where a cell at the
+    /// middle of the cube is `unit` long.
+    pub fn size(&self, unit: f32) -> [f32; 2] {
+        let height = TITLE_HEIGHT * unit;
+        [height * self.width as f32 / self.height as f32, height]
+    }
+}
 
 /// A box on the screen.
 #[derive(Debug, Clone, Copy, PartialEq)]
