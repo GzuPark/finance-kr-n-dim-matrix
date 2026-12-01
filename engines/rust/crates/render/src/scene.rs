@@ -1,4 +1,5 @@
 use matrix_engine::{Scene, SceneInput};
+use wasm_bindgen::JsValue;
 use web_sys::{HtmlCanvasElement, WebGl2RenderingContext};
 
 use crate::gl;
@@ -17,11 +18,12 @@ pub struct WebGlScene {
     gl: WebGl2RenderingContext,
 }
 
-/// The scene of `canvas`, or why there is none.
-pub fn attach(canvas: &HtmlCanvasElement) -> Result<WebGlScene, Unavailable> {
-    gl::context(canvas)
+/// The scene of `canvas`, or why there is none. The outer `Err` is what the
+/// canvas's `getContext` threw.
+pub fn attach(canvas: &HtmlCanvasElement) -> Result<Result<WebGlScene, Unavailable>, JsValue> {
+    Ok(gl::context(canvas)?
         .map(|gl| WebGlScene { gl })
-        .ok_or(Unavailable::WebGl2)
+        .ok_or(Unavailable::WebGl2))
 }
 
 impl Scene for WebGlScene {

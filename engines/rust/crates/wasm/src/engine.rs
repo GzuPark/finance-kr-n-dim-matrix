@@ -169,7 +169,7 @@ impl Engine {
         self.alive()?;
         let canvas = read_canvas(canvas).map_err(|invalid| error::invalid(&invalid))?;
         self.with_engine_mut(matrix_engine::Engine::detach)?;
-        let attached = matrix_render::attach(&canvas);
+        let attached = matrix_render::attach(&canvas)?;
         let outcome = match attached {
             Ok(scene) => {
                 self.with_engine_mut(|engine| engine.attach(Box::new(scene)))?;
