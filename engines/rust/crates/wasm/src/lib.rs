@@ -393,13 +393,22 @@ pub(crate) fn read_situation(fields: &mut Fields) -> Option<matrix_view::Situati
 fn read_table(value: &JsValue) -> Result<TableArgs, Vec<Invalid>> {
     let mut fields = Fields::of(value, "query")?;
     let date = fields.string("date");
-    let cells = fields
+    let cells = match fields
         .optional_value("cells")
-        .and_then(|cells| read_cells(&cells))
-        .unwrap_or_else(|| {
+        .map(|cells| read_cells(&cells))
+    {
+        Some(Ok(cells)) => cells,
+        Some(Err(Some(invalid))) => {
+            for one in invalid {
+                fields.reject(one.key, one.expected);
+            }
+            Vec::new()
+        }
+        None | Some(Err(None)) => {
             fields.reject("cells", Expected::TableCells);
             Vec::new()
-        });
+        }
+    };
     let read = TableArgs {
         date,
         cells,
@@ -410,21 +419,30 @@ fn read_table(value: &JsValue) -> Result<TableArgs, Vec<Invalid>> {
     fields.finish(read)
 }
 
-/// An array of `{ account, product?, metric }`, or `None` for anything else.
-fn read_cells(value: &JsValue) -> Option<Vec<TableCellArgs>> {
+/// The cells of a table. `Err(None)` when `value` is not an array, and the
+/// keys of the first cell of the wrong shape otherwise, as a cell query
+/// names them. A cell that is not an object has neither `account` nor
+/// `metric`.
+fn read_cells(value: &JsValue) -> Result<Vec<TableCellArgs>, Option<Vec<Invalid>>> {
     if !js_sys::Array::is_array(value) {
-        return None;
+        return Err(None);
     }
     js_sys::Array::from(value)
         .iter()
         .map(|cell| {
-            let mut fields = Fields::of(&cell, "cells").ok()?;
+            let missing = || {
+                ["account", "metric"].map(|key| Invalid {
+                    key,
+                    expected: Expected::String,
+                })
+            };
+            let mut fields = Fields::of(&cell, "cells").map_err(|_| Some(missing().to_vec()))?;
             let read = TableCellArgs {
                 account: fields.string("account"),
-                product: fields.optional_string("product"),
                 metric: fields.string("metric"),
+                product: fields.optional_string("product"),
             };
-            fields.finish(read).ok()
+            fields.finish(read).map_err(Some)
         })
         .collect()
 }

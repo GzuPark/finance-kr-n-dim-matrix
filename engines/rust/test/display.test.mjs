@@ -54,13 +54,20 @@ test('every display_table case matches its expected result', async () => {
   }
 });
 
-test('cells that are not a list of cells are an invalid argument', () => {
-  for (const cells of ['general', [{ account: 'general' }], [{ account: 'general', product: 1, metric: 'm' }]]) {
-    assert.deepEqual(thrown(() => matrix.displayTable({ date: '2026-01-01', cells })), {
-      name: 'QueryError',
-      problems: [{ code: 'invalid_argument', key: 'cells', expected: 'TableCell[]' }],
-    });
-  }
+test('cells that are not a list are an invalid argument', () => {
+  assert.deepEqual(thrown(() => matrix.displayTable({ date: '2026-01-01', cells: 'general' })), {
+    name: 'QueryError',
+    problems: [{ code: 'invalid_argument', key: 'cells', expected: 'TableCell[]' }],
+  });
+});
+
+test('the first cell of the wrong shape is told by its keys', () => {
+  const good = { account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' };
+  const keys = (cells) => thrown(() => matrix.displayTable({ date: '2026-01-01', cells })).problems.map((problem) => problem.key);
+
+  assert.deepEqual(keys([good, null, { account: 1 }]), ['account', 'metric']);
+  assert.deepEqual(keys([{ account: 'general' }]), ['metric']);
+  assert.deepEqual(keys([{ account: 'general', metric: 'm', product: 1 }]), ['product']);
 });
 
 test('a situation a screen cannot offer hides the problems of the cell', () => {

@@ -42,7 +42,7 @@ export type QueryProblem = { readonly message: string } & (
   | { readonly code: 'invalid_date'; readonly key: DateKey; readonly date: string }
   | { readonly code: 'unknown_id'; readonly kind: QueryItemKind; readonly id: string }
   /** The value of a key has the wrong type, which a caller who ignores the types can pass. */
-  | { readonly code: 'invalid_argument'; readonly key: QueryKey | 'situation' | 'view' | 'cell' | 'axis' | 'id'; readonly expected: 'string' | 'boolean' | 'string[]' | 'GridSlice' | 'CubeView' | 'CellRef' | 'SelectableSituation' | 'Axis' }
+  | { readonly code: 'invalid_argument'; readonly key: QueryKey | 'situation' | 'view' | 'cell' | 'axis' | 'id' | 'cells'; readonly expected: 'string' | 'boolean' | 'string[]' | 'GridSlice' | 'CubeView' | 'CellRef' | 'SelectableSituation' | 'Axis' | 'TableCell[]' }
   /** A slice the cube has no cells for, an ID the taxonomy lacks among them. */
   | { readonly code: 'not_in_cube'; readonly axis: 'account' | 'product' | 'metric'; readonly id: string }
   /** A cell the cube cannot pick: one it lacks, one of an account not put in, or a dimmed one. */
