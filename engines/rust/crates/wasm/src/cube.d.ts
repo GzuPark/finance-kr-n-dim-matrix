@@ -2,3 +2,27 @@ export type EngineOptions = { date: string, };
 
 export type EngineState = { date: string, accounts: Array<string>, };
 
+export type CubeModel = { accounts: Array<string>, cells: Array<CubeCell>, sliceable: Sliceable, focus?: Focus, headers: Array<Header>, frame?: Frame, 
+/**
+ * The axes drawn along the frame, kept with the frame they follow.
+ */
+axes: Array<Axis>, };
+
+export type CubeCell = { account: string, product?: string, metric: string, at: [number, number, number], look: Look, dimmed: boolean, label?: MarkedCell, };
+
+export type Look = { "shape": "empty" } | { "shape": "block", "tone": Tone };
+
+export type Tone = "value" | "exempt" | "deferred" | "allowed" | "pending";
+
+export type Sliceable = { account: Array<string>, product: Array<string>, metric: Array<string>, };
+
+export type Focus = { low: [number, number, number], high: [number, number, number], toward: [number, number, number], up: [number, number, number], width: number, height: number, };
+
+export type Header = { axis: Axis, id: string, name: string, at: [number, number, number], away: [number, number, number], };
+
+export type Frame = { low: [number, number, number], high: [number, number, number], };
+
+export type Axis = "account" | "product" | "metric";
+
+export type MarkedCell = { kind: string, text: string, pending?: boolean, marks?: Array<number>, };
+

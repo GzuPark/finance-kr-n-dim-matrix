@@ -86,6 +86,16 @@ export interface QueryError extends Error {
         let types = [
             super::EngineArgs::decl(&config),
             matrix_engine::EngineState::decl(&config),
+            matrix_view::CubeModel::decl(&config),
+            matrix_view::CubeCell::decl(&config),
+            matrix_view::Look::decl(&config),
+            matrix_view::Tone::decl(&config),
+            matrix_view::Sliceable::decl(&config),
+            matrix_view::Focus::decl(&config),
+            matrix_view::Header::decl(&config),
+            matrix_view::Frame::decl(&config),
+            matrix_view::Axis::decl(&config),
+            matrix_view::MarkedCellShape::decl(&config),
         ];
         types
             .iter()

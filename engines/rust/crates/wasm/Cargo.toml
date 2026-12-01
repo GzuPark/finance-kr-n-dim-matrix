@@ -13,7 +13,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 matrix-query = { path = "../query", features = ["ts"] }
 matrix-engine = { path = "../engine", features = ["ts"], optional = true }
-matrix-view = { path = "../view", optional = true }
+matrix-view = { path = "../view", features = ["ts"], optional = true }
 js-sys = "0.3"
 serde = { version = "1.0.229", default-features = false, features = ["derive", "std"] }
 serde-wasm-bindgen = "0.6"

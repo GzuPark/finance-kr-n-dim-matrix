@@ -188,3 +188,37 @@ test('a listener that disposes the engine leaves the later listeners untold', ()
 
   assert.equal(later, 0);
 });
+
+test('the cube shows the accounts of the state, each cell with its place and look', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const { cube } = engine;
+
+  assert.deepEqual(cube.accounts, engine.state.accounts);
+  assert.ok(cube.cells.length > 0);
+  for (const cell of cube.cells) {
+    assert.ok(cube.accounts.includes(cell.account));
+    assert.equal(typeof cell.metric, 'string');
+    assert.ok(cell.at.length === 3 && cell.at.every(Number.isInteger));
+    assert.ok(cell.look.shape === 'empty' || (cell.look.shape === 'block' && typeof cell.look.tone === 'string'));
+    assert.equal(cell.dimmed, false);
+  }
+  assert.deepEqual(Object.keys(cube.sliceable), ['account', 'product', 'metric']);
+  assert.deepEqual(cube.axes, cube.frame ? ['account', 'product', 'metric'] : []);
+});
+
+test('the cube follows a change of accounts', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  engine.setAccounts([taxonomyAccounts[0]]);
+
+  assert.deepEqual(engine.cube.accounts, [taxonomyAccounts[0]]);
+  assert.ok(engine.cube.cells.every((cell) => cell.account === taxonomyAccounts[0]));
+});
+
+test('reading the cube of a disposed engine is a QueryError', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  engine.dispose();
+
+  assert.deepEqual(thrown(() => engine.cube), disposed);
+});
