@@ -198,12 +198,31 @@ engine.attach(Box::new(scene));          // 붙이면 지금의 그림을 바로
 
 위의 설계와 지금 코드가 다른 점입니다. 모두 그 일을 하는 이슈에서 더합니다.
 
-- `EngineState`는 `date`와 `accounts`만 가집니다. `view`는 #118, `selection`은 #119, `auto_rotate`와 `front_locked`는 그 값을 바꾸는 API가 생길 때 더합니다. 지금 화면 모델은 늘 전체 보기입니다.
+- `EngineState`는 `date`, `accounts`, `view`를 가집니다. `selection`은 #119, `auto_rotate`와 `front_locked`는 그 값을 바꾸는 API가 생길 때 더합니다.
+- 엔진은 조회 결과를 따로 가지지 않고 상태가 바뀔 때마다 화면 모델을 조회 한 번으로 다시 만듭니다. 그래서 위 "다시 계산하는 범위"의 표와 달리 보기만 바뀌어도 조회합니다. 조회 결과를 남겨 두는 일은 느려진 것을 잰 뒤에 합니다.
 - `date`는 `Day`가 아니라 `String`입니다. `matrix-query`가 `Day`를 공개하지 않고, 날짜의 검사는 조회가 맡기 때문입니다.
 - `accounts`는 `AccountSet`이 아니라 `Vec<String>`입니다. 분류의 순서와 겹치지 않음은 조회(`grid`)가 고른 계좌를 그대로 담아 지킵니다. 계좌를 받는 길이 `set_accounts` 하나라 따로 타입을 두지 않았습니다.
 - `SceneInput`은 `model`만 가지고, `Scene`에는 `apply`만 있습니다. `auto_rotate`, `front_locked`, `reset_camera`는 그 값과 명령이 엔진에 생길 때 더합니다.
 - 그리는 쪽이 알리는 `SceneEvent`(누른 칸과 가리킨 칸)는 없습니다. 선택을 만드는 #119에서 더합니다.
 - 알림 받기와 멈추기는 위 "알림"의 결정대로 `matrix-wasm`이 합니다(#117). 엔진은 `Outcome`으로 바뀌었는지만 알립니다.
+
+### 보기
+
+이슈 [#118](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/118)에서 보기를 바꾸고 되돌리고, 지금 단면의 값을 읽는 길을 더했습니다. 규칙은 DISPLAY.md의 "단면 분리"입니다.
+
+```rust
+engine.set_view(CubeView::Front(SliceRef::Account("general".to_owned())))?;
+engine.back()?;                          // 정면 → 같은 단면 → 전체
+engine.state().view();                   // 지금의 CubeView
+engine.slice(Some(situation))?;          // 지금 단면의 값. 전체 보기에서는 None
+```
+
+- `set_view`는 다음 상태의 `view`만 바꿔 `commit`에 넘깁니다. 보기가 성립하는지는 `cube`가 #111의 고를 수 있는 단면 목록(`Shape::has_slice`)으로 정하고, 큐브에 없는 단면은 `SliceError::NotInCube`이며 아무것도 바뀌지 않습니다. 같은 보기는 `Unchanged`입니다.
+- `back`이 어디로 가는지는 `engine.rs`의 `back_of` 한 곳이 보기의 종류마다 정합니다. 정면은 같은 축과 ID의 단면으로, 단면은 전체로, 전체는 그대로 가서 `Unchanged`입니다.
+- `set_accounts`는 보기를 그대로 두고 `commit`합니다. 새 계좌의 큐브에 그 단면이 없어 `NotInCube`가 나오면 보기를 전체로 바꾼 다음 상태로 다시 `commit`합니다. 단면의 계좌를 뺀 때, 단면의 항목이 큐브에서 빠진 때, 계좌를 모두 뺀 때가 여기에 듭니다. 첫 `commit`은 실패하면 아무것도 바꾸지 않으므로, 계좌와 보기가 함께 바뀌어도 `Outcome`과 그림은 하나입니다. 보기가 전체로 돌아갈 때만 조회를 한 번 더 합니다.
+- `slice`는 `view`가 단면이나 정면일 때 그 단면을 상태의 날짜와 계좌로 `matrix_view::slice`(#109)에 넘깁니다. `situation`은 부르는 쪽이 고르고 상태에 두지 않습니다.
+- `CubeView`와 `SliceRef`는 `Serialize`와 feature `ts`의 `ts_rs::TS`를 가집니다. JS에서는 `{ mode: "full" }`, `{ mode: "slice" | "front", axis, id }`입니다. TypeScript 엔진의 `CubeView`와 같은 모양입니다.
+- 테스트는 `tests/view.rs`가 보기 바꾸기, 되돌리기, 계좌 변경 때의 규칙, 단면의 값을, `tests/scene.rs`가 계좌와 보기가 함께 바뀌어도 그림이 한 번 넘어가는 것을 확인합니다. `situation`이 전달되는지 보려고 `tests/support`의 데이터에 그 상황의 규칙을 하나 두었습니다.
 
 ## JS와 맞닿는 경계
 
@@ -751,9 +770,12 @@ engine.dispose();
 | 이름 | 하는 일 | 던지는 것 |
 |---|---|---|
 | `new Engine(matrix, { date })` | 기본 계좌로 엔진을 만듦. `Matrix`는 `Rc`로 함께 가지므로 JS에서 `Matrix`를 먼저 없애도 됨 | 날짜가 틀리면 `QueryError` |
-| `engine.state` | `EngineState`(`date`, `accounts`). 읽을 때마다 새 객체 | 없앤 뒤 `disposed` |
+| `engine.state` | `EngineState`(`date`, `accounts`, `view`). 읽을 때마다 새 객체 | 없앤 뒤 `disposed` |
 | `engine.cube` | `CubeModel`. 지금 큐브의 화면 모델. 읽을 때마다 새 객체 | 없앤 뒤 `disposed` |
-| `engine.setAccounts(accounts)` | 넣을 계좌를 바꿈. 분류의 순서로 겹치지 않게 | 문자열 목록이 아니거나 없는 계좌면 `QueryError`. 상태는 그대로 |
+| `engine.setAccounts(accounts)` | 넣을 계좌를 바꿈. 분류의 순서로 겹치지 않게. 단면이 더 성립하지 않으면 같은 알림 안에서 전체 보기로 돌아감 | 문자열 목록이 아니거나 없는 계좌면 `QueryError`. 상태는 그대로 |
+| `engine.setView(view)` | 보기를 바꿈(#118). `view`는 `CubeView` | 모양이 틀리면 `invalid_argument`(`expected`가 `CubeView`), 큐브에 없는 단면이면 `not_in_cube`의 `QueryError`. 상태는 그대로 |
+| `engine.back()` | 정면은 같은 단면으로, 단면은 전체로 되돌림. 전체에서는 아무 일도 없음 | 없앤 뒤 `disposed` |
+| `engine.slice(options?)` | 지금 단면의 값(`Slice`). 전체 보기에서는 `undefined`. `options.situation`으로 상황을 고름 | 고를 수 없는 상황이면 `invalid_argument`(`expected`가 `SelectableSituation`) |
 | `engine.subscribe(listener)` | 바뀔 때마다 새 상태로 `listener`를 부름. 멈추는 함수를 돌려줌 | 함수가 아니면 `QueryError` |
 | `engine.dispose()` | 엔진과 듣는 쪽을 버림 | 던지지 않음 |
 
@@ -773,6 +795,7 @@ engine.dispose();
 - `CubeModel`의 자리와 길이는 `CELL`(20) 단위의 정수입니다. 칸의 모양(`look`)은 `{ shape: "empty" }` 또는 `{ shape: "block", tone }`입니다.
 - 선언은 `crates/wasm/src/cube.d.ts`에 커밋하고 feature `cube`일 때만 패키지의 `.d.ts`에 넣습니다. `types.d.ts`와 같은 테스트가 어긋남을 잡습니다.
 - 3D에 붙이는 `attach`는 #125에서 더합니다.
+- `test/view.test.mjs`가 보기 바꾸기, 되돌리기, 계좌 변경 때 전체로 돌아가는 알림, 단면의 값과 상황을 확인합니다(#118).
 - `test/engine.test.mjs`가 만들기, 계좌 바꾸기, 알림, 멈추기, 던지는 알림, 알림 안의 호출, 없애기, 화면 모델을, `test/builds.test.mjs`가 두 진입점의 내보내기를, `test/types.test.mjs`가 `.` 진입점의 선언을 확인합니다. 엔진의 테스트는 저장소의 `data/`를 넘깁니다.
 
 ## 도구
