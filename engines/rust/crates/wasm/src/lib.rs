@@ -2,13 +2,13 @@ mod argument;
 #[cfg(feature = "cube")]
 mod engine;
 mod error;
+mod js;
 mod number;
 mod types;
 
 use std::rc::Rc;
 
 use matrix_query::{CellQuery, DatasetText};
-use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
 use crate::argument::Fields;
@@ -72,7 +72,7 @@ impl Matrix {
                 include_unverified: query.include_unverified.unwrap_or(false),
             })
             .map_err(|error| error::query_error(&error))?;
-        Ok(result.serialize(&serde_wasm_bindgen::Serializer::json_compatible())?)
+        js::to_js(&result)
     }
 }
 

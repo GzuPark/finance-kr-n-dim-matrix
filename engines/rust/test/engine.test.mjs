@@ -242,7 +242,7 @@ test('reading the cube of a disposed engine is a QueryError', () => {
   assert.deepEqual(thrown(() => engine.cube), disposed);
 });
 
-test('reading the cube survives a setter that calls the engine while the object is built', (context) => {
+test('building the cube runs no inherited setter', (context) => {
   const engine = new Engine(new Matrix(data), { date });
   let called = false;
   Object.defineProperty(Object.prototype, 'sliceable', {
@@ -254,11 +254,11 @@ test('reading the cube survives a setter that calls the engine while the object 
   });
   context.after(() => delete Object.prototype.sliceable);
 
-  assert.doesNotThrow(() => engine.cube);
+  const cube = engine.cube;
   delete Object.prototype.sliceable;
 
-  assert.ok(called);
-  assert.deepEqual(engine.state.accounts, [taxonomyAccounts[0]]);
+  assert.equal(called, false);
+  assert.ok(Object.hasOwn(cube, 'sliceable'));
 });
 
 test('each listener is told with a state of its own', () => {
@@ -349,18 +349,18 @@ function callOnErrorCode(context, call) {
   return () => ({ read, caught: caught && caught.name });
 }
 
-test('building the error of a failed change does not hold the engine', (context) => {
+test('building the error of a failed change runs no inherited setter', (context) => {
   const engine = new Engine(new Matrix(data), { date });
   const reading = callOnErrorCode(context, () => engine.state);
 
   const error = thrown(() => engine.setAccounts(['nowhere']));
   delete Object.prototype.code;
 
-  assert.equal(error.name, 'QueryError');
-  assert.deepEqual(reading(), { read: true, caught: undefined });
+  assert.deepEqual(reading(), { read: false, caught: undefined });
+  assert.equal(error.problems[0].code, 'unknown_id');
 });
 
-test('building the error of a call on a disposed engine does not hold the engine', (context) => {
+test('building the error of a call on a disposed engine runs no inherited setter', (context) => {
   const engine = new Engine(new Matrix(data), { date });
   engine.dispose();
   const reading = callOnErrorCode(context, () => engine.setAccounts([taxonomyAccounts[0]]));
@@ -368,6 +368,27 @@ test('building the error of a call on a disposed engine does not hold the engine
   const error = thrown(() => engine.state);
   delete Object.prototype.code;
 
-  assert.equal(error.name, 'QueryError');
-  assert.deepEqual(reading(), { read: true, caught: 'QueryError' });
+  assert.deepEqual(reading(), { read: false, caught: undefined });
+  assert.equal(error.problems[0].code, 'disposed');
+});
+
+test('building a listener\'s state runs no inherited setter', (context) => {
+  const engine = new Engine(new Matrix(data), { date });
+  const told = [];
+  engine.subscribe((state) => told.push(state.accounts));
+  let called = false;
+  Object.defineProperty(Object.prototype, 'date', {
+    configurable: true,
+    set() {
+      called = true;
+      throw new Error('setter failed');
+    },
+  });
+  context.after(() => delete Object.prototype.date);
+
+  engine.setAccounts([taxonomyAccounts[0]]);
+  delete Object.prototype.date;
+
+  assert.equal(called, false);
+  assert.deepEqual(told, [[taxonomyAccounts[0]]]);
 });
