@@ -135,8 +135,14 @@ fn an_axis_title_names_the_axis() {
 }
 
 #[test]
-fn a_cube_without_a_frame_has_no_axes() {
-    let front = CubeView::Front(SliceRef::Metric("tax".to_owned()));
+fn a_front_view_has_no_axes() {
+    let view = CubeView::Front(SliceRef::Metric("tax".to_owned()));
+
+    assert!(model(&rules(), &view).unwrap().axes().is_empty());
+}
+
+#[test]
+fn a_cube_without_a_block_has_no_axes() {
     let empty = [on(
         "tax_a001",
         "general",
@@ -145,11 +151,15 @@ fn a_cube_without_a_frame_has_no_axes() {
         json!({ "state": "not_applicable" }),
     )];
 
-    for (rules, view) in [
-        (rules(), front),
-        (empty.to_vec(), CubeView::Full),
-        (vec![limit()], CubeView::Full),
-    ] {
-        assert!(model(&rules, &view).unwrap().axes().is_empty(), "{view:?}");
-    }
+    assert!(model(&empty, &CubeView::Full).unwrap().axes().is_empty());
+}
+
+#[test]
+fn a_cube_without_a_metric_asked_per_account_and_product_has_no_axes() {
+    assert!(
+        model(&[limit()], &CubeView::Full)
+            .unwrap()
+            .axes()
+            .is_empty()
+    );
 }
