@@ -1,0 +1,24 @@
+{
+  "name": "@gzupark/matrix-engine-rust",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "matrix_wasm.js",
+    "matrix_wasm.d.ts",
+    "matrix_wasm_bg.wasm",
+    "query/",
+    "data/",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY.md"
+  ],
+  "exports": {
+    ".": { "types": "./matrix_wasm.d.ts", "default": "./matrix_wasm.js" },
+    "./query": { "types": "./query/matrix_wasm.d.ts", "default": "./query/matrix_wasm.js" },
+    "./data": { "types": "./data/index.d.ts", "default": "./data/index.js" },
+    "./matrix_wasm_bg.wasm": "./matrix_wasm_bg.wasm",
+    "./query/matrix_wasm_bg.wasm": "./query/matrix_wasm_bg.wasm"
+  },
+  "sideEffects": false
+}
