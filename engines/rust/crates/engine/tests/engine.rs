@@ -49,12 +49,20 @@ fn the_engine_shows_the_whole_cube_of_its_accounts() {
 }
 
 #[test]
-fn putting_in_other_accounts_changes_the_state() {
+fn putting_in_other_accounts_is_changed() {
     let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
 
     let outcome = engine.set_accounts(&["general", "isa"]).unwrap();
 
     assert_eq!(outcome, Outcome::Changed);
+}
+
+#[test]
+fn putting_in_other_accounts_changes_the_state() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    engine.set_accounts(&["general", "isa"]).unwrap();
+
     assert_eq!(engine.state().accounts(), ["general", "isa"]);
 }
 
