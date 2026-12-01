@@ -14,10 +14,17 @@ const withoutWebGl2 = () => ({ getContext: () => null });
 
 /**
  * A canvas from another realm, such as an iframe: its WebGL2 context is not an `instanceof` this realm's
- * `WebGL2RenderingContext`, but has its methods.
+ * `WebGL2RenderingContext`, but has its methods. Every method the fake does not name makes an object.
  */
 const fromAnotherRealm = () => {
-  const context = { isContextLost: () => false, clearColor() {}, clear() {}, COLOR_BUFFER_BIT: 0x4000, DEPTH_BUFFER_BIT: 0x100 };
+  const named = {
+    isContextLost: () => false,
+    getShaderParameter: () => true,
+    getProgramParameter: () => true,
+    drawingBufferWidth: 300,
+    drawingBufferHeight: 150,
+  };
+  const context = new Proxy(named, { get: (target, name) => (name in target ? target[name] : () => ({})) });
   return { getContext: (kind) => (kind === 'webgl2' ? context : null) };
 };
 
