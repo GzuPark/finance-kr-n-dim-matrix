@@ -1,4 +1,5 @@
 pub mod appearance;
+pub mod axes;
 pub mod camera;
 pub mod canvas;
 pub mod gesture;
