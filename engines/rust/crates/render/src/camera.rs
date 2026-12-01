@@ -10,8 +10,14 @@ const FROM: [f32; 3] = [1.2, 1.0, 1.6];
 /// The view and projection of a camera that looks at the middle of the
 /// cube from a fixed direction, far enough to see every cell of `blocks`
 /// on a canvas of `aspect` (width over height). Column-major, as WebGL
-/// takes it.
+/// takes it. A canvas with no width or height shows nothing; its aspect is
+/// taken as 1 so the matrix stays finite.
 pub fn fixed(aspect: f32, blocks: &[Block]) -> [f32; 16] {
+    let aspect = if aspect.is_finite() && aspect > 0.0 {
+        aspect
+    } else {
+        1.0
+    };
     // The half-diagonal of a cell, so whole cells fit and not only centres.
     let cell = 3.0_f32.sqrt() / 2.0;
     let radius = blocks

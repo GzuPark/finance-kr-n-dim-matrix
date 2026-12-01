@@ -69,3 +69,15 @@ fn every_cell_of_every_block_is_on_a_wide_or_a_tall_screen() {
         }
     }
 }
+
+#[test]
+fn a_canvas_without_width_or_height_still_gets_a_finite_view() {
+    for aspect in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+        let matrix = fixed(aspect, &corners());
+
+        assert!(
+            matrix.iter().all(|c| c.is_finite()),
+            "aspect {aspect}: {matrix:?}"
+        );
+    }
+}
