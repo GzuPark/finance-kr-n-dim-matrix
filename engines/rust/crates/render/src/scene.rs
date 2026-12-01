@@ -485,10 +485,12 @@ impl Drawing {
             })
             .unwrap_or_default();
         let canvases: Vec<_> = written.iter().map(|w| w.canvas.clone()).collect();
-        if let Some(titles) = &mut self.titles {
-            titles.write(&canvases);
-        }
-        self.labels = written.iter().map(|w| w.label).collect();
+        // A title without a texture is not drawn, so it keeps no room.
+        let kept = self
+            .titles
+            .as_mut()
+            .map_or(0, |titles| titles.write(&canvases));
+        self.labels = written.iter().take(kept).map(|w| w.label).collect();
         self.written = (texts, ratio);
     }
 
