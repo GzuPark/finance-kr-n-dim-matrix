@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/architecture", "crates/engine", "crates/query", "crates/view"]
+members = ["crates/architecture", "crates/engine", "crates/query", "crates/view", "crates/wasm"]
 
 [workspace.package]
 edition = "2024"
@@ -17,3 +17,8 @@ indexing_slicing = "deny"
 unreachable = "deny"
 todo = "deny"
 unimplemented = "deny"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1

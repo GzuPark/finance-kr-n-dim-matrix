@@ -1,0 +1,52 @@
+// Builds crates/wasm and assembles the npm package in target/package, in the
+// shape docs/architecture/RUST_PACKAGE.md gives. Tests under test/ import the
+// package by name through test/node_modules.
+import { execFileSync } from 'node:child_process';
+import { cp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+
+const engine = new URL('../', import.meta.url);
+const repository = new URL('../../', engine);
+const path = (url) => fileURLToPath(url);
+const built = new URL('target/wasm-pack/', engine);
+const out = new URL('target/package/', engine);
+
+execFileSync(
+  'wasm-pack',
+  ['build', 'crates/wasm', '--release', '--target', 'web', '--no-pack', '--out-dir', path(built), '--out-name', 'matrix_wasm'],
+  { cwd: path(engine), stdio: 'inherit' },
+);
+
+await rm(out, { recursive: true, force: true });
+await mkdir(new URL('query/', out), { recursive: true });
+await mkdir(new URL('data/', out), { recursive: true });
+
+// Until the cube feature exists (#117) the query build is the only build.
+for (const dir of ['', 'query/']) {
+  for (const name of ['matrix_wasm.js', 'matrix_wasm.d.ts', 'matrix_wasm_bg.wasm']) {
+    await cp(new URL(name, built), new URL(`${dir}${name}`, out));
+  }
+}
+
+const data = new URL('data/', repository);
+const text = (name) => readFile(new URL(name, data), 'utf8');
+const rules = {};
+for (const name of (await readdir(new URL('rules/', data))).filter((name) => name.endsWith('.json')).sort()) {
+  rules[`rules/${name}`] = await text(`rules/${name}`);
+}
+const dataset = { taxonomy: await text('taxonomy.json'), sources: await text('sources.json'), rules };
+await writeFile(new URL('data/index.js', out), `export default ${JSON.stringify(dataset)};\n`);
+await writeFile(
+  new URL('data/index.d.ts', out),
+  'declare const data: { taxonomy: string; sources: string; rules: Record<string, string> };\nexport default data;\n',
+);
+
+await cp(new URL('package/package.json', engine), new URL('package.json', out));
+await cp(new URL('package/README.md', engine), new URL('README.md', out));
+await cp(new URL('LICENSE', repository), new URL('LICENSE', out));
+await cp(new URL('docs/data/THIRD_PARTY.md', repository), new URL('THIRD_PARTY.md', out));
+
+const link = new URL('test/node_modules/@gzupark/matrix-engine-rust', engine);
+await rm(link, { recursive: true, force: true });
+await mkdir(new URL('./', link), { recursive: true });
+await symlink(path(out), path(link), 'dir');
