@@ -327,6 +327,14 @@ impl CubeCell {
     pub fn label(&self) -> Option<&MarkedCell> {
         self.label.as_ref()
     }
+
+    fn member(&self, axis: Axis) -> Option<&str> {
+        match axis {
+            Axis::Account => Some(&self.account),
+            Axis::Product => self.product.as_deref(),
+            Axis::Metric => Some(&self.metric),
+        }
+    }
 }
 
 /// The cube: every account put in by every product by every metric some rule
@@ -501,16 +509,6 @@ fn lines(axis: Axis) -> (Axis, Axis) {
         Axis::Account => (Axis::Product, Axis::Metric),
         Axis::Product => (Axis::Metric, Axis::Account),
         Axis::Metric => (Axis::Product, Axis::Account),
-    }
-}
-
-impl CubeCell {
-    fn member(&self, axis: Axis) -> Option<&str> {
-        match axis {
-            Axis::Account => Some(&self.account),
-            Axis::Product => self.product.as_deref(),
-            Axis::Metric => Some(&self.metric),
-        }
     }
 }
 
