@@ -165,6 +165,13 @@ pub(crate) enum QueryProblemView<'a> {
         expected: &'a str,
         message: String,
     },
+    /// A slice the cube has no cells for.
+    #[cfg_attr(not(feature = "cube"), allow(dead_code))]
+    NotInCube {
+        axis: &'a str,
+        id: &'a str,
+        message: String,
+    },
 }
 
 impl<'a> QueryProblemView<'a> {
@@ -220,6 +227,22 @@ pub(crate) fn query_error(error: &QueryError) -> JsValue {
     let problems: Vec<QueryProblemView<'_>> =
         error.problems().iter().map(QueryProblemView::of).collect();
     named("QueryError", &error.to_string(), &problems)
+}
+
+/// The JS `Error` for a slice the cube lacks or a query the caller can fix.
+#[cfg(feature = "cube")]
+pub(crate) fn slice_error(error: &matrix_view::SliceError) -> JsValue {
+    match error {
+        matrix_view::SliceError::Query(error) => query_error(error),
+        matrix_view::SliceError::NotInCube { axis, id } => {
+            let problems = [QueryProblemView::NotInCube {
+                axis: axis.id(),
+                id,
+                message: error.to_string(),
+            }];
+            named("QueryError", &error.to_string(), &problems)
+        }
+    }
 }
 
 /// The JS `Error` named `QueryError` that holds every key of the wrong type.

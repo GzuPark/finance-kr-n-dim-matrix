@@ -14,20 +14,26 @@ const out = new URL('target/package/', engine);
 // The wasm-pack the root `pnpm install` put in place, so the script needs no global install or `pnpm run`.
 const wasmPack = path(new URL('node_modules/.bin/wasm-pack', repository));
 
-execFileSync(
-  wasmPack,
-  ['build', 'crates/wasm', '--release', '--target', 'web', '--no-pack', '--out-dir', path(built), '--out-name', 'matrix_wasm'],
-  { cwd: path(engine), stdio: 'inherit' },
-);
+/** Builds crates/wasm into `dir` with `cargoArgs` passed on to cargo. */
+const build = (dir, cargoArgs) =>
+  execFileSync(
+    wasmPack,
+    ['build', 'crates/wasm', '--release', '--target', 'web', '--no-pack', '--out-dir', path(dir), '--out-name', 'matrix_wasm', '--', ...cargoArgs],
+    { cwd: path(engine), stdio: 'inherit' },
+  );
+const full = new URL('full/', built);
+const query = new URL('query/', built);
+build(full, []);
+build(query, ['--no-default-features']);
 
 await rm(out, { recursive: true, force: true });
 await mkdir(new URL('query/', out), { recursive: true });
 await mkdir(new URL('data/', out), { recursive: true });
 
-// Until the cube feature exists (#117) the query build is the only build.
-for (const dir of ['', 'query/']) {
+// `.` is the build with the cube; `./query` has only the queries. RUST_PACKAGE.md "조회만 쓰는 진입점".
+for (const [from, dir] of [[full, ''], [query, 'query/']]) {
   for (const name of ['matrix_wasm.js', 'matrix_wasm.d.ts', 'matrix_wasm_bg.wasm']) {
-    await cp(new URL(name, built), new URL(`${dir}${name}`, out));
+    await cp(new URL(name, from), new URL(`${dir}${name}`, out));
   }
 }
 

@@ -30,6 +30,14 @@ pub(crate) struct CellArgs {
     pub(crate) include_unverified: Option<bool>,
 }
 
+/// What `new Engine` takes besides the `Matrix`.
+#[cfg(feature = "cube")]
+#[derive(TS)]
+#[ts(rename = "EngineOptions")]
+pub(crate) struct EngineArgs {
+    pub(crate) date: String,
+}
+
 #[cfg(test)]
 mod tests {
     use matrix_query::{CellResult, Entry};
@@ -71,14 +79,37 @@ export interface QueryError extends Error {
         text
     }
 
+    /// The declarations `src/cube.d.ts` holds, for the build with `cube`.
+    #[cfg(feature = "cube")]
+    fn cube_declarations() -> String {
+        let config = Config::default();
+        let types = [
+            super::EngineArgs::decl(&config),
+            matrix_engine::EngineState::decl(&config),
+        ];
+        types
+            .iter()
+            .map(|decl| format!("export {decl}\n\n"))
+            .collect()
+    }
+
     /// Set `UPDATE_TYPES` to write the file from the Rust types.
+    fn matches_the_committed(file: &str, made: &str) {
+        let path = format!("{}/src/{file}", env!("CARGO_MANIFEST_DIR"));
+        if std::env::var_os("UPDATE_TYPES").is_some() {
+            std::fs::write(&path, made).unwrap();
+        }
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), made, "{file}");
+    }
+
     #[test]
     fn the_committed_declarations_are_the_ones_the_rust_types_make() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/src/types.d.ts");
-        let made = declarations();
-        if std::env::var_os("UPDATE_TYPES").is_some() {
-            std::fs::write(path, &made).unwrap();
-        }
-        assert_eq!(std::fs::read_to_string(path).unwrap(), made);
+        matches_the_committed("types.d.ts", &declarations());
+    }
+
+    #[cfg(feature = "cube")]
+    #[test]
+    fn the_committed_cube_declarations_are_the_ones_the_rust_types_make() {
+        matches_the_committed("cube.d.ts", &cube_declarations());
     }
 }

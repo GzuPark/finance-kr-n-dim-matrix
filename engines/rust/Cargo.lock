@@ -99,6 +99,8 @@ version = "0.0.0"
 dependencies = [
  "matrix-query",
  "matrix-view",
+ "serde",
+ "ts-rs",
 ]
 
 [[package]]
@@ -124,7 +126,9 @@ name = "matrix-wasm"
 version = "0.0.0"
 dependencies = [
  "js-sys",
+ "matrix-engine",
  "matrix-query",
+ "matrix-view",
  "serde",
  "serde-wasm-bindgen",
  "serde_json",

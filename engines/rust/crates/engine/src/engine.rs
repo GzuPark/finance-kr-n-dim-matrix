@@ -1,12 +1,15 @@
 use std::rc::Rc;
 
+use serde::Serialize;
+
 use matrix_query::Matrix;
 use matrix_view::{CubeModel, CubeQuery, CubeView, SliceError, cube};
 
 use crate::scene::{Scene, SceneInput};
 
 /// What the engine shows, as one value. RUST_ENGINE.md "엔진의 상태".
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct EngineState {
     date: String,
     accounts: Vec<String>,
