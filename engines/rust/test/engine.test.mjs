@@ -9,11 +9,15 @@ initSync({ module: await readFile(new URL(import.meta.resolve('@gzupark/matrix-e
 const data = await dataset('data');
 const date = '2026-01-01';
 
-test('an engine keeps the date it was made with and puts in the default accounts', () => {
+test('an engine keeps the date it was made with', () => {
+  assert.equal(new Engine(new Matrix(data), { date }).state.date, date);
+});
+
+test('an engine puts in the default accounts of the query', () => {
   const engine = new Engine(new Matrix(data), { date });
 
-  assert.equal(engine.state.date, date);
-  assert.ok(Array.isArray(engine.state.accounts) && engine.state.accounts.length > 0);
+  assert.deepEqual(engine.state.accounts, new Engine(new Matrix(data), { date }).cube.accounts);
+  assert.ok(engine.state.accounts.length > 0);
 });
 
 const taxonomyAccounts = JSON.parse(data.taxonomy).accounts.map((account) => account.id);
@@ -189,11 +193,15 @@ test('a listener that disposes the engine leaves the later listeners untold', ()
   assert.equal(later, 0);
 });
 
-test('the cube shows the accounts of the state, each cell with its place and look', () => {
+test('the cube shows the accounts of the state', () => {
   const engine = new Engine(new Matrix(data), { date });
-  const { cube } = engine;
 
-  assert.deepEqual(cube.accounts, engine.state.accounts);
+  assert.deepEqual(engine.cube.accounts, engine.state.accounts);
+});
+
+test('every cell of the cube has its coordinates, place, and look', () => {
+  const { cube } = new Engine(new Matrix(data), { date });
+
   assert.ok(cube.cells.length > 0);
   for (const cell of cube.cells) {
     assert.ok(cube.accounts.includes(cell.account));
@@ -202,8 +210,19 @@ test('the cube shows the accounts of the state, each cell with its place and loo
     assert.ok(cell.look.shape === 'empty' || (cell.look.shape === 'block' && typeof cell.look.tone === 'string'));
     assert.equal(cell.dimmed, false);
   }
+});
+
+test('the cube lists what can be sliced, per axis', () => {
+  const { cube } = new Engine(new Matrix(data), { date });
+
   assert.deepEqual(Object.keys(cube.sliceable), ['account', 'product', 'metric']);
-  assert.deepEqual(cube.axes, cube.frame ? ['account', 'product', 'metric'] : []);
+});
+
+test('a framed cube has the three axes', () => {
+  const { cube } = new Engine(new Matrix(data), { date });
+
+  assert.ok(cube.frame);
+  assert.deepEqual(cube.axes, ['account', 'product', 'metric']);
 });
 
 test('the cube follows a change of accounts', () => {
@@ -264,4 +283,48 @@ test('changes made by a listener are told after the change being told, in order'
   engine.setAccounts([taxonomyAccounts[0]]);
 
   assert.deepEqual(told, [[taxonomyAccounts[0]], taxonomyAccounts.slice(0, 2)]);
+});
+
+test('stopping a listener of a disposed engine does nothing', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const stop = engine.subscribe(() => {});
+
+  engine.dispose();
+
+  assert.doesNotThrow(stop);
+});
+
+test('a listener added or stopped while listeners are told counts from the next change', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const told = [];
+  let stopB;
+  engine.subscribe(() => {
+    told.push('A');
+    if (stopB) {
+      stopB();
+      stopB = undefined;
+      engine.subscribe(() => told.push('C'));
+    }
+  });
+  stopB = engine.subscribe(() => told.push('B'));
+
+  engine.setAccounts([taxonomyAccounts[0]]);
+  told.push('|');
+  engine.setAccounts(taxonomyAccounts.slice(0, 2));
+
+  assert.deepEqual(told, ['A', 'B', '|', 'A', 'C']);
+});
+
+test('a listener that throws where there is no reportError goes to console.error', (context) => {
+  const engine = new Engine(new Matrix(data), { date });
+  assert.equal(globalThis.reportError, undefined);
+  const logged = [];
+  context.mock.method(console, 'error', (error) => logged.push(error.message));
+  engine.subscribe(() => {
+    throw new Error('listener failed');
+  });
+
+  engine.setAccounts([taxonomyAccounts[0]]);
+
+  assert.deepEqual(logged, ['listener failed']);
 });
