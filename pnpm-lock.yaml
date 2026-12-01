@@ -188,6 +188,9 @@ importers:
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
+      vite:
+        specifier: ^8.4.0
+        version: 8.4.0(@types/node@26.6.11)
       wasm-pack:
         specifier: 0.15.1
         version: 0.15.1

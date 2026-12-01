@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "ajv": "^8.20.0",
+    "vite": "^8.4.0",
     "wasm-pack": "0.15.1"
   }
 }
