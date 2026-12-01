@@ -69,7 +69,7 @@ package/
 
 [RUST_ENGINE.md](RUST_ENGINE.md)의 "조회만 쓰는 빌드"는 feature `cube`를 끈 빌드입니다. 두 빌드를 한 패키지의 두 진입점으로 담습니다.
 
-- 번들러는 가져온 진입점의 wasm만 결과물에 넣습니다. 번들러 없이 쓰면 브라우저가 가져온 파일만 받습니다. 그래서 표만 보이는 쪽은 `./query`를 가져오면 렌더러를 받지 않습니다.
+- 번들러는 가져온 진입점의 wasm만 결과물에 넣습니다. 진입점 둘에 크기가 다른 wasm을 둔 시험 패키지에서 `./query`만 가져와 Vite로 빌드하니 `./query`의 wasm 하나만 나왔습니다. 번들러 없이 쓰면 브라우저는 가져온 파일만 받습니다. 그래서 표만 보이는 쪽은 `./query`를 가져오면 렌더러를 받지 않습니다.
 - 패키지를 둘로 나누면 버전과 릴리스가 둘이 되고, 둘의 짝을 쓰는 쪽이 맞춰야 합니다. 한 패키지면 짝이 고정됩니다. 늘어나는 것은 설치할 때의 묶음 크기뿐입니다.
 - `cube` feature는 #117에서 생깁니다. 그 전(#116)에는 빌드가 하나이므로 `.`과 `./query`가 같은 빌드를 가리킵니다. #117부터 `.`이 3D까지 있는 빌드가 됩니다.
 
@@ -80,8 +80,8 @@ package/
 | 쓰는 방법 | 받침 | 확인 |
 |---|---|---|
 | ESM 번들러(Vite 등) | `new URL(..., import.meta.url)`을 자산으로 다루는 번들러 | 확인함. Vite 6이 wasm을 해시가 붙은 자산으로 내보내고 주소를 고쳐 씀. 플러그인 없음 |
-| 번들러 없는 `<script type="module">` | import map이나 상대 경로로 JS glue를 가져옴 | 확인함. Chrome에서 import map으로 불러 데이터를 합침 |
-| Node | `initSync`에 wasm 바이트를 넘김. 테스트용 | 확인함. Node 26에서 바이트를 읽어 데이터를 합침 |
+| 번들러 없는 `<script type="module">` | import map이나 상대 경로로 JS glue를 가져옴 | 확인함. Chrome에서 import map으로 불러 저장소의 데이터 전체를 합침 |
+| Node | `initSync`에 wasm 바이트를 넘김. 테스트용 | 확인함. Node 26에서 바이트를 읽어 저장소의 데이터 전체를 합침 |
 
 받치지 않는 것입니다.
 
@@ -121,7 +121,7 @@ const matrix = new Matrix(data);
 ### TypeScript
 
 - `types` 조건으로 선언 파일을 찾습니다. `moduleResolution`은 `bundler`나 `node16` 이상이어야 `exports`를 읽습니다.
-- wasm-bindgen이 만든 선언에 `[Symbol.dispose]()`가 있습니다. `lib`에 `esnext`(또는 `esnext.disposable`)가 없으면 선언 파일에서 오류가 납니다. TypeScript 5.9에서 `lib`을 `es2022`로 두면 오류가 났고, `esnext`로 두면 없어졌습니다. 이 요구는 패키지의 README에 적습니다.
+- wasm-bindgen이 만든 선언에 `[Symbol.dispose]()`가 있습니다. `skipLibCheck`를 켜지 않고 `lib`에 `esnext`(또는 `esnext.disposable`)가 없으면 선언 파일에서 오류가 납니다. TypeScript 5.9에서 `lib`을 `es2022`로 두면 오류가 났고, `esnext`로 두면 없어졌습니다. `skipLibCheck`를 켠 프로젝트에서는 나지 않습니다. 이 요구는 패키지의 README에 적습니다.
 
 ## wasm을 띄우는 방법
 
@@ -160,7 +160,7 @@ pnpm add https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/ru
 
 - **인증.** 저장소가 공개이므로 필요 없습니다.
 - **버전 고정.** URL에 버전이 있습니다. npm과 pnpm 모두 lockfile에 URL과 `sha512` 무결성 값을 적었습니다. 같은 URL의 파일을 바꿔 두고 빈 캐시로 lockfile대로 설치하니 npm은 `EINTEGRITY`, pnpm은 무결성 검사 실패로 멈췄습니다. 캐시에 앞의 파일이 있으면 둘 다 받지 않고 캐시의 파일을 썼습니다. 그래서 한 번 낸 묶음은 바꾸지 않고, 고칠 것이 있으면 버전을 올려 다시 냅니다.
-- **주의.** 이 URL 자체로는 아직 설치해 보지 않았습니다. 첫 릴리스(#123) 전에는 그 URL이 없기 때문입니다. 같은 모양을 로컬 서버로 확인했습니다. `/releases/download/<태그>/<파일>`에 302로 다른 주소를 가리키게 하고(GitHub Releases가 이렇게 답함), npm이 따라가 설치했습니다. 첫 릴리스 뒤에 실제 URL로 설치되는지 #123에서 확인합니다.
+- **주의.** 이 URL 자체로는 아직 설치해 보지 않았습니다. 첫 릴리스(#123) 전에는 그 URL이 없기 때문입니다. 같은 모양을 로컬 서버로 확인했습니다. `/releases/download/<태그>/<파일>`에 302로 같은 서버의 다른 경로를 가리키게 하고, npm이 따라가 설치했습니다. GitHub Releases는 다른 호스트로 302를 보내므로 이것과 같지는 않습니다. 첫 릴리스 뒤에 실제 URL로 설치되는지 #123에서 확인합니다.
 - 버전을 올리려면 쓰는 쪽이 URL을 바꿉니다.
 
 ### 후보마다 해 본 것
@@ -169,7 +169,7 @@ pnpm add https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/ru
 |---|---|---|---|---|
 | GitHub Releases의 tarball | `npm install <URL>` | 없음 | URL과 lockfile의 무결성 값 | 고름. 로컬 서버로 npm, pnpm 설치와 302를 확인함 |
 | GitHub Packages의 npm registry | `.npmrc`에 `@gzupark:registry=https://npm.pkg.github.com`과 토큰을 적고 `npm install @gzupark/matrix-engine-rust@0.1.0` | 읽을 때도 토큰이 필요함 | registry의 버전 | 고르지 않음. 토큰 없이 GitHub의 공개 패키지(`@github/copilot-language-server`)를 읽으니 401이었음. 쓰는 쪽마다 토큰을 만들어야 함. 올려 보지는 않음 |
-| 빌드 결과를 담은 브랜치나 태그를 git URL로 | `npm install github:GzuPark/finance-kr-n-dim-matrix#<태그>` | 없음 | 태그 | 고르지 않음. 로컬 git 저장소의 태그로 npm, pnpm 설치를 확인함. 패키지가 저장소의 맨 위에 있어야 하므로 빌드 결과를 담은 브랜치를 따로 두어야 하고, 빌드 결과물을 저장소에 넣지 않는 규칙과 맞지 않음 |
+| 빌드 결과를 담은 브랜치나 태그를 git URL로 | `npm install github:GzuPark/finance-kr-n-dim-matrix#<태그>` | 없음 | 태그 | 고르지 않음. 로컬 git 저장소의 태그로 npm, pnpm 설치를 확인함. 패키지는 빌드해야 나오는 파일이므로 빌드 결과를 어느 브랜치나 태그에 넣어야 하고, 빌드 결과물을 저장소에 넣지 않는 규칙과 맞지 않음. npm은 저장소의 맨 위에 있는 패키지만 설치하는 것도 걸림 |
 | npm 공개 registry | `npm install @gzupark/matrix-engine-rust` | 없음 | registry의 버전 | 해 보지 않음. npm 계정과 `gzupark` 조직이 있어야 하고, GitHub 저장소에서 배포한다는 출발점 밖임. 이름을 바꾸지 않고 나중에 더할 수 있음 |
 
 ## 데이터
@@ -179,12 +179,12 @@ pnpm add https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/ru
 ```js
 import data from '@gzupark/matrix-engine-rust/data';
 // data.taxonomy, data.sources: 파일의 글자
-// data.rules: [파일 이름, 글자]의 목록
+// data.rules: 파일 이름을 키로 하고 그 파일의 글자를 값으로 하는 객체
 ```
 
 - 릴리스할 때 `data/`의 파일을 글자 그대로 JS 모듈 하나에 담습니다. 값을 바꾸거나 합치지 않습니다.
 - 모양은 엔진이 받는 데이터와 같습니다(RUST_ENGINE.md "받는 데이터"). 쓰는 쪽이 파일 목록을 알거나 파일을 하나씩 가져오지 않아도 됩니다.
-- 번들러는 JSON 대신 글자를 담은 JS 모듈로 받으므로 따로 설정이 필요 없습니다. Vite에서 확인했습니다. 번들러 없이도 import map으로 가져옵니다.
+- 데이터를 JSON 파일이 아니라 글자를 담은 JS 모듈로 내므로 번들러에 따로 설정이 필요 없습니다. Vite에서 확인했습니다. 번들러 없이도 import map으로 가져옵니다.
 - 조회만 쓰는 쪽도 데이터는 같습니다. 데이터를 쓰지 않는 쪽은 `./data`를 가져오지 않으면 받지 않습니다.
 
 ### 엔진 버전과 데이터의 짝
@@ -222,7 +222,7 @@ import data from '@gzupark/matrix-engine-rust/data';
 | `opt-level = 3`, LTO, wasm-opt | 233,493바이트 | 93,189바이트 |
 | `opt-level = "z"`, LTO, wasm-opt | 144,340바이트 | 59,371바이트 |
 
-- 데이터와 고지를 함께 담은 시험 묶음은 89,433바이트였습니다.
+- 빌드 하나와 데이터, 고지를 담은 시험 묶음은 89,433바이트였습니다. 진입점 둘에 wasm 둘을 담은 시험 묶음은 185,055바이트였습니다. 둘째 묶음의 `.` 자리에는 `opt-level = 3` 빌드를 넣었으므로 실제 3D 빌드의 크기는 아닙니다.
 - `opt-level = "z"`는 크기를 줄이는 대신 계산이 느려질 수 있습니다. 렌더러가 들어온 뒤 화면이 느리면 그때 다시 봅니다.
 
 ## 확인한 환경과 명령
@@ -242,17 +242,17 @@ import data from '@gzupark/matrix-engine-rust/data';
 | TypeScript | 5.9.3 |
 | Chrome | 158.0.8127.88 |
 
-1. 시험 crate를 만들었습니다. `matrix-query`에 의존하고, 데이터를 합쳐 계좌 수를 돌려주는 함수와 클래스 하나를 내보냅니다.
+1. 시험 crate를 만들었습니다. `matrix-query`에 의존하고, taxonomy, sources, 규칙 파일 전체를 합쳐 계좌 수를 돌려주는 함수를 내보냅니다. `--weak-refs`를 비교할 때는 클래스 하나도 내보냈습니다.
 2. `wasm-pack build --release --target web`과 `--target bundler`로 빌드했습니다. `--weak-refs`를 켠 빌드와 켜지 않은 빌드의 JS glue를 비교했습니다.
 3. 위 "패키지에 담기는 것"의 모양으로 `package.json`을 쓰고, 저장소의 `data/`로 데이터 모듈을 만들어 `npm pack`으로 묶었습니다.
-4. workspace 밖의 빈 프로젝트에 설치하고, Node에서 `initSync`로 띄워 실제 데이터를 합쳤습니다.
+4. workspace 밖의 빈 프로젝트에 설치하고, Node에서 `initSync`로 띄워 데이터를 합쳤습니다. 설치 방법을 견줄 때는 규칙 파일 하나만 합쳤고, 데이터 모듈의 모양을 고친 뒤 규칙 파일 전체로 다시 합쳤습니다.
    - `npm install ./gzupark-matrix-engine-rust-0.0.0-probe.1.tgz`
    - `python3 -m http.server`로 묶음을 내놓고 `npm install http://127.0.0.1:8765/...tgz`, `pnpm add http://127.0.0.1:8765/...tgz`
    - 302로 다른 주소를 가리키는 서버를 두고 `npm install http://127.0.0.1:8766/releases/download/rust-v0.0.0/...tgz`
    - 묶음을 푼 파일만 담은 로컬 git 저장소에 태그를 달고 `npm install git+file://<경로>#<태그>`, `pnpm add git+file://<경로>#<태그>`
 5. `npm view @github/copilot-language-server version`을 `@github:registry=https://npm.pkg.github.com`으로, 토큰 없이 불렀습니다. `401 Unauthorized`였습니다.
 6. Vite 6 프로젝트에 설치하고 `vite build`를 했습니다. wasm이 `dist/assets`에 해시가 붙은 이름으로 나오고, JS가 그 주소를 가리켰습니다. `bundler` 대상의 빌드는 같은 Vite에서 `vite:wasm-fallback`으로 실패했습니다.
-7. `vite build`의 결과와, import map으로 패키지를 가져오는 HTML을 각각 `python3 -m http.server`로 내놓고 Chrome에서 열었습니다. 두 쪽 모두 wasm을 띄워 데이터를 합친 결과를 화면에 보였습니다. 서버는 `.wasm`을 `application/wasm`으로 보냈습니다.
+7. `vite build`의 결과와, import map으로 패키지를 가져오는 HTML을 각각 `python3 -m http.server`로 내놓고 Chrome에서 열었습니다. 두 쪽 모두 wasm을 띄워 데이터 모듈의 규칙 파일 전체를 합친 결과를 화면에 보였습니다. 이때 쓰는 쪽은 `./query`만 가져왔고, Vite의 결과에는 `./query`의 wasm 하나만 있었습니다. 서버는 `.wasm`을 `application/wasm`으로 보냈습니다.
 8. 묶음의 내용을 바꿔 같은 URL에 두고, 빈 캐시(`npm ci --cache <빈 폴더>`, `pnpm install --frozen-lockfile --store-dir <빈 폴더>`)로 lockfile대로 설치했습니다. 둘 다 무결성 검사로 실패했습니다.
 9. `tsc --noEmit --strict --moduleResolution bundler`로 패키지의 타입을 검사했습니다. 일부러 틀리게 쓴 줄만 오류가 났습니다. `lib`이 `es2022`일 때는 선언 파일의 `Symbol.dispose`도 오류가 났습니다.
 
