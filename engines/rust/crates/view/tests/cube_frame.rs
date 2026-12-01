@@ -1,6 +1,6 @@
 mod support;
 
-use matrix_view::{CubeQuery, CubeView, SliceRef, cube};
+use matrix_view::{Axis, CubeModel, CubeQuery, CubeView, SliceRef, cube};
 use serde_json::{Value, json};
 use support::rule;
 
@@ -49,10 +49,9 @@ const BOTH: [&str; 2] = ["general", "pension"];
 /// The frame's lowest and highest corners.
 type Corners = ([i32; 3], [i32; 3]);
 
-/// The frame's two corners in the cube of `rules` seen in `view`.
-fn frame(rules: &[Value], view: &CubeView) -> Result<Option<Corners>, String> {
+fn model(rules: &[Value], view: &CubeView) -> Result<CubeModel, String> {
     let matrix = support::matrix(rules)?;
-    let model = cube(
+    cube(
         &matrix,
         &CubeQuery {
             date: "2026-01-01",
@@ -61,8 +60,14 @@ fn frame(rules: &[Value], view: &CubeView) -> Result<Option<Corners>, String> {
             include_pending: false,
         },
     )
-    .map_err(|error| error.to_string())?;
-    Ok(model.frame().map(|frame| (frame.low(), frame.high())))
+    .map_err(|error| error.to_string())
+}
+
+/// The frame's two corners in the cube of `rules` seen in `view`.
+fn frame(rules: &[Value], view: &CubeView) -> Result<Option<Corners>, String> {
+    Ok(model(rules, view)?
+        .frame()
+        .map(|frame| (frame.low(), frame.high())))
 }
 
 #[test]
@@ -113,4 +118,38 @@ fn a_cube_without_a_block_has_no_frame() {
 #[test]
 fn a_cube_without_a_metric_asked_per_account_and_product_has_no_frame() {
     assert_eq!(frame(&[limit()], &CubeView::Full).unwrap(), None);
+}
+
+#[test]
+fn the_axes_of_a_framed_cube_are_account_product_and_metric_in_that_order() {
+    let model = model(&rules(), &CubeView::Full).unwrap();
+
+    assert_eq!(model.axes(), [Axis::Account, Axis::Product, Axis::Metric]);
+}
+
+#[test]
+fn an_axis_title_names_the_axis() {
+    let titles = [Axis::Account, Axis::Product, Axis::Metric].map(Axis::title);
+
+    assert_eq!(titles, ["계좌", "상품", "항목"]);
+}
+
+#[test]
+fn a_cube_without_a_frame_has_no_axes() {
+    let front = CubeView::Front(SliceRef::Metric("tax".to_owned()));
+    let empty = [on(
+        "tax_a001",
+        "general",
+        "stock",
+        "tax",
+        json!({ "state": "not_applicable" }),
+    )];
+
+    for (rules, view) in [
+        (rules(), front),
+        (empty.to_vec(), CubeView::Full),
+        (vec![limit()], CubeView::Full),
+    ] {
+        assert!(model(&rules, &view).unwrap().axes().is_empty(), "{view:?}");
+    }
 }
