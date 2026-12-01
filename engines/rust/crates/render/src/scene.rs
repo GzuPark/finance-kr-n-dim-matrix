@@ -4,7 +4,10 @@ use std::rc::Rc;
 use matrix_engine::{Scene, SceneInput};
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
-use web_sys::{HtmlCanvasElement, ResizeObserver};
+use web_sys::{
+    HtmlCanvasElement, ResizeObserver, ResizeObserverBoxOptions, ResizeObserverEntry,
+    ResizeObserverOptions, Window,
+};
 
 use crate::camera::Bounds;
 use crate::gl::{self, Frame, Instanced};
@@ -37,7 +40,7 @@ pub struct WebGlScene {
 /// Draws again whenever the canvas's size changes, until dropped.
 struct SizeWatch {
     observer: ResizeObserver,
-    _resized: Closure<dyn FnMut()>,
+    _resized: Closure<dyn FnMut(js_sys::Array)>,
 }
 
 /// What a frame is drawn from: the canvas, what WebGL2 holds, and the last
@@ -78,15 +81,27 @@ pub fn attach(canvas: &HtmlCanvasElement) -> Result<Result<WebGlScene, Unavailab
 impl SizeWatch {
     /// Watches the size of `canvas` and draws `drawing` again at each new
     /// size. The browser tells the first size soon after `observe`, and
-    /// tells a hidden canvas's once it shows.
+    /// tells a hidden canvas's once it shows. The canvas is watched in
+    /// screen pixels where the browser can, so a change of pixel ratio
+    /// alone, as from zooming or moving to another screen, is told too.
     fn new(
         canvas: &HtmlCanvasElement,
         drawing: &Rc<RefCell<Drawing>>,
     ) -> Result<SizeWatch, JsValue> {
         let drawing = Rc::clone(drawing);
-        let resized = Closure::<dyn FnMut()>::new(move || drawing.borrow_mut().resize());
+        let resized = Closure::<dyn FnMut(js_sys::Array)>::new(move |entries: js_sys::Array| {
+            if let Some(entry) = entries.iter().last() {
+                drawing.borrow_mut().resize(entry.unchecked_ref());
+            }
+        });
         let observer = ResizeObserver::new(resized.as_ref().unchecked_ref())?;
-        observer.observe(canvas);
+        let options = ResizeObserverOptions::new();
+        options.set_box(ResizeObserverBoxOptions::DevicePixelContentBox);
+        let observe: js_sys::Function =
+            js_sys::Reflect::get(&observer, &JsValue::from_str("observe"))?.unchecked_into();
+        if observe.call2(&observer, canvas, &options).is_err() {
+            observer.observe(canvas);
+        }
         Ok(SizeWatch {
             observer,
             _resized: resized,
@@ -101,18 +116,22 @@ impl Drop for SizeWatch {
 }
 
 impl Drawing {
-    /// Sizes the drawing buffer to the canvas's CSS size at the screen's
-    /// pixel ratio, then draws. A canvas without width or height, as a
-    /// hidden one, is left as it is.
-    fn resize(&mut self) {
-        let ratio = web_sys::window().map_or(1.0, |window| window.device_pixel_ratio());
-        let css = [self.canvas.client_width(), self.canvas.client_height()].map(f64::from);
-        let Some([width, height]) = canvas::drawing_size(css, ratio) else {
+    /// Sizes the drawing buffer to the canvas's content box, as `entry`
+    /// tells it, at the screen's pixel ratio, then draws. A canvas without
+    /// width or height, as a hidden one, is left as it is.
+    fn resize(&mut self, entry: &ResizeObserverEntry) {
+        let window = web_sys::window();
+        let ratio = window.as_ref().map_or(1.0, Window::device_pixel_ratio);
+        let content = entry.content_rect();
+        let css = [content.width(), content.height()];
+        let Some([width, height]) = canvas::drawing_size(css, device_pixels(entry), ratio) else {
             return;
         };
         if !self.pinned {
             self.pinned = true;
-            pin_unstyled_size(&self.canvas);
+            if let Some(window) = &window {
+                pin_unstyled_size(window, &self.canvas);
+            }
         }
         if self.canvas.width() != width {
             self.canvas.set_width(width);
@@ -132,27 +151,52 @@ impl Drawing {
     }
 }
 
+/// The content box of `entry` in screen pixels, when the browser tells it.
+fn device_pixels(entry: &ResizeObserverEntry) -> Option<[f64; 2]> {
+    let sizes =
+        js_sys::Reflect::get(entry, &JsValue::from_str("devicePixelContentBoxSize")).ok()?;
+    let size = sizes.dyn_into::<js_sys::Array>().ok()?.get(0);
+    let side = |name: &str| {
+        js_sys::Reflect::get(&size, &JsValue::from_str(name))
+            .ok()?
+            .as_f64()
+    };
+    Some([side("inlineSize")?, side("blockSize")?])
+}
+
 /// A canvas the page gives no CSS size takes its size on the page from its
 /// `width` and `height`, which `resize` sets at the pixel ratio, so each
-/// resize would grow it again. Each side that follows its attribute is held
-/// in CSS at the size it has now. A canvas sized by CSS is left to follow
-/// the page.
-fn pin_unstyled_size(canvas: &HtmlCanvasElement) {
+/// resize would grow it again. Each side whose computed size follows its
+/// attribute is held in CSS at the computed size it has now, which counts
+/// padding as the canvas's `box-sizing` does. A canvas sized by CSS is left
+/// to follow the page.
+fn pin_unstyled_size(window: &Window, canvas: &HtmlCanvasElement) {
+    let Ok(Some(computed)) = window.get_computed_style(canvas) else {
+        return;
+    };
     let style = canvas.style();
-    let before = canvas.client_width();
-    let width = canvas.width();
-    canvas.set_width(width.saturating_add(1));
-    if canvas.client_width() != before {
-        let _ = style.set_property("width", &format!("{before}px"));
+    for side in ["width", "height"] {
+        let attribute = || match side {
+            "width" => canvas.width(),
+            _ => canvas.height(),
+        };
+        let set_attribute = |value: u32| match side {
+            "width" => canvas.set_width(value),
+            _ => canvas.set_height(value),
+        };
+        let Ok(before) = computed.get_property_value(side) else {
+            continue;
+        };
+        let value = attribute();
+        set_attribute(value.saturating_add(1));
+        let follows = computed
+            .get_property_value(side)
+            .is_ok_and(|after| after != before);
+        set_attribute(value);
+        if follows {
+            let _ = style.set_property(side, &before);
+        }
     }
-    canvas.set_width(width);
-    let before = canvas.client_height();
-    let height = canvas.height();
-    canvas.set_height(height.saturating_add(1));
-    if canvas.client_height() != before {
-        let _ = style.set_property("height", &format!("{before}px"));
-    }
-    canvas.set_height(height);
 }
 
 impl Scene for WebGlScene {
