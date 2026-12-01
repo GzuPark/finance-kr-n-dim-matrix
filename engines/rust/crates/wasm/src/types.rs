@@ -252,11 +252,18 @@ export interface QueryError extends Error {
             matrix_view::Header::decl(&config),
             matrix_view::Frame::decl(&config),
         ];
-        types
+        let mut text: String = types
             .iter()
             .map(|decl| format!("export {decl}\n\n"))
-            .collect()
+            .collect();
+        text.push_str(ATTACH);
+        text
     }
+
+    /// What `attach` gives. `ok` is a boolean literal, which no Rust type
+    /// with serde declares.
+    #[cfg(feature = "cube")]
+    const ATTACH: &str = "export type AttachResult = { ok: true } | { ok: false, reason: \"webgl_unavailable\" };\n\n";
 
     /// Set `UPDATE_TYPES` to write the file from the Rust types.
     fn matches_the_committed(file: &str, made: &str) {

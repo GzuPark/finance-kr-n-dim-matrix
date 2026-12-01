@@ -38,3 +38,5 @@ export type Header = { axis: Axis, id: string, name: string, at: [number, number
 
 export type Frame = { low: [number, number, number], high: [number, number, number], };
 
+export type AttachResult = { ok: true } | { ok: false, reason: "webgl_unavailable" };
+

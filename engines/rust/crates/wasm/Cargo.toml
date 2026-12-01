@@ -14,13 +14,15 @@ crate-type = ["cdylib", "rlib"]
 matrix-query = { path = "../query", features = ["ts"] }
 matrix-engine = { path = "../engine", features = ["ts"], optional = true }
 matrix-view = { path = "../view", features = ["ts"] }
+matrix-render = { path = "../render", optional = true }
 js-sys = "0.3"
 serde = { version = "1.0.229", default-features = false, features = ["derive", "std"] }
 serde_json = { version = "1.0.154", default-features = false, features = ["std"] }
 ts-rs = { version = "12.0.1", features = ["serde-json-impl", "no-serde-warnings"] }
 wasm-bindgen = "0.2.130"
+web-sys = { version = "0.3.107", features = ["HtmlCanvasElement"], optional = true }
 
 [features]
 default = ["cube"]
 # The engine and, later, the renderer. Off, the build has the queries and the values of a 2D table. RUST_ENGINE.md "조회만 쓰는 빌드".
-cube = ["dep:matrix-engine"]
+cube = ["dep:matrix-engine", "dep:matrix-render", "dep:web-sys"]

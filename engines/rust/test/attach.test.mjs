@@ -1,0 +1,31 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { initSync, Engine, Matrix } from '@gzupark/matrix-engine-rust';
+import { dataset } from './support.mjs';
+
+initSync({ module: await readFile(new URL(import.meta.resolve('@gzupark/matrix-engine-rust/matrix_wasm_bg.wasm'))) });
+
+const data = await dataset('tests/contract/data');
+const date = '2026-01-01';
+
+/** A canvas whose browser has no WebGL2: `getContext` answers `null`. */
+const withoutWebGl2 = () => ({ getContext: () => null });
+
+test('a canvas without WebGL2 is told as a value, not thrown', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  assert.deepEqual(engine.attach(withoutWebGl2()), { ok: false, reason: 'webgl_unavailable' });
+});
+
+test('an engine that could not attach still changes its state and reads its tables', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const told = [];
+  engine.subscribe((state) => told.push(state));
+  engine.attach(withoutWebGl2());
+
+  engine.setView({ mode: 'slice', ...{ axis: 'account', id: engine.cube.sliceable.account[0] } });
+
+  assert.equal(told.length, 1);
+  assert.ok(engine.slice().combination.cells.length > 0);
+});
