@@ -136,8 +136,8 @@ const unstyledCanvas = () => {
 };
 
 /** Tells `listeners` that the left button of a mouse did `name` at `x`; gives the event. */
-const mouse = (listeners, name, x) => {
-  const event = { pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: 0, prevented: false };
+const mouse = (listeners, name, x, buttons = 1) => {
+  const event = { pointerId: 1, pointerType: 'mouse', button: 0, buttons, clientX: x, clientY: 0, prevented: false };
   event.preventDefault = () => (event.prevented = true);
   listeners.get(name).listener(event);
   return event;
@@ -161,6 +161,22 @@ test('a drag as long as the content box is high turns half a turn, the padding l
 
   assert.ok(!near(before, matrices.at(-2)), 'the first half turn changes the view');
   assert.ok(near(before, after), 'two half turns come back to the view before');
+});
+
+test('a mouse moving with only another button held lets go and turns nothing', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const { canvas, listeners, matrices, browser } = unstyledCanvas();
+
+  const drawn = inBrowser(browser, () => {
+    engine.attach(canvas);
+    mouse(listeners, 'pointerdown', 0);
+    const drawn = matrices.length;
+    mouse(listeners, 'pointermove', 100, 2);
+    mouse(listeners, 'pointermove', 200, 1);
+    return drawn;
+  });
+
+  assert.equal(matrices.length, drawn);
 });
 
 test('pressing on the canvas keeps the page from starting a selection', () => {
