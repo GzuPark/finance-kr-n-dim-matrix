@@ -24,7 +24,9 @@ pub(crate) enum Expected {
     Boolean,
     Object,
     ObjectOfStrings,
+    #[cfg(feature = "cube")]
     Strings,
+    #[cfg(feature = "cube")]
     Function,
 }
 
@@ -35,14 +37,18 @@ impl Expected {
             Expected::Boolean => "boolean",
             Expected::Object => "object",
             Expected::ObjectOfStrings => "object of strings",
+            #[cfg(feature = "cube")]
             Expected::Strings => "string[]",
+            #[cfg(feature = "cube")]
             Expected::Function => "function",
         }
     }
 
     pub(crate) fn article(self) -> &'static str {
         match self {
-            Expected::String | Expected::Boolean | Expected::Strings | Expected::Function => "a",
+            Expected::String | Expected::Boolean => "a",
+            #[cfg(feature = "cube")]
+            Expected::Strings | Expected::Function => "a",
             Expected::Object | Expected::ObjectOfStrings => "an",
         }
     }
@@ -160,6 +166,7 @@ fn is_plain_object(value: &JsValue) -> bool {
     prototype.is_null() || Reflect::get_prototype_of(&prototype).is_ok_and(|above| above.is_null())
 }
 
+#[cfg(feature = "cube")]
 /// The array of strings `value` is, read as `key`. Every read catches what a
 /// getter or a proxy throws, so nothing escapes past the caller's borrows.
 pub(crate) fn strings(value: &JsValue, key: &'static str) -> Result<Vec<String>, Vec<Invalid>> {
