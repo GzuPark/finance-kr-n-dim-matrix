@@ -1,4 +1,4 @@
-use matrix_render::camera::{Bounds, Camera, bounds};
+use matrix_render::camera::{Bounds, Camera, Face, bounds};
 use matrix_render::instances::Block;
 use matrix_view::Tone;
 
@@ -612,4 +612,92 @@ fn bounds_including_points_hold_the_box_and_every_point() {
         }
     );
     assert_eq!(box_.including(&[]), box_);
+}
+
+/// The faces a head-on view looks at, as DISPLAY.md turns them: an account
+/// slice from its left, a product slice from above with the back up, and a
+/// metric slice from the front.
+fn faces() -> [Face; 3] {
+    [
+        Face {
+            bounds: Bounds {
+                low: [-5.5, -4.0, -7.5],
+                high: [-4.5, 4.0, 7.5],
+            },
+            toward: [-1.0, 0.0, 0.0],
+            up: [0.0, 1.0, 0.0],
+        },
+        Face {
+            bounds: Bounds {
+                low: [-3.0, 4.5, -7.5],
+                high: [3.0, 5.5, 7.5],
+            },
+            toward: [0.0, 1.0, 0.0],
+            up: [0.0, 0.0, -1.0],
+        },
+        Face {
+            bounds: Bounds {
+                low: [-3.0, -4.0, 8.5],
+                high: [3.0, 4.0, 9.5],
+            },
+            toward: [0.0, 0.0, 1.0],
+            up: [0.0, 1.0, 0.0],
+        },
+    ]
+}
+
+fn plus(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+}
+
+fn middle(bounds: &Bounds) -> [f32; 3] {
+    let ([lx, ly, lz], [hx, hy, hz]) = (bounds.low, bounds.high);
+    [(lx + hx) / 2.0, (ly + hy) / 2.0, (lz + hz) / 2.0]
+}
+
+#[test]
+fn a_head_on_view_looks_at_the_middle_of_the_face_with_its_up_up() {
+    for face in faces() {
+        let camera = Camera::facing(SQUARE, &face);
+        let matrix = camera.matrix(SQUARE, &face.bounds);
+        let centre = middle(&face.bounds);
+        let [ux, uy, uz] = face.up;
+        let [tx, ty, tz] = face.toward;
+        let right = [uy * tz - uz * ty, uz * tx - ux * tz, ux * ty - uy * tx];
+
+        let [x, y, _] = screen(matrix, centre);
+        assert!(
+            x.abs() < 1e-4 && y.abs() < 1e-4,
+            "{face:?}: middle at {x} {y}"
+        );
+        let [x, y, _] = screen(matrix, plus(centre, face.up));
+        assert!(x.abs() < 1e-4 && y > 0.0, "{face:?}: up at {x} {y}");
+        let [x, y, _] = screen(matrix, plus(centre, right));
+        assert!(x > 0.0 && y.abs() < 1e-4, "{face:?}: right at {x} {y}");
+        assert!(!camera.moved);
+    }
+}
+
+#[test]
+fn a_head_on_view_fits_the_whole_face_on_a_wide_a_square_and_a_tall_screen() {
+    for face in faces() {
+        for aspect in [WIDE, SQUARE, TALL] {
+            let matrix = Camera::facing(aspect, &face).matrix(aspect, &face.bounds);
+            let landed: Vec<[f32; 3]> = corners(&face.bounds)
+                .into_iter()
+                .map(|corner| screen(matrix, corner))
+                .collect();
+            for [x, y, _] in &landed {
+                assert!(
+                    x.abs() <= 1.0 && y.abs() <= 1.0,
+                    "{face:?} at {aspect}: {x} {y}"
+                );
+            }
+            let reach = landed
+                .iter()
+                .map(|[x, y, _]| x.abs().max(y.abs()))
+                .fold(0.0, f32::max);
+            assert!(reach > 0.85, "{face:?} at {aspect}: fills {reach}");
+        }
+    }
 }
