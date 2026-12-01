@@ -106,7 +106,7 @@ const problemsOf = (run: () => unknown) => {
     run();
   } catch (error) {
     assert.ok(error instanceof QueryError, 'QueryError 가 아닌 것이 던져짐');
-    return error.problems.map((problem) => ({ code: problem.code, ...('kind' in problem && { kind: problem.kind, id: problem.id }) }));
+    return error.problems.map((problem) => ({ code: problem.code, ...('kind' in problem && { kind: problem.kind, id: problem.id }), ...('axis' in problem && { axis: problem.axis, id: problem.id }) }));
   }
   return assert.fail('던져지지 않음');
 };
@@ -118,25 +118,25 @@ const UNKNOWN_ID: readonly (readonly [string, CubeView])[] = [
 ];
 
 for (const [name, shown] of UNKNOWN_ID) {
-  test(`${name}을 가리키면 unknown_id 이다`, () => {
-    assert.deepStrictEqual(problemsOf(() => cubeOf(shown)), [{ code: 'unknown_id', kind: shown.mode === 'full' ? '' : shown.axis, id: 'nope' }]);
+  test(`${name}을 가리키면 not_in_cube 이다`, () => {
+    assert.deepStrictEqual(problemsOf(() => cubeOf(shown)), [{ code: 'not_in_cube', axis: shown.mode === 'full' ? '' : shown.axis, id: 'nope' }]);
   });
 }
 
-test('큐브에 넣지 않은 계좌를 가리키면 unknown_id 이다', () => {
-  assert.deepStrictEqual(problemsOf(() => cubeOf({ mode: 'slice', axis: 'account', id: 'a' }, ['b'])), [{ code: 'unknown_id', kind: 'account', id: 'a' }]);
+test('큐브에 넣지 않은 계좌를 가리키면 not_in_cube 이다', () => {
+  assert.deepStrictEqual(problemsOf(() => cubeOf({ mode: 'slice', axis: 'account', id: 'a' }, ['b'])), [{ code: 'not_in_cube', axis: 'account', id: 'a' }]);
 });
 
-test('규칙이 없어 큐브에서 빠진 항목을 가리키면 unknown_id 이다', () => {
+test('규칙이 없어 큐브에서 빠진 항목을 가리키면 not_in_cube 이다', () => {
   const source = fakeSource(AXES, (_account, _product, metric) => (metric === 'x' || metric === 'cap' ? UNKNOWN : valued(RATE)));
 
   for (const id of ['x', 'cap']) {
-    assert.deepStrictEqual(problemsOf(() => createView(source).cube({ date: DATE, view: { mode: 'front', axis: 'metric', id } })), [{ code: 'unknown_id', kind: 'metric', id }]);
+    assert.deepStrictEqual(problemsOf(() => createView(source).cube({ date: DATE, view: { mode: 'front', axis: 'metric', id } })), [{ code: 'not_in_cube', axis: 'metric', id }]);
   }
 });
 
 test('계좌를 하나도 넣지 않으면 어느 단면도 큐브에 없다', () => {
-  assert.deepStrictEqual(problemsOf(() => cubeOf({ mode: 'slice', axis: 'product', id: 'p' }, [])), [{ code: 'unknown_id', kind: 'product', id: 'p' }]);
+  assert.deepStrictEqual(problemsOf(() => cubeOf({ mode: 'slice', axis: 'product', id: 'p' }, [])), [{ code: 'not_in_cube', axis: 'product', id: 'p' }]);
 });
 
 test('빠진 항목이 있어도 남은 항목의 자리를 기준으로 빠진다', () => {

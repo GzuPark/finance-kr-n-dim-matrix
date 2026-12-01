@@ -28,7 +28,7 @@ export function withSlice(view: CubeView, { account, metric }: Pick<CubeCell, 'a
 }
 
 export const notInCube = ({ axis, id }: Slicing): QueryError =>
-  new QueryError([{ code: 'unknown_id', kind: axis, id, message: `${axis} ${JSON.stringify(id)} is not in the cube` }]);
+  new QueryError([{ code: 'not_in_cube', axis, id, message: `${axis} ${JSON.stringify(id)} is not in the cube` }]);
 
 /** The cells with the slice moved out of the cube and the others dimmed. Throws `QueryError` when the slice has no cell. */
 export function pullOut(cells: readonly CubeCell[], view: Slicing, reach: Reach): CubeCell[] {
