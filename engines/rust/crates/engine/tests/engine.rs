@@ -75,3 +75,21 @@ fn the_accounts_put_in_are_kept_in_taxonomy_order_once_each() {
 
     assert_eq!(engine.state().accounts(), ["general", "isa"]);
 }
+
+#[test]
+fn putting_in_the_same_accounts_is_unchanged() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    let outcome = engine.set_accounts(&["pension", "general"]).unwrap();
+
+    assert_eq!(outcome, Outcome::Unchanged);
+}
+
+#[test]
+fn an_account_the_taxonomy_lacks_is_an_error_and_changes_nothing() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    let before = (engine.state().clone(), engine.model().clone());
+
+    assert!(engine.set_accounts(&["general", "nowhere"]).is_err());
+    assert_eq!((engine.state().clone(), engine.model().clone()), before);
+}
