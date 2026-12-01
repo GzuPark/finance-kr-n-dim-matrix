@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 
-use matrix_query::{CellResult, GridQuery, Matrix, QueryError, RuledMetricsQuery, Scope};
+use matrix_query::{CellResult, GridQuery, Matrix, QueryError, RuledMetricsQuery};
 
 use crate::cell_value::{CellValue, Kind, value_of};
 use crate::item::ShownState;
+use crate::slice::{Axis, Shape};
 
 /// The grid the cube shows: the date, the accounts put in, and whether
 /// pending rules count.
@@ -20,6 +21,45 @@ pub struct CubeQuery<'a> {
 pub struct CubeModel {
     accounts: Vec<String>,
     cells: Vec<CubeCell>,
+    sliceable: Sliceable,
+}
+
+/// The IDs a slice can be taken at, per axis. Every list of slices to choose
+/// from reads this one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sliceable {
+    account: Vec<String>,
+    product: Vec<String>,
+    metric: Vec<String>,
+}
+
+impl Sliceable {
+    fn of(shape: &Shape<'_>) -> Sliceable {
+        let ids = |axis, ids: &[&str]| {
+            ids.iter()
+                .filter(|id| shape.has_slice(axis, id))
+                .map(|id| (*id).to_owned())
+                .collect()
+        };
+        Sliceable {
+            account: ids(Axis::Account, &shape.accounts),
+            product: ids(Axis::Product, &shape.products),
+            metric: ids(
+                Axis::Metric,
+                &[&shape.combination[..], &shape.plate[..]].concat(),
+            ),
+        }
+    }
+
+    /// In taxonomy order. The metrics of the cube come first and then those
+    /// asked per account.
+    pub fn ids(&self, axis: Axis) -> &[String] {
+        match axis {
+            Axis::Account => &self.account,
+            Axis::Product => &self.product,
+            Axis::Metric => &self.metric,
+        }
+    }
 }
 
 /// One cell of the cube, in the order account, product, metric.
@@ -87,6 +127,10 @@ impl CubeModel {
     pub fn cells(&self) -> &[CubeCell] {
         &self.cells
     }
+
+    pub fn sliceable(&self) -> &Sliceable {
+        &self.sliceable
+    }
 }
 
 impl CubeCell {
@@ -133,21 +177,11 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, QueryEr
         include_pending: query.include_pending,
         include_unverified: false,
     })?;
-    let taxonomy = matrix.taxonomy();
-    // The cube's metrics are those asked per account and product; metrics
-    // asked per account have no place on the product axis.
-    let metrics: Vec<&str> = taxonomy
-        .metrics()
-        .iter()
-        .filter(|metric| metric.scope() == Scope::Combination && ruled.contains(&metric.id()))
-        .map(|metric| metric.id())
-        .collect();
-    let products: Vec<&str> = taxonomy
-        .products()
-        .iter()
-        .map(|product| product.id())
-        .collect();
+    let shape = Shape::new(matrix.taxonomy(), grid.accounts(), &ruled);
     let accounts = grid.accounts();
+    let products = &shape.products;
+    // Metrics asked per account have no place on the product axis.
+    let metrics = &shape.combination;
     let answers: HashMap<(&str, &str, &str), &CellResult> = grid
         .combination()
         .iter()
@@ -183,6 +217,7 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, QueryEr
     Ok(CubeModel {
         accounts: accounts.to_vec(),
         cells,
+        sliceable: Sliceable::of(&shape),
     })
 }
 
