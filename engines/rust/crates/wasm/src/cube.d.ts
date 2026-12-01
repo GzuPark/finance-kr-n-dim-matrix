@@ -1,6 +1,10 @@
 export type EngineOptions = { date: string, };
 
-export type EngineState = { date: string, accounts: Array<string>, };
+export type EngineState = { date: string, accounts: Array<string>, view: CubeView, };
+
+export type CubeView = { "mode": "full" } | { "mode": "slice" } & SliceRef | { "mode": "front" } & SliceRef;
+
+export type SliceRef = { "axis": "account", "id": string } | { "axis": "product", "id": string } | { "axis": "metric", "id": string };
 
 export type CubeModel = { accounts: Array<string>, cells: Array<CubeCell>, sliceable: Sliceable, focus?: Focus, headers: Array<Header>, frame?: Frame, 
 /**

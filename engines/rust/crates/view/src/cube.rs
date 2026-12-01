@@ -21,7 +21,9 @@ pub struct CubeQuery<'a> {
 
 /// What part of the cube is looked at. One value, so a front view without a
 /// slice cannot be written.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(tag = "mode", rename_all = "snake_case")]
 pub enum CubeView {
     Full,
     Slice(SliceRef),
@@ -29,7 +31,9 @@ pub enum CubeView {
 }
 
 /// A slice of the cube: an axis and an ID of it, always together.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(tag = "axis", content = "id", rename_all = "snake_case")]
 pub enum SliceRef {
     Account(String),
     Product(String),
