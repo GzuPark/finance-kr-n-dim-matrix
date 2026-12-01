@@ -30,7 +30,6 @@ pub(crate) enum Expected {
     Function,
     #[cfg(feature = "cube")]
     CubeView,
-    #[cfg(feature = "cube")]
     SelectableSituation,
     #[cfg(feature = "cube")]
     CellRef,
@@ -49,7 +48,6 @@ impl Expected {
             Expected::Function => "function",
             #[cfg(feature = "cube")]
             Expected::CubeView => "CubeView",
-            #[cfg(feature = "cube")]
             Expected::SelectableSituation => "SelectableSituation",
             #[cfg(feature = "cube")]
             Expected::CellRef => "CellRef",
@@ -58,12 +56,13 @@ impl Expected {
 
     pub(crate) fn article(self) -> &'static str {
         match self {
-            Expected::String | Expected::Boolean | Expected::Strings | Expected::GridSlice => "a",
+            Expected::String
+            | Expected::Boolean
+            | Expected::Strings
+            | Expected::GridSlice
+            | Expected::SelectableSituation => "a",
             #[cfg(feature = "cube")]
-            Expected::Function
-            | Expected::CubeView
-            | Expected::SelectableSituation
-            | Expected::CellRef => "a",
+            Expected::Function | Expected::CubeView | Expected::CellRef => "a",
             Expected::Object | Expected::ObjectOfStrings => "an",
         }
     }

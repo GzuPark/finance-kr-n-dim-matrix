@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Matrix } from '@gzupark/matrix-engine-rust/query';
-import { dataset } from './support.mjs';
+import { contractCases, dataset } from './support.mjs';
 
 const matrix = new Matrix(await dataset('tests/contract/data'));
 
@@ -11,4 +11,35 @@ test('the situations a screen can offer are listed, a new list on every read', (
   assert.deepEqual(read, ['pension_over_threshold_separate']);
   read.length = 0;
   assert.equal(matrix.situations.length, 1);
+});
+
+/** The name and problems of what `run` throws, without the messages. */
+function thrown(run) {
+  try {
+    run();
+  } catch (error) {
+    return { name: error.name, problems: error.problems.map(({ message, ...fields }) => fields) };
+  }
+  assert.fail('nothing was thrown');
+}
+
+test('every display case matches its expected result', async () => {
+  const cases = await contractCases('display');
+
+  assert.ok(cases.length > 0);
+  for (const { id, query, expected } of cases) {
+    const { type, ...display } = query;
+    assert.deepEqual(matrix.display(display), expected, id);
+  }
+});
+
+test('a situation a screen cannot offer is an invalid argument', () => {
+  const query = { date: '2026-01-01', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' };
+
+  for (const situation of ['non_annuity_withdrawal', 1]) {
+    assert.deepEqual(thrown(() => matrix.display({ ...query, situation })), {
+      name: 'QueryError',
+      problems: [{ code: 'invalid_argument', key: 'situation', expected: 'SelectableSituation' }],
+    });
+  }
 });
