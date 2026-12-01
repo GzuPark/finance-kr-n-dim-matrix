@@ -22,6 +22,12 @@ test('the taxonomy is declared with the scope of a metric as a union', () => {
   assert.match(declarations, /type Scope = "combination" \| "account";/);
 });
 
+test('a rule and a source are read by a string ID', () => {
+  assert.match(declarations, /rule\(id: string\): Recorded;/);
+  assert.match(declarations, /source\(id: string\): Recorded;/);
+  assert.match(declarations, /type Recorded = \{ \[key in string\]\?: JsonValue \};/);
+});
+
 test('grid takes a GridQuery and gives a GridResult', () => {
   assert.match(declarations, /grid\(query: GridQuery\): GridResult;/);
   assert.match(declarations, /type GridSlice = \{ axis: "account" \| "product" \| "metric", id: string, \}/);

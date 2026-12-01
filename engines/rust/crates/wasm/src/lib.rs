@@ -83,6 +83,36 @@ impl Matrix {
         js::to_js(self.inner.taxonomy())
     }
 
+    /// The rule with this ID, as its file records it. Throws a `QueryError`
+    /// for an ID no file has.
+    #[wasm_bindgen(unchecked_return_type = "Recorded")]
+    pub fn rule(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "string")] id: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        let id = read_id(&id)?;
+        let rule = self
+            .inner
+            .rule(&id)
+            .map_err(|error| error::query_error(&error))?;
+        js::to_js(rule)
+    }
+
+    /// The source with this ID, as the sources file records it. Throws a
+    /// `QueryError` for an ID the file lacks.
+    #[wasm_bindgen(unchecked_return_type = "Recorded")]
+    pub fn source(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "string")] id: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        let id = read_id(&id)?;
+        let source = self
+            .inner
+            .source(&id)
+            .map_err(|error| error::query_error(&error))?;
+        js::to_js(source)
+    }
+
     /// Many cells of one date at once, each as `cell` answers it.
     /// QUERY.md "전체와 단면 조회". Throws a `QueryError` for a query the
     /// caller can fix.
@@ -212,4 +242,13 @@ fn read_slice(value: &JsValue) -> Option<GridSliceArgs> {
         _ => return None,
     };
     fields.finish(GridSliceArgs { axis, id }).ok()
+}
+
+fn read_id(value: &JsValue) -> Result<String, JsValue> {
+    value.as_string().ok_or_else(|| {
+        error::invalid(&[Invalid {
+            key: "id",
+            expected: Expected::String,
+        }])
+    })
 }
