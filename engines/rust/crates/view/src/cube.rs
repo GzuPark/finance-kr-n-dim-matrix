@@ -322,9 +322,13 @@ const PULL: i32 = 2 * CELL;
 const PLATE_DROP: i32 = CELL + 1;
 
 /// The centre of the outermost of `count` cells in a row, in quarter cells
-/// from the middle of the row.
+/// from the middle of the row: `2 × (count − 1)`. A row of no cells gives
+/// half a cell inside the middle, as the TypeScript engine does.
 fn outermost(count: usize) -> i32 {
-    offset(count.saturating_sub(1), count)
+    i32::try_from(count)
+        .unwrap_or(i32::MAX)
+        .saturating_sub(1)
+        .saturating_mul(CELL / 2)
 }
 
 /// Moves `cell` out of the cube along the axis of `slice` when it belongs to
