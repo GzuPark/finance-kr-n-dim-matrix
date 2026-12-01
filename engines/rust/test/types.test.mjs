@@ -1,0 +1,24 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const declarations = await readFile(new URL(import.meta.resolve('@gzupark/matrix-engine-rust/query').replace(/\.js$/, '.d.ts')), 'utf8');
+
+/** The declarations without `InitOutput`, the raw wasm exports wasm-bindgen writes for `init()`. */
+const api = declarations.replace(/export interface InitOutput \{[^}]*\}/, '');
+
+test('the declarations of the API have no any', () => {
+  assert.match(declarations, /export interface InitOutput \{/);
+  assert.doesNotMatch(api, /\bany\b/);
+});
+
+test('the constructor takes a Dataset and cell takes a CellQuery and gives a CellResult', () => {
+  assert.match(declarations, /constructor\(dataset: Dataset\);/);
+  assert.match(declarations, /cell\(query: CellQuery\): CellResult;/);
+});
+
+test('the result and the two errors have declared types', () => {
+  for (const name of ['Dataset', 'CellQuery', 'CellResult', 'Entry', 'DataProblem', 'QueryProblem', 'DataError', 'QueryError']) {
+    assert.match(declarations, new RegExp(`(type|interface) ${name}\\b`), name);
+  }
+});

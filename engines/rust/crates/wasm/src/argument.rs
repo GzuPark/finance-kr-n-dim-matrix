@@ -87,16 +87,17 @@ impl Fields {
         text
     }
 
-    /// `undefined` is `false`.
-    pub(crate) fn flag(&mut self, key: &'static str) -> bool {
+    /// `undefined` is absent.
+    pub(crate) fn optional_flag(&mut self, key: &'static str) -> Option<bool> {
         let value = self.get(key);
         if value.is_undefined() {
-            return false;
+            return None;
         }
-        value.as_bool().unwrap_or_else(|| {
+        let flag = value.as_bool();
+        if flag.is_none() {
             self.wrong(key, Expected::Boolean);
-            false
-        })
+        }
+        flag
     }
 
     /// An object whose every value is a string, as name and text pairs in

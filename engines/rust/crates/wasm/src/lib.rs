@@ -1,11 +1,16 @@
 mod argument;
 mod error;
+mod types;
 
 use matrix_query::{CellQuery, DatasetText};
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
 use crate::argument::Fields;
+use crate::types::{CellArgs, DatasetArgs};
+
+#[wasm_bindgen(typescript_custom_section)]
+const TYPES: &str = include_str!("types.d.ts");
 
 /// The merged data, made from the text of the data files.
 #[wasm_bindgen]
@@ -15,22 +20,18 @@ pub struct Matrix {
 
 #[wasm_bindgen]
 impl Matrix {
-    /// `dataset` is `{ taxonomy, sources, rules }`: the text of each file, with
-    /// `rules` keyed by a name the problems use.
+    /// Throws a `DataError` for data that cannot be merged and a
+    /// `QueryError` for an argument of the wrong shape.
     #[wasm_bindgen(constructor)]
-    pub fn new(dataset: JsValue) -> Result<Matrix, JsValue> {
-        let mut fields =
-            Fields::of(&dataset, "dataset").map_err(|invalid| error::invalid(&invalid))?;
-        let taxonomy = fields.string("taxonomy");
-        let sources = fields.string("sources");
-        let rules = fields.texts("rules");
-        let (taxonomy, sources, rules) = fields
-            .finish((taxonomy, sources, rules))
-            .map_err(|invalid| error::invalid(&invalid))?;
+    pub fn new(
+        #[wasm_bindgen(unchecked_param_type = "Dataset")] dataset: JsValue,
+    ) -> Result<Matrix, JsValue> {
+        let dataset = read_dataset(&dataset).map_err(|invalid| error::invalid(&invalid))?;
         let inner = matrix_query::Matrix::new(&DatasetText {
-            taxonomy: &taxonomy,
-            sources: &sources,
-            rules: rules
+            taxonomy: &dataset.taxonomy,
+            sources: &dataset.sources,
+            rules: dataset
+                .rules
                 .iter()
                 .map(|(name, text)| (name.as_str(), text.as_str()))
                 .collect(),
@@ -40,28 +41,47 @@ impl Matrix {
     }
 
     /// The entries that answer one cell, as QUERY.md "칸 조회" gives them.
-    pub fn cell(&self, query: JsValue) -> Result<JsValue, JsValue> {
-        let mut fields = Fields::of(&query, "query").map_err(|invalid| error::invalid(&invalid))?;
-        let date = fields.string("date");
-        let account = fields.string("account");
-        let metric = fields.string("metric");
-        let product = fields.optional_string("product");
-        let include_pending = fields.flag("include_pending");
-        let include_unverified = fields.flag("include_unverified");
-        fields
-            .finish(())
-            .map_err(|invalid| error::invalid(&invalid))?;
+    /// Throws a `QueryError` for a query the caller can fix.
+    #[wasm_bindgen(unchecked_return_type = "CellResult")]
+    pub fn cell(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "CellQuery")] query: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        let query = read_cell(&query).map_err(|invalid| error::invalid(&invalid))?;
         let result = self
             .inner
             .cell(&CellQuery {
-                date: &date,
-                account: &account,
-                product: product.as_deref(),
-                metric: &metric,
-                include_pending,
-                include_unverified,
+                date: &query.date,
+                account: &query.account,
+                product: query.product.as_deref(),
+                metric: &query.metric,
+                include_pending: query.include_pending.unwrap_or(false),
+                include_unverified: query.include_unverified.unwrap_or(false),
             })
             .map_err(|error| error::query_error(&error))?;
         Ok(result.serialize(&serde_wasm_bindgen::Serializer::json_compatible())?)
     }
+}
+
+fn read_dataset(value: &JsValue) -> Result<DatasetArgs, Vec<argument::Invalid>> {
+    let mut fields = Fields::of(value, "dataset")?;
+    let read = DatasetArgs {
+        taxonomy: fields.string("taxonomy"),
+        sources: fields.string("sources"),
+        rules: fields.texts("rules"),
+    };
+    fields.finish(read)
+}
+
+fn read_cell(value: &JsValue) -> Result<CellArgs, Vec<argument::Invalid>> {
+    let mut fields = Fields::of(value, "query")?;
+    let read = CellArgs {
+        date: fields.string("date"),
+        account: fields.string("account"),
+        metric: fields.string("metric"),
+        product: fields.optional_string("product"),
+        include_pending: fields.optional_flag("include_pending"),
+        include_unverified: fields.optional_flag("include_unverified"),
+    };
+    fields.finish(read)
 }

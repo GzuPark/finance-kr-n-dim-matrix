@@ -1,0 +1,28 @@
+export type Dataset = { taxonomy: string, sources: string, 
+/**
+ * The text of each rule file, by a name the problems use, in the order
+ * of the object's keys.
+ */
+rules: { [key in string]: string }, };
+
+export type CellQuery = { date: string, account: string, product?: string, metric: string, include_pending?: boolean, include_unverified?: boolean, };
+
+export type CellResult = { "status": "resolved", entries: Array<Entry>, } | { "status": "unknown", entries: [], } | { "status": "ineligible", entries: [], eligibility_rule: string, };
+
+export type Entry = { rule_id: string, component?: string, conditions?: Array<string>, state: string, value?: JsonValue, };
+
+export type JsonValue = number | string | boolean | Array<JsonValue> | { [key in string]: JsonValue } | null;
+
+export type DataProblem = { "code": "invalid_json", input: string, message: string, } | { "code": "unsupported_version", input: string, message: string, } | { "code": "malformed_file", input: string, key?: string, index?: number, message: string, } | { "code": "duplicate_id", kind: string, id: string, inputs: Array<string>, message: string, } | { "code": "unknown_component", input: string, rule: string, component: string, message: string, } | { "code": "unsupported_rate", input: string, rule: string, message: string, } | { "code": "unsupported_rate_sum", account: string, product?: string, metric: string, message: string, };
+
+export type QueryProblem = { "code": "invalid_date", key: string, date: string, message: string, } | { "code": "unknown_id", kind: string, id: string, message: string, } | { "code": "product_not_allowed", metric: string, product: string, message: string, } | { "code": "product_required", metric: string, message: string, } | { "code": "invalid_argument", key: string, expected: string, message: string, };
+
+export interface DataError extends Error {
+  name: "DataError";
+  problems: Array<DataProblem>;
+}
+
+export interface QueryError extends Error {
+  name: "QueryError";
+  problems: Array<QueryProblem>;
+}
