@@ -54,6 +54,7 @@ try {
   status.textContent = attached.ok ? 'attached' : `3D 를 쓸 수 없음: ${attached.reason}`;
   status.dataset.result = JSON.stringify(attached);
   showAccounts(engine, matrix);
+  document.querySelector('#reset').addEventListener('click', () => engine.resetCamera());
 } catch (error) {
   status.textContent = `시작하지 못함: ${describe(error)}`;
 }
