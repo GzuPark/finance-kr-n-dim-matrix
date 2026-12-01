@@ -527,6 +527,47 @@ let shown = slice(&matrix, &SliceQuery {
 - 넣은 계좌와 단면 ID의 검사는 `grid`에 맡깁니다. 날짜, 단면, 계좌의 `QueryError`가 `SliceError::Query`로 옵니다. 분류에 있지만 큐브에 없는 ID(넣지 않은 계좌, 규칙이 없는 항목, 남는 항목이 없을 때의 상품)는 `SliceError::NotInCube`입니다. 글은 TypeScript 엔진과 같은 `<축> "<ID>" is not in the cube`입니다. TypeScript 엔진은 분류에 없는 ID도 이 글로 알리지만, Rust는 `grid`의 검사를 그대로 써 `UnknownId`로 알립니다. 두 엔진의 JS에서의 모양은 #121에서 맞춥니다.
 - 표의 행과 열을 바꾸는 일은 하지 않습니다. 예제의 표가 합니다.
 
+## 큐브의 화면 모델
+
+이슈 [#110](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/110)에서 전체 보기의 칸을 만들었습니다. 조회 결과에서 어느 칸을 어디에 어떤 모양으로 그릴지 계산합니다. 렌더러가 알아야 하는 것은 이 모델이 전부입니다. 규칙은 [DISPLAY.md](../view/DISPLAY.md)의 "3D 큐브 > 칸의 모양과 색"이 정하고, 코드는 `matrix-view`의 `src/cube.rs`에 있습니다.
+
+```rust
+let model = cube(&matrix, &CubeQuery {
+    date: "2026-01-01",
+    accounts: None, // 기본 계좌
+    include_pending: false,
+})?;
+model.accounts(); // 큐브에 든 계좌, 분류의 순서
+model.cells();    // 칸마다 좌표, 자리, 모양
+```
+
+| `CubeCell` | 내용 |
+|---|---|
+| `account()`, `product()`, `metric()` | 칸의 좌표. 세 ID |
+| `at()` | 칸의 가운데 자리. `[x, y, z]`, 반 칸 단위의 정수 |
+| `look()` | `Look::Empty` 또는 `Look::Block(Tone)` |
+
+- 칸은 넣은 계좌 × 분류의 모든 상품 × 규칙이 있는 항목(#103의 `ruled_metrics`)입니다. 계좌, 상품, 항목의 순서이고 각각 분류의 순서입니다. 계좌 단위 항목은 상품 축에 자리가 없어 전체 보기에 넣지 않습니다.
+- 비어 있는 칸도 자리를 가집니다. 값이 채워지거나 비어도 큐브의 크기는 칸의 수로만 정해집니다.
+- 자리의 원점은 큐브의 가운데입니다. `x`는 계좌를 왼쪽에서 오른쪽으로, `y`는 상품을 위에서 아래로(아래로 갈수록 작아짐), `z`는 항목을 앞쪽으로(뒤의 항목일수록 커짐) 놓습니다. 칸 사이는 한 칸입니다.
+- 자리는 칸 하나를 2로 보는 정수로 담습니다. 칸이 짝수 개인 줄의 가운데는 반 칸 자리에 오는데, `matrix-view`는 부동소수를 쓰지 않으므로 정수로 정확히 담고 렌더러가 2로 나눕니다. 줄의 `i`번째 칸은 `2i − (n − 1)`입니다.
+- 모양과 색의 이름은 값 하나(`cell_value`와 같은 계산, 기본 가정)의 `kind`에서 `Look::of` 한 곳이 정합니다. 값 하나의 `Kind`와 `ShownState`를 빠짐없이 `match`하므로, `kind`를 더하면 이 표를 고치기 전에는 컴파일되지 않습니다.
+
+| 값 하나 | `look()` |
+|---|---|
+| `rate`, `amount`, `duration`, `requirement`, `unlimited`, `no_enrollment_requirement` | `Block(Tone::Value)` |
+| `exempt` | `Block(Tone::Exempt)` |
+| `deferred` | `Block(Tone::Deferred)` |
+| `allowed` | `Block(Tone::Allowed)` |
+| `ineligible`, `not_applicable`, `blank` | `Empty` |
+
+- 정부안만 있는 칸(`pending`)이 블록이면 색의 이름은 `Tone::Pending`입니다. 비어 있는 칸은 그대로 비어 있습니다.
+- `Look::Empty`에는 색이 없으므로 빈칸에 색이 있는 상태를 적을 수 없습니다.
+- 모델은 계좌 이름이나 색의 값을 담지 않습니다. 색의 실제 값은 렌더러가 가집니다.
+- 미검증 규칙은 넣지 않습니다. 조회 오류는 `grid`의 `QueryError` 그대로입니다.
+- 단면과 정면(#111, #112), 틀과 축의 제목(#113), 선택(#119)은 아직 없습니다.
+- `tests/cube.rs`가 고정된 데이터에서 자리, 모양, 색의 이름을, `tests/cube_data.rs`가 실제 데이터에서 칸의 수와 자리가 겹치지 않음을 확인합니다.
+
 ## 도구
 
 | 항목 | 결정 |
