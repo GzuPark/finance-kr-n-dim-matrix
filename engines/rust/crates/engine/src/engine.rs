@@ -4,7 +4,8 @@ use serde::Serialize;
 
 use matrix_query::{GridSlice, Matrix};
 use matrix_view::{
-    CubeModel, CubeQuery, CubeView, Situation, Slice, SliceError, SliceQuery, SliceRef, cube,
+    CellRef, CubeModel, CubeQuery, CubeView, Situation, Slice, SliceError, SliceQuery, SliceRef,
+    cube,
 };
 
 use crate::scene::{Scene, SceneInput};
@@ -16,6 +17,10 @@ pub struct EngineState {
     date: String,
     accounts: Vec<String>,
     view: CubeView,
+    /// Only a cell the model can pick: in the cube and not dimmed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    selection: Option<CellRef>,
 }
 
 impl EngineState {
@@ -32,6 +37,11 @@ impl EngineState {
     /// What part of the cube is looked at.
     pub fn view(&self) -> &CubeView {
         &self.view
+    }
+
+    /// The selected cell, if any. DISPLAY.md "칸 고르기".
+    pub fn selection(&self) -> Option<&CellRef> {
+        self.selection.as_ref()
     }
 }
 
@@ -54,11 +64,12 @@ pub struct Engine {
 impl Engine {
     /// An engine of `date` with the default accounts.
     pub fn new(matrix: Rc<Matrix>, date: &str) -> Result<Engine, SliceError> {
-        let model = shown(&matrix, date, None, &CubeView::Full)?;
+        let model = shown(&matrix, date, None, &CubeView::Full, None)?;
         let state = EngineState {
             date: date.to_owned(),
             accounts: model.accounts().to_vec(),
             view: CubeView::Full,
+            selection: None,
         };
         Ok(Engine {
             matrix,
@@ -78,28 +89,32 @@ impl Engine {
     }
 
     /// Puts `accounts` in the cube, in taxonomy order once each. The view
-    /// stays unless the cube loses its slice, and then the whole cube is
-    /// looked at, in the same change. An account the taxonomy lacks is an
-    /// error and changes nothing.
+    /// and the selection stay unless the cube loses them: the whole cube is
+    /// then looked at, and the selection is cleared, in the same change. An
+    /// account the taxonomy lacks is an error and changes nothing.
     pub fn set_accounts(&mut self, accounts: &[&str]) -> Result<Outcome, SliceError> {
         let state = EngineState {
             accounts: in_taxonomy_order(&self.matrix, accounts),
             ..self.state.clone()
         };
-        match self.commit(state.clone()) {
-            Err(SliceError::NotInCube { .. }) => self.commit(EngineState {
-                view: CubeView::Full,
-                ..state
-            }),
-            committed => committed,
-        }
+        self.settle(state, Asked::Accounts)
     }
 
-    /// Looks at `view`. A slice the cube lacks is an error and changes
-    /// nothing.
+    /// Looks at `view`. A selection the view dims or lacks is cleared in the
+    /// same change. A slice the cube lacks is an error and changes nothing.
     pub fn set_view(&mut self, view: CubeView) -> Result<Outcome, SliceError> {
         let state = EngineState {
             view,
+            ..self.state.clone()
+        };
+        self.settle(state, Asked::View)
+    }
+
+    /// Selects `cell`, or clears the selection with `None`. A cell the model
+    /// cannot pick is an error and changes nothing.
+    pub fn select(&mut self, cell: Option<CellRef>) -> Result<Outcome, SliceError> {
+        let state = EngineState {
+            selection: cell,
             ..self.state.clone()
         };
         self.commit(state)
@@ -149,6 +164,23 @@ impl Engine {
         }
     }
 
+    /// Commits `state`, letting go of what the cube no longer has but the
+    /// change did not ask for: a slice falls back to the whole cube, and a
+    /// selection is cleared. It stays one change, since a commit that fails
+    /// changes nothing.
+    fn settle(&mut self, mut state: EngineState, asked: Asked) -> Result<Outcome, SliceError> {
+        loop {
+            match self.commit(state.clone()) {
+                Err(SliceError::NotInCube { .. })
+                    if asked == Asked::Accounts && state.view != CubeView::Full =>
+                {
+                    state.view = CubeView::Full;
+                }
+                committed => return committed,
+            }
+        }
+    }
+
     /// The one place the state changes. The model is made from `state`
     /// alone, and only when `state` differs, so an unchanged state costs no
     /// query and the model cannot lag behind the state. A change the query
@@ -184,6 +216,13 @@ fn in_taxonomy_order(matrix: &Matrix, accounts: &[&str]) -> Vec<String> {
     ordered
 }
 
+/// What a change was asked for, which must hold while the rest gives way.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Asked {
+    Accounts,
+    View,
+}
+
 /// Where `back` goes from each view. DISPLAY.md "단면 분리".
 fn back_of(view: &CubeView) -> CubeView {
     match view {
@@ -202,7 +241,13 @@ fn grid_slice(slice: &SliceRef) -> GridSlice<'_> {
 
 fn model_of(matrix: &Matrix, state: &EngineState) -> Result<CubeModel, SliceError> {
     let accounts: Vec<&str> = state.accounts.iter().map(String::as_str).collect();
-    shown(matrix, &state.date, Some(&accounts), &state.view)
+    shown(
+        matrix,
+        &state.date,
+        Some(&accounts),
+        &state.view,
+        state.selection.as_ref(),
+    )
 }
 
 fn shown(
@@ -210,6 +255,7 @@ fn shown(
     date: &str,
     accounts: Option<&[&str]>,
     view: &CubeView,
+    selection: Option<&CellRef>,
 ) -> Result<CubeModel, SliceError> {
     cube(
         matrix,
@@ -217,7 +263,7 @@ fn shown(
             date,
             accounts,
             view,
-            selection: None,
+            selection,
             include_pending: false,
         },
     )

@@ -4,11 +4,17 @@ export type SliceOptions = { situation?: SelectableSituation, };
 
 export type SelectableSituation = "pension_over_threshold_separate";
 
-export type EngineState = { date: string, accounts: Array<string>, view: CubeView, };
+export type EngineState = { date: string, accounts: Array<string>, view: CubeView, 
+/**
+ * Only a cell the model can pick: in the cube and not dimmed.
+ */
+selection?: CellRef, };
 
 export type CubeView = { "mode": "full" } | { "mode": "slice" } & SliceRef | { "mode": "front" } & SliceRef;
 
 export type SliceRef = { "axis": "account", "id": string } | { "axis": "product", "id": string } | { "axis": "metric", "id": string };
+
+export type CellRef = { account: string, product?: string, metric: string, };
 
 export type CubeModel = { accounts: Array<string>, cells: Array<CubeCell>, sliceable: Sliceable, focus?: Focus, headers: Array<Header>, frame?: Frame, 
 /**
