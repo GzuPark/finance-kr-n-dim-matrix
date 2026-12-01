@@ -445,7 +445,7 @@ test('a theme or background given as null is the default, as the TypeScript engi
 test('a look that is not an object is an invalid argument', () => {
   const engine = new Engine(new Matrix(data), { date });
 
-  for (const given of ['dark', 1, true, () => ({ theme: 'light' })]) {
+  for (const given of ['dark', 1, true, ['light', 'filled'], () => ({ theme: 'light' })]) {
     assert.deepEqual(thrown(() => engine.attach(fromAnotherRealm(), given)), {
       name: 'QueryError',
       problems: [{ code: 'invalid_argument', key: 'appearance', expected: 'object' }],

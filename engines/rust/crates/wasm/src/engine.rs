@@ -383,11 +383,18 @@ fn read_slice_options(value: Option<&SliceOptions>) -> Result<SliceArgs, Vec<Inv
 }
 
 /// How the cube looks: `null` and `undefined` are the default, for the
-/// whole and for each key, as the TypeScript engine takes them. A theme or background that is not one of its names is
+/// whole and for each key, as the TypeScript engine takes them. An array is
+/// not a look. A theme or background that is not one of its names is
 /// invalid; a colour of the caller's own is not one.
 fn read_appearance(value: &JsValue) -> Result<Appearance, Vec<Invalid>> {
     if value.is_null_or_undefined() {
         return Ok(Appearance::default());
+    }
+    if js_sys::Array::is_array(value) {
+        return Err(vec![Invalid {
+            key: "appearance",
+            expected: Expected::Object,
+        }]);
     }
     let mut fields = Fields::of(value, "appearance")?;
     let name = |value: &JsValue| value.as_string();
