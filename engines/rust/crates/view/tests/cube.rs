@@ -91,8 +91,15 @@ fn at(account: &str, product: &str, metric: &str) -> Result<[i32; 3], String> {
 }
 
 #[test]
-fn a_cell_is_twenty_units_of_a_place() {
-    assert_eq!(CELL, 20);
+fn neighbouring_cells_are_one_cell_apart() {
+    let general = at("general", "stock", "tax").unwrap();
+    let pension = at("pension", "stock", "tax").unwrap();
+    let bond = at("general", "bond", "tax").unwrap();
+    let fee = at("general", "stock", "fee").unwrap();
+
+    assert_eq!(pension[0] - general[0], CELL);
+    assert_eq!(general[1] - bond[1], CELL);
+    assert_eq!(fee[2] - general[2], CELL);
 }
 
 #[test]
