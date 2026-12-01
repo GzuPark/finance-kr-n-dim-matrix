@@ -211,7 +211,9 @@ import data from '@gzupark/matrix-engine-rust/data';
 ## 릴리스
 
 - 저장소 주인이 `rust-v<버전>` 태그를 push하면 GitHub Actions가 릴리스합니다. 워크플로는 #123에서 만듭니다.
-- 워크플로가 하는 일은 차례로 태그와 `package.json`의 버전 비교, `pnpm test`, wasm 빌드, 묶음 만들기, GitHub Release를 만들고 묶음을 붙이기입니다.
+- 워크플로가 하는 일은 차례로 태그와 `package.json`의 버전 비교, 같은 태그의 GitHub Release가 이미 있는지 확인, `pnpm test`, wasm 빌드, 묶음 만들기, GitHub Release를 만들고 묶음을 붙이기입니다.
+- 같은 태그의 Release가 이미 있으면 워크플로는 실패하고 아무것도 바꾸지 않습니다. 한 번 낸 묶음을 덮어쓰면 lockfile의 무결성 값과 달라져, 캐시가 빈 쪽은 설치가 실패하고 캐시가 있는 쪽은 앞의 묶음을 계속 씁니다. 고칠 것이 있으면 버전을 올립니다. 태그를 지우고 다시 push하지 않습니다.
+- 저장소 설정에서 GitHub의 불변 릴리스(immutable releases)를 켜면 낸 Release의 묶음을 바꿀 수 없게 됩니다. 켤지는 첫 릴리스를 할 때 정합니다. 저장소 설정은 저장소 주인이 바꿉니다.
 - 묶음은 `npm pack`으로 만듭니다. 파일 이름은 `gzupark-matrix-engine-rust-<버전>.tgz`입니다.
 - 저장소 밖에서 그 묶음이 설치되고 불리는지는 #122가 `pnpm test`에서 확인합니다.
 
