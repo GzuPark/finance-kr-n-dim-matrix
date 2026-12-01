@@ -80,6 +80,14 @@ impl Engine {
         Ok(state.serialize(&serde_wasm_bindgen::Serializer::json_compatible())?)
     }
 
+    /// What the cube shows now. A new object on every read.
+    #[wasm_bindgen(getter, unchecked_return_type = "CubeModel")]
+    pub fn cube(&self) -> Result<JsValue, JsValue> {
+        let inner = self.inner.borrow();
+        let model = inner.as_ref().ok_or_else(error::disposed)?.model();
+        Ok(model.serialize(&serde_wasm_bindgen::Serializer::json_compatible())?)
+    }
+
     /// Calls `listener` with the new state after every change. Returns the
     /// function that stops it; calling that again does nothing.
     #[wasm_bindgen(unchecked_return_type = "() => void")]
