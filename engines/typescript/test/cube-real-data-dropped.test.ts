@@ -36,8 +36,8 @@ test(`실제 데이터의 ${DATE} 단면의 행과 열에는 규칙 없는 칸�
   }
 });
 
-test(`실제 데이터의 ${DATE} 에서 규칙 없는 칸과 거래 불가를 물려받은 칸뿐인 항목으로 자르면 unknown_id 이다`, () => {
+test(`실제 데이터의 ${DATE} 에서 규칙 없는 칸과 거래 불가를 물려받은 칸뿐인 항목으로 자르면 not_in_cube 이다`, () => {
   for (const id of idle) {
-    assert.throws(() => view.slice({ date: DATE, axis: 'metric', id }), (error) => error instanceof QueryError && error.problems.some((problem) => problem.code === 'unknown_id'), id);
+    assert.throws(() => view.slice({ date: DATE, axis: 'metric', id }), (error) => error instanceof QueryError && error.problems.some((problem) => problem.code === 'not_in_cube'), id);
   }
 });

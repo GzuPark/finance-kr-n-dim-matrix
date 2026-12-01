@@ -43,6 +43,8 @@ export type QueryProblem = { readonly message: string } & (
   | { readonly code: 'unknown_id'; readonly kind: QueryItemKind; readonly id: string }
   /** The value of a key has the wrong type, which a caller who ignores the types can pass. */
   | { readonly code: 'invalid_argument'; readonly key: QueryKey | 'situation' | 'view' | 'cell'; readonly expected: 'string' | 'boolean' | 'situation' | 'string[]' | 'slice' | 'view' | 'CellRef' }
+  /** A slice the cube has no cells for, an ID the taxonomy lacks among them. */
+  | { readonly code: 'not_in_cube'; readonly axis: 'account' | 'product' | 'metric'; readonly id: string }
   /** A cell the cube cannot pick: one it lacks, one of an account not put in, or a dimmed one. */
   | { readonly code: 'not_selectable'; readonly account: string; readonly product?: string; readonly metric: string }
   /** An account-scope metric was asked with a product. */

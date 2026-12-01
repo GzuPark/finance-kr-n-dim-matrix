@@ -49,16 +49,16 @@ test('거래 불가를 물려받은 칸과 규칙 없는 칸뿐인 항목은 고
   assert.deepStrictEqual(inherited.cube({ date: DATE }).sliceable.metric, ['m', 'n', 'fee', 'cap']);
 });
 
-test('거래 불가를 물려받은 칸과 규칙 없는 칸뿐인 항목으로 자르면 unknown_id이다', () => {
+test('거래 불가를 물려받은 칸과 규칙 없는 칸뿐인 항목으로 자르면 not_in_cube이다', () => {
   for (const mode of ['slice', 'front'] as const) {
-    assert.throws(() => inherited.cube({ date: DATE, view: { mode, axis: 'metric', id: 'gone' } }), (error) => error instanceof QueryError && error.problems.some((problem) => problem.code === 'unknown_id'));
+    assert.throws(() => inherited.cube({ date: DATE, view: { mode, axis: 'metric', id: 'gone' } }), (error) => error instanceof QueryError && error.problems.some((problem) => problem.code === 'not_in_cube'));
   }
 });
 
-test('고를 수 없다고 한 항목은 규칙이 없는 것이어도 unknown_id이다', () => {
+test('고를 수 없다고 한 항목은 규칙이 없는 것이어도 not_in_cube이다', () => {
   for (const id of ['gone', 'idle']) {
     for (const mode of ['slice', 'front'] as const) {
-      assert.throws(() => view.cube({ date: DATE, view: { mode, axis: 'metric', id } }), (error) => error instanceof QueryError && error.problems.some((problem) => problem.code === 'unknown_id'));
+      assert.throws(() => view.cube({ date: DATE, view: { mode, axis: 'metric', id } }), (error) => error instanceof QueryError && error.problems.some((problem) => problem.code === 'not_in_cube'));
     }
   }
 });
@@ -85,13 +85,13 @@ for (const axis of AXIS_NAMES) {
     });
   }
 
-  test(`계약 데이터에서 분류에는 있어도 고를 수 없다고 한 ${axis}은 unknown_id이다`, () => {
+  test(`계약 데이터에서 분류에는 있어도 고를 수 없다고 한 ${axis}은 not_in_cube이다`, () => {
     const unlisted = known[axis].filter((id) => !grid.sliceable[axis].includes(id));
     for (const id of unlisted) {
       for (const mode of ['slice', 'front'] as const) {
         assert.throws(
           () => contract.cube({ ...query, view: { mode, axis, id } }),
-          (error) => error instanceof QueryError && error.problems.some((problem) => problem.code === 'unknown_id'),
+          (error) => error instanceof QueryError && error.problems.some((problem) => problem.code === 'not_in_cube'),
         );
       }
     }
