@@ -584,7 +584,7 @@ model.headers();                       // 정면에서만. 행과 열의 이름
 
 - `sliceable().ids(axis)`가 축마다 단면이 성립하는 ID를 분류의 순서로 줍니다. 항목은 큐브의 항목 다음에 계좌 단위 항목이 옵니다. 넣지 않은 계좌, 규칙이 없어 뺀 항목, 큐브 항목이 하나도 없을 때의 상품은 없습니다.
 - 단면이 성립하는지는 `slice.rs`의 `Shape::has_slice` 한 곳이 정합니다. 단면의 값(`slice`)의 표를 만드는 계획이 비지 않는지를 보므로, 큐브의 목록, 큐브의 보기 검사, 단면의 값이 같은 판단을 씁니다. 예제와 엔진은 이 목록을 읽습니다.
-- 목록에 없는 단면으로 `cube`를 부르면 `SliceError::NotInCube`입니다. 분류에 없는 ID도 같습니다. 보기의 단면은 `grid`에 넘기지 않으므로 `UnknownId`가 나오지 않습니다. 두 경우가 오류 하나로 오는 것은 TypeScript 엔진과 같지만, TypeScript 엔진은 그 오류를 `unknown_id` 코드의 `QueryError`로 냅니다. 두 엔진의 JS에서의 모양은 #121에서 맞춥니다.
+- 목록에 없는 단면으로 `cube`를 부르면 `SliceError::NotInCube`입니다. 분류에 없는 ID도 같습니다. `slice`나 `grid`를 부르기 전에 `has_slice`가 ID를 거르므로 `UnknownId`가 나오지 않습니다. 두 경우가 오류 하나로 오는 것은 TypeScript 엔진과 같지만, TypeScript 엔진은 그 오류를 `unknown_id` 코드의 `QueryError`로 냅니다. 두 엔진의 JS에서의 모양은 #121에서 맞춥니다.
 
 ### 정면
 
