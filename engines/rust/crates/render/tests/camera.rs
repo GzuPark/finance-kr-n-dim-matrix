@@ -526,3 +526,27 @@ fn the_camera_looks_along_toward_and_right_is_the_right_of_the_screen() {
     assert!(x > 0.0 && y.abs() < 1e-4, "right is right: {x} {y}");
     assert!((toward[0] * right[0] + toward[1] * right[1] + toward[2] * right[2]).abs() < 1e-5);
 }
+
+#[test]
+fn a_corner_on_the_line_of_sight_and_the_bars_around_it_stay_inside_the_depth_range() {
+    // A box as long on each axis as the start direction, so the line of
+    // sight runs through its nearest and farthest corners.
+    let half = [1.2, 1.0, 1.6].map(|c| c * 3.0);
+    let bounds = Bounds {
+        low: half.map(|c| -c),
+        high: half,
+    };
+    let matrix = fit(SQUARE, &bounds);
+    let reach = matrix_render::axes::BAR_HALF_WIDTH;
+
+    for corner in [bounds.high, bounds.low] {
+        for axis in 0..3 {
+            for side in [-reach, reach] {
+                let mut point = corner;
+                point[axis] += side;
+                let [_, _, depth] = screen(matrix, point);
+                assert!(depth > -1.0 && depth < 1.0, "{point:?} at depth {depth}");
+            }
+        }
+    }
+}

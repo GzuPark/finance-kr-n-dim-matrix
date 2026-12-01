@@ -19,6 +19,10 @@ const CLOSEST: f32 = 1.1;
 /// at from where it looks.
 const FARTHEST: f32 = 3.0;
 
+/// The room in front of and behind `bounds`, in cells, before the camera's
+/// near and far planes.
+const DEPTH_ROOM: f32 = 1.0;
+
 /// How far out on the screen the bounds may reach, as a share of the half
 /// screen, so the cube does not touch the canvas's edge.
 const FILL: f32 = 0.9;
@@ -240,6 +244,9 @@ impl Camera {
         let back = back(self.pose.polar, self.pose.azimuth);
         let radius = reach(bounds, target);
         let eye = std::array::from_fn(|i| at(&target, i) + at(&back, i) * distance);
+        // The frame's corners are the corners of `bounds`, and the bars are
+        // wider than its edges: a cell of room keeps them off the planes.
+        let radius = radius + DEPTH_ROOM;
         let near = (distance - radius).max(distance / 100.0);
         let far = distance + radius;
         multiply(perspective(aspect, near, far), look_at(eye, target))
