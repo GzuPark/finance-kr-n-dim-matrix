@@ -1,4 +1,5 @@
 pub mod camera;
+pub mod canvas;
 mod gl;
 pub mod instances;
 pub mod light;
