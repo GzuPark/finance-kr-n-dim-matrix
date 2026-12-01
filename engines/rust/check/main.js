@@ -7,10 +7,11 @@ const canvas = document.querySelector('#cube');
 
 /**
  * The canvas as a host page might give it, by `?canvas=`: sized by CSS to follow the window (the default), with
- * no CSS size, or hidden when attached and shown a second later.
+ * no CSS size, hidden when attached and shown a second later, or with padding inside its border box.
  */
 const layout = new URLSearchParams(location.search).get('canvas');
 if (layout !== 'unstyled') canvas.classList.add('fill');
+if (layout === 'padded') canvas.classList.add('padded');
 if (layout === 'hidden') {
   canvas.style.display = 'none';
   setTimeout(() => (canvas.style.display = ''), 1000);
