@@ -370,3 +370,72 @@ fn only_a_front_view_has_headers() {
             .is_empty()
     );
 }
+
+/// The cells of the cube part of a front, read on the screen row by row
+/// from the top and left to right in each row, by the IDs that are not
+/// fixed.
+fn read_on_screen(slice_ref: SliceRef) -> Result<Vec<(String, String)>, String> {
+    let front = model(&CubeView::Front(slice_ref.clone()))?;
+    let focus = front.focus().ok_or("no focus")?;
+    let dot = |a: [i32; 3], b: [i32; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let [ux, uy, uz] = focus.up();
+    let [tx, ty, tz] = focus.toward();
+    let right = [uy * tz - uz * ty, uz * tx - ux * tz, ux * ty - uy * tx];
+    let mut cells: Vec<_> = front
+        .cells()
+        .iter()
+        .filter(|cell| cell.product().is_some())
+        .collect();
+    cells.sort_by_key(|cell| (-dot(cell.at(), focus.up()), dot(cell.at(), right)));
+    Ok(cells
+        .into_iter()
+        .map(|cell| {
+            let ids = [cell.account(), cell.product().unwrap_or(""), cell.metric()];
+            let mut free = ids.into_iter().filter(|id| *id != slice_ref.id());
+            let first = free.next().unwrap_or_default().to_owned();
+            (first, free.next().unwrap_or_default().to_owned())
+        })
+        .collect())
+}
+
+fn pairs(rows: &[&str], columns: &[&str], row_first: bool) -> Vec<(String, String)> {
+    let mut pairs = Vec::new();
+    for row in rows {
+        for column in columns {
+            let (a, b) = if row_first {
+                (row, column)
+            } else {
+                (column, row)
+            };
+            pairs.push(((*a).to_owned(), (*b).to_owned()));
+        }
+    }
+    pairs
+}
+
+const PRODUCTS: [&str; 3] = ["stock", "bond", "fund"];
+const METRICS: [&str; 2] = ["tax", "fee"];
+
+#[test]
+fn an_account_front_reads_products_down_and_metrics_across() {
+    assert_eq!(
+        read_on_screen(SliceRef::Account("general".to_owned())).unwrap(),
+        pairs(&PRODUCTS, &METRICS, true)
+    );
+}
+
+#[test]
+fn a_product_front_reads_metrics_down_and_accounts_across() {
+    assert_eq!(
+        read_on_screen(SliceRef::Product("bond".to_owned())).unwrap(),
+        pairs(&METRICS, &BOTH, false)
+    );
+}
+
+#[test]
+fn a_metric_front_reads_products_down_and_accounts_across() {
+    assert_eq!(
+        read_on_screen(SliceRef::Metric("tax".to_owned())).unwrap(),
+        pairs(&PRODUCTS, &BOTH, false)
+    );
+}
