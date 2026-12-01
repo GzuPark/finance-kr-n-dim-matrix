@@ -1,4 +1,8 @@
-use matrix_render::fit::{Area, Disc, Title, label, place};
+use matrix_render::axes::{Corner, bars, choose_corner};
+use matrix_render::camera::{Bounds, Camera, bounds};
+use matrix_render::fit::{Area, Disc, Label, Title, label, place, room, titles};
+use matrix_render::instances::Block;
+use matrix_view::Tone;
 
 const MIDDLE: [f32; 2] = [0.0, 0.0];
 const SIZE: [f32; 2] = [1.0, 0.5];
@@ -195,4 +199,131 @@ fn a_title_on_the_screen_is_a_fixed_number_of_cells_high_and_has_the_shape_of_it
 
     assert!((width / height - label.width as f32 / label.height as f32).abs() < 1e-5);
     assert_eq!([twice_width, twice_height], [width * 2.0, height * 2.0]);
+}
+
+/// A cube of 4 × 3 × 5 blocks around the origin, and its frame 0.6 cells
+/// past the outer blocks' centres.
+fn cube() -> (Bounds, Vec<[f32; 3]>) {
+    let mut blocks = Vec::new();
+    for x in 0..4 {
+        for y in 0..3 {
+            for z in 0..5 {
+                blocks.push([x as f32 - 1.5, y as f32 - 1.0, z as f32 - 2.0]);
+            }
+        }
+    }
+    let frame = Bounds {
+        low: [-2.1, -1.6, -2.6],
+        high: [2.1, 1.6, 2.6],
+    };
+    (frame, blocks)
+}
+
+/// Labels of three letters at a font as wide as it is high.
+fn labels() -> Vec<Label> {
+    let sizes = std::cell::RefCell::new(Vec::new());
+    ["계좌", "상품", "항목"]
+        .map(|text| label(text, 64.0, measuring(1.0, &sizes)))
+        .to_vec()
+}
+
+fn fitted(aspect: f32) -> (Camera, Bounds, Vec<[f32; 3]>) {
+    let (frame, blocks) = cube();
+    let cells: Vec<Block> = blocks
+        .iter()
+        .map(|&at| Block {
+            at,
+            tone: Tone::Value,
+        })
+        .collect();
+    let bounds = bounds(Some(frame), &cells).including(&room(&frame, &labels()));
+    (Camera::start(aspect, &bounds), frame, blocks)
+}
+
+fn corner_of(camera: &Camera, previous: Option<Corner>) -> Corner {
+    choose_corner(camera.toward(), camera.right(), previous)
+}
+
+#[test]
+fn at_the_start_view_every_title_is_whole_on_a_wide_a_square_and_a_tall_screen() {
+    for aspect in [2.0, 1.0, 0.5] {
+        let (camera, frame, blocks) = fitted(aspect);
+        let placed = titles(
+            &camera,
+            &frame,
+            corner_of(&camera, None),
+            &labels(),
+            &blocks,
+        );
+
+        assert_eq!(placed.len(), 3);
+        for area in placed {
+            let area = area.expect("every title shows at the start view");
+            let ([lx, ly], [hx, hy]) = (area.low, area.high);
+            assert!(
+                lx >= -aspect && hx <= aspect && ly >= -1.0 && hy <= 1.0,
+                "aspect {aspect}: {area:?}"
+            );
+        }
+    }
+}
+
+/// The blocks of `cube` with one outer slice pulled two cells out along
+/// `axis`, the way DISPLAY.md pulls a slice: accounts left, products up,
+/// metrics forward. The frame stays.
+fn pulled(axis: usize) -> Vec<[f32; 3]> {
+    let (_, blocks) = cube();
+    let (outer, way) = match axis {
+        0 => (-1.5, -2.0),
+        1 => (1.0, 2.0),
+        _ => (2.0, 2.0),
+    };
+    blocks
+        .into_iter()
+        .map(|mut block| {
+            if let Some(at) = block.get_mut(axis)
+                && *at == outer
+            {
+                *at += way;
+            }
+            block
+        })
+        .collect()
+}
+
+#[test]
+fn all_the_way_round_every_title_shown_is_past_the_end_of_its_bar_and_off_every_block() {
+    let (start, frame, whole) = fitted(1.0);
+    for blocks in [whole, pulled(0), pulled(1), pulled(2)] {
+        let mut corner = None;
+        for step in 0..32 {
+            let camera = start.spun(step as f32 * std::f32::consts::TAU / 32.0);
+            let chosen = corner_of(&camera, corner);
+            corner = Some(chosen);
+            let placed = titles(&camera, &frame, chosen, &labels(), &blocks);
+            let unit = camera.seen(camera.pose.target).expect("in front").1;
+
+            for (area, [_, end]) in placed.into_iter().zip(bars(&frame, chosen)) {
+                let Some(area) = area else { continue };
+                let (end, _) = camera.seen(end).expect("in front");
+                let off_end = distance_to(area, end);
+                assert!(
+                    off_end > 0.0 && off_end < 1.6 * unit,
+                    "step {step}: {off_end} from the end"
+                );
+                for block in &blocks {
+                    let (centre, scale) = camera.seen(*block).expect("in front");
+                    assert!(
+                        distance_to(area, centre) > 0.4 * scale,
+                        "step {step}: {area:?} is on a block at {block:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+fn distance_to(Area { low, high }: Area, [x, y]: [f32; 2]) -> f32 {
+    let ([lx, ly], [hx, hy]) = (low, high);
+    (x.clamp(lx, hx) - x).hypot(y.clamp(ly, hy) - y)
 }

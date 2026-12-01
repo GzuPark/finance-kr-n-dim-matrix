@@ -2,6 +2,9 @@
 //! screen in the unit of `Camera::seen`, and `unit` is how long a cell is
 //! seen at the middle of the cube. RUST_ENGINE.md "축의 제목".
 
+use crate::axes::{self, Corner};
+use crate::camera::{Bounds, Camera};
+
 /// How far past the end of its bar a title starts, and how much farther
 /// out it may be pushed to clear a block, in cells.
 const GAP: f32 = 0.12;
@@ -12,6 +15,10 @@ const PUSH_STEPS: u8 = 8;
 
 /// The least room kept between two titles, in cells.
 const CLEARANCE: f32 = 0.1;
+
+/// How far a block reaches from its centre on the screen, in cells: a
+/// little past the half diagonal of a face.
+const BLOCK_REACH: f32 = 0.6;
 
 /// A bar shorter than this on the screen, in cells, is seen end on.
 const END_ON: f32 = 0.25;
@@ -116,6 +123,82 @@ pub fn place(titles: &[Title], middle: Point, unit: f32, blocks: &[Disc]) -> Vec
         .collect()
 }
 
+/// Where the title of each bar from `corner` of `frame` goes as `camera`
+/// sees it, in the order of `labels`, or `None` where hidden. A title stays
+/// off every block at `blocks`, the centres of the blocks drawn.
+pub fn titles(
+    camera: &Camera,
+    frame: &Bounds,
+    corner: Corner,
+    labels: &[Label],
+    blocks: &[[f32; 3]],
+) -> Vec<Option<Area>> {
+    let Some((_, unit)) = camera.seen(camera.pose.target) else {
+        return vec![None; labels.len()];
+    };
+    let Some((middle, _)) = camera.seen(frame.middle()) else {
+        return vec![None; labels.len()];
+    };
+    let discs: Vec<Disc> = blocks
+        .iter()
+        .filter_map(|&block| camera.seen(block))
+        .map(|(centre, scale)| Disc {
+            centre,
+            radius: BLOCK_REACH * scale,
+        })
+        .collect();
+    let seen: Vec<Option<Title>> = axes::bars(frame, corner)
+        .into_iter()
+        .zip(labels)
+        .map(|([from, to], label)| {
+            Some(Title {
+                from: camera.seen(from)?.0,
+                to: camera.seen(to)?.0,
+                size: label.size(unit),
+            })
+        })
+        .collect();
+    let shown: Vec<Title> = seen.iter().flatten().copied().collect();
+    let mut placed = place(&shown, middle, unit, &discs).into_iter();
+    seen.iter()
+        .map(|title| title.and_then(|_| placed.next().flatten()))
+        .collect()
+}
+
+/// The corners of the titles of `frame` with `labels` as the camera starts
+/// seeing them, for the start to fit them as well as the frame. They are
+/// placed on the plane across the line of sight as though the frame were
+/// not seen in perspective, with a cell one long, and with no blocks.
+pub fn room(frame: &Bounds, labels: &[Label]) -> Vec<[f32; 3]> {
+    let start = Camera::start(1.0, frame);
+    let (toward, right) = (start.toward(), start.right());
+    let up = cross(toward, right);
+    let flat = |point: [f32; 3]| [dot3(point, right), dot3(point, up)];
+    let corner = axes::choose_corner(toward, right, None);
+    let bars = axes::bars(frame, corner);
+    let titles: Vec<Title> = bars
+        .iter()
+        .zip(labels)
+        .map(|(&[from, to], label)| Title {
+            from: flat(from),
+            to: flat(to),
+            size: label.size(1.0),
+        })
+        .collect();
+    place(&titles, flat(frame.middle()), 1.0, &[])
+        .into_iter()
+        .zip(bars)
+        .filter_map(|(area, [_, end])| Some((area?, end)))
+        .flat_map(|(Area { low, high }, end)| {
+            let ([lx, ly], [hx, hy], [tx, ty]) = (low, high, flat(end));
+            [[lx, ly], [lx, hy], [hx, ly], [hx, hy]].map(|[x, y]| -> [f32; 3] {
+                let (x, y) = (x - tx, y - ty);
+                std::array::from_fn(|i| at3(end, i) + at3(right, i) * x + at3(up, i) * y)
+            })
+        })
+        .collect()
+}
+
 /// The unit direction on the screen a title leaves the end of its bar by.
 fn outward(title: &Title, middle: Point, shortest: f32) -> Option<Point> {
     let along = sub(title.to, title.from);
@@ -160,6 +243,20 @@ fn touches(area: &Area, disc: &Disc) -> bool {
 /// Whether the boxes come within `margin` of each other.
 fn near(a: &Area, b: &Area, margin: f32) -> bool {
     (0..2).all(|i| at(a.low, i) - margin <= at(b.high, i) && at(b.low, i) - margin <= at(a.high, i))
+}
+
+fn at3(v: [f32; 3], i: usize) -> f32 {
+    v.get(i).copied().unwrap_or(0.0)
+}
+
+fn dot3(a: [f32; 3], b: [f32; 3]) -> f32 {
+    a.iter().zip(b).map(|(a, b)| a * b).sum()
+}
+
+fn cross(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    let [ax, ay, az] = a;
+    let [bx, by, bz] = b;
+    [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx]
 }
 
 fn unit_of(v: Point) -> Option<Point> {
