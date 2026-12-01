@@ -107,6 +107,10 @@ mod tests {
     use super::{CellArgs, DatasetArgs, DiffArgs, GridArgs, GridSliceArgs};
     use crate::error::{DataProblemView, QueryProblemView};
 
+    /// A rule or a source as its file records it. The schemas give their
+    /// keys; the engine reads only some of them.
+    const RECORDED: &str = "export type Recorded = { [key in string]?: JsonValue };\n\n";
+
     /// The two errors are real `Error`s told apart by `name`.
     const ERRORS: &str = "\
 export interface DataError extends Error {
@@ -150,6 +154,7 @@ export interface QueryError extends Error {
             .iter()
             .map(|decl| format!("export {decl}\n\n"))
             .collect();
+        text.push_str(RECORDED);
         text.push_str(ERRORS);
         text
     }

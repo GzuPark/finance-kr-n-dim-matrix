@@ -49,6 +49,8 @@ export type DataProblem = { "code": "invalid_json", input: string, message: stri
 
 export type QueryProblem = { "code": "invalid_date", key: string, date: string, message: string, } | { "code": "unknown_id", kind: string, id: string, message: string, } | { "code": "product_not_allowed", metric: string, product: string, message: string, } | { "code": "product_required", metric: string, message: string, } | { "code": "invalid_argument", key: string, expected: string, message: string, } | { "code": "disposed", message: string, } | { "code": "not_in_cube", axis: string, id: string, message: string, } | { "code": "not_selectable", account: string, product?: string, metric: string, message: string, };
 
+export type Recorded = { [key in string]?: JsonValue };
+
 export interface DataError extends Error {
   name: "DataError";
   problems: Array<DataProblem>;
