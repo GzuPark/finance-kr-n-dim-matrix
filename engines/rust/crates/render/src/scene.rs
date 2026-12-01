@@ -254,16 +254,19 @@ impl Drawing {
         self.draw();
     }
 
-    /// The wheel zooms, and the page does not scroll under it.
+    /// The wheel zooms, and the page does not scroll under it. A wheel
+    /// turned only sideways is left to the page.
     fn wheeled(&mut self, event: &WheelEvent) {
-        event.prevent_default();
         let unit = match event.delta_mode() {
             WheelEvent::DOM_DELTA_LINE => WheelUnit::Line,
             WheelEvent::DOM_DELTA_PAGE => WheelUnit::Page,
             _ => WheelUnit::Pixel,
         };
         let height = self.canvas.client_height() as f32;
-        let factor = gesture::wheel_zoom(event.delta_y() as f32, unit, height);
+        let Some(factor) = gesture::wheel_zoom(event.delta_y() as f32, unit, height) else {
+            return;
+        };
+        event.prevent_default();
         self.camera = self
             .camera
             .zoomed(factor, self.blocks.aspect(), &self.bounds);

@@ -443,3 +443,17 @@ fn zooming_in_from_beyond_the_far_limit_comes_closer() {
 
     assert!(zoomed.pose.distance < far_on_tall.pose.distance);
 }
+
+#[test]
+fn a_zoom_by_one_leaves_the_camera_as_it_was() {
+    let (camera, bounds) = started();
+
+    assert_eq!(camera.zoomed(1.0, SQUARE, &bounds), camera);
+}
+
+#[test]
+fn a_drag_of_nothing_leaves_the_camera_as_it_was() {
+    let (camera, _) = started();
+
+    assert_eq!(camera.dragged([0.0, 0.0], 400.0), camera);
+}

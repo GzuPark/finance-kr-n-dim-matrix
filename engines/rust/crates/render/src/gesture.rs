@@ -80,11 +80,16 @@ pub enum WheelUnit {
 
 /// The zoom of a wheel turned by `delta` (`deltaY`) in `unit` over a canvas
 /// `height` CSS pixels high. Scrolling down, a positive delta, zooms out.
-pub fn wheel_zoom(delta: f32, unit: WheelUnit, height: f32) -> f32 {
+/// `None` when the wheel turned only sideways, which the page keeps for
+/// scrolling.
+pub fn wheel_zoom(delta: f32, unit: WheelUnit, height: f32) -> Option<f32> {
+    if delta == 0.0 {
+        return None;
+    }
     let pixels = match unit {
         WheelUnit::Pixel => delta,
         WheelUnit::Line => delta * LINE_PIXELS,
         WheelUnit::Page => delta * height,
     };
-    (pixels * ZOOM_PER_PIXEL).exp()
+    Some((pixels * ZOOM_PER_PIXEL).exp())
 }
