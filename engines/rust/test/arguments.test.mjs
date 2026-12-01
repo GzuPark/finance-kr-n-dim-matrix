@@ -77,3 +77,31 @@ test('a dataset whose files are not text is an invalid argument, every one at on
 test('a rule file that is not text is an invalid argument', () => {
   assert.deepEqual(thrown(() => new Matrix({ ...valid, rules: { 'a.json': 1 } })).problems, [invalid('rules', 'object of strings', 'an')]);
 });
+
+test('a query key whose getter throws is an invalid argument, even an optional one', () => {
+  const matrix = new Matrix(valid);
+  const given = {
+    ...query,
+    get include_pending() {
+      throw new Error('boom');
+    },
+  };
+
+  assert.deepEqual(thrown(() => matrix.cell(given)).problems, [invalid('include_pending', 'boolean')]);
+});
+
+test('rules whose keys cannot be read are an invalid argument', () => {
+  const rules = new Proxy({}, {
+    ownKeys() {
+      throw new Error('trap');
+    },
+  });
+
+  assert.deepEqual(thrown(() => new Matrix({ ...valid, rules })).problems, [invalid('rules', 'object of strings', 'an')]);
+});
+
+test('rules that are not a plain object are an invalid argument', () => {
+  const rules = new Map(Object.entries(valid.rules));
+
+  assert.deepEqual(thrown(() => new Matrix({ ...valid, rules })).problems, [invalid('rules', 'object of strings', 'an')]);
+});
