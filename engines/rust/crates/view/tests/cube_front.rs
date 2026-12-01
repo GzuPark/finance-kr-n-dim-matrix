@@ -1,0 +1,106 @@
+mod support;
+
+use matrix_query::Matrix;
+use matrix_view::{CubeModel, CubeQuery, CubeView, SliceRef, cube};
+use serde_json::{Value, json};
+use support::rule;
+
+fn on(id: &str, account: &str, product: &str, metric: &str, value: Value) -> Value {
+    rule(
+        id,
+        json!({
+            "accounts": [account],
+            "products": [product],
+            "metric": metric,
+            "state": "value",
+            "value": value
+        }),
+    )
+}
+
+fn rate(rate: &str) -> Value {
+    json!({ "type": "rate", "rate": rate, "base": "dividend" })
+}
+
+fn limit(account: &str) -> Value {
+    let mut limit = rule(
+        &format!("limit_{account}"),
+        json!({
+            "accounts": [account],
+            "metric": "limit",
+            "state": "value",
+            "value": { "type": "amount", "amount": 20_000_000, "currency": "KRW" }
+        }),
+    );
+    if let Some(limit) = limit.as_object_mut() {
+        limit.remove("products");
+    }
+    limit
+}
+
+/// `tax` and `fee` have rules and `eligibility` has none. The `tax` of
+/// `general` and `bond` has a footnote. `limit`, asked per account, has a
+/// rule for `general` only.
+fn matrix() -> Result<Matrix, String> {
+    support::matrix(&[
+        on("tax_a001", "general", "stock", "tax", rate("0.1")),
+        on("tax_a002", "general", "bond", "tax", rate("0.2")),
+        on(
+            "tax_a003",
+            "general",
+            "bond",
+            "tax",
+            json!({ "type": "amount", "amount": 2_500_000, "currency": "KRW" }),
+        ),
+        on("fee_a001", "pension", "bond", "fee", rate("0.01")),
+        limit("general"),
+    ])
+}
+
+const BOTH: [&str; 2] = ["general", "pension"];
+
+fn model(view: &CubeView) -> Result<CubeModel, String> {
+    cube(
+        &matrix()?,
+        &CubeQuery {
+            date: "2026-01-01",
+            accounts: Some(&BOTH),
+            view,
+            include_pending: false,
+        },
+    )
+    .map_err(|error| error.to_string())
+}
+
+fn slices() -> [SliceRef; 4] {
+    [
+        SliceRef::Account("general".to_owned()),
+        SliceRef::Product("bond".to_owned()),
+        SliceRef::Metric("tax".to_owned()),
+        SliceRef::Metric("limit".to_owned()),
+    ]
+}
+
+#[test]
+fn a_front_view_has_only_the_cells_of_its_slice() {
+    for slice in slices() {
+        let front = model(&CubeView::Front(slice.clone())).unwrap();
+        let pulled = model(&CubeView::Slice(slice)).unwrap();
+        let kept: Vec<[i32; 3]> = pulled
+            .cells()
+            .iter()
+            .filter(|cell| !cell.dimmed())
+            .map(|cell| cell.at())
+            .collect();
+
+        assert!(front.cells().iter().all(|cell| !cell.dimmed()));
+        assert_eq!(
+            front
+                .cells()
+                .iter()
+                .map(|cell| cell.at())
+                .collect::<Vec<_>>(),
+            kept
+        );
+    }
+}
