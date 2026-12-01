@@ -275,7 +275,7 @@ fn a_browser_crate_or_browser_module_in_a_source_is_a_reach() {
     "#;
 
     assert_eq!(
-        modules::browser_reaches(source).unwrap(),
+        modules::browser_reaches(source, &["palette"]).unwrap(),
         vec![
             "web_sys",
             "crate::gl",
@@ -296,7 +296,7 @@ fn a_source_of_only_computation_reaches_nothing() {
     "#;
 
     assert_eq!(
-        modules::browser_reaches(source).unwrap(),
+        modules::browser_reaches(source, &["palette"]).unwrap(),
         Vec::<String>::new()
     );
 }
@@ -336,5 +336,44 @@ fn every_rust_file_of_a_compute_module_is_checked_and_nothing_else() {
             "crates/render/src/camera/fit.rs: web_sys",
             "crates/render/src/palette.rs: js_sys",
         ]
+    );
+}
+
+#[test]
+fn a_crate_path_to_anything_but_a_compute_module_is_a_reach() {
+    let source = r#"
+        use crate::{attach, WebGlScene};
+        use crate::camera::fixed;
+        fn unavailable() -> crate::Unavailable { crate::palette::gray() }
+    "#;
+
+    assert_eq!(
+        modules::browser_reaches(source, &["camera", "palette"]).unwrap(),
+        vec!["crate::attach", "crate::WebGlScene", "crate::Unavailable"]
+    );
+}
+
+#[test]
+fn a_path_inside_a_macro_is_a_reach() {
+    let source = r#"
+        fn shown() {
+            println!("{:?}", web_sys::window());
+            let _ = vec![crate::gl::context(), crate::camera::fixed()];
+        }
+    "#;
+
+    assert_eq!(
+        modules::browser_reaches(source, &["camera"]).unwrap(),
+        vec!["web_sys", "crate::gl"]
+    );
+}
+
+#[test]
+fn an_extern_crate_of_the_browser_is_a_reach() {
+    let source = "extern crate web_sys as browser;";
+
+    assert_eq!(
+        modules::browser_reaches(source, &[]).unwrap(),
+        vec!["web_sys"]
     );
 }
