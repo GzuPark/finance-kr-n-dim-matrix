@@ -15,6 +15,12 @@ export type SelectableSituation = "pension_over_threshold_separate";
 
 export type DisplayQuery = { date: string, account: string, product?: string, metric: string, include_pending?: boolean, include_unverified?: boolean, situation?: SelectableSituation, };
 
+export type TableQuery = { date: string, cells: Array<TableCell>, include_pending?: boolean, include_unverified?: boolean, situation?: SelectableSituation, };
+
+export type TableCell = { account: string, product?: string, metric: string, };
+
+export type DisplayTable = { cells: Array<MarkedCell>, footnotes: Array<string>, };
+
 export type Taxonomy = { accounts: Array<Member>, products: Array<Member>, metrics: Array<Metric>, components: Array<Member>, };
 
 export type Member = { id: string, name: string, };
@@ -58,6 +64,8 @@ export type Recorded = { [key in string]?: JsonValue };
 export type DisplayKind = "blank" | "ineligible" | "not_applicable" | "exempt" | "deferred" | "unlimited" | "no_enrollment_requirement" | "allowed" | "rate" | "amount" | "duration" | "requirement";
 
 export type CellDisplay = { kind: "blank", text: "" } | { kind: Exclude<DisplayKind, "blank">, text: string, footnotes?: Array<string>, pending?: true };
+
+export type MarkedCell = { kind: "blank", text: "" } | { kind: Exclude<DisplayKind, "blank">, text: string, pending?: true, marks?: Array<number> };
 
 export interface DataError extends Error {
   name: "DataError";

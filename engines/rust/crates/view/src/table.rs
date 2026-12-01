@@ -29,7 +29,9 @@ pub struct TableCell<'a> {
 /// The cells with their footnotes numbered, and the sentences in number
 /// order, so mark 1 is `footnotes()[0]`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "DisplayTable"))]
 pub struct Table {
+    #[cfg_attr(feature = "ts", ts(as = "Vec<MarkedCellShape<'static>>"))]
     cells: Vec<MarkedCell>,
     footnotes: Vec<String>,
 }

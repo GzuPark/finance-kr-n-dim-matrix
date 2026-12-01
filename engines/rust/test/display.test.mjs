@@ -43,3 +43,22 @@ test('a situation a screen cannot offer is an invalid argument', () => {
     });
   }
 });
+
+test('every display_table case matches its expected result', async () => {
+  const cases = await contractCases('display_table');
+
+  assert.ok(cases.length > 0);
+  for (const { id, query, expected } of cases) {
+    const { type, ...table } = query;
+    assert.deepEqual(matrix.displayTable(table), expected, id);
+  }
+});
+
+test('cells that are not a list of cells are an invalid argument', () => {
+  for (const cells of ['general', [{ account: 'general' }], [{ account: 'general', product: 1, metric: 'm' }]]) {
+    assert.deepEqual(thrown(() => matrix.displayTable({ date: '2026-01-01', cells })), {
+      name: 'QueryError',
+      problems: [{ code: 'invalid_argument', key: 'cells', expected: 'TableCell[]' }],
+    });
+  }
+});
