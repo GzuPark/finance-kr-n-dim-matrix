@@ -99,7 +99,10 @@ struct Drawing {
     instances: Vec<f32>,
     /// The centre of each block, which a title keeps off.
     centres: Vec<[f32; 3]>,
+    /// What the camera fits: `around` with room for the titles.
     bounds: Bounds,
+    /// The frame and the blocks, before the room for the titles.
+    around: Bounds,
     camera: Camera,
     gesture: Gesture,
     /// The canvas's content box in CSS pixels, padding left out, once the
@@ -159,6 +162,7 @@ pub fn attach(
         instances: Vec::new(),
         centres: Vec::new(),
         bounds,
+        around: bounds,
         gesture: Gesture::default(),
         content: None,
         spinning: false,
@@ -386,6 +390,9 @@ impl Drawing {
         }
         let texts = self.written.0.clone();
         self.write_titles(texts);
+        // Titles written at a new pixel ratio can measure a little wider or
+        // narrower, and the start and a refit take their room from them.
+        self.bounds = self.fitted();
         self.camera = self.camera.resized(self.blocks.aspect(), &self.bounds);
         self.draw();
         if self.spinning {
@@ -492,6 +499,15 @@ impl Drawing {
             .map_or(0, |titles| titles.write(&canvases));
         self.labels = written.iter().take(kept).map(|w| w.label).collect();
         self.written = (texts, ratio);
+    }
+
+    /// What the camera fits: the frame and the blocks, with room for the
+    /// titles as the start sees them.
+    fn fitted(&self) -> Bounds {
+        let room = self
+            .outline
+            .map_or_else(Vec::new, |frame| fit::room(&frame, &self.labels));
+        self.around.including(&room)
     }
 
     /// Draws the blocks, then the frame and the bars from the corner
@@ -610,9 +626,9 @@ impl Scene for WebGlScene {
         });
         let mut drawing = self.drawing.borrow_mut();
         drawing.write_titles(input.model.axes().iter().map(|axis| axis.title()).collect());
-        let room = frame.map_or_else(Vec::new, |frame| fit::room(&frame, &drawing.labels));
-        let bounds = camera::bounds(frame, &blocks).including(&room);
         drawing.outline = frame;
+        drawing.around = camera::bounds(frame, &blocks);
+        let bounds = drawing.fitted();
         drawing.centres = blocks.iter().map(|block| block.at).collect();
         drawing.instances = blocks
             .iter()
