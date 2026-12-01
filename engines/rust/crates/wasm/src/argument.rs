@@ -24,6 +24,7 @@ pub(crate) enum Expected {
     Boolean,
     Object,
     ObjectOfStrings,
+    Strings,
 }
 
 impl Expected {
@@ -33,12 +34,13 @@ impl Expected {
             Expected::Boolean => "boolean",
             Expected::Object => "object",
             Expected::ObjectOfStrings => "object of strings",
+            Expected::Strings => "string[]",
         }
     }
 
     pub(crate) fn article(self) -> &'static str {
         match self {
-            Expected::String | Expected::Boolean => "a",
+            Expected::String | Expected::Boolean | Expected::Strings => "a",
             Expected::Object | Expected::ObjectOfStrings => "an",
         }
     }
@@ -154,4 +156,33 @@ fn is_plain_object(value: &JsValue) -> bool {
         return false;
     };
     prototype.is_null() || Reflect::get_prototype_of(&prototype).is_ok_and(|above| above.is_null())
+}
+
+/// The array of strings `value` is, read as `key`. Every read catches what a
+/// getter or a proxy throws, so nothing escapes past the caller's borrows.
+pub(crate) fn strings(value: &JsValue, key: &'static str) -> Result<Vec<String>, Vec<Invalid>> {
+    let invalid = || {
+        vec![Invalid {
+            key,
+            expected: Expected::Strings,
+        }]
+    };
+    if !Array::is_array(value) {
+        return Err(invalid());
+    }
+    let length = Reflect::get(value, &JsValue::from_str("length"))
+        .ok()
+        .and_then(|length| length.as_f64())
+        .ok_or_else(invalid)?;
+    let mut read = Vec::new();
+    let mut index = 0_u32;
+    while f64::from(index) < length {
+        let item = Reflect::get_u32(value, index)
+            .ok()
+            .and_then(|item| item.as_string())
+            .ok_or_else(invalid)?;
+        read.push(item);
+        index = index.checked_add(1).ok_or_else(invalid)?;
+    }
+    Ok(read)
 }

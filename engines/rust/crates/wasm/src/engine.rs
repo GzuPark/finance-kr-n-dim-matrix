@@ -3,7 +3,7 @@ use std::cell::RefCell;
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
-use crate::argument::{Fields, Invalid};
+use crate::argument::{Fields, Invalid, strings};
 use crate::types::EngineArgs;
 use crate::{Matrix, error};
 
@@ -30,6 +30,23 @@ impl Engine {
         Ok(Engine {
             inner: RefCell::new(inner),
         })
+    }
+
+    /// Puts `accounts` in the cube, in taxonomy order once each. An account
+    /// the taxonomy lacks is a `QueryError` and changes nothing.
+    #[wasm_bindgen(js_name = setAccounts)]
+    pub fn set_accounts(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "string[]")] accounts: JsValue,
+    ) -> Result<(), JsValue> {
+        let accounts =
+            strings(&accounts, "accounts").map_err(|invalid| error::invalid(&invalid))?;
+        let accounts: Vec<&str> = accounts.iter().map(String::as_str).collect();
+        self.inner
+            .borrow_mut()
+            .set_accounts(&accounts)
+            .map_err(|error| error::slice_error(&error))?;
+        Ok(())
     }
 
     /// A new object on every read.
