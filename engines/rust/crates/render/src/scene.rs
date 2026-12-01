@@ -12,9 +12,9 @@ use web_sys::{
 
 use crate::appearance::Appearance;
 use crate::axes::{self, Corner};
-use crate::camera::{Bounds, Camera};
+use crate::camera::{Bounds, Camera, Face};
 use crate::fit::{self, Label};
-use crate::gesture::{Change, Gesture, WheelUnit};
+use crate::gesture::{Change, Gesture, WheelUnit, can_turn};
 use crate::gl::{self, Frame, Instanced};
 use crate::instances::Block;
 use crate::light::LIGHT;
@@ -118,6 +118,12 @@ struct Drawing {
     /// While a movement runs, `bounds` with the bounds before it, for the
     /// depth the camera sees.
     reach: Option<Bounds>,
+    /// The face a head-on view looks at, in that view only.
+    face: Option<Face>,
+    /// Whether a drag leaves the head-on view faced.
+    locked: bool,
+    /// Where the camera was before the head-on view, to go back to after.
+    before_face: Option<Camera>,
     /// The frame and the blocks, before the room for the titles.
     around: Bounds,
     camera: Camera,
@@ -184,6 +190,9 @@ pub fn attach(
         blocks,
         bounds,
         reach: None,
+        face: None,
+        locked: true,
+        before_face: None,
         around: bounds,
         gesture: Gesture::default(),
         content: None,
@@ -354,6 +363,9 @@ impl Drawing {
         let Some(change) = self.gesture.moved(event.pointer_id(), client(event), held) else {
             return;
         };
+        if matches!(change, Change::Turn(_)) && !can_turn(self.face.is_some(), self.locked) {
+            return;
+        }
         self.settle();
         self.camera = match change {
             Change::Turn(by) => self.camera.dragged(by, self.content_height()),
@@ -417,7 +429,12 @@ impl Drawing {
         // Titles written at a new pixel ratio can measure a little wider or
         // narrower, and the start and a refit take their room from them.
         self.bounds = self.fitted();
-        self.camera = self.camera.resized(self.blocks.aspect(), &self.bounds);
+        let aspect = self.blocks.aspect();
+        self.camera = match self.face {
+            Some(face) if !self.camera.moved => Camera::facing(aspect, &face),
+            Some(_) => self.camera,
+            None => self.camera.resized(aspect, &self.bounds),
+        };
         // A movement goes on, to where the camera is fitted now.
         if let Some(movement) = &mut self.movement {
             movement.to.pose = self.camera.pose;
@@ -764,10 +781,43 @@ impl Scene for WebGlScene {
         drawing.write_titles(input.model.axes().iter().map(|axis| axis.title()).collect());
         drawing.outline = frame;
         drawing.around = camera::bounds(frame, &blocks);
-        let bounds = drawing.fitted();
-        drawing.camera = drawing
-            .camera
-            .reframed(drawing.blocks.aspect(), &drawing.bounds, &bounds);
+        let face = input.model.focus().map(|focus| Face {
+            bounds: Bounds {
+                low: focus.low().map(|at| cells(at) - 0.5),
+                high: focus.high().map(|at| cells(at) + 0.5),
+            },
+            toward: focus.toward().map(|c| c as f32),
+            up: focus.up().map(|c| c as f32),
+        });
+        // A face reaches past its blocks where its cells are empty, and the
+        // camera is fitted to the whole face, so zooming takes it in too.
+        let bounds = match face {
+            Some(face) => drawing
+                .fitted()
+                .including(&[face.bounds.low, face.bounds.high]),
+            None => drawing.fitted(),
+        };
+        let aspect = drawing.blocks.aspect();
+        drawing.camera = match (drawing.face, face) {
+            // A new face, or the lock put back on, faces it again.
+            (before, Some(face)) => {
+                if before.is_none() {
+                    drawing.before_face = Some(drawing.camera);
+                }
+                if before != Some(face) || (input.front_locked && !drawing.locked) {
+                    Camera::facing(aspect, &face)
+                } else {
+                    drawing.camera
+                }
+            }
+            (Some(_), None) => match drawing.before_face.take() {
+                Some(before) => before.resized(aspect, &bounds),
+                None => drawing.camera.reframed(aspect, &drawing.bounds, &bounds),
+            },
+            (None, None) => drawing.camera.reframed(aspect, &drawing.bounds, &bounds),
+        };
+        drawing.face = face;
+        drawing.locked = input.front_locked;
         drawing.bounds = bounds;
         let after = Picture {
             blocks: shown.clone(),
@@ -801,7 +851,11 @@ impl Scene for WebGlScene {
     fn reset_camera(&mut self) {
         let mut drawing = self.drawing.borrow_mut();
         drawing.settle();
-        drawing.camera = Camera::start(drawing.blocks.aspect(), &drawing.bounds);
+        let aspect = drawing.blocks.aspect();
+        drawing.camera = match drawing.face {
+            Some(face) => Camera::facing(aspect, &face),
+            None => Camera::start(aspect, &drawing.bounds),
+        };
         drawing.draw();
     }
 }

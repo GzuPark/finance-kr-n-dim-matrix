@@ -956,3 +956,94 @@ test('going into a slice fits the view to the bounds of the slice', () => {
 
   assert.ok(!near(drawn.slice, drawn.turned));
 });
+
+/** Looks at the first slice on `axis` head on and lets the movement end; gives the view then. */
+function faceSlice(engine, clock, matrices, axis, start = 3000) {
+  engine.setView({ mode: 'front', axis, id: engine.cube.sliceable[axis][0] });
+  clock.run(start);
+  clock.run(start + 450);
+  return matrices.at(-1);
+}
+
+/** Turns the wheel over the canvas of `listeners` by `deltaY` pixels. */
+const wheel = (listeners, deltaY) => listeners.get('wheel').listener({ deltaY, deltaMode: 0, preventDefault: () => {} });
+
+for (const axis of ['account', 'product', 'metric']) {
+  test(`a head-on view along the ${axis} looks straight at the slice`, () => {
+    let drawn;
+    let toward;
+    moving((engine, { matrices }, clock) => {
+      drawn = faceSlice(engine, clock, matrices, axis);
+      toward = engine.cube.focus.toward;
+    });
+
+    const along = lineOfSight(drawn).reduce((sum, c, i) => sum + c * toward[i], 0);
+    assert.ok(Math.abs(along) > 0.99999, `${lineOfSight(drawn)} against ${toward}`);
+  });
+}
+
+test('leaving the head-on view goes back to the view before it', () => {
+  const drawn = {};
+  moving((engine, { listeners, matrices }, clock) => {
+    mouse(listeners, 'pointerdown', 0);
+    mouse(listeners, 'pointermove', 120);
+    mouse(listeners, 'pointerup', 120);
+    drawn.before = matrices.at(-1);
+    faceSlice(engine, clock, matrices, 'metric');
+    engine.back();
+    clock.run(5000);
+    clock.run(5450);
+    drawn.after = matrices.at(-1);
+  });
+
+  // The depth row follows the bounds, which the slice changes; where the camera stands and looks is the rest.
+  const placed = (matrix) => matrix.filter((value, i) => i % 4 !== 2);
+  assert.ok(near(placed(drawn.after), placed(drawn.before)));
+});
+
+test('a locked head-on view does not turn with a drag but zooms', () => {
+  const drawn = {};
+  moving((engine, { listeners, matrices }, clock) => {
+    drawn.faced = faceSlice(engine, clock, matrices, 'account');
+    mouse(listeners, 'pointerdown', 0);
+    mouse(listeners, 'pointermove', 120);
+    mouse(listeners, 'pointerup', 120);
+    drawn.dragged = matrices.at(-1);
+    wheel(listeners, 100);
+    drawn.zoomed = matrices.at(-1);
+  });
+
+  assert.ok(near(drawn.dragged, drawn.faced), 'a drag leaves it faced');
+  assert.ok(!near(drawn.zoomed, drawn.faced), 'the wheel zooms');
+});
+
+test('an unlocked head-on view turns with a drag, and locking it again faces the slice again', () => {
+  const drawn = {};
+  moving((engine, { listeners, matrices }, clock) => {
+    engine.setFrontLocked(false);
+    drawn.faced = faceSlice(engine, clock, matrices, 'product');
+    mouse(listeners, 'pointerdown', 0);
+    mouse(listeners, 'pointermove', 120);
+    mouse(listeners, 'pointerup', 120);
+    drawn.dragged = matrices.at(-1);
+    engine.setFrontLocked(true);
+    clock.run(5000);
+    clock.run(5450);
+    drawn.locked = matrices.at(-1);
+  });
+
+  assert.ok(!near(drawn.dragged, drawn.faced), 'unlocked, a drag turns it');
+  assert.ok(near(drawn.locked, drawn.faced), 'locked again, it faces the slice');
+});
+
+test('resetting the camera in the head-on view faces the slice again', () => {
+  const drawn = {};
+  moving((engine, { listeners, matrices }, clock) => {
+    drawn.faced = faceSlice(engine, clock, matrices, 'metric');
+    wheel(listeners, 300);
+    engine.resetCamera();
+    drawn.reset = matrices.at(-1);
+  });
+
+  assert.ok(near(drawn.reset, drawn.faced));
+});
