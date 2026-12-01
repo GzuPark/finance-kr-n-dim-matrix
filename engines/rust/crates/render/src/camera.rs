@@ -149,7 +149,7 @@ impl Camera {
     /// The camera after zooming by `factor`, which scales the distance to
     /// the target: below 1 comes closer. The distance stays between just
     /// outside `bounds` and three times the distance fitted from where it
-    /// looks on a canvas of `aspect`.
+    /// looks on a canvas of `aspect`, or where it already is past them.
     pub fn zoomed(self, factor: f32, aspect: f32, bounds: &Bounds) -> Camera {
         if !(factor.is_finite() && factor > 0.0) {
             return self;
@@ -157,9 +157,14 @@ impl Camera {
         let Pose { polar, azimuth, .. } = self.pose;
         let closest = reach(bounds, self.pose.target) * CLOSEST;
         let farthest = (fitted(aspect, bounds, polar, azimuth) * FARTHEST).max(closest);
+        // A turn or a new aspect can leave the camera past a limit. The
+        // limits then reach out to where it is, so a zoom never goes the
+        // other way and the camera comes back within them a step at a time.
+        let distance = self.pose.distance;
+        let (closest, farthest) = (closest.min(distance), farthest.max(distance));
         Camera {
             pose: Pose {
-                distance: (self.pose.distance * factor).clamp(closest, farthest),
+                distance: (distance * factor).clamp(closest, farthest),
                 ..self.pose
             },
             moved: true,

@@ -418,3 +418,28 @@ fn a_new_shape_of_canvas_refits_from_where_a_refitted_camera_looks() {
     );
     assert_ne!(resized.pose.distance, reframed.pose.distance);
 }
+
+#[test]
+fn zooming_out_from_beyond_the_far_limit_never_comes_closer() {
+    let [bounds, ..] = boxes();
+    let far_on_tall = Camera::start(TALL, &bounds).zoomed(1e6, TALL, &bounds);
+
+    let zoomed = far_on_tall.zoomed(1.2, WIDE, &bounds);
+
+    assert!(
+        zoomed.pose.distance >= far_on_tall.pose.distance,
+        "{} came closer than {}",
+        zoomed.pose.distance,
+        far_on_tall.pose.distance
+    );
+}
+
+#[test]
+fn zooming_in_from_beyond_the_far_limit_comes_closer() {
+    let [bounds, ..] = boxes();
+    let far_on_tall = Camera::start(TALL, &bounds).zoomed(1e6, TALL, &bounds);
+
+    let zoomed = far_on_tall.zoomed(0.9, WIDE, &bounds);
+
+    assert!(zoomed.pose.distance < far_on_tall.pose.distance);
+}
