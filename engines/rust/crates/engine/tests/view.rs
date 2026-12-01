@@ -20,6 +20,7 @@ fn cube_of(view: &CubeView) -> Result<CubeModel, String> {
             date: DATE,
             accounts: None,
             view,
+            selection: None,
             include_pending: false,
         },
     )
@@ -155,6 +156,7 @@ fn cube_with(accounts: &[&str], view: &CubeView) -> Result<CubeModel, String> {
             date: DATE,
             accounts: Some(accounts),
             view,
+            selection: None,
             include_pending: false,
         },
     )

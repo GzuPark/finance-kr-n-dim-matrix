@@ -56,6 +56,7 @@ fn query<'a>(accounts: &'a [&'a str], view: &'a CubeView) -> CubeQuery<'a> {
         date: "2026-01-01",
         accounts: Some(accounts),
         view,
+        selection: None,
         include_pending: false,
     }
 }

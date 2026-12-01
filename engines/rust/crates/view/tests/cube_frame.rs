@@ -57,6 +57,7 @@ fn model(rules: &[Value], view: &CubeView) -> Result<CubeModel, String> {
             date: "2026-01-01",
             accounts: Some(&BOTH),
             view,
+            selection: None,
             include_pending: false,
         },
     )

@@ -20,6 +20,7 @@ fn the_data_makes_a_cube_of_a_cell_per_account_product_and_ruled_metric() {
                     date: &date,
                     accounts: None,
                     view: &CubeView::Full,
+                    selection: None,
                     include_pending,
                 },
             )
@@ -63,6 +64,7 @@ fn query<'a>(date: &'a str, view: &'a CubeView) -> CubeQuery<'a> {
         date,
         accounts: None,
         view,
+        selection: None,
         include_pending: false,
     }
 }

@@ -13,6 +13,7 @@ fn whole_cube(accounts: &[&str]) -> Result<CubeModel, String> {
             date: DATE,
             accounts: Some(accounts),
             view: &CubeView::Full,
+            selection: None,
             include_pending: false,
         },
     )

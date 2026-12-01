@@ -11,7 +11,7 @@ mod text;
 
 pub use cell_value::{CellValue, Shown, cell_value};
 pub use cube::{
-    CELL, CubeCell, CubeModel, CubeQuery, CubeView, Focus, Frame, Header, Look, SliceRef,
+    CELL, CellRef, CubeCell, CubeModel, CubeQuery, CubeView, Focus, Frame, Header, Look, SliceRef,
     Sliceable, Tone, cube,
 };
 pub use situation::{Situation, UnselectableSituation};

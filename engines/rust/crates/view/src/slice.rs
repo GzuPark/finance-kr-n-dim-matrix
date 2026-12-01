@@ -8,6 +8,7 @@ use matrix_query::{
 use serde::Serialize;
 
 use crate::cell_value::{CellValue, value_of};
+use crate::cube::CellRef;
 use crate::situation::Situation;
 use crate::table::{MarkedCell, TableCell, number};
 
@@ -160,6 +161,9 @@ pub enum SliceError {
     /// answers, or a product when the cube has no metric. From `cube`, also
     /// an ID the taxonomy lacks, since its view never reaches the grid.
     NotInCube { axis: Axis, id: String },
+    /// A selection the cube cannot pick: a cell it lacks, one of an account
+    /// not put in, or a dimmed one.
+    NotSelectable(CellRef),
 }
 
 impl From<QueryError> for SliceError {
@@ -178,6 +182,18 @@ impl fmt::Display for SliceError {
                 axis.id(),
                 serde_json::Value::String(id.clone())
             ),
+            SliceError::NotSelectable(cell) => {
+                let quoted = |text: &str| serde_json::Value::String(text.to_owned());
+                write!(formatter, "cell of account {}", quoted(&cell.account))?;
+                if let Some(product) = &cell.product {
+                    write!(formatter, ", product {}", quoted(product))?;
+                }
+                write!(
+                    formatter,
+                    " and metric {} cannot be selected",
+                    quoted(&cell.metric)
+                )
+            }
         }
     }
 }
@@ -186,7 +202,7 @@ impl std::error::Error for SliceError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             SliceError::Query(error) => Some(error),
-            SliceError::NotInCube { .. } => None,
+            SliceError::NotInCube { .. } | SliceError::NotSelectable(_) => None,
         }
     }
 }

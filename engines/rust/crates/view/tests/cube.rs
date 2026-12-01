@@ -46,6 +46,7 @@ fn query() -> CubeQuery<'static> {
         date: "2026-01-01",
         accounts: Some(&ACCOUNTS),
         view: &CubeView::Full,
+        selection: None,
         include_pending: false,
     }
 }
