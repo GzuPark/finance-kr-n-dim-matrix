@@ -48,11 +48,13 @@ test('the slice values are of the accounts given', () => {
   );
 });
 
-test('an axis that is not one of the three is an invalid argument', () => {
-  assert.deepEqual(thrown(() => matrix.slice({ date, axis: 'row', id: 'x' })), {
-    name: 'QueryError',
-    problems: [{ code: 'invalid_argument', key: 'axis', expected: 'Axis' }],
-  });
+test('an axis that is not one of the three is one invalid argument', () => {
+  for (const axis of ['row', 1, undefined]) {
+    assert.deepEqual(thrown(() => matrix.slice({ date, axis, id: 'x' })), {
+      name: 'QueryError',
+      problems: [{ code: 'invalid_argument', key: 'axis', expected: 'Axis' }],
+    });
+  }
 });
 
 test('an ID the taxonomy lacks is not in the cube', () => {
