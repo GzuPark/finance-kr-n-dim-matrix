@@ -1,0 +1,189 @@
+use js_sys::{Error, Reflect};
+use matrix_query::{DataError, DataProblem, Place, QueryError, QueryProblem};
+use serde::Serialize;
+use wasm_bindgen::JsValue;
+
+/// A problem of a `DataError` as JS sees it: a `code`, the fields of that
+/// code, and the `message` of the problem.
+#[derive(Serialize)]
+#[serde(tag = "code", rename_all = "snake_case")]
+enum DataProblemView<'a> {
+    InvalidJson {
+        input: &'a str,
+        message: String,
+    },
+    UnsupportedVersion {
+        input: &'a str,
+        message: String,
+    },
+    MalformedFile {
+        input: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        key: Option<&'a str>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        index: Option<usize>,
+        message: String,
+    },
+    DuplicateId {
+        kind: String,
+        id: &'a str,
+        inputs: &'a [String],
+        message: String,
+    },
+    UnknownComponent {
+        input: &'a str,
+        rule: &'a str,
+        component: &'a str,
+        message: String,
+    },
+    UnsupportedRate {
+        input: &'a str,
+        rule: &'a str,
+        message: String,
+    },
+    UnsupportedRateSum {
+        account: &'a str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        product: Option<&'a str>,
+        metric: &'a str,
+        message: String,
+    },
+}
+
+impl<'a> DataProblemView<'a> {
+    fn of(problem: &'a DataProblem) -> DataProblemView<'a> {
+        let message = problem.to_string();
+        match problem {
+            DataProblem::InvalidJson { input, .. } => {
+                DataProblemView::InvalidJson { input, message }
+            }
+            DataProblem::UnsupportedVersion { input } => {
+                DataProblemView::UnsupportedVersion { input, message }
+            }
+            DataProblem::MalformedFile { input, place } => {
+                let (key, index) = match place {
+                    Place::File => (None, None),
+                    Place::List { key } => (Some(key.as_str()), None),
+                    Place::Item { key, index } => (Some(key.as_str()), Some(*index)),
+                };
+                DataProblemView::MalformedFile {
+                    input,
+                    key,
+                    index,
+                    message,
+                }
+            }
+            DataProblem::DuplicateId { kind, id, inputs } => DataProblemView::DuplicateId {
+                kind: kind.to_string(),
+                id,
+                inputs,
+                message,
+            },
+            DataProblem::UnknownComponent {
+                input,
+                rule,
+                component,
+            } => DataProblemView::UnknownComponent {
+                input,
+                rule,
+                component,
+                message,
+            },
+            DataProblem::UnsupportedRate { input, rule } => DataProblemView::UnsupportedRate {
+                input,
+                rule,
+                message,
+            },
+            DataProblem::UnsupportedRateSum {
+                account,
+                product,
+                metric,
+            } => DataProblemView::UnsupportedRateSum {
+                account,
+                product: product.as_deref(),
+                metric,
+                message,
+            },
+        }
+    }
+}
+
+/// A problem of a `QueryError` as JS sees it.
+#[derive(Serialize)]
+#[serde(tag = "code", rename_all = "snake_case")]
+enum QueryProblemView<'a> {
+    InvalidDate {
+        key: String,
+        date: &'a str,
+        message: String,
+    },
+    UnknownId {
+        kind: String,
+        id: &'a str,
+        message: String,
+    },
+    ProductNotAllowed {
+        metric: &'a str,
+        product: &'a str,
+        message: String,
+    },
+    ProductRequired {
+        metric: &'a str,
+        message: String,
+    },
+}
+
+impl<'a> QueryProblemView<'a> {
+    fn of(problem: &'a QueryProblem) -> QueryProblemView<'a> {
+        let message = problem.to_string();
+        match problem {
+            QueryProblem::InvalidDate { key, date } => QueryProblemView::InvalidDate {
+                key: key.to_string(),
+                date,
+                message,
+            },
+            QueryProblem::UnknownId { kind, id } => QueryProblemView::UnknownId {
+                kind: kind.to_string(),
+                id,
+                message,
+            },
+            QueryProblem::ProductNotAllowed { metric, product } => {
+                QueryProblemView::ProductNotAllowed {
+                    metric,
+                    product,
+                    message,
+                }
+            }
+            QueryProblem::ProductRequired { metric } => {
+                QueryProblemView::ProductRequired { metric, message }
+            }
+        }
+    }
+}
+
+/// The JS `Error` named `DataError` that holds every problem of `error`.
+pub(crate) fn data_error(error: &DataError) -> JsValue {
+    let problems: Vec<DataProblemView<'_>> =
+        error.problems().iter().map(DataProblemView::of).collect();
+    named("DataError", &error.to_string(), &problems)
+}
+
+/// The JS `Error` named `QueryError` that holds every problem of `error`.
+pub(crate) fn query_error(error: &QueryError) -> JsValue {
+    let problems: Vec<QueryProblemView<'_>> =
+        error.problems().iter().map(QueryProblemView::of).collect();
+    named("QueryError", &error.to_string(), &problems)
+}
+
+/// A real `Error`, so `instanceof Error` holds and it has a `stack`, told
+/// apart by `name`. RUST_ENGINE.md "오류".
+fn named(name: &str, message: &str, problems: &impl Serialize) -> JsValue {
+    let error = Error::new(message);
+    error.set_name(name);
+    let problems = problems
+        .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
+        .unwrap_or(JsValue::UNDEFINED);
+    // Setting a property on a fresh `Error` cannot fail.
+    let _ = Reflect::set(&error, &JsValue::from_str("problems"), &problems);
+    error.into()
+}
