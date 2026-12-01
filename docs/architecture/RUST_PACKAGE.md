@@ -50,7 +50,13 @@ package/
 ```json
 {
   "name": "@gzupark/matrix-engine-rust",
+  "version": "0.1.0",
   "type": "module",
+  "license": "MIT",
+  "files": [
+    "matrix_wasm.js", "matrix_wasm.d.ts", "matrix_wasm_bg.wasm",
+    "query/", "data/", "README.md", "LICENSE", "THIRD_PARTY.md"
+  ],
   "exports": {
     ".": { "types": "./matrix_wasm.d.ts", "default": "./matrix_wasm.js" },
     "./query": { "types": "./query/matrix_wasm.d.ts", "default": "./query/matrix_wasm.js" },
@@ -63,7 +69,8 @@ package/
 ```
 
 - wasm 파일을 `exports`에 두는 것은 Node에서 바이트를 읽어 `initSync`에 넘기는 쪽을 위해서입니다. #116의 JS 테스트가 이 길을 씁니다.
-- `files`로 담을 파일을 정합니다. 무엇이 담겼는지는 #122가 묶음의 파일 목록으로 검사합니다.
+- `files`로 담을 파일을 정합니다. `files`가 없으면 npm은 폴더의 파일을 모두 담으므로 wasm-pack이 만든 `.gitignore`와 `package.json`이 섞입니다. 무엇이 담겼는지는 #122가 묶음의 파일 목록으로 검사합니다.
+- `version`은 릴리스 워크플로가 태그와 비교하는 값입니다. 버전을 올리는 것은 이 값을 바꾸는 커밋입니다.
 - 빌드 결과물은 저장소에 넣지 않습니다. 릴리스할 때 만듭니다.
 
 ### 조회만 쓰는 진입점
