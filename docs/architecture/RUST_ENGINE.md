@@ -199,7 +199,9 @@ engine.attach(Box::new(scene));          // 붙이면 지금의 그림을 바로
 
 - `EngineState`는 `date`와 `accounts`만 가집니다. `view`는 #118, `selection`은 #119, `auto_rotate`와 `front_locked`는 그 값을 바꾸는 API가 생길 때 더합니다. 지금 화면 모델은 늘 전체 보기입니다.
 - `date`는 `Day`가 아니라 `String`입니다. `matrix-query`가 `Day`를 공개하지 않고, 날짜의 검사는 조회가 맡기 때문입니다.
+- `accounts`는 `AccountSet`이 아니라 `Vec<String>`입니다. 분류의 순서와 겹치지 않음은 조회(`grid`)가 고른 계좌를 그대로 담아 지킵니다. 계좌를 받는 길이 `set_accounts` 하나라 따로 타입을 두지 않았습니다.
 - `SceneInput`은 `model`만 가지고, `Scene`에는 `apply`만 있습니다. `auto_rotate`, `front_locked`, `reset_camera`는 그 값과 명령이 엔진에 생길 때 더합니다.
+- 그리는 쪽이 알리는 `SceneEvent`(누른 칸과 가리킨 칸)는 없습니다. 선택을 만드는 #119에서 더합니다.
 - 알림 받기와 멈추기는 위 "알림"의 결정대로 `matrix-wasm`이 합니다(#117). 엔진은 `Outcome`으로 바뀌었는지만 알립니다.
 
 ## JS와 맞닿는 경계
