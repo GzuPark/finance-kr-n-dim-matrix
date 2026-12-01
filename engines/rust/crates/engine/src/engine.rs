@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use matrix_query::Matrix;
-use matrix_view::{CubeQuery, CubeView, SliceError, cube};
+use matrix_view::{CubeModel, CubeQuery, CubeView, SliceError, cube};
 
 /// What the engine shows, as one value. RUST_ENGINE.md "엔진의 상태".
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,6 +25,7 @@ impl EngineState {
 /// The state of a cube and what it shows, made without a canvas.
 pub struct Engine {
     state: EngineState,
+    model: CubeModel,
 }
 
 impl Engine {
@@ -43,10 +44,15 @@ impl Engine {
             date: date.to_owned(),
             accounts: model.accounts().to_vec(),
         };
-        Ok(Engine { state })
+        Ok(Engine { state, model })
     }
 
     pub fn state(&self) -> &EngineState {
         &self.state
+    }
+
+    /// What the cube shows now.
+    pub fn model(&self) -> &CubeModel {
+        &self.model
     }
 }
