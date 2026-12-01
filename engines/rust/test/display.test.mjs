@@ -78,3 +78,19 @@ test('a situation a screen cannot offer hides the problems of the cell', () => {
     { code: 'invalid_argument', key: 'situation', expected: 'SelectableSituation' },
   ]);
 });
+
+const keysOf = (table) => thrown(() => matrix.displayTable(table)).problems.map((problem) => problem.key);
+const cellOf = { account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' };
+
+test('cells that are not a list are told with the other keys of the wrong type', () => {
+  assert.deepEqual(keysOf({ date: '2026-01-01', cells: 'x', include_pending: 'yes', situation: 'nope' }), ['cells', 'include_pending', 'situation']);
+});
+
+test('a table without cells still checks the types of the shared keys', () => {
+  assert.deepEqual(keysOf({ date: 5, cells: [] }), ['date']);
+  assert.deepEqual(keysOf({ date: '2026-01-01', cells: [], include_unverified: 'no' }), ['include_unverified']);
+});
+
+test('a table checks the shape of every cell before it reads any of them', () => {
+  assert.deepEqual(keysOf({ date: '2026-01-01', cells: [{ ...cellOf, account: 'no_such_account' }, { account: 1 }] }), ['account', 'metric']);
+});

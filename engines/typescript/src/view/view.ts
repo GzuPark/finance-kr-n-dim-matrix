@@ -110,6 +110,44 @@ const INVALID_SITUATION: QueryProblem = {
   message: `situation must be absent or one of ${SELECTABLE_SITUATIONS.map((situation) => JSON.stringify(situation)).join(', ')}`,
 };
 
+const wrongType = (key: 'date' | 'cells' | 'account' | 'metric' | 'product' | 'include_pending' | 'include_unverified', expected: 'string' | 'boolean' | 'TableCell[]'): QueryProblem => ({
+  code: 'invalid_argument',
+  key,
+  expected,
+  message: `${key} must be a ${expected}`,
+});
+
+/**
+ * The keys of a table query of the wrong type, in the order date, cells, the flags, and the situation. A list of cells
+ * is checked cell by cell before any is read, and the first cell of the wrong shape is told by its keys; a cell that is
+ * not an object has neither `account` nor `metric`.
+ */
+function tableShapeProblems(table: TableQuery): QueryProblem[] {
+  const raw = table as unknown as Record<string, unknown>;
+  const problems: QueryProblem[] = [];
+  if (typeof raw.date !== 'string') problems.push(wrongType('date', 'string'));
+  if (!Array.isArray(raw.cells)) {
+    problems.push(wrongType('cells', 'TableCell[]'));
+  } else {
+    for (const given of raw.cells as unknown[]) {
+      const cell = (typeof given === 'object' && given !== null ? given : {}) as Record<string, unknown>;
+      const wrong: QueryProblem[] = [];
+      if (typeof cell.account !== 'string') wrong.push(wrongType('account', 'string'));
+      if (typeof cell.metric !== 'string') wrong.push(wrongType('metric', 'string'));
+      if (cell.product !== undefined && typeof cell.product !== 'string') wrong.push(wrongType('product', 'string'));
+      if (wrong.length) {
+        problems.push(...wrong);
+        break;
+      }
+    }
+  }
+  for (const key of ['include_pending', 'include_unverified'] as const) {
+    if (raw[key] !== undefined && typeof raw[key] !== 'boolean') problems.push(wrongType(key, 'boolean'));
+  }
+  if (!isChoice(raw.situation)) problems.push(INVALID_SITUATION);
+  return problems;
+}
+
 /**
  * Runs `read` once and checks the situation. One `QueryError` carries the problems of `read` first and the
  * problem of the situation last.
@@ -196,7 +234,8 @@ export function createView(source: ViewSource): View {
     },
     displayTable(table) {
       const { cells, situation } = table;
-      if (!Array.isArray(cells)) throw new QueryError([{ code: 'invalid_argument', key: 'cells', expected: 'TableCell[]', message: 'cells must be a TableCell[]' }]);
+      const [firstShape, ...otherShapes] = tableShapeProblems(table);
+      if (firstShape) throw new QueryError([firstShape, ...otherShapes]);
       const shared = Object.fromEntries(SHARED_KEYS.flatMap((key) => (table[key] === undefined ? [] : [[key, table[key]]]))) as Pick<CellQuery, (typeof SHARED_KEYS)[number]>;
       const [answers, chosen] = readInSituation(situation, () => cells.map((cell) => source.cell({ ...shared, account: cell?.account, ...(cell?.product !== undefined && { product: cell.product }), metric: cell?.metric })));
       return numberFootnotes(answers.map((answer) => reduceCell(toInput(answer), chosen)));

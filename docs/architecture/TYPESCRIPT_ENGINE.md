@@ -330,7 +330,7 @@ view.displayTable({ date: '2026-01-01', cells: [{ account: 'general', product: '
 - 답은 부를 때마다 새 객체입니다. 받은 쪽이 고쳐도 다음 답에 영향이 없습니다. `displayTable`은 칸 하나라도 잘못이면 잘못된 첫 칸의 문제만 `QueryError`에 담습니다.
 - `createView`는 분류를 한 번 읽어 세목의 이름을 두고, 칸을 물을 때마다 건의 규칙을 읽어 `situation`과 `legal_status`를 얻습니다.
 
-고를 수 없는 `situation`은 `QueryError`로 알립니다. 코드는 `invalid_argument`, `key`는 `situation`, `expected`는 `SelectableSituation`입니다. 값이 없거나 `undefined`이면 기본 가정이고, 그 밖의 값은 모두 잘못입니다. 데이터에는 있어도 고를 수 없는 `non_annuity_withdrawal`, 문자열이 아닌 값도 같습니다. 타입이 틀린 키이므로 칸의 뜻의 문제(없는 ID 따위)를 가립니다. `displayTable`은 칸이 틀려도 `situation`을 검사합니다. `cells`가 목록이 아니면 `invalid_argument`(`key: 'cells'`, `expected: 'TableCell[]'`)입니다.
+고를 수 없는 `situation`은 `QueryError`로 알립니다. 코드는 `invalid_argument`, `key`는 `situation`, `expected`는 `SelectableSituation`입니다. 값이 없거나 `undefined`이면 기본 가정이고, 그 밖의 값은 모두 잘못입니다. 데이터에는 있어도 고를 수 없는 `non_annuity_withdrawal`, 문자열이 아닌 값도 같습니다. 타입이 틀린 키이므로 칸의 뜻의 문제(없는 ID 따위)를 가립니다. `displayTable`은 어느 칸도 조회하기 전에 키의 타입을 `date`, `cells`, `include_pending`, `include_unverified`, `situation`의 차례로 모두 봅니다. `cells`가 목록이 아니면 `invalid_argument`(`key: 'cells'`, `expected: 'TableCell[]'`)이고, 목록이면 모양이 틀린 첫 칸을 그 칸의 `account`, `metric`, `product`로 알립니다. 객체가 아닌 칸은 `account`와 `metric`이 없는 칸입니다. 칸이 없어도 이 검사는 합니다. 타입이 모두 맞으면 칸을 차례로 조회하고 잘못된 첫 칸의 문제를 알립니다. Rust 엔진과 같은 차례입니다(#121).
 
 ### 단면의 값
 
