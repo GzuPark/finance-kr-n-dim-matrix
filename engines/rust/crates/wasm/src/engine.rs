@@ -69,8 +69,9 @@ impl Engine {
             .inner
             .borrow_mut()
             .as_mut()
+            .map(|engine| engine.set_accounts(&accounts));
+        let outcome = outcome
             .ok_or_else(error::disposed)?
-            .set_accounts(&accounts)
             .map_err(|error| error::slice_error(&error))?;
         self.tell(outcome)
     }
@@ -78,28 +79,14 @@ impl Engine {
     /// A new object on every read.
     #[wasm_bindgen(getter, unchecked_return_type = "EngineState")]
     pub fn state(&self) -> Result<JsValue, JsValue> {
-        let state = self
-            .inner
-            .borrow()
-            .as_ref()
-            .ok_or_else(error::disposed)?
-            .state()
-            .clone();
+        let state = self.with_engine(|engine| engine.state().clone())?;
         Ok(state.serialize(&serde_wasm_bindgen::Serializer::json_compatible())?)
     }
 
     /// What the cube shows now. A new object on every read.
     #[wasm_bindgen(getter, unchecked_return_type = "CubeModel")]
     pub fn cube(&self) -> Result<JsValue, JsValue> {
-        // Building the JS object runs JS (an inherited setter can), so the
-        // engine is not borrowed while it does.
-        let model = self
-            .inner
-            .borrow()
-            .as_ref()
-            .ok_or_else(error::disposed)?
-            .model()
-            .clone();
+        let model = self.with_engine(|engine| engine.model().clone())?;
         Ok(model.serialize(&serde_wasm_bindgen::Serializer::json_compatible())?)
     }
 
@@ -110,9 +97,7 @@ impl Engine {
         &self,
         #[wasm_bindgen(unchecked_param_type = "(state: EngineState) => void")] listener: JsValue,
     ) -> Result<JsValue, JsValue> {
-        if self.inner.borrow().is_none() {
-            return Err(error::disposed());
-        }
+        self.with_engine(|_| ())?;
         let listener: Function = listener.dyn_into().map_err(|_| {
             error::invalid(&[Invalid {
                 key: "listener",
@@ -139,6 +124,15 @@ impl Engine {
 }
 
 impl Engine {
+    /// What `read` gives from the engine, or the `disposed` error. Building a
+    /// JS value can run JS (an inherited setter can), and that JS can call the
+    /// engine, so every JS value, errors included, is built after the borrow
+    /// ends.
+    fn with_engine<T>(&self, read: impl FnOnce(&matrix_engine::Engine) -> T) -> Result<T, JsValue> {
+        let read = self.inner.borrow().as_ref().map(read);
+        read.ok_or_else(error::disposed)
+    }
+
     /// Tells every listener of a change, after every borrow of the engine has
     /// ended. Changes are told in the order they were made: one a listener
     /// makes is told after the change being told. A listener that throws is
@@ -148,13 +142,7 @@ impl Engine {
         if outcome == Outcome::Unchanged {
             return Ok(());
         }
-        let changed = self
-            .inner
-            .borrow()
-            .as_ref()
-            .ok_or_else(error::disposed)?
-            .state()
-            .clone();
+        let changed = self.with_engine(|engine| engine.state().clone())?;
         self.untold.borrow_mut().push_back(changed);
         if self.telling.replace(true) {
             return Ok(());
