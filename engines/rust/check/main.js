@@ -55,6 +55,9 @@ try {
   status.dataset.result = JSON.stringify(attached);
   showAccounts(engine, matrix);
   document.querySelector('#reset').addEventListener('click', () => engine.resetCamera());
+  const spin = document.querySelector('#spin');
+  spin.checked = engine.state.autoRotate;
+  spin.addEventListener('change', () => engine.setAutoRotate(spin.checked));
 } catch (error) {
   status.textContent = `시작하지 못함: ${describe(error)}`;
 }
