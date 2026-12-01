@@ -192,6 +192,24 @@ impl Engine {
         self.with_engine_mut(matrix_engine::Engine::detach)
     }
 
+    /// Turns the cube by itself, or stops it. A value that is not a boolean
+    /// is a `QueryError` and changes nothing. Set before attaching, it
+    /// applies once attached.
+    #[wasm_bindgen(js_name = setAutoRotate)]
+    pub fn set_auto_rotate(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "boolean")] on: JsValue,
+    ) -> Result<(), JsValue> {
+        self.alive()?;
+        let on = on.as_bool().ok_or_else(|| {
+            error::invalid(&[Invalid {
+                key: "on",
+                expected: Expected::Boolean,
+            }])
+        })?;
+        self.change(|engine| Ok(engine.set_auto_rotate(on)))
+    }
+
     /// Puts the camera back where it starts. An engine not attached does
     /// nothing. The state does not change, so no listener is told.
     #[wasm_bindgen(js_name = resetCamera)]
