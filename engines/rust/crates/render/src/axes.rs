@@ -9,6 +9,17 @@ const LEFT_WEIGHT: f32 = 0.05;
 /// the same as the TypeScript engine's.
 const HYSTERESIS: f32 = 0.2;
 
+/// How opaque the frame's edges are: faint, so the twelve lines do not
+/// crowd the blocks. DISPLAY.md "칸의 모양과 색".
+const FRAME_ALPHA: f32 = 0.3;
+
+/// How opaque a bar is at the corner and at its far end: brighter than the
+/// frame, fading away from the corner.
+const BAR_ALPHA: [f32; 2] = [1.0, 0.15];
+
+/// Half the width of a bar, in cells.
+pub const BAR_HALF_WIDTH: f32 = 0.05;
+
 /// A corner of the frame, as which side of the frame it is on along each
 /// axis: account (x), product (y), metric (z).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,6 +67,86 @@ pub fn choose_corner(toward: [f32; 3], right: [f32; 3], previous: Option<Corner>
         (_, Some(best)) => best,
         (previous, None) => previous.unwrap_or(Corner { high: [true; 3] }),
     }
+}
+
+/// A point of a stroke and its colour, alpha last.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Vertex {
+    pub at: [f32; 3],
+    pub color: [f32; 4],
+}
+
+/// What draws the frame and the bars: the frame as pairs of line ends, the
+/// bars as triangles, six points a bar.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Strokes {
+    pub frame: Vec<Vertex>,
+    pub bars: Vec<Vertex>,
+}
+
+/// The frame of `bounds` and the bars from `corner`, in `ink`, seen from
+/// the unit direction `toward`. A bar is a band across the line of sight,
+/// so it has a width a line cannot have in WebGL.
+pub fn strokes(bounds: &Bounds, corner: Corner, toward: [f32; 3], ink: [f32; 3]) -> Strokes {
+    let [r, g, b] = ink;
+    let colored = |at: [f32; 3], alpha: f32| Vertex {
+        at,
+        color: [r, g, b, alpha],
+    };
+    let frame = edges(bounds)
+        .into_iter()
+        .flatten()
+        .map(|at| colored(at, FRAME_ALPHA))
+        .collect();
+    let [near, far] = BAR_ALPHA;
+    let bars = bars(bounds, corner)
+        .into_iter()
+        .flat_map(|[from, to]| {
+            let side = across([from, to], toward).map(|c| c * BAR_HALF_WIDTH);
+            let shift = |point: [f32; 3], sign: f32| -> [f32; 3] {
+                std::array::from_fn(|i| at(point, i) + sign * at(side, i))
+            };
+            let (a, b, c, d) = (
+                shift(from, 1.0),
+                shift(from, -1.0),
+                shift(to, 1.0),
+                shift(to, -1.0),
+            );
+            [
+                colored(a, near),
+                colored(b, near),
+                colored(c, far),
+                colored(c, far),
+                colored(b, near),
+                colored(d, far),
+            ]
+        })
+        .collect();
+    Strokes { frame, bars }
+}
+
+/// A unit direction across `line` and across the line of sight `toward`.
+/// Looking straight along the line, any direction across it.
+fn across([from, to]: Line, toward: [f32; 3]) -> [f32; 3] {
+    let along: [f32; 3] = std::array::from_fn(|i| at(to, i) - at(from, i));
+    [toward, [0.0, 1.0, 0.0], [1.0, 0.0, 0.0]]
+        .into_iter()
+        .map(|other| cross(along, other))
+        .find(|side| dot(*side, *side) > 1e-6)
+        .map_or([0.0; 3], |side| {
+            let length = dot(side, side).sqrt();
+            side.map(|c| c / length)
+        })
+}
+
+fn cross(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    let [ax, ay, az] = a;
+    let [bx, by, bz] = b;
+    [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx]
+}
+
+fn at(point: [f32; 3], index: usize) -> f32 {
+    point.get(index).copied().unwrap_or(0.0)
 }
 
 fn corners() -> impl Iterator<Item = Corner> {

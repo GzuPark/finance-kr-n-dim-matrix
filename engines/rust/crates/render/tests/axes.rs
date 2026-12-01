@@ -141,3 +141,90 @@ fn a_turn_well_past_the_tie_moves_the_corner_at_once() {
         }
     );
 }
+
+use matrix_render::axes::{BAR_HALF_WIDTH, strokes};
+
+const INK: [f32; 3] = [0.9, 0.92, 0.95];
+
+fn drawn() -> (Bounds, Corner, matrix_render::axes::Strokes) {
+    let bounds = bounds();
+    let toward = unit([0.6, 0.5, 1.0]);
+    let corner = choose_corner(toward, unit([toward[2], 0.0, -toward[0]]), None);
+    (bounds, corner, strokes(&bounds, corner, toward, INK))
+}
+
+/// How far `point` is from the line through `line`.
+fn off_line(point: [f32; 3], [from, to]: [[f32; 3]; 2]) -> f32 {
+    let sub = |a: [f32; 3], b: [f32; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    let along = unit(sub(to, from));
+    let rel = sub(point, from);
+    let t = rel[0] * along[0] + rel[1] * along[1] + rel[2] * along[2];
+    let off = sub(rel, along.map(|c| c * t));
+    (off[0] * off[0] + off[1] * off[1] + off[2] * off[2]).sqrt()
+}
+
+#[test]
+fn the_frame_is_its_twelve_edges_drawn_faintly_in_the_ink() {
+    let (bounds, _, strokes) = drawn();
+
+    let ends: Vec<[f32; 3]> = edges(&bounds).into_iter().flatten().collect();
+    let drawn: Vec<[f32; 3]> = strokes.frame.iter().map(|vertex| vertex.at).collect();
+    assert_eq!(drawn, ends);
+    for vertex in &strokes.frame {
+        assert_eq!(vertex.color[..3], INK);
+        assert!(vertex.color[3] < 0.5, "faint: {}", vertex.color[3]);
+    }
+}
+
+#[test]
+fn each_bar_is_a_band_along_its_edge_as_wide_as_the_bar() {
+    let (bounds, corner, strokes) = drawn();
+
+    assert_eq!(strokes.bars.len(), 3 * 6);
+    for (bar, band) in bars(&bounds, corner)
+        .into_iter()
+        .zip(strokes.bars.chunks(6))
+    {
+        for vertex in band {
+            assert!(
+                (off_line(vertex.at, bar) - BAR_HALF_WIDTH).abs() < 1e-4,
+                "{:?}",
+                vertex.at
+            );
+        }
+    }
+}
+
+#[test]
+fn a_bar_is_brighter_than_the_frame_at_the_corner_and_fades_away_from_it() {
+    let (bounds, corner, strokes) = drawn();
+    let frame = strokes.frame[0].color[3];
+
+    for (bar, band) in bars(&bounds, corner)
+        .into_iter()
+        .zip(strokes.bars.chunks(6))
+    {
+        let [at, _] = bar;
+        let alpha_near = |near: bool| {
+            band.iter()
+                .filter(|vertex| {
+                    let d: f32 = (0..3)
+                        .map(|i| (vertex.at[i] - at[i]).powi(2))
+                        .sum::<f32>()
+                        .sqrt();
+                    (d < 1.0) == near
+                })
+                .map(|vertex| vertex.color[3])
+                .fold(f32::NAN, f32::max)
+        };
+        assert!(
+            alpha_near(true) > frame,
+            "brighter than the frame at the corner"
+        );
+        assert!(
+            alpha_near(false) < alpha_near(true),
+            "fades away from the corner"
+        );
+        assert!(band.iter().all(|vertex| vertex.color[..3] == INK));
+    }
+}
