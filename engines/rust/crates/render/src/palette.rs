@@ -25,15 +25,6 @@ pub fn backdrop(theme: Theme) -> [f32; 3] {
     })
 }
 
-/// The colour of the text and the lines in `theme`, which reads on its
-/// backdrop and on a page of the same lightness.
-pub fn ink(theme: Theme) -> [f32; 3] {
-    srgb(match theme {
-        Theme::Dark => [0xE6, 0xED, 0xF3],
-        Theme::Light => [0x1F, 0x23, 0x28],
-    })
-}
-
 /// The colour the canvas is cleared to before the blocks, with its alpha:
 /// see-through for a transparent background, the theme's backdrop for a
 /// filled one.
