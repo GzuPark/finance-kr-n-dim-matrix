@@ -41,7 +41,8 @@ fn limit(account: &str) -> Value {
 }
 
 /// `tax` and `fee` have rules and `eligibility` has none. The `tax` of
-/// `general` and `bond` has a footnote. `limit`, asked per account, has a
+/// `general` and `bond` and that of `pension` and `bond` have a footnote
+/// each. `limit`, asked per account, has a
 /// rule for `general` only.
 fn matrix() -> Result<Matrix, String> {
     support::matrix(&[
@@ -53,6 +54,14 @@ fn matrix() -> Result<Matrix, String> {
             "bond",
             "tax",
             json!({ "type": "amount", "amount": 2_500_000, "currency": "KRW" }),
+        ),
+        on("tax_a004", "pension", "bond", "tax", rate("0.3")),
+        on(
+            "tax_a005",
+            "pension",
+            "bond",
+            "tax",
+            json!({ "type": "amount", "amount": 1_000_000, "currency": "KRW" }),
         ),
         on("fee_a001", "pension", "bond", "fee", rate("0.01")),
         limit("general"),
@@ -256,6 +265,10 @@ fn a_front_cell_shows_its_value_and_footnote_numbers() {
     assert_eq!(
         tax_label("general", "bond").unwrap(),
         Some(("20%".to_owned(), vec![1]))
+    );
+    assert_eq!(
+        tax_label("pension", "bond").unwrap(),
+        Some(("30%".to_owned(), vec![2]))
     );
     assert_eq!(tax_label("pension", "stock").unwrap(), None);
 }
