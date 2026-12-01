@@ -4,7 +4,7 @@ use matrix_query::{CellResult, GridQuery, GridSlice, Matrix, RuledMetricsQuery};
 
 use crate::cell_value::{CellValue, Kind, value_of};
 use crate::item::ShownState;
-use crate::slice::{Axis, Shape, SliceError, SliceQuery, slice as slice_values};
+use crate::slice::{Axis, Shape, SliceError, SliceQuery, name_of, slice as slice_values};
 use crate::table::MarkedCell;
 
 /// The grid the cube shows: the date, the accounts put in, what part of the
@@ -58,6 +58,43 @@ pub struct CubeModel {
     cells: Vec<CubeCell>,
     sliceable: Sliceable,
     focus: Option<Focus>,
+    headers: Vec<Header>,
+}
+
+/// The name of one row or column of a front view.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Header {
+    axis: Axis,
+    id: String,
+    name: String,
+    at: [i32; 3],
+    away: [i32; 3],
+}
+
+impl Header {
+    pub fn axis(&self) -> Axis {
+        self.axis
+    }
+
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The taxonomy name.
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Where the text starts, in quarter cells: in line with its row or
+    /// column and one cell outside the slice's cells.
+    pub fn at(&self) -> [i32; 3] {
+        self.at
+    }
+
+    /// The unit vector away from the slice's cells, the way the text grows.
+    pub fn away(&self) -> [i32; 3] {
+        self.away
+    }
 }
 
 /// Where the viewer stands to face the slice of a front view, in quarter
@@ -246,6 +283,12 @@ impl CubeModel {
     pub fn focus(&self) -> Option<&Focus> {
         self.focus.as_ref()
     }
+
+    /// The names of the rows and then the columns of a front view. Empty in
+    /// other views.
+    pub fn headers(&self) -> &[Header] {
+        &self.headers
+    }
 }
 
 impl CubeCell {
@@ -390,16 +433,21 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
         }
     }
     let mut focus = None;
+    let mut headers = Vec::new();
     if let CubeView::Front(slice) = query.view {
         cells.retain(|cell| !cell.dimmed);
         focus = Focus::on(slice.axis(), &cells);
         label(matrix, query, slice, &mut cells)?;
+        if let Some(focus) = &focus {
+            headers = headers_on(matrix, slice.axis(), &cells, focus);
+        }
     }
     Ok(CubeModel {
         accounts: accounts.to_vec(),
         cells,
         sliceable: Sliceable::of(&shape),
         focus,
+        headers,
     })
 }
 
@@ -444,6 +492,80 @@ fn label(
             .map(|marked| (*marked).clone());
     }
     Ok(())
+}
+
+/// DISPLAY.md "단면 분리": the members that run down the viewer's left and
+/// the members that run across the top of each axis's slice.
+fn lines(axis: Axis) -> (Axis, Axis) {
+    match axis {
+        Axis::Account => (Axis::Product, Axis::Metric),
+        Axis::Product => (Axis::Metric, Axis::Account),
+        Axis::Metric => (Axis::Product, Axis::Account),
+    }
+}
+
+impl CubeCell {
+    fn member(&self, axis: Axis) -> Option<&str> {
+        match axis {
+            Axis::Account => Some(&self.account),
+            Axis::Product => self.product.as_deref(),
+            Axis::Metric => Some(&self.metric),
+        }
+    }
+}
+
+/// The names of the rows and columns of a front view. The row of metrics
+/// asked per account in an account slice stands apart below the cube, so its
+/// columns are named below it, and only where a cell shows something.
+fn headers_on(matrix: &Matrix, axis: Axis, cells: &[CubeCell], focus: &Focus) -> Vec<Header> {
+    let (rows, columns) = lines(axis);
+    let on_plate = |cell: &CubeCell| axis == Axis::Account && cell.product.is_none();
+    let all: Vec<&CubeCell> = cells.iter().collect();
+    let top: Vec<&CubeCell> = cells.iter().filter(|cell| !on_plate(cell)).collect();
+    let below: Vec<&CubeCell> = cells
+        .iter()
+        .filter(|cell| on_plate(cell) && cell.label.is_some())
+        .collect();
+    let down = zip([0; 3], focus.up, i32::saturating_sub);
+    let mut headers = along(matrix, rows, &all, cross(focus.toward, focus.up));
+    headers.extend(along(matrix, columns, &top, focus.up));
+    headers.extend(along(matrix, columns, &below, down));
+    headers
+}
+
+/// Of `cells`, the members of `own` in the order they first appear, each in
+/// line with its cells and one cell past them toward `away`.
+fn along(matrix: &Matrix, own: Axis, cells: &[&CubeCell], away: [i32; 3]) -> Vec<Header> {
+    let named: Vec<&&CubeCell> = cells
+        .iter()
+        .filter(|cell| cell.member(own).is_some())
+        .collect();
+    let Some(reach) = named.iter().map(|cell| dot(cell.at, away)).max() else {
+        return Vec::new();
+    };
+    let [x, y, z] = away;
+    let sign = x.saturating_add(y).saturating_add(z);
+    let outside = reach.saturating_add(CELL).saturating_mul(sign);
+    let mut seen: Vec<&str> = Vec::new();
+    let mut headers = Vec::new();
+    for cell in named {
+        let Some(id) = cell.member(own).filter(|id| !seen.contains(id)) else {
+            continue;
+        };
+        seen.push(id);
+        headers.push(Header {
+            axis: own,
+            id: id.to_owned(),
+            name: name_of(matrix.taxonomy(), own, id).unwrap_or(id).to_owned(),
+            at: zip(
+                cell.at,
+                away,
+                |at, part| if part == 0 { at } else { outside },
+            ),
+            away,
+        });
+    }
+    headers
 }
 
 fn zip(a: [i32; 3], b: [i32; 3], with: impl Fn(i32, i32) -> i32) -> [i32; 3] {

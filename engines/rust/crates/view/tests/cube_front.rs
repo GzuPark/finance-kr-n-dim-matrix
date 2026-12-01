@@ -272,3 +272,101 @@ fn only_a_front_view_labels_its_cells() {
             .all(|cell| cell.label().is_none())
     );
 }
+
+/// A header as the tests read it: axis, ID, name, place, and the direction
+/// its text grows.
+type Named = (Axis, String, String, [i32; 3], [i32; 3]);
+
+fn headers_of(slice_ref: SliceRef) -> Result<Vec<Named>, String> {
+    let front = model(&CubeView::Front(slice_ref))?;
+    Ok(front
+        .headers()
+        .iter()
+        .map(|header| {
+            (
+                header.axis(),
+                header.id().to_owned(),
+                header.name().to_owned(),
+                header.at(),
+                header.away(),
+            )
+        })
+        .collect())
+}
+
+fn named(axis: Axis, id: &str, name: &str, at: [i32; 3], away: [i32; 3]) -> Named {
+    (axis, id.to_owned(), name.to_owned(), at, away)
+}
+
+#[test]
+fn an_account_front_names_products_on_the_left_metrics_on_top_and_its_account_metrics_below() {
+    assert_eq!(
+        headers_of(SliceRef::Account("general".to_owned())).unwrap(),
+        [
+            named(Axis::Product, "stock", "주식", [-10, 4, -6], [0, 0, -1]),
+            named(Axis::Product, "bond", "채권", [-10, 0, -6], [0, 0, -1]),
+            named(Axis::Product, "fund", "펀드", [-10, -4, -6], [0, 0, -1]),
+            named(Axis::Metric, "tax", "세금", [-10, 8, -2], [0, 1, 0]),
+            named(Axis::Metric, "fee", "수수료", [-10, 8, 2], [0, 1, 0]),
+            named(Axis::Metric, "limit", "한도", [-10, -13, 0], [0, -1, 0]),
+        ]
+    );
+}
+
+#[test]
+fn an_account_metric_that_shows_nothing_in_an_account_front_has_no_name() {
+    let headers = headers_of(SliceRef::Account("pension".to_owned())).unwrap();
+
+    assert!(headers.iter().all(|header| header.1 != "limit"));
+}
+
+#[test]
+fn a_product_front_names_metrics_on_the_left_and_accounts_on_top() {
+    assert_eq!(
+        headers_of(SliceRef::Product("bond".to_owned())).unwrap(),
+        [
+            named(Axis::Metric, "tax", "세금", [-6, 12, -2], [-1, 0, 0]),
+            named(Axis::Metric, "fee", "수수료", [-6, 12, 2], [-1, 0, 0]),
+            named(Axis::Account, "general", "일반", [-2, 12, -6], [0, 0, -1]),
+            named(Axis::Account, "pension", "연금", [2, 12, -6], [0, 0, -1]),
+        ]
+    );
+}
+
+#[test]
+fn a_metric_front_names_products_on_the_left_and_accounts_on_top() {
+    assert_eq!(
+        headers_of(SliceRef::Metric("tax".to_owned())).unwrap(),
+        [
+            named(Axis::Product, "stock", "주식", [-6, 4, 10], [-1, 0, 0]),
+            named(Axis::Product, "bond", "채권", [-6, 0, 10], [-1, 0, 0]),
+            named(Axis::Product, "fund", "펀드", [-6, -4, 10], [-1, 0, 0]),
+            named(Axis::Account, "general", "일반", [-2, 8, 10], [0, 1, 0]),
+            named(Axis::Account, "pension", "연금", [2, 8, 10], [0, 1, 0]),
+        ]
+    );
+}
+
+#[test]
+fn an_account_metric_front_names_only_the_accounts_on_top() {
+    assert_eq!(
+        headers_of(SliceRef::Metric("limit".to_owned())).unwrap(),
+        [
+            named(Axis::Account, "general", "일반", [-2, -5, 8], [0, 1, 0]),
+            named(Axis::Account, "pension", "연금", [2, -5, 8], [0, 1, 0]),
+        ]
+    );
+}
+
+#[test]
+fn only_a_front_view_has_headers() {
+    let slice_ref = SliceRef::Account("general".to_owned());
+
+    assert!(model(&CubeView::Full).unwrap().headers().is_empty());
+    assert!(
+        model(&CubeView::Slice(slice_ref))
+            .unwrap()
+            .headers()
+            .is_empty()
+    );
+}

@@ -201,7 +201,7 @@ impl std::error::Error for SliceError {
 }
 
 /// The taxonomy name of a member of `axis`.
-fn name_of<'t>(taxonomy: &'t Taxonomy, axis: Axis, id: &str) -> Option<&'t str> {
+pub(crate) fn name_of<'t>(taxonomy: &'t Taxonomy, axis: Axis, id: &str) -> Option<&'t str> {
     match axis {
         Axis::Account => find(taxonomy.accounts(), id),
         Axis::Product => find(taxonomy.products(), id),
