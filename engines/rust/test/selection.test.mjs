@@ -75,6 +75,16 @@ test('selecting undefined clears the selection', () => {
   assert.equal(told.length, 2);
 });
 
+test('selecting null clears the selection too', () => {
+  const { engine, told } = watched();
+  engine.select(refOf(engine.cube.cells[0]));
+
+  engine.select(null);
+
+  assert.equal(engine.state.selection, undefined);
+  assert.equal(told.length, 2);
+});
+
 test('a cell that cannot be selected is a QueryError and changes nothing', () => {
   const { engine, told } = watched();
   const before = engine.state;
@@ -90,7 +100,7 @@ test('a cell that cannot be selected is a QueryError and changes nothing', () =>
 test('a cell of the wrong shape is an invalid argument', () => {
   const { engine } = watched();
 
-  for (const given of [null, 'general', { account: 'general' }, { account: 'general', product: 1, metric: 'm' }]) {
+  for (const given of ['general', { account: 'general' }, { account: 'general', product: 1, metric: 'm' }]) {
     assert.deepEqual(thrown(() => engine.select(given)), {
       name: 'QueryError',
       problems: [{ code: 'invalid_argument', key: 'cell', expected: 'CellRef' }],
