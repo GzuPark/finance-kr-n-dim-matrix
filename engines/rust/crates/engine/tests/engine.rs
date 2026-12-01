@@ -101,3 +101,14 @@ fn an_account_the_taxonomy_lacks_is_an_error_and_changes_nothing() {
     assert!(engine.set_accounts(&["general", "nowhere"]).is_err());
     assert_eq!((engine.state().clone(), engine.model().clone()), before);
 }
+
+#[test]
+fn taking_out_every_account_leaves_an_empty_cube() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    let outcome = engine.set_accounts(&[]).unwrap();
+
+    assert_eq!(outcome, Outcome::Changed);
+    assert!(engine.state().accounts().is_empty());
+    assert!(engine.model().cells().is_empty());
+}
