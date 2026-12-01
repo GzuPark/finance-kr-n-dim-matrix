@@ -189,6 +189,7 @@ engine.set_accounts(&["general"])?;      // Outcome::Changed 또는 Unchanged
 engine.attach(Box::new(scene));          // 붙이면 지금의 그림을 바로 넘김
 engine.detach();                         // Scene을 버림. 여러 번 불러도 같음(#125)
 engine.reset_camera();                   // 붙인 Scene의 시점을 처음으로. 붙이지 않았으면 아무 일도 없음(#128)
+engine.set_auto_rotate(true);            // Outcome. 조회하지 않고 Scene에 알림(#129)
 ```
 
 - `Engine::new`는 `Rc<Matrix>`와 조회일을 받습니다. 처음 넣는 계좌는 #102의 기본 선택입니다. 날짜가 틀리면 `SliceError::Query`입니다.
@@ -200,11 +201,11 @@ engine.reset_camera();                   // 붙인 Scene의 시점을 처음으�
 
 위의 설계와 지금 코드가 다른 점입니다. 모두 그 일을 하는 이슈에서 더합니다.
 
-- `EngineState`는 `date`, `accounts`, `view`, `selection`을 가집니다. `auto_rotate`와 `front_locked`는 그 값을 바꾸는 API가 생길 때 더합니다.
+- `EngineState`는 `date`, `accounts`, `view`, `selection`, `auto_rotate`(#129)를 가집니다. `front_locked`는 그 값을 바꾸는 API가 생길 때 더합니다. `set_auto_rotate`는 위 "다시 계산하는 범위"의 표대로 조회하지 않고 `Scene::apply`만 부릅니다.
 - 엔진은 조회 결과를 따로 가지지 않고 상태가 바뀔 때마다 화면 모델을 조회 한 번으로 다시 만듭니다. 그래서 위 "다시 계산하는 범위"의 표와 달리 보기만 바뀌어도 조회합니다. 조회 결과를 남겨 두는 일은 느려진 것을 잰 뒤에 합니다.
 - `date`는 `Day`가 아니라 `String`입니다. `matrix-query`가 `Day`를 공개하지 않고, 날짜의 검사는 조회가 맡기 때문입니다.
 - `accounts`는 `AccountSet`이 아니라 `Vec<String>`입니다. 분류의 순서와 겹치지 않음은 조회(`grid`)가 고른 계좌를 그대로 담아 지킵니다. 계좌를 받는 길이 `set_accounts` 하나라 따로 타입을 두지 않았습니다.
-- `SceneInput`은 `model`만 가집니다. `Scene`에는 `apply`와 `reset_camera`(#128)가 있습니다. `auto_rotate`, `front_locked`는 그 값이 엔진에 생길 때 더합니다.
+- `SceneInput`은 `model`과 `auto_rotate`(#129)를 가집니다. `Scene`에는 `apply`와 `reset_camera`(#128)가 있습니다. `front_locked`는 그 값이 엔진에 생길 때 더합니다.
 - 그리는 쪽이 알리는 `SceneEvent`(누른 칸과 가리킨 칸)는 없습니다. 3D에서 눌러 고르기(#139)와 가리키기(#138)에서 더합니다. 누름도 아래 "선택"의 `select`를 부릅니다.
 - 알림 받기와 멈추기는 위 "알림"의 결정대로 `matrix-wasm`이 합니다(#117). 엔진은 `Outcome`으로 바뀌었는지만 알립니다.
 
@@ -812,7 +813,7 @@ engine.dispose();
 | 이름 | 하는 일 | 던지는 것 |
 |---|---|---|
 | `new Engine(matrix, { date })` | 기본 계좌로 엔진을 만듦. `Matrix`는 `Rc`로 함께 가지므로 JS에서 `Matrix`를 먼저 없애도 됨 | 날짜가 틀리면 `QueryError` |
-| `engine.state` | `EngineState`(`date`, `accounts`, `view`, 있으면 `selection`). 읽을 때마다 새 객체 | 없앤 뒤 `disposed` |
+| `engine.state` | `EngineState`(`date`, `accounts`, `view`, 있으면 `selection`, `autoRotate`). 읽을 때마다 새 객체. `autoRotate`는 TypeScript 엔진과 같은 이름 | 없앤 뒤 `disposed` |
 | `engine.cube` | `CubeModel`. 지금 큐브의 화면 모델. 읽을 때마다 새 객체 | 없앤 뒤 `disposed` |
 | `engine.setAccounts(accounts)` | 넣을 계좌를 바꿈. 분류의 순서로 겹치지 않게. 단면이 더 성립하지 않으면 같은 알림 안에서 전체 보기로 돌아감 | 문자열 목록이 아니거나 없는 계좌면 `QueryError`. 상태는 그대로 |
 | `engine.setView(view)` | 보기를 바꿈(#118). `view`는 `CubeView` | 모양이 틀리면 `invalid_argument`(`expected`가 `CubeView`), 큐브에 없는 단면이면 `not_in_cube`의 `QueryError`. 상태는 그대로. 없앤 뒤 `disposed` |
@@ -822,6 +823,7 @@ engine.dispose();
 | `engine.subscribe(listener)` | 바뀔 때마다 새 상태로 `listener`를 부름. 멈추는 함수를 돌려줌 | 함수가 아니면 `QueryError` |
 | `engine.attach(canvas)` | canvas에 붙여 그림(#125). 앞에 붙인 것을 먼저 뗌. `AttachResult`(`{ ok: true }` 또는 `{ ok: false, reason: 'webgl_unavailable' }`)를 돌려줌 | `getContext` 함수가 없는 값이면 `invalid_argument`(`key`가 `canvas`, `expected`가 `HTMLCanvasElement`). 없앤 뒤 `disposed`. 3D를 쓸 수 없는 것은 던지지 않음 |
 | `engine.detach()` | 그리기를 떼어 그리기에 쓴 자원을 풂. 엔진은 그대로 쓸 수 있음. 여러 번 불러도 같음(#125) | 없앤 뒤 `disposed` |
+| `engine.setAutoRotate(on)` | 큐브가 스스로 돌게 하거나 멈춤(#129). 바뀌면 듣는 쪽에 알림. 붙이기 전에 정해도 붙일 때 적용됨 | 불리언이 아니면 `invalid_argument`(`key`가 `on`, `expected`가 `boolean`). 없앤 뒤 `disposed` |
 | `engine.resetCamera()` | 붙인 canvas의 시점을 처음으로 되돌림(#128). 붙이지 않았거나 3D를 쓸 수 없으면 아무 일도 없음. 상태가 바뀌지 않으므로 알리지 않음 | 없앤 뒤 `disposed` |
 | `engine.dispose()` | 엔진과 듣는 쪽을 버림 | 던지지 않음 |
 
@@ -949,6 +951,7 @@ engine.dispose();
 | `light` | 방향광과 주변광, 면의 밝기 | 계산만 |
 | `canvas` | CSS 크기와 픽셀 비율에서 그리는 버퍼의 크기 | 계산만 |
 | `gesture` | 포인터를 돌리기와 두 손가락 확대로, 휠을 확대 배율로 바꿈 | 계산만 |
+| `spin` | 프레임 사이의 시간에서 자동 회전의 각 | 계산만 |
 
 - 이 표는 시작점입니다. 모듈을 나누거나 합치는 일은 그 일을 하는 이슈에서 하고 이 표를 함께 고칩니다.
 - 계산만 하는 모듈이 브라우저를 부르지 않는다는 규칙은 아래 "검사"의 구조 검사가 지킵니다(#126). 브라우저를 부르는 모듈은 이 표에서 "부름"인 `gl`, `text`, `scene`과 `lib`뿐이고, 그 밖의 모듈은 모두 계산만 하는 모듈로 셉니다. 새 모듈은 따로 적지 않아도 검사를 받습니다. 하위 디렉터리의 파일(`camera/fit.rs`)은 맨 위 모듈(`camera`)의 것으로 셉니다.
@@ -988,7 +991,7 @@ engine.detach();                      // 그리기만 뗌. 엔진은 그대로
 - 계산만 하는 모듈이 브라우저를 부르지 않는다는 규칙은 #126에서 구조 검사로 옮겼습니다. 아래 "검사"입니다.
 - 테스트: `crates/engine/tests/scene.rs`가 떼면 그리지 않고 `Scene`이 버려지는 것을, `test/attach.test.mjs`가 `getContext`가 `null`인 가짜 canvas로 `webgl_unavailable`, 붙이지 못한 엔진의 나머지, 잘못된 canvas, `detach`를 확인합니다. 성공하는 길은 브라우저에서만 돌므로 확인 페이지로 봅니다.
 
-확인 페이지는 `engines/rust/check/`입니다. 저장소 루트에서 `pnpm run check:rust`가 패키지를 빌드하고 Vite로 띄웁니다. 페이지는 패키지의 공개 이름(`@gzupark/matrix-engine-rust`, `./data`)으로만 가져오고, `vite.config.mjs`가 그 이름을 `target/package`로 잇습니다. 보는 사람의 지역 날짜로 엔진을 만들어 canvas에 붙이고, 결과와 3D를 쓸 수 없는 이유를 글로 보입니다. 시작하지 못하면(데이터, 엔진, canvas의 오류) 오류의 이름과 문제를 글로 보입니다. 조작 UI는 아래 "블록 그리기"의 계좌 체크박스, "시점 맞춤과 canvas 크기"의 canvas 고르기, "돌리기, 확대, 시점 초기화"의 시점 초기화 버튼입니다. Chrome 158(화면 없음)에서 `attached`가, `--disable-3d-apis`로 3D를 끄면 `3D 를 쓸 수 없음: webgl_unavailable`이 나오는 것을 확인했습니다.
+확인 페이지는 `engines/rust/check/`입니다. 저장소 루트에서 `pnpm run check:rust`가 패키지를 빌드하고 Vite로 띄웁니다. 페이지는 패키지의 공개 이름(`@gzupark/matrix-engine-rust`, `./data`)으로만 가져오고, `vite.config.mjs`가 그 이름을 `target/package`로 잇습니다. 보는 사람의 지역 날짜로 엔진을 만들어 canvas에 붙이고, 결과와 3D를 쓸 수 없는 이유를 글로 보입니다. 시작하지 못하면(데이터, 엔진, canvas의 오류) 오류의 이름과 문제를 글로 보입니다. 조작 UI는 아래 "블록 그리기"의 계좌 체크박스, "시점 맞춤과 canvas 크기"의 canvas 고르기, "돌리기, 확대, 시점 초기화"의 시점 초기화 버튼, "필요할 때만 그리기와 자동 회전"의 자동 회전 체크박스입니다. Chrome 158(화면 없음)에서 `attached`가, `--disable-3d-apis`로 3D를 끄면 `3D 를 쓸 수 없음: webgl_unavailable`이 나오는 것을 확인했습니다.
 
 ### 블록 그리기
 
@@ -1036,6 +1039,18 @@ engine.detach();                      // 그리기만 뗌. 엔진은 그대로
 - **페이지의 스크롤과 다투지 않기.** canvas 위의 터치는 돌리기와 확대에 쓰고(`touch-action: none`), canvas 위의 휠은 확대에 쓰며 페이지를 스크롤하지 않습니다(`passive: false`로 받아 `preventDefault`). 페이지는 canvas 밖에서 스크롤합니다. TypeScript 엔진과 같은 결정입니다. Ctrl을 누를 때만 휠로 확대하는 방법도 있으나, 이 화면은 돌려 보는 것이 주된 쓰임이라 택하지 않았습니다. 떼면 리스너를 지우고 `touch-action`을 붙이기 전의 인라인 값으로 되돌립니다. `window`가 없으면(Node) 리스너를 달지 않습니다.
 - **테스트.** `tests/camera.rs`가 돌리기(반 바퀴, 방향, 위아래의 멈춤, 화면의 위, 높이가 없는 canvas), 확대(배율, 두 한도, 숫자가 아닌 배율), 크기와 범위가 바뀔 때의 규칙을 확인합니다. 위아래의 멈춤을 빼면 테스트 둘이 실패하는 것을 보았습니다. 같은 파일이 한도 밖에서의 확대와 축소, 배율 1과 움직임 없는 끌기, 오래 돌린 뒤의 1픽셀 끌기를 확인합니다. `tests/gesture.rs`가 포인터 하나와 둘, 셋째 포인터, 하나를 뗀 뒤, 다시 누른 포인터, 버튼이 눌리지 않은 움직임, 휠의 방향과 단위, 옆으로만 굴린 휠을 확인합니다. `crates/engine/tests/scene.rs`가 `reset_camera`가 `Scene`에 닿는지를, `test/attach.test.mjs`가 `resetCamera`와 붙인 canvas의 리스너, `passive: false`, `touch-action`, 떼면 되돌림을 확인합니다. 리스너를 지우지 않으면 떼기 테스트가 실패하는 것을 보았습니다. 같은 파일이 가짜 WebGL 문맥에 넘어간 시점 행렬과 가짜 포인터 이벤트로, padding이 있는 canvas에서 content box 높이만큼 두 번 끌면 처음 시점으로 돌아옴, 누르면 `preventDefault`, 다른 버튼만 눌린 마우스의 움직임은 그리지 않음을 확인합니다. 버튼의 검사를 빼면 마지막 테스트가 실패하는 것을 보았습니다.
 - **확인 페이지.** 시점 초기화 버튼이 있습니다. Chrome 158(화면 없음)에서 CDP의 입력 이벤트로 보았습니다. 마우스로 끌면 돌고, 휠과 두 손가락 벌리기로 가까워지고, 한 손가락으로 끌면 돌았습니다. 초기화하면 처음 그림과 같은 스크린샷이 되었습니다. 페이지를 길게 만들어 두고 canvas 위에서 휠과 터치를 써도 페이지가 스크롤되지 않았고, canvas 밖의 휠은 페이지를 200픽셀 스크롤했습니다. 페이지를 넓게 만들어 두고 canvas 위에서 옆으로 굴린 휠은 페이지를 가로로 150픽셀 스크롤했습니다. canvas에서 눌러 위의 글로 끌어도 선택된 글이 없었습니다. 실제 터치 화면과 펜에서는 보지 않았습니다.
+
+### 필요할 때만 그리기와 자동 회전
+
+이슈 [#129](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/129)에서 멈춰 있을 때는 다시 그리지 않고, 켜면 큐브가 스스로 돌게 했습니다.
+
+- **그리는 때.** 모델이 바뀔 때(`apply`), 시점이 바뀔 때(끌기, 확대, 초기화), 크기가 바뀔 때 그 자리에서 한 번 그립니다. 프레임 반복(`requestAnimationFrame`)은 자동 회전이 켜진 동안에만 돕니다. 멈춘 큐브는 프레임을 요청하지 않습니다.
+- **자동 회전의 상태.** 엔진의 `EngineState::auto_rotate`이고 처음에는 꺼져 있습니다. `Engine::set_auto_rotate`가 바꾸고 `SceneInput::auto_rotate`로 장면에 넘깁니다. 엔진은 바뀔 때마다 그림 전체를 넘기므로, 붙이기 전에 켠 값도 붙일 때의 첫 `apply`에 들어갑니다. JS에서는 `engine.setAutoRotate(on)`과 `state.autoRotate`입니다.
+- **돌리는 빠르기.** `spin::Spin`이 지난 프레임의 시각을 가지고, 프레임마다 그 사이의 실제 시간에 빠르기를 곱한 각을 줍니다. 30초에 한 바퀴(`TURN_SECONDS`)이고, 오른쪽으로 끄는 쪽으로 돕니다. 그래서 화면의 재생 빈도가 달라도 같은 시간에 같은 각을 돕니다. 시간은 `requestAnimationFrame`이 넘기는 시각이고, 시계 trait 없이 숫자로 받습니다(위 "포트와 DI"의 "프레임 시간"). 켠 뒤 첫 프레임은 돌지 않고, 탭이 숨었다 돌아온 것 같은 긴 간격은 한 프레임에 0.1초(`MAX_FRAME_SECONDS`)까지만 셉니다. 앞선 시각의 프레임은 돌지 않습니다. 한 프레임의 상한 0.1초는 TypeScript 엔진(`spin.ts`)과 같습니다.
+- **카메라.** `Camera::spun(angle)`이 방위각만 돌립니다. 스스로 도는 것은 사용자가 움직인 것이 아니므로 `moved`를 바꾸지 않습니다. 그래서 돌던 큐브도 움직이지 않았으면 크기가 바뀔 때 지금 방향에서 다시 맞습니다. 끌어서 돌리는 중에도 자동 회전은 이어집니다.
+- **프레임 반복.** 장면은 `requestAnimationFrame`이 부를 함수(ticker) 하나를 가집니다. 켜면 프레임을 하나 요청하고, 프레임마다 돌려서 그린 뒤 다음 프레임을 요청합니다. 끄면 요청한 프레임을 `cancelAnimationFrame`으로 취소하고 지난 시각을 지웁니다. 떼면 장면의 `Drop`이 같은 길로 취소한 뒤 ticker를 버립니다. `window`가 없으면(Node) 프레임을 요청하지 않습니다.
+- **테스트.** `tests/spin.rs`가 30, 60, 120, 144 프레임에서 2초가 같은 각임, 30초에 한 바퀴, 첫 프레임, 긴 간격, 멈춘 뒤, 앞선 시각을 확인합니다. `tests/camera.rs`가 `spun`의 방향과 `moved`를, `crates/engine/tests/`가 상태와 장면에 넘기기를, `test/engine.test.mjs`가 JS의 상태, 알림, 잘못된 인자를 확인합니다. `test/attach.test.mjs`는 시각을 테스트가 넘기는 가짜 `requestAnimationFrame`으로 확인합니다. 확인하는 것은 멈춘 큐브가 프레임을 요청하지 않음, 프레임마다 돌아 그림, 붙이기 전에 켠 값, 끄거나 떼면 취소함입니다. 취소를 빼면 마지막 두 테스트가 실패하는 것을 보았습니다.
+- **확인 페이지.** 자동 회전 체크박스가 있습니다. Chrome 158(화면 없음)에서 `requestAnimationFrame`을 세어 보았습니다. 멈춘 동안 1초에 요청이 0번이고 그림이 그대로였습니다. 켜면 1초에 약 64번 요청하며 큐브가 돌았습니다. 끈 뒤 1초에는 요청이 0번이고 그림이 멈췄습니다.
 
 ## 도구
 
