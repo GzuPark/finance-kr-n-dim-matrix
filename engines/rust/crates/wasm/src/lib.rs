@@ -1,7 +1,11 @@
 mod argument;
+#[cfg(feature = "cube")]
+mod engine;
 mod error;
 mod number;
 mod types;
+
+use std::rc::Rc;
 
 use matrix_query::{CellQuery, DatasetText};
 use serde::Serialize;
@@ -16,7 +20,9 @@ const TYPES: &str = include_str!("types.d.ts");
 /// The merged data, made from the text of the data files.
 #[wasm_bindgen]
 pub struct Matrix {
-    inner: matrix_query::Matrix,
+    /// Shared with the engines made from it, so freeing the `Matrix` in JS
+    /// leaves them working.
+    inner: Rc<matrix_query::Matrix>,
 }
 
 #[wasm_bindgen]
@@ -39,7 +45,9 @@ impl Matrix {
                 .collect(),
         });
         match merged {
-            Ok(inner) if numbers.is_empty() => Ok(Matrix { inner }),
+            Ok(inner) if numbers.is_empty() => Ok(Matrix {
+                inner: Rc::new(inner),
+            }),
             Ok(_) => Err(error::data_error(&[], &numbers)),
             Err(error) => Err(error::data_error(error.problems(), &numbers)),
         }
