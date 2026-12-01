@@ -83,8 +83,15 @@ impl Engine {
     /// What the cube shows now. A new object on every read.
     #[wasm_bindgen(getter, unchecked_return_type = "CubeModel")]
     pub fn cube(&self) -> Result<JsValue, JsValue> {
-        let inner = self.inner.borrow();
-        let model = inner.as_ref().ok_or_else(error::disposed)?.model();
+        // Building the JS object runs JS (an inherited setter can), so the
+        // engine is not borrowed while it does.
+        let model = self
+            .inner
+            .borrow()
+            .as_ref()
+            .ok_or_else(error::disposed)?
+            .model()
+            .clone();
         Ok(model.serialize(&serde_wasm_bindgen::Serializer::json_compatible())?)
     }
 

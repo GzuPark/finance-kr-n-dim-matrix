@@ -222,3 +222,22 @@ test('reading the cube of a disposed engine is a QueryError', () => {
 
   assert.deepEqual(thrown(() => engine.cube), disposed);
 });
+
+test('reading the cube survives a setter that calls the engine while the object is built', (context) => {
+  const engine = new Engine(new Matrix(data), { date });
+  let called = false;
+  Object.defineProperty(Object.prototype, 'sliceable', {
+    configurable: true,
+    set() {
+      called = true;
+      engine.setAccounts([taxonomyAccounts[0]]);
+    },
+  });
+  context.after(() => delete Object.prototype.sliceable);
+
+  assert.doesNotThrow(() => engine.cube);
+  delete Object.prototype.sliceable;
+
+  assert.ok(called);
+  assert.deepEqual(engine.state.accounts, [taxonomyAccounts[0]]);
+});
