@@ -234,6 +234,30 @@ impl Camera {
         normalize(cross([0.0, 1.0, 0.0], self.toward()))
     }
 
+    /// Where `point` is on the screen, in half heights of the screen from
+    /// its middle with x right and y up, so both have one unit and x runs
+    /// out to the aspect. With it, how long a cell across the line of sight
+    /// is seen there. `None` for a point not in front of the camera.
+    pub fn seen(&self, point: [f32; 3]) -> Option<([f32; 2], f32)> {
+        let Pose {
+            target, distance, ..
+        } = self.pose;
+        let back = self.toward();
+        let right = self.right();
+        let up = cross(back, right);
+        let eye: [f32; 3] = std::array::from_fn(|i| at(&target, i) + at(&back, i) * distance);
+        let from_eye = sub(point, eye);
+        let depth = -dot(from_eye, back);
+        if depth <= 0.0 || depth.is_nan() {
+            return None;
+        }
+        let scale = 1.0 / (HALF_FOV.tan() * depth);
+        Some((
+            [dot(from_eye, right) * scale, dot(from_eye, up) * scale],
+            scale,
+        ))
+    }
+
     /// The view and projection, column-major as WebGL takes it, on a
     /// canvas of `aspect`, with depth enough for `bounds`.
     pub fn matrix(&self, aspect: f32, bounds: &Bounds) -> [f32; 16] {

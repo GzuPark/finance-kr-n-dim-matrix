@@ -550,3 +550,47 @@ fn a_corner_on_the_line_of_sight_and_the_bars_around_it_stay_inside_the_depth_ra
         }
     }
 }
+
+#[test]
+fn a_point_is_seen_where_the_matrix_draws_it_in_half_heights_of_the_screen() {
+    let (camera, bounds) = started();
+    let camera = camera.dragged([40.0, 25.0], 400.0);
+
+    for aspect in [WIDE, SQUARE, TALL] {
+        let matrix = camera.matrix(aspect, &bounds);
+        for point in corners(&bounds) {
+            let [x, y, _] = screen(matrix, point);
+            let (at, _) = camera.seen(point).expect("in front of the camera");
+            assert!((at[0] - x * aspect).abs() < 1e-4, "{point:?}: {at:?} {x}");
+            assert!((at[1] - y).abs() < 1e-4, "{point:?}: {at:?} {y}");
+        }
+    }
+}
+
+#[test]
+fn a_cell_across_the_line_of_sight_is_seen_as_long_as_the_scale_there_shorter_farther() {
+    let (camera, bounds) = started();
+    let right = camera.right();
+    let across = |point: [f32; 3]| -> [f32; 3] { std::array::from_fn(|i| point[i] + right[i]) };
+    let length = |point: [f32; 3]| {
+        let (from, scale) = camera.seen(point).expect("in front");
+        let (to, _) = camera.seen(across(point)).expect("in front");
+        ((to[0] - from[0]).hypot(to[1] - from[1]), scale)
+    };
+    let (near, near_scale) = length(bounds.high);
+    let (far, far_scale) = length(bounds.low);
+
+    assert!((near - near_scale).abs() < 1e-4, "{near} {near_scale}");
+    assert!((far - far_scale).abs() < 1e-4, "{far} {far_scale}");
+    assert!(far < near, "{far} {near}");
+}
+
+#[test]
+fn a_point_behind_the_camera_is_not_seen() {
+    let (camera, _) = started();
+    let behind = std::array::from_fn(|i| {
+        camera.pose.target[i] + camera.toward()[i] * camera.pose.distance * 2.0
+    });
+
+    assert_eq!(camera.seen(behind), None);
+}
