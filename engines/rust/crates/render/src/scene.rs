@@ -1,33 +1,63 @@
 use matrix_engine::{Scene, SceneInput};
 use wasm_bindgen::JsValue;
-use web_sys::{HtmlCanvasElement, WebGl2RenderingContext};
+use web_sys::HtmlCanvasElement;
 
-use crate::gl;
+use crate::gl::{self, Frame, Instanced};
+use crate::{camera, instances, mesh, palette};
+
+/// The side of a block, in cells, and the radius of its rounded edges.
+const BLOCK: f32 = 0.8;
+const ROUNDING: f32 = 0.1;
+const ROUNDING_STEPS: u16 = 4;
+
+/// The light comes from above, a little right and in front, so the top,
+/// the right and the front of a block each look different from the camera.
+const LIGHT: [f32; 3] = [0.37, 0.86, 0.35];
+const AMBIENT: f32 = 0.45;
 
 /// Why a canvas cannot be drawn on. RUST_ENGINE.md "렌더러" "3D를 쓸 수
 /// 없음".
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unavailable {
-    /// The browser gives no WebGL2 context for the canvas, or a lost one.
+    /// The browser gives no WebGL2 context for the canvas, a lost one, or
+    /// one that cannot make what drawing needs.
     WebGl2,
 }
 
 /// The scene drawn with WebGL2 on one canvas. Dropping it frees what it
 /// drew with; the context stays with the canvas, which the page owns.
 pub struct WebGlScene {
-    gl: WebGl2RenderingContext,
+    blocks: Instanced,
 }
 
 /// The scene of `canvas`, or why there is none. The outer `Err` is what the
 /// canvas's `getContext` threw.
 pub fn attach(canvas: &HtmlCanvasElement) -> Result<Result<WebGlScene, Unavailable>, JsValue> {
+    let mesh = mesh::rounded_box(BLOCK, ROUNDING, ROUNDING_STEPS);
     Ok(gl::context(canvas)?
-        .map(|gl| WebGlScene { gl })
+        .and_then(|gl| Instanced::new(gl, &mesh))
+        .map(|blocks| WebGlScene { blocks })
         .ok_or(Unavailable::WebGl2))
 }
 
 impl Scene for WebGlScene {
-    fn apply(&mut self, _input: SceneInput<'_>) {
-        gl::clear(&self.gl);
+    fn apply(&mut self, input: SceneInput<'_>) {
+        let blocks = instances::blocks(
+            input
+                .model
+                .cells()
+                .iter()
+                .map(|cell| (cell.at(), cell.look())),
+        );
+        let instances: Vec<f32> = blocks
+            .iter()
+            .flat_map(|block| block.at.into_iter().chain(palette::color(block.tone)))
+            .collect();
+        self.blocks.draw(&Frame {
+            view_projection: camera::fixed(self.blocks.aspect(), &blocks),
+            light: LIGHT,
+            ambient: AMBIENT,
+            instances: &instances,
+        });
     }
 }

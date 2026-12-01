@@ -1,23 +1,231 @@
 use wasm_bindgen::{JsCast, JsValue};
-use web_sys::{HtmlCanvasElement, WebGl2RenderingContext};
+use web_sys::{
+    HtmlCanvasElement, WebGl2RenderingContext as Gl, WebGlBuffer, WebGlProgram, WebGlShader,
+    WebGlUniformLocation, WebGlVertexArrayObject,
+};
+
+use crate::mesh::Mesh;
 
 /// The WebGL2 context of `canvas`, or `None` when the browser gives none or
 /// gives one already lost. What `getContext` throws comes back as `Err`, for
 /// the caller to see as it is. `getContext("webgl2")` gives a WebGL2 context
 /// or `null`, so the context is not checked with `instanceof`, which fails for
 /// a canvas of another realm such as an iframe.
-pub(crate) fn context(
-    canvas: &HtmlCanvasElement,
-) -> Result<Option<WebGl2RenderingContext>, JsValue> {
+pub(crate) fn context(canvas: &HtmlCanvasElement) -> Result<Option<Gl>, JsValue> {
     let Some(context) = canvas.get_context("webgl2")? else {
         return Ok(None);
     };
-    let gl: WebGl2RenderingContext = context.unchecked_into();
+    let gl: Gl = context.unchecked_into();
     Ok((!gl.is_context_lost()).then_some(gl))
 }
 
-/// Clears the canvas to transparent, so the page behind it shows through.
-pub(crate) fn clear(gl: &WebGl2RenderingContext) {
-    gl.clear_color(0.0, 0.0, 0.0, 0.0);
-    gl.clear(WebGl2RenderingContext::COLOR_BUFFER_BIT | WebGl2RenderingContext::DEPTH_BUFFER_BIT);
+const VERTEX: &str = r"#version 300 es
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+layout(location = 2) in vec3 offset;
+layout(location = 3) in vec3 color;
+uniform mat4 view_projection;
+out vec3 v_normal;
+out vec3 v_color;
+void main() {
+  v_normal = normal;
+  v_color = color;
+  gl_Position = view_projection * vec4(position + offset, 1.0);
+}
+";
+
+const FRAGMENT: &str = r"#version 300 es
+precision mediump float;
+in vec3 v_normal;
+in vec3 v_color;
+uniform vec3 light;
+uniform float ambient;
+out vec4 out_color;
+void main() {
+  float diffuse = max(dot(normalize(v_normal), light), 0.0);
+  out_color = vec4(v_color * (ambient + (1.0 - ambient) * diffuse), 1.0);
+}
+";
+
+/// What `apply` hands to WebGL2 for one frame.
+pub(crate) struct Frame<'a> {
+    pub view_projection: [f32; 16],
+    /// The unit direction towards the light.
+    pub light: [f32; 3],
+    /// How bright a face turned away from the light still is, in `0..=1`.
+    pub ambient: f32,
+    /// Per block, its centre then its colour: six floats.
+    pub instances: &'a [f32],
+}
+
+/// One mesh drawn once per instance, with what WebGL2 holds for it.
+/// Dropping it frees those.
+pub(crate) struct Instanced {
+    gl: Gl,
+    program: WebGlProgram,
+    vertex_array: WebGlVertexArrayObject,
+    buffers: [WebGlBuffer; 3],
+    index_count: i32,
+    view_projection: Option<WebGlUniformLocation>,
+    light: Option<WebGlUniformLocation>,
+    ambient: Option<WebGlUniformLocation>,
+}
+
+impl Instanced {
+    /// The program and buffers to draw `mesh`, or `None` when the context
+    /// cannot make them, as when it is lost.
+    pub(crate) fn new(gl: Gl, mesh: &Mesh) -> Option<Instanced> {
+        let program = program(&gl)?;
+        let vertex_array = gl.create_vertex_array()?;
+        gl.bind_vertex_array(Some(&vertex_array));
+
+        let vertices = gl.create_buffer()?;
+        gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&vertices));
+        let interleaved: Vec<f32> = mesh
+            .positions
+            .iter()
+            .zip(&mesh.normals)
+            .flat_map(|(position, normal)| position.iter().chain(normal).copied())
+            .collect();
+        gl.buffer_data_with_u8_array(Gl::ARRAY_BUFFER, &bytes(&interleaved), Gl::STATIC_DRAW);
+        attribute(&gl, 0, 6, 0, 0);
+        attribute(&gl, 1, 6, 3, 0);
+
+        let instances = gl.create_buffer()?;
+        gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&instances));
+        attribute(&gl, 2, 6, 0, 1);
+        attribute(&gl, 3, 6, 3, 1);
+
+        let indices = gl.create_buffer()?;
+        gl.bind_buffer(Gl::ELEMENT_ARRAY_BUFFER, Some(&indices));
+        let index_bytes: Vec<u8> = mesh.indices.iter().flat_map(|i| i.to_le_bytes()).collect();
+        gl.buffer_data_with_u8_array(Gl::ELEMENT_ARRAY_BUFFER, &index_bytes, Gl::STATIC_DRAW);
+        gl.bind_vertex_array(None);
+
+        Some(Instanced {
+            view_projection: gl.get_uniform_location(&program, "view_projection"),
+            light: gl.get_uniform_location(&program, "light"),
+            ambient: gl.get_uniform_location(&program, "ambient"),
+            index_count: i32::try_from(mesh.indices.len()).ok()?,
+            buffers: [vertices, instances, indices],
+            vertex_array,
+            program,
+            gl,
+        })
+    }
+
+    /// The canvas's width over its height.
+    pub(crate) fn aspect(&self) -> f32 {
+        let height = self.gl.drawing_buffer_height().max(1);
+        self.gl.drawing_buffer_width() as f32 / height as f32
+    }
+
+    /// Clears the canvas to transparent, so the page behind it shows
+    /// through, and draws every instance of `frame` in one call.
+    pub(crate) fn draw(&self, frame: &Frame<'_>) {
+        let gl = &self.gl;
+        gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
+        gl.clear_color(0.0, 0.0, 0.0, 0.0);
+        gl.clear(Gl::COLOR_BUFFER_BIT | Gl::DEPTH_BUFFER_BIT);
+        let Ok(count) = i32::try_from(frame.instances.len() / 6) else {
+            return;
+        };
+        if count == 0 {
+            return;
+        }
+        gl.enable(Gl::DEPTH_TEST);
+        gl.enable(Gl::CULL_FACE);
+        gl.use_program(Some(&self.program));
+        gl.uniform_matrix4fv_with_f32_array(
+            self.view_projection.as_ref(),
+            false,
+            &frame.view_projection,
+        );
+        gl.uniform3fv_with_f32_array(self.light.as_ref(), &frame.light);
+        gl.uniform1f(self.ambient.as_ref(), frame.ambient);
+        gl.bind_vertex_array(Some(&self.vertex_array));
+        let [_, instances, _] = &self.buffers;
+        gl.bind_buffer(Gl::ARRAY_BUFFER, Some(instances));
+        gl.buffer_data_with_u8_array(Gl::ARRAY_BUFFER, &bytes(frame.instances), Gl::DYNAMIC_DRAW);
+        gl.draw_elements_instanced_with_i32(
+            Gl::TRIANGLES,
+            self.index_count,
+            Gl::UNSIGNED_INT,
+            0,
+            count,
+        );
+        gl.bind_vertex_array(None);
+    }
+}
+
+impl Drop for Instanced {
+    fn drop(&mut self) {
+        for buffer in &self.buffers {
+            self.gl.delete_buffer(Some(buffer));
+        }
+        self.gl.delete_vertex_array(Some(&self.vertex_array));
+        self.gl.delete_program(Some(&self.program));
+    }
+}
+
+/// A float attribute of three at `location`, `offset` floats into each
+/// record of `stride` floats, read per vertex (`divisor` 0) or per instance
+/// (1).
+fn attribute(gl: &Gl, location: u32, stride: i32, offset: i32, divisor: u32) {
+    const FLOAT: i32 = 4;
+    gl.enable_vertex_attrib_array(location);
+    gl.vertex_attrib_pointer_with_i32(
+        location,
+        3,
+        Gl::FLOAT,
+        false,
+        stride * FLOAT,
+        offset * FLOAT,
+    );
+    gl.vertex_attrib_divisor(location, divisor);
+}
+
+/// The bytes WebGL2 reads `values` from. Wasm is little-endian.
+fn bytes(values: &[f32]) -> Vec<u8> {
+    values
+        .iter()
+        .flat_map(|value| value.to_le_bytes())
+        .collect()
+}
+
+fn program(gl: &Gl) -> Option<WebGlProgram> {
+    let vertex = shader(gl, Gl::VERTEX_SHADER, VERTEX)?;
+    let fragment = shader(gl, Gl::FRAGMENT_SHADER, FRAGMENT)?;
+    let program = gl.create_program()?;
+    gl.attach_shader(&program, &vertex);
+    gl.attach_shader(&program, &fragment);
+    gl.link_program(&program);
+    gl.delete_shader(Some(&vertex));
+    gl.delete_shader(Some(&fragment));
+    if gl
+        .get_program_parameter(&program, Gl::LINK_STATUS)
+        .as_bool()
+        .unwrap_or(false)
+    {
+        Some(program)
+    } else {
+        gl.delete_program(Some(&program));
+        None
+    }
+}
+
+fn shader(gl: &Gl, kind: u32, source: &str) -> Option<WebGlShader> {
+    let shader = gl.create_shader(kind)?;
+    gl.shader_source(&shader, source);
+    gl.compile_shader(&shader);
+    if gl
+        .get_shader_parameter(&shader, Gl::COMPILE_STATUS)
+        .as_bool()
+        .unwrap_or(false)
+    {
+        Some(shader)
+    } else {
+        gl.delete_shader(Some(&shader));
+        None
+    }
 }
