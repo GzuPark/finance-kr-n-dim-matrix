@@ -191,3 +191,108 @@ fn the_fitted_bounds_of_nothing_are_one_cell_at_the_origin() {
 fn no_blocks_have_no_bounds() {
     assert_eq!(Bounds::around(&[]), None);
 }
+
+fn started() -> (Camera, Bounds) {
+    let [bounds, ..] = boxes();
+    (Camera::start(SQUARE, &bounds), bounds)
+}
+
+/// The smallest turn from `from` to `to`, in radians.
+fn turn(from: f32, to: f32) -> f32 {
+    let tau = std::f32::consts::TAU;
+    (to - from + std::f32::consts::PI).rem_euclid(tau) - std::f32::consts::PI
+}
+
+#[test]
+fn dragging_across_the_canvas_height_turns_the_camera_half_a_turn_around_the_cube() {
+    let (camera, _) = started();
+
+    let dragged = camera.dragged([400.0, 0.0], 400.0);
+
+    assert!(
+        (turn(camera.pose.azimuth, dragged.pose.azimuth).abs() - std::f32::consts::PI).abs() < 1e-4
+    );
+    assert_eq!(dragged.pose.target, camera.pose.target);
+    assert_eq!(dragged.pose.distance, camera.pose.distance);
+}
+
+#[test]
+fn dragging_right_turns_the_camera_left_so_the_cube_turns_right() {
+    let (camera, _) = started();
+
+    let dragged = camera.dragged([40.0, 0.0], 400.0);
+
+    assert!(turn(camera.pose.azimuth, dragged.pose.azimuth) < 0.0);
+}
+
+#[test]
+fn dragging_down_lifts_the_camera_to_look_down_on_the_cube() {
+    let (camera, _) = started();
+
+    let dragged = camera.dragged([0.0, 40.0], 400.0);
+
+    assert!(dragged.pose.polar < camera.pose.polar);
+}
+
+#[test]
+fn dragging_far_down_stops_just_short_of_looking_straight_down() {
+    let (camera, _) = started();
+
+    let once = camera.dragged([0.0, 10_000.0], 400.0);
+    let again = once.dragged([0.0, 10_000.0], 400.0);
+
+    assert!(
+        once.pose.polar > 0.0 && once.pose.polar < 0.1,
+        "{}",
+        once.pose.polar
+    );
+    assert_eq!(again.pose, once.pose);
+}
+
+#[test]
+fn dragging_far_up_stops_just_short_of_looking_straight_up() {
+    let (camera, _) = started();
+    let pi = std::f32::consts::PI;
+
+    let once = camera.dragged([0.0, -10_000.0], 400.0);
+    let again = once.dragged([0.0, -10_000.0], 400.0);
+
+    assert!(
+        once.pose.polar < pi && once.pose.polar > pi - 0.1,
+        "{}",
+        once.pose.polar
+    );
+    assert_eq!(again.pose, once.pose);
+}
+
+#[test]
+fn up_in_the_cube_stays_up_on_the_screen_at_the_end_of_a_drag() {
+    let (camera, bounds) = started();
+    for dy in [-10_000.0, 10_000.0] {
+        let matrix = camera.dragged([0.0, dy], 400.0).matrix(SQUARE, &bounds);
+        let target = camera.pose.target;
+        let above = [target[0], target[1] + 1.0, target[2]];
+
+        let [_, high, _] = screen(matrix, above);
+        let [_, middle, _] = screen(matrix, target);
+
+        assert!(high > middle, "dragged {dy}: {high} {middle}");
+    }
+}
+
+#[test]
+fn a_drag_moves_the_camera() {
+    let (camera, _) = started();
+
+    assert!(!camera.moved);
+    assert!(camera.dragged([1.0, 0.0], 400.0).moved);
+}
+
+#[test]
+fn a_drag_on_a_canvas_without_height_turns_nothing() {
+    let (camera, _) = started();
+
+    let dragged = camera.dragged([40.0, 40.0], 0.0);
+
+    assert_eq!(dragged.pose, camera.pose);
+}
