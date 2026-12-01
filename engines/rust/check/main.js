@@ -55,6 +55,8 @@ function showViews(engine, matrix) {
   const slice = document.querySelector('#slice');
   const viewing = document.querySelector('#viewing');
   const pull = document.querySelector('#pull');
+  const face = document.querySelector('#face');
+  const lock = document.querySelector('#lock');
   const names = { account: matrix.taxonomy.accounts, product: matrix.taxonomy.products, metric: matrix.taxonomy.metrics };
   const nameOf = (on, id) => names[on].find((member) => member.id === id)?.name ?? id;
   const modes = { full: '전체', slice: '단면', front: '정면' };
@@ -65,6 +67,7 @@ function showViews(engine, matrix) {
     );
     if ([...slice.options].some((option) => option.value === chosen)) slice.value = chosen;
     pull.disabled = slice.options.length === 0;
+    face.disabled = pull.disabled;
   };
   /** The view shown last, so a change that keeps the view leaves the label, and an error in it, alone. */
   let shown;
@@ -83,7 +86,10 @@ function showViews(engine, matrix) {
   };
   axis.addEventListener('change', fill);
   pull.addEventListener('click', tried(() => engine.setView({ mode: 'slice', axis: axis.value, id: slice.value })));
+  face.addEventListener('click', tried(() => engine.setView({ mode: 'front', axis: axis.value, id: slice.value })));
   document.querySelector('#back').addEventListener('click', tried(() => engine.back()));
+  lock.checked = engine.state.frontLocked;
+  lock.addEventListener('change', () => engine.setFrontLocked(lock.checked));
   engine.subscribe((state) => {
     fill();
     show(state);
