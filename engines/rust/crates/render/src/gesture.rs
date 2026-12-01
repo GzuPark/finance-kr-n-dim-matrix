@@ -33,6 +33,11 @@ impl Gesture {
         }
     }
 
+    /// Whether a pointer is down on the canvas.
+    pub fn holding(&self) -> bool {
+        !self.pointers.is_empty()
+    }
+
     /// Pointer `id` goes up or is cancelled. The other pointer, if any,
     /// carries on from where it is.
     pub fn released(&mut self, id: i32) {

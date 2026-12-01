@@ -361,15 +361,20 @@ impl Drawing {
     }
 
     /// A frame of turning by itself, at `now` milliseconds: turns by the
-    /// time since the last frame, draws, and asks for the next.
+    /// time since the last frame, draws, and asks for the next. A cube held
+    /// by a pointer rests.
     fn ticked(&mut self, now: f64) {
         self.frame = None;
         if !self.spinning {
             return;
         }
+        // The time runs on while a pointer holds the cube, so letting go
+        // does not make up for it at once.
         let angle = self.spin.frame(now);
-        self.camera = self.camera.spun(angle);
-        self.draw();
+        if !self.gesture.holding() {
+            self.camera = self.camera.spun(angle);
+            self.draw();
+        }
         self.ask_for_frame();
     }
 
