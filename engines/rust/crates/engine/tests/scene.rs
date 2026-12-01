@@ -46,11 +46,31 @@ fn a_change_draws_the_new_cube() {
 }
 
 #[test]
-fn an_unchanged_or_failed_change_draws_nothing() {
+fn an_unchanged_change_draws_nothing() {
     let (mut engine, pictures) = attached().unwrap();
 
     engine.set_accounts(&["general", "pension"]).unwrap();
+
+    assert_eq!(pictures.borrow().len(), 1);
+}
+
+#[test]
+fn a_failed_change_draws_nothing() {
+    let (mut engine, pictures) = attached().unwrap();
+
     assert!(engine.set_accounts(&["nowhere"]).is_err());
 
     assert_eq!(pictures.borrow().len(), 1);
+}
+
+#[test]
+fn a_scene_attached_later_takes_over_the_drawing() {
+    let (mut engine, first) = attached().unwrap();
+    let second = Rc::new(RefCell::new(Vec::new()));
+
+    engine.attach(Box::new(Recorder(Rc::clone(&second))));
+    engine.set_accounts(&["isa"]).unwrap();
+
+    assert_eq!(first.borrow().len(), 1);
+    assert_eq!(*second.borrow(), [vec!["general", "pension"], vec!["isa"]]);
 }
