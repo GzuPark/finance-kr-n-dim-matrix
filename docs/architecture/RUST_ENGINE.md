@@ -821,7 +821,7 @@ engine.dispose();
 | `engine.back()` | 정면은 같은 단면으로, 단면은 전체로 되돌림. 전체에서는 아무 일도 없음 | 없앤 뒤 `disposed` |
 | `engine.slice(options?)` | 지금 단면의 값(`Slice`). 전체 보기에서는 `undefined`. `options.situation`으로 상황을 고름 | `options`가 객체가 아니면 `invalid_argument`(`key`가 `options`, `expected`가 `object`), 고를 수 없는 상황이면 `invalid_argument`(`expected`가 `SelectableSituation`). 없앤 뒤 `disposed` |
 | `engine.subscribe(listener)` | 바뀔 때마다 새 상태로 `listener`를 부름. 멈추는 함수를 돌려줌 | 함수가 아니면 `QueryError` |
-| `engine.attach(canvas)` | canvas에 붙여 그림(#125). 앞에 붙인 것을 먼저 뗌. `AttachResult`(`{ ok: true }` 또는 `{ ok: false, reason: 'webgl_unavailable' }`)를 돌려줌 | `getContext` 함수가 없는 값이면 `invalid_argument`(`key`가 `canvas`, `expected`가 `HTMLCanvasElement`). 없앤 뒤 `disposed`. 3D를 쓸 수 없는 것은 던지지 않음 |
+| `engine.attach(canvas, appearance?)` | canvas에 붙여 그림(#125). 앞에 붙인 것을 먼저 뗌. `appearance`는 `{ theme?, background? }`이고 기본은 어두운 테마와 투명 배경(#130). `AttachResult`(`{ ok: true }` 또는 `{ ok: false, reason: 'webgl_unavailable' }`)를 돌려줌 | `getContext` 함수가 없는 값이면 `invalid_argument`(`key`가 `canvas`, `expected`가 `HTMLCanvasElement`). `appearance`가 객체도 `null`도 `undefined`도 아니면 `key`가 `appearance`, `expected`가 `object`. 고를 수 없는 테마나 배경이면 `key`가 `theme`이나 `background`, `expected`가 `Theme`이나 `Background`. 잘못된 입력이면 앞에 붙인 것을 떼지 않음. 없앤 뒤 `disposed`. 3D를 쓸 수 없는 것은 던지지 않음 |
 | `engine.detach()` | 그리기를 떼어 그리기에 쓴 자원을 풂. 엔진은 그대로 쓸 수 있음. 여러 번 불러도 같음(#125) | 없앤 뒤 `disposed` |
 | `engine.setAutoRotate(on)` | 큐브가 스스로 돌게 하거나 멈춤(#129). 바뀌면 듣는 쪽에 알림. 붙이기 전에 정해도 붙일 때 적용됨 | 불리언이 아니면 `invalid_argument`(`key`가 `on`, `expected`가 `boolean`). 없앤 뒤 `disposed` |
 | `engine.resetCamera()` | 붙인 canvas의 시점을 처음으로 되돌림(#128). 붙이지 않았거나 3D를 쓸 수 없으면 아무 일도 없음. 상태가 바뀌지 않으므로 알리지 않음 | 없앤 뒤 `disposed` |
@@ -948,6 +948,7 @@ engine.dispose();
 | `pick` | 광선과 칸의 상자의 교차 | 계산만 |
 | `fit` | 글자를 칸과 자리에 맞추기 | 계산만 |
 | `palette` | 색의 값과 테마 | 계산만 |
+| `appearance` | 테마와 배경의 값과 그 이름 | 계산만 |
 | `light` | 방향광과 주변광, 면의 밝기 | 계산만 |
 | `canvas` | CSS 크기와 픽셀 비율에서 그리는 버퍼의 크기 | 계산만 |
 | `gesture` | 포인터를 돌리기와 두 손가락 확대로, 휠을 확대 배율로 바꿈 | 계산만 |
@@ -960,7 +961,7 @@ engine.dispose();
 ### 색의 값
 
 - 색의 값은 `src/palette.rs` 한 곳에 둡니다. 화면 모델은 색의 이름(`Tone`)만 가지고(위 "큐브의 화면 모델"), 이름에서 값으로 바꾸는 일은 렌더러만 합니다.
-- DISPLAY.md의 뜻을 따릅니다. 상태마다 색이 하나이고, 색각 차이가 있어도 구분되는 색에서 고릅니다. TypeScript 엔진의 값을 가져오지 않고 이 엔진에서 따로 고릅니다. 테마에 따라 달라지는 값은 #130에서 더합니다.
+- DISPLAY.md의 뜻을 따릅니다. 상태마다 색이 하나이고, 색각 차이가 있어도 구분되는 색에서 고릅니다. TypeScript 엔진의 값을 가져오지 않고 이 엔진에서 따로 고릅니다. 테마에 따라 달라지는 값(채운 배경의 색, 글자와 선의 색)은 아래 "테마와 배경"에 있습니다. 블록의 색은 테마에 따라 바뀌지 않습니다.
 - 값은 #126에서 골랐습니다. 색각 차이를 위해 만든 Okabe-Ito 색 여덟 가운데 어두운 배경에서 보이지 않는 검정을 뺀 일곱에서, 색의 이름 다섯에 줄 다섯을 골랐습니다. 다섯을 고르는 모든 조합(21가지)에서 보통의 색각과 제1, 제2, 제3 색맹(Machado 외 2009, 정도 1.0)으로 바꾼 색끼리의 OKLab 거리를 재어, 가장 가까운 두 색의 거리가 가장 큰 조합을 골랐습니다. 주황, 하늘색, 노랑, 파랑, 주홍이고 가장 가까운 거리는 0.131입니다. 다음으로 좋은 조합(파랑 대신 청록)은 0.110이었습니다. 처음에 고른 조합(하늘색, 청록, 주황, 분홍, 노랑)은 제1 색맹에서 청록과 분홍이 0.096까지 가까워져 아래 테스트에 걸렸습니다.
 - 이름마다의 색: 값 있음은 하늘색, 비과세는 노랑, 과세이연은 주황, 거래 가능은 파랑, 정부안은 주홍입니다. 가장 흔한 값 있음에 차분한 색을, 아직 정해지지 않은 정부안에 눈에 띄는 색을 주었습니다.
 - `tests/palette.rs`가 색의 이름마다 sRGB 범위 안의 값이 있음과, 위 네 가지 색각에서 모든 두 색의 OKLab 거리가 0.1 이상임을 확인합니다. 색의 이름을 빠짐없이 다루는 것은 `palette::color`의 `match`가 지킵니다. 이름이 늘면 컴파일되지 않고, 테스트의 이름 목록도 같은 `match`로 막혀 있어 함께 고쳐야 합니다.
@@ -991,7 +992,7 @@ engine.detach();                      // 그리기만 뗌. 엔진은 그대로
 - 계산만 하는 모듈이 브라우저를 부르지 않는다는 규칙은 #126에서 구조 검사로 옮겼습니다. 아래 "검사"입니다.
 - 테스트: `crates/engine/tests/scene.rs`가 떼면 그리지 않고 `Scene`이 버려지는 것을, `test/attach.test.mjs`가 `getContext`가 `null`인 가짜 canvas로 `webgl_unavailable`, 붙이지 못한 엔진의 나머지, 잘못된 canvas, `detach`를 확인합니다. 성공하는 길은 브라우저에서만 돌므로 확인 페이지로 봅니다.
 
-확인 페이지는 `engines/rust/check/`입니다. 저장소 루트에서 `pnpm run check:rust`가 패키지를 빌드하고 Vite로 띄웁니다. 페이지는 패키지의 공개 이름(`@gzupark/matrix-engine-rust`, `./data`)으로만 가져오고, `vite.config.mjs`가 그 이름을 `target/package`로 잇습니다. 보는 사람의 지역 날짜로 엔진을 만들어 canvas에 붙이고, 결과와 3D를 쓸 수 없는 이유를 글로 보입니다. 시작하지 못하면(데이터, 엔진, canvas의 오류) 오류의 이름과 문제를 글로 보입니다. 조작 UI는 아래 "블록 그리기"의 계좌 체크박스, "시점 맞춤과 canvas 크기"의 canvas 고르기, "돌리기, 확대, 시점 초기화"의 시점 초기화 버튼, "필요할 때만 그리기와 자동 회전"의 자동 회전 체크박스입니다. Chrome 158(화면 없음)에서 `attached`가, `--disable-3d-apis`로 3D를 끄면 `3D 를 쓸 수 없음: webgl_unavailable`이 나오는 것을 확인했습니다.
+확인 페이지는 `engines/rust/check/`입니다. 저장소 루트에서 `pnpm run check:rust`가 패키지를 빌드하고 Vite로 띄웁니다. 페이지는 패키지의 공개 이름(`@gzupark/matrix-engine-rust`, `./data`)으로만 가져오고, `vite.config.mjs`가 그 이름을 `target/package`로 잇습니다. 보는 사람의 지역 날짜로 엔진을 만들어 canvas에 붙이고, 결과와 3D를 쓸 수 없는 이유를 글로 보입니다. 시작하지 못하면(데이터, 엔진, canvas의 오류) 오류의 이름과 문제를 글로 보입니다. 조작 UI는 아래 "블록 그리기"의 계좌 체크박스, "시점 맞춤과 canvas 크기"의 canvas 고르기, "돌리기, 확대, 시점 초기화"의 시점 초기화 버튼, "필요할 때만 그리기와 자동 회전"의 자동 회전 체크박스, "테마와 배경"의 테마와 배경 고르기입니다. Chrome 158(화면 없음)에서 `attached`가, `--disable-3d-apis`로 3D를 끄면 `3D 를 쓸 수 없음: webgl_unavailable`이 나오는 것을 확인했습니다.
 
 ### 블록 그리기
 
@@ -1054,6 +1055,24 @@ engine.detach();                      // 그리기만 뗌. 엔진은 그대로
 - **프레임 반복.** 장면은 `requestAnimationFrame`이 부를 함수(ticker) 하나를 가집니다. 켜면 프레임을 하나 요청하고, 프레임마다 돌려서 그린 뒤 다음 프레임을 요청합니다. 끄면 요청한 프레임을 `cancelAnimationFrame`으로 취소하고 지난 시각을 지웁니다. 떼면 장면의 `Drop`이 같은 길로 취소한 뒤 ticker를 버립니다. `window`가 없으면(Node) 프레임을 요청하지 않습니다.
 - **테스트.** `tests/spin.rs`가 30, 60, 120, 144 프레임에서 2초가 같은 각임, 30초에 한 바퀴, 첫 프레임, 긴 간격, 멈춘 뒤, 앞선 시각을 확인합니다. `tests/camera.rs`가 `spun`의 방향과 `moved`를, `crates/engine/tests/`가 상태와 장면에 넘기기를, `test/engine.test.mjs`가 JS의 상태, 알림, 잘못된 인자를 확인합니다. `test/attach.test.mjs`는 시각을 테스트가 넘기는 가짜 `requestAnimationFrame`으로 확인합니다. 확인하는 것은 멈춘 큐브가 프레임을 요청하지 않음, 프레임마다 돌아 그림, 붙이기 전에 켠 값, 끄거나 떼면 취소함, 정면에서 돌지 않고 나오면 다시 돎, 포인터가 누르는 동안 멈춤, 크기 0인 canvas에서 프레임을 멈추고 크기를 얻으면 다시 요청함입니다. 취소를 빼면 끄기와 떼기의 두 테스트가 실패하는 것을 보았습니다. `tests/gesture.rs`가 `holding`을 확인합니다.
 - **확인 페이지.** 자동 회전 체크박스가 있습니다. Chrome 158(화면 없음)에서 `requestAnimationFrame`을 세어 보았습니다. 멈춘 동안 1초에 요청이 0번이고 그림이 그대로였습니다. 켜면 1초에 약 64번 요청하며 큐브가 돌았습니다. 끈 뒤 1초에는 요청이 0번이고 그림이 멈췄습니다. 자동 회전 중에 마우스를 누르고 있으면 그림이 그대로였고 떼면 다시 돌았습니다. `?canvas=hidden`에서 숨긴 동안 켜면 요청이 0번이었고, 보인 뒤 0.5초에 31번 요청하며 돌았습니다. 정면 보기는 확인 페이지에 고르는 UI가 없어 JS 테스트로만 확인합니다.
+
+### 테마와 배경
+
+이슈 [#130](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/130)에서 밖의 페이지에 넣었을 때 그 페이지의 배경에 맞출 수 있게 했습니다. 규칙은 DISPLAY.md "칸의 모양과 색"의 색의 값 항목입니다.
+
+```js
+engine.attach(canvas);                                          // 어두운 테마, 투명 배경
+engine.attach(canvas, { theme: 'light', background: 'filled' });
+```
+
+- **값.** `appearance::Appearance`가 `Theme`(`Dark`, `Light`)과 `Background`(`Transparent`, `Filled`)를 가집니다. 기본은 어두운 테마와 투명 배경이고, TypeScript 엔진과 같습니다. JS의 이름(`'dark'`, `'light'`, `'transparent'`, `'filled'`)은 `Theme::parse`, `Background::parse`가 읽습니다. 모습은 엔진의 상태가 아니라 붙일 때의 선택이므로 `EngineState`에 없고, 바꾸려면 다시 붙입니다.
+- **배경.** 투명이면 canvas를 투명하게 지워 뒤의 페이지가 비칩니다. 채움이면 테마의 배경색(`palette::backdrop`)으로 불투명하게 지웁니다. 지울 색은 `palette::clear`가 정합니다. 임의의 색은 받지 않습니다. 다른 색이 필요하면 투명으로 두고 canvas 뒤에 색을 깔면 됩니다.
+- **글자와 선의 색.** 테마마다 `palette::ink`입니다. 틀과 막대(#131, #132), 정면의 글자(#136)가 이 색을 씁니다. 지금은 쓰는 곳이 없습니다.
+- **고른 색.** 어두운 테마는 배경 `#161B22`, 글자 `#E6EDF3`, 밝은 테마는 배경 `#F6F8FA`, 글자 `#1F2328`입니다. 글자가 같은 테마의 배경에서 WCAG 대비 7 이상이 되도록 골랐고, `tests/palette.rs`가 지킵니다. 투명 배경일 때는 페이지의 배경이 테마와 밝기가 같아야 글자가 읽힙니다.
+- **TypeScript 타입.** `Theme`, `Background`는 `matrix-render`의 열거형에서 `ts` feature로 만들고, `Appearance`(키가 모두 선택)는 `matrix-wasm`이 선언합니다. 그래서 이름의 원본은 `appearance.rs` 한 곳입니다.
+- **잘못된 입력.** `appearance`가 객체가 아니면(`null`, `undefined`는 기본값) `invalid_argument`(`key`가 `appearance`)이고, 고를 수 없는 테마나 배경은 `key`가 `theme`, `background`입니다. 둘 다 틀리면 문제가 둘입니다. 검사는 앞에 붙인 장면을 떼기 전에 하므로, 잘못된 입력은 아무것도 바꾸지 않습니다.
+- **테스트.** `tests/appearance.rs`가 기본값과 이름 읽기, 고를 수 없는 이름을, `tests/palette.rs`가 글자와 배경의 대비와 두 배경의 밝기를 확인합니다. `test/attach.test.mjs`는 가짜 문맥이 받은 `clearColor`로 확인합니다. 확인하는 것은 모습 없이 붙이면 투명, 투명 배경은 두 테마에서 투명, 채운 배경은 테마의 불투명한 색이고 어두운 쪽이 더 어두움, 잘못된 입력의 문제, 잘못된 입력이면 앞의 canvas가 그대로임입니다. `test/types.test.mjs`가 선언을 확인합니다.
+- **확인 페이지.** 테마와 배경을 고르는 선택 상자가 있고, 바꾸면 그 모습으로 다시 붙입니다. 페이지의 배경색과 글자색이 고른 테마를 따르므로 투명 배경에서는 테마에 맞는 페이지 색이 비칩니다. Chrome 158(화면 없음)에서 네 조합을 찍어 보았습니다. 투명이면 페이지 색이, 채움이면 테마의 배경색이 블록 뒤에 보였습니다. 블록의 색은 두 테마에서 같고, 밝은 배경에서도 블록의 면이 구분되어 보였습니다(눈으로 본 판단).
 
 ## 도구
 
