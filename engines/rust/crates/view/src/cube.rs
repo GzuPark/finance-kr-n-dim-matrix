@@ -1,10 +1,11 @@
 use std::collections::HashMap;
 
-use matrix_query::{CellResult, GridQuery, Matrix, RuledMetricsQuery};
+use matrix_query::{CellResult, GridQuery, GridSlice, Matrix, RuledMetricsQuery};
 
 use crate::cell_value::{CellValue, Kind, value_of};
 use crate::item::ShownState;
-use crate::slice::{Axis, Shape, SliceError};
+use crate::slice::{Axis, Shape, SliceError, SliceQuery, slice as slice_values};
+use crate::table::MarkedCell;
 
 /// The grid the cube shows: the date, the accounts put in, what part of the
 /// cube is looked at, and whether pending rules count.
@@ -178,6 +179,7 @@ pub struct CubeCell {
     at: [i32; 3],
     look: Look,
     dimmed: bool,
+    label: Option<MarkedCell>,
 }
 
 /// What a cell is drawn as. An empty cell draws nothing, so it has no tone.
@@ -276,6 +278,12 @@ impl CubeCell {
     pub fn dimmed(&self) -> bool {
         self.dimmed
     }
+
+    /// In a front view, what the 2D table of the slice shows in this cell,
+    /// with its footnote numbers. `None` where that is blank.
+    pub fn label(&self) -> Option<&MarkedCell> {
+        self.label.as_ref()
+    }
 }
 
 /// The cube: every account put in by every product by every metric some rule
@@ -336,6 +344,7 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
             at,
             look: Look::of(&value),
             dimmed: false,
+            label: None,
         }
     };
     let mut cells = Vec::with_capacity(accounts.len() * products.len() * metrics.len());
@@ -384,6 +393,7 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
     if let CubeView::Front(slice) = query.view {
         cells.retain(|cell| !cell.dimmed);
         focus = Focus::on(slice.axis(), &cells);
+        label(matrix, query, slice, &mut cells)?;
     }
     Ok(CubeModel {
         accounts: accounts.to_vec(),
@@ -391,6 +401,49 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
         sliceable: Sliceable::of(&shape),
         focus,
     })
+}
+
+/// Labels the cells of a front view with the values `slice` gives for the
+/// same slice, so the cube and the 2D table cannot differ in a text or a
+/// footnote number.
+fn label(
+    matrix: &Matrix,
+    query: &CubeQuery<'_>,
+    slice: &SliceRef,
+    cells: &mut [CubeCell],
+) -> Result<(), SliceError> {
+    let id = slice.id();
+    let values = slice_values(
+        matrix,
+        &SliceQuery {
+            date: query.date,
+            accounts: query.accounts,
+            slice: match slice {
+                SliceRef::Account(_) => GridSlice::Account(id),
+                SliceRef::Product(_) => GridSlice::Product(id),
+                SliceRef::Metric(_) => GridSlice::Metric(id),
+            },
+            situation: None,
+            include_pending: query.include_pending,
+        },
+    )?;
+    let shown: HashMap<(&str, Option<&str>, &str), &MarkedCell> = values
+        .coordinated()
+        .into_iter()
+        .map(|(at, marked)| ((at.account, at.product, at.metric), marked))
+        .collect();
+    for cell in cells {
+        let marked = shown.get(&(
+            cell.account.as_str(),
+            cell.product.as_deref(),
+            cell.metric.as_str(),
+        ));
+        debug_assert!(marked.is_some(), "the slice has every cell of its front");
+        cell.label = marked
+            .filter(|marked| !marked.value().text().is_empty())
+            .map(|marked| (*marked).clone());
+    }
+    Ok(())
 }
 
 fn zip(a: [i32; 3], b: [i32; 3], with: impl Fn(i32, i32) -> i32) -> [i32; 3] {

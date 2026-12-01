@@ -1,7 +1,9 @@
 mod support;
 
-use matrix_query::Matrix;
-use matrix_view::{CubeModel, CubeQuery, CubeView, SliceRef, cube};
+use matrix_query::{GridSlice, Matrix};
+use matrix_view::{
+    Axis, CubeModel, CubeQuery, CubeView, MarkedCell, SliceQuery, SliceRef, cube, slice,
+};
 use serde_json::{Value, json};
 use support::rule;
 
@@ -161,4 +163,112 @@ fn only_a_front_view_has_a_focus() {
 
     assert!(model(&CubeView::Full).unwrap().focus().is_none());
     assert!(model(&CubeView::Slice(slice)).unwrap().focus().is_none());
+}
+
+/// A cell's coordinates: account, product, metric.
+type At = (String, Option<String>, String);
+
+/// The cells of the 2D table `slice` gives for the slice, by coordinates.
+fn table_cells(slice_ref: &SliceRef) -> Result<Vec<(At, MarkedCell)>, String> {
+    let id = slice_ref.id();
+    let grid_slice = match slice_ref {
+        SliceRef::Account(_) => GridSlice::Account(id),
+        SliceRef::Product(_) => GridSlice::Product(id),
+        SliceRef::Metric(_) => GridSlice::Metric(id),
+    };
+    let shown = slice(
+        &matrix()?,
+        &SliceQuery {
+            date: "2026-01-01",
+            accounts: Some(&BOTH),
+            slice: grid_slice,
+            situation: None,
+            include_pending: false,
+        },
+    )
+    .map_err(|error| error.to_string())?;
+    let mut cells = Vec::new();
+    for table in [shown.combination(), shown.account()].into_iter().flatten() {
+        for (row, line) in table.rows().iter().zip(table.cells()) {
+            for (column, cell) in table.columns().iter().zip(line) {
+                let mut at: (String, Option<String>, String) = Default::default();
+                for (axis, member) in [
+                    (slice_ref.axis(), id),
+                    (table.row_axis(), row.id()),
+                    (table.column_axis(), column.id()),
+                ] {
+                    match axis {
+                        Axis::Account => at.0 = member.to_owned(),
+                        Axis::Product => at.1 = Some(member.to_owned()),
+                        Axis::Metric => at.2 = member.to_owned(),
+                    }
+                }
+                cells.push((at, cell.clone()));
+            }
+        }
+    }
+    Ok(cells)
+}
+
+#[test]
+fn a_front_cell_shows_what_the_table_of_its_slice_shows_and_nothing_when_that_is_blank() {
+    for slice_ref in slices() {
+        let front = model(&CubeView::Front(slice_ref.clone())).unwrap();
+        let table = table_cells(&slice_ref).unwrap();
+
+        assert_eq!(front.cells().len(), table.len(), "{slice_ref:?}");
+        for cell in front.cells() {
+            let at = (
+                cell.account().to_owned(),
+                cell.product().map(str::to_owned),
+                cell.metric().to_owned(),
+            );
+            let shown = table
+                .iter()
+                .find(|(place, _)| *place == at)
+                .map(|(_, shown)| shown);
+            let expected = shown.filter(|shown| !shown.value().text().is_empty());
+            assert_eq!(cell.label(), expected, "{slice_ref:?} {at:?}");
+        }
+    }
+}
+
+/// The text and footnote numbers of the `tax` front's cell of `account` and
+/// `product`.
+fn tax_label(account: &str, product: &str) -> Result<Option<(String, Vec<usize>)>, String> {
+    let front = model(&CubeView::Front(SliceRef::Metric("tax".to_owned())))?;
+    let cell = front
+        .cells()
+        .iter()
+        .find(|cell| cell.account() == account && cell.product() == Some(product))
+        .ok_or("no cell")?;
+    Ok(cell
+        .label()
+        .map(|label| (label.value().text().to_owned(), label.marks().to_vec())))
+}
+
+#[test]
+fn a_front_cell_shows_its_value_and_footnote_numbers() {
+    assert_eq!(
+        tax_label("general", "stock").unwrap(),
+        Some(("10%".to_owned(), vec![]))
+    );
+    assert_eq!(
+        tax_label("general", "bond").unwrap(),
+        Some(("20%".to_owned(), vec![1]))
+    );
+    assert_eq!(tax_label("pension", "stock").unwrap(), None);
+}
+
+#[test]
+fn only_a_front_view_labels_its_cells() {
+    let slice_ref = SliceRef::Metric("tax".to_owned());
+
+    assert!(
+        model(&CubeView::Slice(slice_ref))
+            .unwrap()
+            .cells()
+            .iter()
+            .all(|cell| cell.label().is_none())
+    );
 }

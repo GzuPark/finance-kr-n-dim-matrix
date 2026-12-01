@@ -96,6 +96,35 @@ impl Slice {
     pub fn footnotes(&self) -> &[String] {
         &self.footnotes
     }
+
+    /// Every cell of both tables with the coordinates it stands for.
+    pub(crate) fn coordinated(&self) -> Vec<(TableCell<'_>, &MarkedCell)> {
+        let mut cells = Vec::new();
+        for table in [&self.combination, &self.account].into_iter().flatten() {
+            for (row, line) in table.rows.iter().zip(&table.cells) {
+                for (column, marked) in table.columns.iter().zip(line) {
+                    let mut cell = TableCell {
+                        account: "",
+                        product: None,
+                        metric: "",
+                    };
+                    for (axis, id) in [
+                        (self.axis, self.id.as_str()),
+                        (table.row_axis, row.id.as_str()),
+                        (table.column_axis, column.id.as_str()),
+                    ] {
+                        match axis {
+                            Axis::Account => cell.account = id,
+                            Axis::Product => cell.product = Some(id),
+                            Axis::Metric => cell.metric = id,
+                        }
+                    }
+                    cells.push((cell, marked));
+                }
+            }
+        }
+        cells
+    }
 }
 
 impl SliceTable {
