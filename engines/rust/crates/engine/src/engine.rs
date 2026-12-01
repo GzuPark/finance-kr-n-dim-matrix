@@ -68,12 +68,11 @@ impl Engine {
     /// Puts `accounts` in the cube, in taxonomy order once each. An account
     /// the taxonomy lacks is an error and changes nothing.
     pub fn set_accounts(&mut self, accounts: &[&str]) -> Result<Outcome, SliceError> {
-        let model = whole(&self.matrix, &self.state.date, Some(accounts))?;
         let state = EngineState {
             date: self.state.date.clone(),
-            accounts: model.accounts().to_vec(),
+            accounts: in_taxonomy_order(&self.matrix, accounts),
         };
-        Ok(self.commit(state, model))
+        self.commit(state)
     }
 
     /// Draws with `scene` from now on, starting with the cube as it is. A
@@ -89,17 +88,44 @@ impl Engine {
         }
     }
 
-    /// The one place the state changes. `state` and `model` are already
-    /// checked, so a change that failed never gets here.
-    fn commit(&mut self, state: EngineState, model: CubeModel) -> Outcome {
+    /// The one place the state changes. The model is made from `state`
+    /// alone, and only when `state` differs, so an unchanged state costs no
+    /// query and the model cannot lag behind the state. A change the query
+    /// rejects returns before anything is replaced.
+    fn commit(&mut self, state: EngineState) -> Result<Outcome, SliceError> {
         if state == self.state {
-            return Outcome::Unchanged;
+            return Ok(Outcome::Unchanged);
         }
+        let model = model_of(&self.matrix, &state)?;
         self.state = state;
         self.model = model;
         self.draw();
-        Outcome::Changed
+        Ok(Outcome::Changed)
     }
+}
+
+/// `accounts` once each, those of the taxonomy in its order and then any
+/// other in the order given. An account the taxonomy lacks is kept so the
+/// state differs and the query names it.
+fn in_taxonomy_order(matrix: &Matrix, accounts: &[&str]) -> Vec<String> {
+    let known = matrix.taxonomy().accounts();
+    let mut ordered: Vec<String> = known
+        .iter()
+        .map(|account| account.id())
+        .filter(|id| accounts.contains(id))
+        .map(str::to_owned)
+        .collect();
+    for id in accounts {
+        if !ordered.iter().any(|kept| kept == id) {
+            ordered.push((*id).to_owned());
+        }
+    }
+    ordered
+}
+
+fn model_of(matrix: &Matrix, state: &EngineState) -> Result<CubeModel, SliceError> {
+    let accounts: Vec<&str> = state.accounts.iter().map(String::as_str).collect();
+    whole(matrix, &state.date, Some(&accounts))
 }
 
 fn whole(matrix: &Matrix, date: &str, accounts: Option<&[&str]>) -> Result<CubeModel, SliceError> {
