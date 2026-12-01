@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use matrix_engine::{Scene, SceneInput};
@@ -15,7 +16,9 @@ use crate::camera::{Bounds, Camera};
 use crate::fit::{self, Label};
 use crate::gesture::{Change, Gesture, WheelUnit};
 use crate::gl::{self, Frame, Instanced};
+use crate::instances::Block;
 use crate::light::LIGHT;
+use crate::motion::{self, Key, Movement, Picture, Shown};
 use crate::spin::Spin;
 use crate::{camera, canvas, gesture, instances, mesh, palette, text};
 
@@ -91,16 +94,25 @@ struct Drawing {
     labels: Vec<Label>,
     /// The colour of the frame and the bars: the theme's ink.
     ink: [f32; 3],
-    /// The model's frame, in cells, when it has one.
-    outline: Option<Bounds>,
     /// The corner the axes meet at, kept so a small turn does not move it.
     corner: Option<Corner>,
-    /// Per block, its centre then its colour.
-    instances: Vec<f32>,
-    /// The centre of each block, which a title keeps off.
-    centres: Vec<[f32; 3]>,
+    /// The blocks and the frame of the last model applied. Its pose is
+    /// where `camera` was then; `camera` is where it is now.
+    picture: Picture,
+    /// Whether a model has been applied: the first is shown at once.
+    applied: bool,
+    /// The movement from the model before to `picture`, while it runs.
+    movement: Option<Movement>,
+    /// The time of the frame drawn, in milliseconds.
+    now: f64,
+    /// Whether the viewer's system asks for reduced motion, as it did on
+    /// attaching.
+    reduced: bool,
     /// What the camera fits: `around` with room for the titles.
     bounds: Bounds,
+    /// While a movement runs, `bounds` with the bounds before it, for the
+    /// depth the camera sees.
+    reach: Option<Bounds>,
     /// The frame and the blocks, before the room for the titles.
     around: Bounds,
     camera: Camera,
@@ -117,8 +129,8 @@ struct Drawing {
     shown: bool,
     spin: Spin,
     /// The frame asked for and not yet run, by `requestAnimationFrame`'s id.
-    /// Only a turning cube asks for frames; a still one draws only when
-    /// something changes.
+    /// Only a turning or moving cube asks for frames; a still one draws only
+    /// when something changes.
     frame: Option<i32>,
     /// The function each frame calls: the ticker of `WebGlScene`.
     tick: Option<js_sys::Function>,
@@ -155,13 +167,20 @@ pub fn attach(
         titles,
         written: (Vec::new(), 0.0),
         labels: Vec::new(),
-        outline: None,
         corner: None,
         camera: Camera::start(blocks.aspect(), &bounds),
+        picture: Picture {
+            blocks: BTreeMap::new(),
+            pose: Camera::start(blocks.aspect(), &bounds).pose,
+            frame: None,
+        },
+        applied: false,
+        movement: None,
+        now: 0.0,
+        reduced: reduced_motion(),
         blocks,
-        instances: Vec::new(),
-        centres: Vec::new(),
         bounds,
+        reach: None,
         around: bounds,
         gesture: Gesture::default(),
         content: None,
@@ -332,6 +351,7 @@ impl Drawing {
         let Some(change) = self.gesture.moved(event.pointer_id(), client(event), held) else {
             return;
         };
+        self.settle();
         self.camera = match change {
             Change::Turn(by) => self.camera.dragged(by, self.content_height()),
             Change::Zoom(factor) => self
@@ -354,6 +374,7 @@ impl Drawing {
             return;
         };
         event.prevent_default();
+        self.settle();
         self.camera = self
             .camera
             .zoomed(factor, self.blocks.aspect(), &self.bounds);
@@ -388,6 +409,7 @@ impl Drawing {
         if self.canvas.height() != height {
             self.canvas.set_height(height);
         }
+        self.settle();
         let texts = self.written.0.clone();
         self.write_titles(texts);
         // Titles written at a new pixel ratio can measure a little wider or
@@ -395,27 +417,39 @@ impl Drawing {
         self.bounds = self.fitted();
         self.camera = self.camera.resized(self.blocks.aspect(), &self.bounds);
         self.draw();
-        if self.spinning {
-            self.ask_for_frame();
-        }
+        self.ask_for_frame();
     }
 
     /// Starts or stops turning by itself. Turning asks for a frame; stopping
-    /// cancels the one asked for, so no frame runs while the cube is still.
+    /// cancels the one asked for unless the cube is moving, so no frame runs
+    /// while it is still.
     fn set_spinning(&mut self, on: bool) {
         self.spinning = on;
         if on {
             self.ask_for_frame();
         } else {
-            if let (Some(id), Some(window)) = (self.frame.take(), web_sys::window()) {
-                let _ = window.cancel_animation_frame(id);
+            if self.movement.is_none() {
+                self.cancel_frame();
             }
             self.spin.stop();
         }
     }
 
+    fn cancel_frame(&mut self) {
+        if let (Some(id), Some(window)) = (self.frame.take(), web_sys::window()) {
+            let _ = window.cancel_animation_frame(id);
+        }
+    }
+
+    /// Ends the movement that runs, if one does, where it was going.
+    fn settle(&mut self) {
+        self.movement = None;
+        self.reach = None;
+    }
+
+    /// Asks for a frame while the cube turns by itself or moves.
     fn ask_for_frame(&mut self) {
-        if self.frame.is_some() {
+        if self.frame.is_some() || !(self.spinning || self.movement.is_some()) {
             return;
         }
         let (Some(window), Some(tick)) = (web_sys::window(), &self.tick) else {
@@ -424,23 +458,34 @@ impl Drawing {
         self.frame = window.request_animation_frame(tick).ok();
     }
 
-    /// A frame of turning by itself, at `now` milliseconds: turns by the
-    /// time since the last frame, draws, and asks for the next. A cube held
-    /// by a pointer rests.
+    /// A frame at `now` milliseconds: moves the cube on, or turns it by
+    /// the time since the last frame, draws, and asks for the next. A cube
+    /// moving or held by a pointer does not turn.
     fn ticked(&mut self, now: f64) {
         self.frame = None;
-        if !self.spinning {
+        self.now = now;
+        if !self.spinning && self.movement.is_none() {
             return;
         }
         if !self.shown {
             // It asks again once it has a size, starting from a still frame.
             self.spin.stop();
+            self.settle();
             return;
         }
-        // The time runs on while a pointer holds the cube, so letting go
+        // The time runs on while the cube rests from turning, so going on
         // does not make up for it at once.
-        let angle = self.spin.frame(now);
-        if !self.gesture.holding() {
+        let angle = if self.spinning {
+            self.spin.frame(now)
+        } else {
+            0.0
+        };
+        if let Some(movement) = &self.movement {
+            if movement.done(now) {
+                self.settle();
+            }
+            self.draw();
+        } else if !self.gesture.holding() {
             self.camera = self.camera.spun(angle);
             self.draw();
         }
@@ -505,44 +550,92 @@ impl Drawing {
     /// titles as the start sees them.
     fn fitted(&self) -> Bounds {
         let room = self
-            .outline
+            .picture
+            .frame
             .map_or_else(Vec::new, |frame| fit::room(&frame, &self.labels));
         self.around.including(&room)
     }
 
-    /// Draws the blocks, then the frame and the bars from the corner
-    /// nearest the camera, chosen again from the corner before, then a
-    /// title past each bar.
+    /// Draws the picture of now: the blocks, then the frame and the bars
+    /// from the corner nearest the camera, chosen again from the corner
+    /// before, then a title past each bar. While a movement runs it is the
+    /// movement's at the time of the frame.
     fn draw(&mut self) {
-        let view_projection = self.camera.matrix(self.blocks.aspect(), &self.bounds);
+        let moving = self.movement.as_ref().map(|movement| movement.at(self.now));
+        let (pose, shown, frame) = match &moving {
+            Some(picture) => (picture.pose, &picture.blocks, picture.frame),
+            None => (self.camera.pose, &self.picture.blocks, self.picture.frame),
+        };
+        let camera = Camera {
+            pose,
+            moved: self.camera.moved,
+        };
+        let aspect = self.blocks.aspect();
+        let view_projection = camera.matrix(aspect, &self.reach.unwrap_or(self.bounds));
+        let toward = camera.toward();
+        let layers = instances::layers(shown.values(), toward);
+        let floats = |blocks: &[Shown]| -> Vec<f32> {
+            blocks
+                .iter()
+                .flat_map(|block| {
+                    block
+                        .at
+                        .into_iter()
+                        .chain(palette::color(block.tone))
+                        .chain([block.opacity])
+                })
+                .collect()
+        };
         self.blocks.draw(&Frame {
             clear: self.clear,
             view_projection,
             light: LIGHT,
-            instances: &self.instances,
+            solid: &floats(&layers.solid),
+            faint: &floats(&layers.faint),
         });
-        if let Some(outline) = self.outline {
-            let toward = self.camera.toward();
-            let corner = axes::choose_corner(toward, self.camera.right(), self.corner);
-            self.corner = Some(corner);
-            let drawn = axes::strokes(&outline, corner, toward, self.ink);
-            self.strokes.draw(&view_projection, &drawn);
-            let aspect = self.blocks.aspect();
-            let places: Vec<_> =
-                fit::titles(&self.camera, &outline, corner, &self.labels, &self.centres)
-                    .into_iter()
-                    .map(|area| {
-                        area.map(|fit::Area { low, high }| {
-                            let ([left, bottom], [right, top]) = (low, high);
-                            [left / aspect, bottom, right / aspect, top]
-                        })
-                    })
-                    .collect();
-            if let Some(titles) = &self.titles {
-                titles.draw(self.ink, &places);
-            }
+        let Some(frame) = frame else {
+            return;
+        };
+        let corner = axes::choose_corner(toward, camera.right(), self.corner);
+        let drawn = axes::strokes(&frame, corner, toward, self.ink);
+        self.strokes.draw(&view_projection, &drawn);
+        let centres: Vec<[f32; 3]> = layers
+            .solid
+            .iter()
+            .chain(&layers.faint)
+            .map(|block| block.at)
+            .collect();
+        let places: Vec<_> = fit::titles(&camera, &frame, corner, &self.labels, &centres)
+            .into_iter()
+            .map(|area| {
+                area.map(|fit::Area { low, high }| {
+                    let ([left, bottom], [right, top]) = (low, high);
+                    [left / aspect, bottom, right / aspect, top]
+                })
+            })
+            .collect();
+        if let Some(titles) = &self.titles {
+            titles.draw(self.ink, &places);
         }
+        self.corner = Some(corner);
     }
+}
+
+/// Whether the viewer's system asks for reduced motion. Read once, on
+/// attaching; false without a window that can tell.
+fn reduced_motion() -> bool {
+    web_sys::window()
+        .and_then(|window| window.match_media("(prefers-reduced-motion: reduce)").ok())
+        .flatten()
+        .is_some_and(|query| query.matches())
+}
+
+/// The time now in milliseconds, as frames are timed, when the page tells
+/// it.
+fn clock() -> Option<f64> {
+    web_sys::window()?
+        .performance()
+        .map(|performance| performance.now())
 }
 
 /// Where `event` is, in CSS pixels from the viewport's corner.
@@ -607,44 +700,99 @@ fn pin_unstyled_size(window: &Window, canvas: &HtmlCanvasElement) -> Vec<(&'stat
 impl Drop for WebGlScene {
     /// Cancels the frame asked for before the ticker it would call goes.
     fn drop(&mut self) {
-        self.drawing.borrow_mut().set_spinning(false);
+        let mut drawing = self.drawing.borrow_mut();
+        drawing.settle();
+        drawing.set_spinning(false);
     }
 }
 
 impl Scene for WebGlScene {
+    /// Shows `input`'s model. From the model before, the cells move to
+    /// their new places, new ones fade in, gone ones fade out, and the
+    /// camera moves with them, unless the viewer's system asks for reduced
+    /// motion. A change while moving goes on from what is shown then.
     fn apply(&mut self, input: SceneInput<'_>) {
-        let blocks = instances::blocks(
-            input
-                .model
-                .cells()
-                .iter()
-                .map(|cell| (cell.at(), cell.look())),
-        );
+        let shown: BTreeMap<Key, Shown> = input
+            .model
+            .cells()
+            .iter()
+            .flat_map(|cell| {
+                instances::blocks([(cell.at(), cell.look())])
+                    .into_iter()
+                    .map(|Block { at, tone }| {
+                        let key = Key {
+                            account: cell.account().to_owned(),
+                            product: cell.product().map(str::to_owned),
+                            metric: cell.metric().to_owned(),
+                        };
+                        (
+                            key,
+                            Shown {
+                                at,
+                                tone,
+                                opacity: 1.0,
+                            },
+                        )
+                    })
+            })
+            .collect();
+        let blocks: Vec<Block> = shown
+            .values()
+            .map(|&Shown { at, tone, .. }| Block { at, tone })
+            .collect();
         let frame = input.model.frame().map(|frame| Bounds {
             low: frame.low().map(cells),
             high: frame.high().map(cells),
         });
         let mut drawing = self.drawing.borrow_mut();
+        let now = clock();
+        drawing.now = now.unwrap_or(drawing.now);
+        let before = drawing.movement.as_ref().map_or_else(
+            || Picture {
+                pose: drawing.camera.pose,
+                ..drawing.picture.clone()
+            },
+            |movement| movement.at(drawing.now),
+        );
+        let reach_before = drawing.reach.unwrap_or(drawing.bounds);
         drawing.write_titles(input.model.axes().iter().map(|axis| axis.title()).collect());
-        drawing.outline = frame;
+        drawing.picture.frame = frame;
         drawing.around = camera::bounds(frame, &blocks);
         let bounds = drawing.fitted();
-        drawing.centres = blocks.iter().map(|block| block.at).collect();
-        drawing.instances = blocks
-            .iter()
-            .flat_map(|block| block.at.into_iter().chain(palette::color(block.tone)))
-            .collect();
         drawing.camera = drawing
             .camera
             .reframed(drawing.blocks.aspect(), &drawing.bounds, &bounds);
         drawing.bounds = bounds;
+        let after = Picture {
+            blocks: shown,
+            pose: drawing.camera.pose,
+            frame,
+        };
+        let going = drawing
+            .movement
+            .as_ref()
+            .map_or(&before, |movement| &movement.to);
+        if *going != after {
+            let duration = motion::duration(drawing.reduced);
+            match now {
+                Some(now) if drawing.applied && duration > 0.0 => {
+                    drawing.reach = Some(reach_before.including(&[bounds.low, bounds.high]));
+                    drawing.movement = Some(Movement::new(before, after.clone(), now, duration));
+                }
+                _ => drawing.settle(),
+            }
+        }
+        drawing.picture = after;
+        drawing.applied = true;
         drawing.draw();
         // A slice looked at head on stays faced: only that view has a focus.
         drawing.set_spinning(input.auto_rotate && input.model.focus().is_none());
+        drawing.ask_for_frame();
     }
 
     fn reset_camera(&mut self) {
         let mut drawing = self.drawing.borrow_mut();
+        drawing.settle();
         drawing.camera = Camera::start(drawing.blocks.aspect(), &drawing.bounds);
         drawing.draw();
     }
