@@ -1,0 +1,56 @@
+mod support;
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use matrix_engine::{Engine, Scene, SceneInput};
+use support::{DATE, matrix};
+
+/// The accounts of every picture a scene was given, in order.
+type Pictures = Rc<RefCell<Vec<Vec<String>>>>;
+
+/// A scene that writes down the accounts of every picture it is given.
+struct Recorder(Pictures);
+
+impl Scene for Recorder {
+    fn apply(&mut self, input: SceneInput<'_>) {
+        self.0.borrow_mut().push(input.model.accounts().to_vec());
+    }
+}
+
+/// An engine with a recording scene attached, and what the scene got.
+fn attached() -> Result<(Engine, Pictures), String> {
+    let mut engine = Engine::new(matrix()?, DATE).map_err(|error| error.to_string())?;
+    let pictures = Rc::new(RefCell::new(Vec::new()));
+    engine.attach(Box::new(Recorder(Rc::clone(&pictures))));
+    Ok((engine, pictures))
+}
+
+#[test]
+fn an_attached_scene_draws_the_cube_at_once() {
+    let (_, pictures) = attached().unwrap();
+
+    assert_eq!(*pictures.borrow(), [["general", "pension"]]);
+}
+
+#[test]
+fn a_change_draws_the_new_cube() {
+    let (mut engine, pictures) = attached().unwrap();
+
+    engine.set_accounts(&["isa"]).unwrap();
+
+    assert_eq!(
+        *pictures.borrow(),
+        [vec!["general", "pension"], vec!["isa"]]
+    );
+}
+
+#[test]
+fn an_unchanged_or_failed_change_draws_nothing() {
+    let (mut engine, pictures) = attached().unwrap();
+
+    engine.set_accounts(&["general", "pension"]).unwrap();
+    assert!(engine.set_accounts(&["nowhere"]).is_err());
+
+    assert_eq!(pictures.borrow().len(), 1);
+}
