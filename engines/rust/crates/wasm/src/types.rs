@@ -132,6 +132,7 @@ export interface QueryError extends Error {
             CellArgs::decl(&config),
             CellResult::decl(&config),
             Entry::decl(&config),
+            matrix_view::Situation::decl(&config),
             Taxonomy::decl(&config),
             Member::decl(&config),
             Metric::decl(&config),
@@ -166,7 +167,6 @@ export interface QueryError extends Error {
         let types = [
             super::EngineArgs::decl(&config),
             super::SliceArgs::decl(&config),
-            matrix_view::Situation::decl(&config),
             matrix_engine::EngineState::decl(&config),
             matrix_view::CubeView::decl(&config),
             matrix_view::SliceRef::decl(&config),

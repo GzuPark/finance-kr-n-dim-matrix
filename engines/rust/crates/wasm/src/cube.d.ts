@@ -2,8 +2,6 @@ export type EngineOptions = { date: string, };
 
 export type SliceOptions = { situation?: SelectableSituation, };
 
-export type SelectableSituation = "pension_over_threshold_separate";
-
 export type EngineState = { date: string, accounts: Array<string>, view: CubeView, 
 /**
  * Only a cell the model can pick: in the cube and not dimmed.

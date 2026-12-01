@@ -28,6 +28,11 @@ test('a rule and a source are read by a string ID', () => {
   assert.match(declarations, /type Recorded = \{ \[key in string\]\?: JsonValue \};/);
 });
 
+test('the situations are declared as a list of SelectableSituation', () => {
+  assert.match(declarations, /readonly situations: SelectableSituation\[\];/);
+  assert.match(declarations, /type SelectableSituation = "pension_over_threshold_separate";/);
+});
+
 test('grid takes a GridQuery and gives a GridResult', () => {
   assert.match(declarations, /grid\(query: GridQuery\): GridResult;/);
   assert.match(declarations, /type GridSlice = \{ axis: "account" \| "product" \| "metric", id: string, \}/);

@@ -83,6 +83,17 @@ impl Matrix {
         js::to_js(self.inner.taxonomy())
     }
 
+    /// The situations a screen can offer, for a picker. A new list on every
+    /// read.
+    #[wasm_bindgen(getter, unchecked_return_type = "SelectableSituation[]")]
+    pub fn situations(&self) -> Result<JsValue, JsValue> {
+        let ids: Vec<&str> = matrix_view::Situation::selectable()
+            .iter()
+            .map(|situation| situation.id())
+            .collect();
+        js::to_js(&ids)
+    }
+
     /// The rule with this ID, as its file records it. Throws a `QueryError`
     /// for an ID no file has.
     #[wasm_bindgen(unchecked_return_type = "Recorded")]
