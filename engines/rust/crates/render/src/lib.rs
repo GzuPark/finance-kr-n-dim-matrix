@@ -1,5 +1,6 @@
 pub mod camera;
 pub mod canvas;
+pub mod gesture;
 mod gl;
 pub mod instances;
 pub mod light;

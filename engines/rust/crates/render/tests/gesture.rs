@@ -1,0 +1,101 @@
+use matrix_render::gesture::{Change, Gesture, WheelUnit, wheel_zoom};
+
+/// The factor of a zoom, or NaN for anything else, which no assertion on
+/// a number passes.
+fn zoom(change: Option<Change>) -> f32 {
+    match change {
+        Some(Change::Zoom(factor)) => factor,
+        _ => f32::NAN,
+    }
+}
+
+#[test]
+fn one_pointer_moving_turns_by_its_movement() {
+    let mut gesture = Gesture::default();
+    gesture.pressed(1, [10.0, 10.0]);
+
+    assert_eq!(
+        gesture.moved(1, [25.0, 5.0]),
+        Some(Change::Turn([15.0, -5.0]))
+    );
+    assert_eq!(
+        gesture.moved(1, [26.0, 5.0]),
+        Some(Change::Turn([1.0, 0.0]))
+    );
+}
+
+#[test]
+fn two_pointers_spreading_apart_zoom_in_by_how_far_they_spread() {
+    let mut gesture = Gesture::default();
+    gesture.pressed(1, [0.0, 0.0]);
+    gesture.pressed(2, [100.0, 0.0]);
+
+    assert!((zoom(gesture.moved(2, [200.0, 0.0])) - 0.5).abs() < 1e-6);
+    assert!((zoom(gesture.moved(1, [100.0, 0.0])) - 2.0).abs() < 1e-6);
+}
+
+#[test]
+fn a_third_pointer_is_left_out() {
+    let mut gesture = Gesture::default();
+    gesture.pressed(1, [0.0, 0.0]);
+    gesture.pressed(2, [100.0, 0.0]);
+    gesture.pressed(3, [50.0, 50.0]);
+
+    assert_eq!(gesture.moved(3, [60.0, 60.0]), None);
+    assert!((zoom(gesture.moved(2, [50.0, 0.0])) - 2.0).abs() < 1e-6);
+}
+
+#[test]
+fn the_pointer_left_after_a_pinch_turns_from_where_it_is() {
+    let mut gesture = Gesture::default();
+    gesture.pressed(1, [0.0, 0.0]);
+    gesture.pressed(2, [100.0, 0.0]);
+    gesture.moved(2, [200.0, 0.0]);
+
+    gesture.released(1);
+
+    assert_eq!(
+        gesture.moved(2, [210.0, 0.0]),
+        Some(Change::Turn([10.0, 0.0]))
+    );
+}
+
+#[test]
+fn a_pointer_never_pressed_or_already_released_changes_nothing() {
+    let mut gesture = Gesture::default();
+    gesture.pressed(1, [0.0, 0.0]);
+    gesture.released(1);
+
+    assert_eq!(gesture.moved(1, [10.0, 0.0]), None);
+    assert_eq!(gesture.moved(7, [10.0, 0.0]), None);
+}
+
+#[test]
+fn two_pointers_on_one_spot_zoom_nothing() {
+    let mut gesture = Gesture::default();
+    gesture.pressed(1, [0.0, 0.0]);
+    gesture.pressed(2, [0.0, 0.0]);
+
+    assert_eq!(gesture.moved(2, [10.0, 0.0]), None);
+}
+
+#[test]
+fn scrolling_down_zooms_out_and_scrolling_up_zooms_in() {
+    assert!(wheel_zoom(100.0, WheelUnit::Pixel, 400.0) > 1.0);
+    assert!(wheel_zoom(-100.0, WheelUnit::Pixel, 400.0) < 1.0);
+}
+
+#[test]
+fn two_notches_of_the_wheel_zoom_as_much_as_one_notch_twice() {
+    let once = wheel_zoom(100.0, WheelUnit::Pixel, 400.0);
+
+    assert!((wheel_zoom(200.0, WheelUnit::Pixel, 400.0) - once * once).abs() < 1e-5);
+}
+
+#[test]
+fn a_line_of_the_wheel_is_16_pixels_and_a_page_is_the_canvas_height() {
+    let pixel = |pixels| wheel_zoom(pixels, WheelUnit::Pixel, 400.0);
+
+    assert!((wheel_zoom(3.0, WheelUnit::Line, 400.0) - pixel(48.0)).abs() < 1e-6);
+    assert!((wheel_zoom(1.0, WheelUnit::Page, 400.0) - pixel(400.0)).abs() < 1e-6);
+}
