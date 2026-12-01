@@ -101,3 +101,44 @@ fn a_slice_the_cube_lacks_is_an_error_and_changes_nothing() {
     assert!(matches!(error, SliceError::NotInCube { .. }));
     assert_eq!((engine.state().clone(), engine.model().clone()), before);
 }
+
+#[test]
+fn going_back_from_the_front_looks_at_its_slice() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    engine
+        .set_view(CubeView::Front(account("pension")))
+        .unwrap();
+
+    let outcome = engine.back().unwrap();
+
+    assert_eq!(outcome, Outcome::Changed);
+    assert_eq!(*engine.state().view(), CubeView::Slice(account("pension")));
+    assert_eq!(
+        *engine.model(),
+        cube_of(&CubeView::Slice(account("pension"))).unwrap()
+    );
+}
+
+#[test]
+fn going_back_from_a_slice_looks_at_the_whole_cube() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    engine
+        .set_view(CubeView::Slice(account("pension")))
+        .unwrap();
+
+    let outcome = engine.back().unwrap();
+
+    assert_eq!(outcome, Outcome::Changed);
+    assert_eq!(*engine.state().view(), CubeView::Full);
+    assert_eq!(*engine.model(), cube_of(&CubeView::Full).unwrap());
+}
+
+#[test]
+fn going_back_from_the_whole_cube_is_unchanged() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+
+    let outcome = engine.back().unwrap();
+
+    assert_eq!(outcome, Outcome::Unchanged);
+    assert_eq!(*engine.state().view(), CubeView::Full);
+}
