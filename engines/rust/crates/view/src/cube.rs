@@ -56,6 +56,79 @@ pub struct CubeModel {
     accounts: Vec<String>,
     cells: Vec<CubeCell>,
     sliceable: Sliceable,
+    focus: Option<Focus>,
+}
+
+/// Where the viewer stands to face the slice of a front view, in quarter
+/// cells. DISPLAY.md "단면 분리".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Focus {
+    low: [i32; 3],
+    high: [i32; 3],
+    toward: [i32; 3],
+    up: [i32; 3],
+}
+
+impl Focus {
+    /// The viewer faces each slice from the side it was pulled out to, so
+    /// that it reads in taxonomy order: the first metric is at the back, so
+    /// the account slice has it at the viewer's left and the product slice
+    /// at the top.
+    fn on(axis: Axis, cells: &[CubeCell]) -> Option<Focus> {
+        let (toward, up) = match axis {
+            Axis::Account => ([-1, 0, 0], [0, 1, 0]),
+            Axis::Product => ([0, 1, 0], [0, 0, -1]),
+            Axis::Metric => ([0, 0, 1], [0, 1, 0]),
+        };
+        let first = cells.first()?.at;
+        let (low, high) = cells.iter().fold((first, first), |(low, high), cell| {
+            (zip(low, cell.at, i32::min), zip(high, cell.at, i32::max))
+        });
+        Some(Focus {
+            low,
+            high,
+            toward,
+            up,
+        })
+    }
+
+    /// The lowest centre of the slice's cells on every axis. With `high`
+    /// it spans the slice; their midpoint is the centre of the slice, which
+    /// can fall between quarter cells.
+    pub fn low(&self) -> [i32; 3] {
+        self.low
+    }
+
+    pub fn high(&self) -> [i32; 3] {
+        self.high
+    }
+
+    /// The unit vector from the slice toward the viewer.
+    pub fn toward(&self) -> [i32; 3] {
+        self.toward
+    }
+
+    /// The unit vector of the screen's up.
+    pub fn up(&self) -> [i32; 3] {
+        self.up
+    }
+
+    /// How far the slice's cells reach across the screen, edge to edge.
+    pub fn width(&self) -> i32 {
+        self.extent(cross(self.up, self.toward))
+    }
+
+    /// How far the slice's cells reach along the screen's up, edge to edge.
+    pub fn height(&self) -> i32 {
+        self.extent(self.up)
+    }
+
+    fn extent(&self, direction: [i32; 3]) -> i32 {
+        dot(self.high, direction)
+            .saturating_sub(dot(self.low, direction))
+            .saturating_abs()
+            .saturating_add(CELL)
+    }
 }
 
 /// The IDs a slice can be taken at, per axis. Every list of slices to choose
@@ -165,6 +238,11 @@ impl CubeModel {
 
     pub fn sliceable(&self) -> &Sliceable {
         &self.sliceable
+    }
+
+    /// Present only in a front view.
+    pub fn focus(&self) -> Option<&Focus> {
+        self.focus.as_ref()
     }
 }
 
@@ -302,14 +380,38 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
             pull_out(cell, slice, [accounts.len(), products.len(), row]);
         }
     }
-    if let CubeView::Front(_) = query.view {
+    let mut focus = None;
+    if let CubeView::Front(slice) = query.view {
         cells.retain(|cell| !cell.dimmed);
+        focus = Focus::on(slice.axis(), &cells);
     }
     Ok(CubeModel {
         accounts: accounts.to_vec(),
         cells,
         sliceable: Sliceable::of(&shape),
+        focus,
     })
+}
+
+fn zip(a: [i32; 3], b: [i32; 3], with: impl Fn(i32, i32) -> i32) -> [i32; 3] {
+    let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
+    [with(a0, b0), with(a1, b1), with(a2, b2)]
+}
+
+fn dot(a: [i32; 3], b: [i32; 3]) -> i32 {
+    let [x, y, z] = zip(a, b, i32::saturating_mul);
+    x.saturating_add(y).saturating_add(z)
+}
+
+fn cross(a: [i32; 3], b: [i32; 3]) -> [i32; 3] {
+    let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
+    let term =
+        |p: i32, q: i32, r: i32, t: i32| p.saturating_mul(q).saturating_sub(r.saturating_mul(t));
+    [
+        term(a1, b2, a2, b1),
+        term(a2, b0, a0, b2),
+        term(a0, b1, a1, b0),
+    ]
 }
 
 /// Quarter cells in a cell.

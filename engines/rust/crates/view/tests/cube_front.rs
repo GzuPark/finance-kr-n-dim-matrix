@@ -104,3 +104,61 @@ fn a_front_view_has_only_the_cells_of_its_slice() {
         );
     }
 }
+
+/// Where the front of `slice` is seen from: the span of its cell centres,
+/// the direction toward the viewer, the screen's up, and the width and
+/// height of its cells, all in quarter cells.
+type Seen = ([i32; 3], [i32; 3], [i32; 3], [i32; 3], i32, i32);
+
+fn focus_of(slice: SliceRef) -> Result<Seen, String> {
+    let model = model(&CubeView::Front(slice))?;
+    let focus = model.focus().ok_or("no focus")?;
+    Ok((
+        focus.low(),
+        focus.high(),
+        focus.toward(),
+        focus.up(),
+        focus.width(),
+        focus.height(),
+    ))
+}
+
+#[test]
+fn an_account_front_is_seen_from_the_left_with_its_account_metrics_below() {
+    assert_eq!(
+        focus_of(SliceRef::Account("general".to_owned())).unwrap(),
+        ([-10, -9, -2], [-10, 4, 2], [-1, 0, 0], [0, 1, 0], 8, 17)
+    );
+}
+
+#[test]
+fn a_product_front_is_seen_from_above_with_the_back_at_the_top() {
+    assert_eq!(
+        focus_of(SliceRef::Product("bond".to_owned())).unwrap(),
+        ([-2, 12, -2], [2, 12, 2], [0, 1, 0], [0, 0, -1], 8, 8)
+    );
+}
+
+#[test]
+fn a_metric_front_is_seen_from_the_front() {
+    assert_eq!(
+        focus_of(SliceRef::Metric("tax".to_owned())).unwrap(),
+        ([-2, -4, 10], [2, 4, 10], [0, 0, 1], [0, 1, 0], 8, 12)
+    );
+}
+
+#[test]
+fn an_account_metric_front_is_seen_from_the_front() {
+    assert_eq!(
+        focus_of(SliceRef::Metric("limit".to_owned())).unwrap(),
+        ([-2, -9, 8], [2, -9, 8], [0, 0, 1], [0, 1, 0], 8, 4)
+    );
+}
+
+#[test]
+fn only_a_front_view_has_a_focus() {
+    let slice = SliceRef::Account("general".to_owned());
+
+    assert!(model(&CubeView::Full).unwrap().focus().is_none());
+    assert!(model(&CubeView::Slice(slice)).unwrap().focus().is_none());
+}
