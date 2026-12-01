@@ -2,6 +2,7 @@ use matrix_engine::{Scene, SceneInput};
 use wasm_bindgen::JsValue;
 use web_sys::HtmlCanvasElement;
 
+use crate::camera::Bounds;
 use crate::gl::{self, Frame, Instanced};
 use crate::light::LIGHT;
 use crate::{camera, instances, mesh, palette};
@@ -45,14 +46,31 @@ impl Scene for WebGlScene {
                 .iter()
                 .map(|cell| (cell.at(), cell.look())),
         );
+        let bounds = input
+            .model
+            .frame()
+            .map(|frame| Bounds {
+                low: frame.low().map(cells),
+                high: frame.high().map(cells),
+            })
+            .or_else(|| Bounds::around(&blocks))
+            .unwrap_or(Bounds {
+                low: [-0.5; 3],
+                high: [0.5; 3],
+            });
         let instances: Vec<f32> = blocks
             .iter()
             .flat_map(|block| block.at.into_iter().chain(palette::color(block.tone)))
             .collect();
         self.blocks.draw(&Frame {
-            view_projection: camera::fixed(self.blocks.aspect(), &blocks),
+            view_projection: camera::fit(self.blocks.aspect(), &bounds),
             light: LIGHT,
             instances: &instances,
         });
     }
+}
+
+/// A length of the model, in cells.
+fn cells(units: i32) -> f32 {
+    units as f32 / matrix_view::CELL as f32
 }
