@@ -3,7 +3,7 @@ import type { CellQuery, CellResult, Entry, GridQuery, Matrix, QueryProblem } fr
 import { parseDecimal } from './decimal.ts';
 import type { CellDisplay, CellInput, CellRef, CubeAxisName, CubeModel, CubeView, DisplayTable, Item, ItemValue, Slice } from './model.ts';
 import { layoutCube } from './cube.ts';
-import { readSlicing, readView } from './cube-view.ts';
+import { readSliceAt, readView } from './cube-view.ts';
 import { keepRuled, ruledMetrics } from './input.ts';
 import { markSelected } from './selection.ts';
 import { coordinateKey, fillSlice, planSlice } from './slice-table.ts';
@@ -106,7 +106,7 @@ const isChoice = (value: unknown): value is SelectableSituation | undefined => v
 const INVALID_SITUATION: QueryProblem = {
   code: 'invalid_argument',
   key: 'situation',
-  expected: 'situation',
+  expected: 'SelectableSituation',
   message: `situation must be absent or one of ${SELECTABLE_SITUATIONS.map((situation) => JSON.stringify(situation)).join(', ')}`,
 };
 
@@ -202,7 +202,7 @@ export function createView(source: ViewSource): View {
     },
     slice({ situation, axis, id, date, accounts, include_pending }) {
       const [{ grid, plan }, chosen] = readInSituation(situation, () => {
-        const [read, shown] = readBoth(() => readGrid({ date, accounts, include_pending }), () => readSlicing({ mode: 'slice', axis, id }));
+        const [read, shown] = readBoth(() => readGrid({ date, accounts, include_pending }), () => readSliceAt(axis, id));
         const combination = keepRuled(read.combination.map(({ metric }) => ({ metric, ruled: read.ruled.has(metric) }))).metrics;
         const plate = keepRuled(read.account.map(({ metric }) => ({ metric, ruled: read.ruled.has(metric) }))).metrics;
         const products = source.taxonomy.products.map((product) => product.id);

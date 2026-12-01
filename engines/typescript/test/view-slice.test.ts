@@ -188,17 +188,23 @@ test('분류에 없거나 큐브에 없는 id 는 not_in_cube 이다', () => {
   assert.deepStrictEqual(problemsOf(() => fake().slice({ date: DATE, accounts: [], axis: 'product', id: 'p' })), [{ code: 'not_in_cube', axis: 'product', id: 'p' }]);
 });
 
-test('축이 틀리거나 id 가 문자열이 아니면 view 의 인자 오류이다', () => {
-  for (const query of [{ axis: 'plate', id: 'a' }, { id: 'a' }, { axis: 'account' }, { axis: 'account', id: 3 }]) {
-    assert.deepStrictEqual(problemsOf(ask(query)), [{ code: 'invalid_argument', key: 'view', expected: 'view' }]);
+test('축이 셋 가운데 하나가 아니면 axis 의 인자 오류이다', () => {
+  for (const query of [{ axis: 'plate', id: 'a' }, { id: 'a' }]) {
+    assert.deepStrictEqual(problemsOf(ask(query)), [{ code: 'invalid_argument', key: 'axis', expected: 'Axis' }]);
+  }
+});
+
+test('id 가 문자열이 아니면 id 의 인자 오류이다', () => {
+  for (const query of [{ axis: 'account' }, { axis: 'account', id: 3 }]) {
+    assert.deepStrictEqual(problemsOf(ask(query)), [{ code: 'invalid_argument', key: 'id', expected: 'string' }]);
   }
 });
 
 test('고를 수 없는 상황은 situation 의 인자 오류이고 다른 오류 뒤에 붙는다', () => {
-  assert.deepStrictEqual(problemsOf(ask({ axis: 'account', id: 'a', situation: 'nope' })), [{ code: 'invalid_argument', key: 'situation', expected: 'situation' }]);
+  assert.deepStrictEqual(problemsOf(ask({ axis: 'account', id: 'a', situation: 'nope' })), [{ code: 'invalid_argument', key: 'situation', expected: 'SelectableSituation' }]);
   assert.deepStrictEqual(problemsOf(ask({ axis: 'account', id: 'nope', situation: 'nope' })), [
     { code: 'not_in_cube', axis: 'account', id: 'nope' },
-    { code: 'invalid_argument', key: 'situation', expected: 'situation' },
+    { code: 'invalid_argument', key: 'situation', expected: 'SelectableSituation' },
   ]);
 });
 

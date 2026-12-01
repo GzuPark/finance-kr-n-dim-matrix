@@ -52,7 +52,7 @@ for (const [name, bad] of MALFORMED) {
   test(`보기가 ${name} 이면 view 의 인자 오류이다`, () => {
     assert.deepStrictEqual(
       problemsOf(() => cubeIn(bad)).map(({ code, key, expected }: { code: string; key?: string; expected?: string }) => ({ code, key, expected })),
-      [{ code: 'invalid_argument', key: 'view', expected: 'view' }],
+      [{ code: 'invalid_argument', key: 'view', expected: 'CubeView' }],
     );
   });
 }
