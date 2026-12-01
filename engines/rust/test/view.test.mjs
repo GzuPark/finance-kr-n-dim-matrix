@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { isDeepStrictEqual } from 'node:util';
 import { initSync, Engine, Matrix } from '@gzupark/matrix-engine-rust';
 import { dataset } from './support.mjs';
 
 initSync({ module: await readFile(new URL(import.meta.resolve('@gzupark/matrix-engine-rust/matrix_wasm_bg.wasm'))) });
 
 const data = await dataset('data');
+/** The fixed data, with a metric whose values depend on the situation. */
+const contract = await dataset('tests/contract/data');
 const date = '2026-01-01';
 
 /** An engine of the repository's data and the states it told, in order. */
@@ -158,15 +159,12 @@ test('a slice gives the values of its tables', () => {
 });
 
 test('the slice values are read in the chosen situation', () => {
-  const { engine } = watched();
-  const situation = 'pension_over_threshold_separate';
+  const engine = new Engine(new Matrix(contract), { date });
+  engine.setView({ mode: 'slice', axis: 'metric', id: 'sample_situation' });
 
-  const changed = engine.cube.sliceable.account.filter((id) => {
-    engine.setView({ mode: 'slice', axis: 'account', id });
-    return !isDeepStrictEqual(engine.slice({ situation }), engine.slice());
-  });
+  const chosen = engine.slice({ situation: 'pension_over_threshold_separate' });
 
-  assert.ok(changed.length > 0);
+  assert.notDeepEqual(chosen, engine.slice());
 });
 
 test('a situation a screen cannot offer is an invalid argument', () => {
