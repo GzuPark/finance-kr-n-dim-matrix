@@ -880,10 +880,18 @@ for (const [name, axis, pick] of [
   test(`a slice along ${name} draws the cells it dims faint, apart from the solid ones`, () => {
     const engine = new Engine(new Matrix(data), { date });
     const instanced = [];
-    const drawElementsInstanced = (mode, count, type, offset, instances) => instanced.push(instances);
+    let uploaded;
+    const methods = {
+      bufferData: (target, data) => (uploaded = data),
+      // Each instance is its centre, its colour and its alpha, seven floats.
+      drawElementsInstanced: (mode, count, type, offset, instances) => {
+        const floats = new Float32Array(uploaded.buffer, uploaded.byteOffset, uploaded.byteLength / 4);
+        instanced.push({ instances, alphas: [...new Set(floats.filter((value, i) => i % 7 === 6))] });
+      },
+    };
     const id = pick(engine);
     assert.ok(id !== undefined, 'the cube has such a slice');
-    engine.attach(fromAnotherRealm([], [], [], { drawElementsInstanced }));
+    engine.attach(fromAnotherRealm([], [], [], methods));
     instanced.length = 0;
 
     engine.setView({ mode: 'slice', axis, id });
@@ -891,7 +899,14 @@ for (const [name, axis, pick] of [
     const blocks = engine.cube.cells.filter((cell) => cell.look.shape === 'block');
     const dimmed = blocks.filter((cell) => cell.dimmed).length;
     assert.ok(dimmed > 0, 'the slice dims the rest of the cube');
-    assert.deepEqual(instanced, [blocks.length - dimmed, dimmed], 'solid blocks, then faint ones');
+    assert.deepEqual(
+      instanced,
+      [
+        { instances: blocks.length - dimmed, alphas: [1] },
+        { instances: dimmed, alphas: [Math.fround(0.12)] },
+      ],
+      'solid blocks, then faint ones as see-through as the TypeScript engine draws them',
+    );
   });
 }
 
