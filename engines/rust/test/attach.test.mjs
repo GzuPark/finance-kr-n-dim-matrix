@@ -860,3 +860,37 @@ test('a movement takes its time from the first frame after the change, even one 
   assert.ok(near(drawn.first, drawn.before), 'the first frame shows the view before');
   assert.ok(near(drawn.end, startOfOneAccount()), 'the movement is over 450 ms after that frame');
 });
+
+/** The id of a metric asked per account in `engine`'s cube: one whose slice has cells with no product. */
+function perAccountMetric(engine) {
+  return engine.cube.sliceable.metric.find((id) => {
+    engine.setView({ mode: 'slice', axis: 'metric', id });
+    const found = engine.cube.cells.some((cell) => cell.metric === id && cell.product === undefined);
+    engine.back();
+    return found;
+  });
+}
+
+for (const [name, axis, pick] of [
+  ['the account', 'account', (engine) => engine.cube.sliceable.account[0]],
+  ['the product', 'product', (engine) => engine.cube.sliceable.product[0]],
+  ['the metric', 'metric', (engine) => engine.cube.sliceable.metric[0]],
+  ['a metric asked per account', 'metric', perAccountMetric],
+]) {
+  test(`a slice along ${name} draws the cells it dims faint, apart from the solid ones`, () => {
+    const engine = new Engine(new Matrix(data), { date });
+    const instanced = [];
+    const drawElementsInstanced = (mode, count, type, offset, instances) => instanced.push(instances);
+    const id = pick(engine);
+    assert.ok(id !== undefined, 'the cube has such a slice');
+    engine.attach(fromAnotherRealm([], [], [], { drawElementsInstanced }));
+    instanced.length = 0;
+
+    engine.setView({ mode: 'slice', axis, id });
+
+    const blocks = engine.cube.cells.filter((cell) => cell.look.shape === 'block');
+    const dimmed = blocks.filter((cell) => cell.dimmed).length;
+    assert.ok(dimmed > 0, 'the slice dims the rest of the cube');
+    assert.deepEqual(instanced, [blocks.length - dimmed, dimmed], 'solid blocks, then faint ones');
+  });
+}
