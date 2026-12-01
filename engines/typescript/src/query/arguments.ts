@@ -42,7 +42,9 @@ export type QueryProblem = { readonly message: string } & (
   | { readonly code: 'invalid_date'; readonly key: DateKey; readonly date: string }
   | { readonly code: 'unknown_id'; readonly kind: QueryItemKind; readonly id: string }
   /** The value of a key has the wrong type, which a caller who ignores the types can pass. */
-  | { readonly code: 'invalid_argument'; readonly key: QueryKey | 'situation' | 'view' | 'selection'; readonly expected: 'string' | 'boolean' | 'situation' | 'string[]' | 'slice' | 'view' | 'selection' }
+  | { readonly code: 'invalid_argument'; readonly key: QueryKey | 'situation' | 'view' | 'cell'; readonly expected: 'string' | 'boolean' | 'situation' | 'string[]' | 'slice' | 'view' | 'CellRef' }
+  /** A cell the cube cannot pick: one it lacks, one of an account not put in, or a dimmed one. */
+  | { readonly code: 'not_selectable'; readonly account: string; readonly product?: string; readonly metric: string }
   /** An account-scope metric was asked with a product. */
   | { readonly code: 'product_not_allowed'; readonly metric: string; readonly product: string }
   /** A combination-scope metric was asked without a product. */

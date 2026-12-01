@@ -2,7 +2,7 @@ import { QueryError } from '../query/index.ts';
 import type { Matrix } from '../query/index.ts';
 import { createRenderer } from '../renderer/index.ts';
 import type { Appearance, Renderer } from '../renderer/index.ts';
-import { createView } from '../view/index.ts';
+import { createView, readCellRef } from '../view/index.ts';
 import type { CellRef, CubeCell, CubeModel, CubeView, SelectableSituation, Slice } from '../view/index.ts';
 import { hoverNamer, hoverRelay, valueText } from './hover.ts';
 import type { CubeHover } from './hover.ts';
@@ -43,7 +43,7 @@ export type Engine = {
    * `QueryError` for a cell that cannot be picked in this view (the cube lacks it, or it is dimmed) and then changes
    * nothing. A change of accounts or view that leaves the picked cell unpickable clears it in the same notification.
    */
-  select(cell: CellRef | undefined): void;
+  select(cell: CellRef | null | undefined): void;
   setAutoRotate(on: boolean): void;
   /** Locks or unlocks turning by drag in the front view. Locking again while the camera is turned away faces the slice again. */
   setFrontLocked(on: boolean): void;
@@ -61,6 +61,10 @@ export type Engine = {
   /** Frees what drawing used. Calling it again does nothing. */
   dispose(): void;
 };
+
+/** The cell as a message names it: `cell of account "a", product "p" and metric "m"`. */
+const describe = ({ account, product, metric }: CellRef): string =>
+  `cell of account ${JSON.stringify(account)}${product === undefined ? '' : `, product ${JSON.stringify(product)}`} and metric ${JSON.stringify(metric)}`;
 
 /** Throws `QueryError` when `date` is not a day the query accepts. */
 export function createEngine(matrix: Matrix, options: { readonly date: string }): Engine {
@@ -105,11 +109,15 @@ export function createEngine(matrix: Matrix, options: { readonly date: string })
     show(next, {});
   };
 
-  const select = (cell: CellRef | undefined): void => {
+  const select = (given: CellRef | null | undefined): void => {
+    const cell = given === null || given === undefined ? undefined : readCellRef(given);
+    if (given !== null && given !== undefined && cell === undefined) {
+      throw new QueryError([{ code: 'invalid_argument', key: 'cell', expected: 'CellRef', message: 'cell must be a CellRef' }]);
+    }
     const next = view.cube({ date, accounts: state.accounts, view: state.view, ...(cell !== undefined && { selection: cell }) });
     const selected = next.cells.find((candidate) => candidate.selected);
     if (cell !== undefined && selected === undefined) {
-      throw new QueryError([{ code: 'invalid_argument', key: 'selection', expected: 'selection', message: 'selection must be a cell that is in the cube and not dimmed' }]);
+      throw new QueryError([{ code: 'not_selectable', ...cell, message: `${describe(cell)} cannot be selected` }]);
     }
     const same = selected === undefined ? state.selection === undefined : state.selection !== undefined && sameCell(state.selection, selected);
     if (!same) show(next, {});
