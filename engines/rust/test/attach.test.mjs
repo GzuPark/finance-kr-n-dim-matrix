@@ -84,11 +84,17 @@ for (const fail of ['createProgram', 'createVertexArray', 'createBuffer', 'shade
  */
 function inBrowser(browser, run) {
   const added = { Window: { [Symbol.hasInstance]: () => true }, ...browser };
-  Object.assign(globalThis, added);
+  const before = Object.keys(added).map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]);
+  for (const [name, value] of Object.entries(added)) {
+    Object.defineProperty(globalThis, name, { value, writable: true, configurable: true });
+  }
   try {
     return run();
   } finally {
-    for (const name of Object.keys(added)) delete globalThis[name];
+    for (const [name, descriptor] of before) {
+      delete globalThis[name];
+      if (descriptor !== undefined) Object.defineProperty(globalThis, name, descriptor);
+    }
   }
 }
 
@@ -244,16 +250,22 @@ test('detaching gives the canvas back as it was before attaching', () => {
 
 /**
  * A browser whose frames come only when the test runs them: `frames` holds each asked-for callback by its id, and
- * `run(now)` runs the ones asked for so far at `now` milliseconds.
+ * `run(now)` runs the ones asked for so far at `now` milliseconds. Its `performance.now()` is the time of the last
+ * frame run, or what `at(now)` sets.
  */
 const frameClock = () => {
   const frames = new Map();
   const cancelled = [];
   let next = 1;
+  let time = 0;
   return {
     frames,
     cancelled,
+    at(now) {
+      time = now;
+    },
     browser: {
+      performance: { now: () => time },
       requestAnimationFrame: (callback) => {
         frames.set(next, callback);
         return next++;
@@ -264,6 +276,7 @@ const frameClock = () => {
       },
     },
     run(now) {
+      time = now;
       const due = [...frames.values()];
       frames.clear();
       for (const callback of due) callback(now);
@@ -352,13 +365,20 @@ test('a turning cube on a canvas hidden from view stops asking for frames until 
 });
 
 test('a cube looked at head on does not turn by itself', () => {
-  const { clock } = spinning((engine, { canvas }) => {
+  const drawn = [];
+  const { clock } = spinning((engine, { canvas, matrices }, clock) => {
     engine.attach(canvas);
     engine.setView({ mode: 'front', axis: 'account', id: engine.cube.sliceable.account[0] });
     engine.setAutoRotate(true);
+    // The change of view moves the cube first.
+    clock.run(1000);
+    drawn.push(matrices.at(-1));
+    clock.run(1016);
+    drawn.push(matrices.at(-1));
   });
 
   assert.equal(clock.frames.size, 0);
+  assert.ok(near(drawn[0], drawn[1]));
 });
 
 test('leaving the head-on view turns the cube again', () => {
@@ -690,4 +710,119 @@ test('what getContext throws reaches the caller as it is, not as missing WebGL2'
 
   assert.throws(() => engine.attach(canvas), (error) => error === refusal);
   assert.ok(engine.state.accounts.length > 0, 'the engine still works');
+});
+
+/**
+ * An engine attached at the time 1000 to a canvas of `unstyledCanvas` in a browser of `frameClock`, with what `extra`
+ * adds to the browser; runs `steps` there.
+ */
+function moving(steps, extra = {}) {
+  const engine = new Engine(new Matrix(data), { date });
+  const canvas = unstyledCanvas();
+  const clock = frameClock();
+  inBrowser({ ...canvas.browser, ...clock.browser, ...extra }, () => {
+    clock.at(1000);
+    engine.attach(canvas.canvas);
+    steps(engine, canvas, clock);
+  });
+  return { engine, canvas, clock };
+}
+
+/** The view a cube of the first account alone starts at, on a canvas of `unstyledCanvas`. */
+function startOfOneAccount() {
+  let start;
+  moving((engine, { canvas, matrices }) => {
+    engine.setAccounts([engine.state.accounts[0]]);
+    engine.detach();
+    engine.attach(canvas);
+    start = matrices.at(-1);
+  });
+  return start;
+}
+
+test('a change of accounts moves the cube over frames from the view before to the view after, then rests', () => {
+  const drawn = {};
+  const { clock } = moving((engine, { matrices }, clock) => {
+    drawn.before = matrices.at(-1);
+    engine.setAccounts([engine.state.accounts[0]]);
+    drawn.changed = matrices.at(-1);
+    assert.equal(clock.frames.size, 1, 'moving, it asks for a frame');
+    clock.run(1225);
+    drawn.half = matrices.at(-1);
+    clock.run(1450);
+    drawn.after = matrices.at(-1);
+  });
+
+  assert.ok(near(drawn.changed, drawn.before), 'it starts from the view before');
+  assert.ok(!near(drawn.half, drawn.before) && !near(drawn.half, drawn.after), 'half way it is between');
+  assert.ok(near(drawn.after, startOfOneAccount()), 'it ends at the view of the new cube');
+  assert.equal(clock.frames.size, 0, 'at rest, it asks for no frame');
+});
+
+test('with reduced motion a change of accounts shows the new cube at once', () => {
+  let shown;
+  const { clock } = moving(
+    (engine, { matrices }) => {
+      engine.setAccounts([engine.state.accounts[0]]);
+      shown = matrices.at(-1);
+    },
+    { matchMedia: (query) => ({ matches: query === '(prefers-reduced-motion: reduce)' }) },
+  );
+
+  assert.equal(clock.frames.size, 0);
+  assert.ok(near(shown, startOfOneAccount()));
+});
+
+test('a change during a movement goes on from what is shown then', () => {
+  const drawn = {};
+  moving((engine, { matrices }, clock) => {
+    const all = engine.state.accounts;
+    drawn.before = matrices.at(-1);
+    engine.setAccounts([all[0]]);
+    clock.run(1225);
+    drawn.half = matrices.at(-1);
+    engine.setAccounts(all);
+    drawn.changed = matrices.at(-1);
+    clock.run(1675);
+    drawn.after = matrices.at(-1);
+  });
+
+  assert.ok(near(drawn.changed, drawn.half), 'nothing jumps');
+  assert.ok(near(drawn.after, drawn.before), 'it ends at the view of all the accounts again');
+});
+
+test('turning by itself rests while the cube moves and goes on after', () => {
+  const drawn = { turning: [], still: [] };
+  for (const [name, on] of [
+    ['turning', true],
+    ['still', false],
+  ]) {
+    moving((engine, { matrices }, clock) => {
+      engine.setAutoRotate(on);
+      engine.setAccounts([engine.state.accounts[0]]);
+      for (const now of [1100, 1225, 1450, 1550]) {
+        clock.run(now);
+        drawn[name].push(matrices.at(-1));
+      }
+      assert.equal(engine.state.autoRotate, on, 'auto rotate stays as it was set');
+    });
+  }
+
+  for (const at of [0, 1, 2]) assert.ok(near(drawn.turning[at], drawn.still[at]), `frame ${at} does not turn`);
+  assert.ok(!near(drawn.turning[3], drawn.turning[2]), 'after the movement it turns again');
+});
+
+test('a drag during a movement ends the movement first', () => {
+  const drawn = {};
+  for (const name of ['dragged', 'waited']) {
+    moving((engine, { listeners, matrices }, clock) => {
+      engine.setAccounts([engine.state.accounts[0]]);
+      clock.run(name === 'dragged' ? 1225 : 1450);
+      mouse(listeners, 'pointerdown', 0);
+      mouse(listeners, 'pointermove', 100);
+      drawn[name] = matrices.at(-1);
+    });
+  }
+
+  assert.ok(near(drawn.dragged, drawn.waited));
 });

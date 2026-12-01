@@ -25,10 +25,10 @@ const VERTEX: &str = r"#version 300 es
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;
 layout(location = 2) in vec3 offset;
-layout(location = 3) in vec3 color;
+layout(location = 3) in vec4 color;
 uniform mat4 view_projection;
 out vec3 v_normal;
-out vec3 v_color;
+out vec4 v_color;
 void main() {
   v_normal = normal;
   v_color = color;
@@ -36,17 +36,18 @@ void main() {
 }
 ";
 
-/// Shades as `Light::shade` does.
+/// Shades as `Light::shade` does. The canvas's alpha is premultiplied.
 const FRAGMENT: &str = r"#version 300 es
 precision mediump float;
 in vec3 v_normal;
-in vec3 v_color;
+in vec4 v_color;
 uniform vec3 light;
 uniform float ambient;
 out vec4 out_color;
 void main() {
   float diffuse = max(dot(normalize(v_normal), light), 0.0);
-  out_color = vec4(v_color * (ambient + (1.0 - ambient) * diffuse), 1.0);
+  vec3 shaded = v_color.rgb * (ambient + (1.0 - ambient) * diffuse);
+  out_color = vec4(shaded * v_color.a, v_color.a);
 }
 ";
 
@@ -103,9 +104,14 @@ pub(crate) struct Frame<'a> {
     pub clear: [f32; 4],
     pub view_projection: [f32; 16],
     pub light: Light,
-    /// Per block, its centre then its colour: six floats.
-    pub instances: &'a [f32],
+    /// Per solid block, its centre, its colour and its alpha: seven floats.
+    pub solid: &'a [f32],
+    /// The same for each faint block, from the farthest to the nearest.
+    pub faint: &'a [f32],
 }
+
+/// The floats of one instance: its centre, its colour and its alpha.
+pub(crate) const INSTANCE: usize = 7;
 
 /// One mesh drawn once per instance, with what WebGL2 holds for it.
 /// Dropping it frees those.
@@ -175,12 +181,12 @@ impl Instanced {
             .flat_map(|(position, normal)| position.iter().chain(normal).copied())
             .collect();
         gl.buffer_data_with_u8_array(Gl::ARRAY_BUFFER, &bytes(&interleaved), Gl::STATIC_DRAW);
-        attribute(gl, 0, 6, 0, 0);
-        attribute(gl, 1, 6, 3, 0);
+        attribute(gl, 0, 3, 6, 0, 0);
+        attribute(gl, 1, 3, 6, 3, 0);
 
         gl.bind_buffer(Gl::ARRAY_BUFFER, Some(instances));
-        attribute(gl, 2, 6, 0, 1);
-        attribute(gl, 3, 6, 3, 1);
+        attribute(gl, 2, 3, 7, 0, 1);
+        attribute(gl, 3, 4, 7, 3, 1);
 
         gl.bind_buffer(Gl::ELEMENT_ARRAY_BUFFER, Some(indices));
         let index_bytes: Vec<u8> = mesh.indices.iter().flat_map(|i| i.to_le_bytes()).collect();
@@ -194,19 +200,15 @@ impl Instanced {
         self.gl.drawing_buffer_width() as f32 / self.gl.drawing_buffer_height() as f32
     }
 
-    /// Clears the canvas to `frame.clear` and draws every instance of `frame` in one call.
+    /// Clears the canvas to `frame.clear`, draws the solid blocks of
+    /// `frame`, then blends the faint ones over them. A faint block is hidden
+    /// behind a solid one and hides nothing itself. Each kind is one call.
     pub(crate) fn draw(&self, frame: &Frame<'_>) {
         let gl = &self.gl;
         gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
         let [r, g, b, a] = frame.clear;
         gl.clear_color(r, g, b, a);
         gl.clear(Gl::COLOR_BUFFER_BIT | Gl::DEPTH_BUFFER_BIT);
-        let Ok(count) = i32::try_from(frame.instances.len() / 6) else {
-            return;
-        };
-        if count == 0 {
-            return;
-        }
         gl.enable(Gl::DEPTH_TEST);
         gl.enable(Gl::CULL_FACE);
         gl.use_program(Some(&self.program));
@@ -220,7 +222,26 @@ impl Instanced {
         gl.bind_vertex_array(Some(&self.vertex_array));
         let [_, instances, _] = &self.buffers;
         gl.bind_buffer(Gl::ARRAY_BUFFER, Some(instances));
-        gl.buffer_data_with_u8_array(Gl::ARRAY_BUFFER, &bytes(frame.instances), Gl::DYNAMIC_DRAW);
+        self.instances(frame.solid);
+        gl.enable(Gl::BLEND);
+        gl.blend_func(Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA);
+        gl.depth_mask(false);
+        self.instances(frame.faint);
+        gl.depth_mask(true);
+        gl.disable(Gl::BLEND);
+        gl.bind_vertex_array(None);
+    }
+
+    /// Draws each of `instances` in one call, with the state set already.
+    fn instances(&self, instances: &[f32]) {
+        let Ok(count) = i32::try_from(instances.len() / INSTANCE) else {
+            return;
+        };
+        if count == 0 {
+            return;
+        }
+        let gl = &self.gl;
+        gl.buffer_data_with_u8_array(Gl::ARRAY_BUFFER, &bytes(instances), Gl::DYNAMIC_DRAW);
         gl.draw_elements_instanced_with_i32(
             Gl::TRIANGLES,
             self.index_count,
@@ -228,7 +249,6 @@ impl Instanced {
             0,
             count,
         );
-        gl.bind_vertex_array(None);
     }
 }
 
@@ -455,15 +475,15 @@ impl Drop for Titles {
     }
 }
 
-/// A float attribute of three at `location`, `offset` floats into each
+/// A float attribute of `size` at `location`, `offset` floats into each
 /// record of `stride` floats, read per vertex (`divisor` 0) or per instance
 /// (1).
-fn attribute(gl: &Gl, location: u32, stride: i32, offset: i32, divisor: u32) {
+fn attribute(gl: &Gl, location: u32, size: i32, stride: i32, offset: i32, divisor: u32) {
     const FLOAT: i32 = 4;
     gl.enable_vertex_attrib_array(location);
     gl.vertex_attrib_pointer_with_i32(
         location,
-        3,
+        size,
         Gl::FLOAT,
         false,
         stride * FLOAT,
