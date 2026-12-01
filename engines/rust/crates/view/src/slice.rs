@@ -191,11 +191,41 @@ fn find<'t>(members: &'t [Member], id: &str) -> Option<&'t str> {
 
 /// What the cube has: the accounts put in, every product, and the metrics
 /// some rule of their own answers, split by scope.
-struct Shape<'a> {
-    accounts: Vec<&'a str>,
-    products: Vec<&'a str>,
-    combination: Vec<&'a str>,
-    plate: Vec<&'a str>,
+pub(crate) struct Shape<'a> {
+    pub(crate) accounts: Vec<&'a str>,
+    pub(crate) products: Vec<&'a str>,
+    pub(crate) combination: Vec<&'a str>,
+    pub(crate) plate: Vec<&'a str>,
+}
+
+impl<'a> Shape<'a> {
+    /// `ruled` is what `ruled_metrics` answers for every account put in.
+    pub(crate) fn new(taxonomy: &'a Taxonomy, accounts: &'a [String], ruled: &[&str]) -> Self {
+        let of_scope = |scope| {
+            taxonomy
+                .metrics()
+                .iter()
+                .filter(|metric| metric.scope() == scope && ruled.contains(&metric.id()))
+                .map(|metric| metric.id())
+                .collect()
+        };
+        Shape {
+            accounts: accounts.iter().map(String::as_str).collect(),
+            products: taxonomy
+                .products()
+                .iter()
+                .map(|product| product.id())
+                .collect(),
+            combination: of_scope(Scope::Combination),
+            plate: of_scope(Scope::Account),
+        }
+    }
+
+    /// Whether the cube has a slice at `id` of `axis`. Every choice of a
+    /// slice asks this.
+    pub(crate) fn has_slice(&self, axis: Axis, id: &str) -> bool {
+        !plans(axis, id, self).is_empty()
+    }
 }
 
 /// Which part of a slice a table is.
@@ -309,7 +339,6 @@ pub fn slice(matrix: &Matrix, query: &SliceQuery<'_>) -> Result<Slice, SliceErro
         include_pending: query.include_pending,
         include_unverified: false,
     })?;
-    let accounts: Vec<&str> = grid.accounts().iter().map(String::as_str).collect();
     // Every account put in, not the one an account slice narrows the grid
     // to: a metric stays when some account put in has a rule for it.
     let ruled = matrix.ruled_metrics(&RuledMetricsQuery {
@@ -319,24 +348,7 @@ pub fn slice(matrix: &Matrix, query: &SliceQuery<'_>) -> Result<Slice, SliceErro
         include_unverified: false,
     })?;
     let taxonomy = matrix.taxonomy();
-    let of_scope = |scope| {
-        taxonomy
-            .metrics()
-            .iter()
-            .filter(|metric| metric.scope() == scope && ruled.contains(&metric.id()))
-            .map(|metric| metric.id())
-            .collect()
-    };
-    let shape = Shape {
-        accounts: accounts.clone(),
-        products: taxonomy
-            .products()
-            .iter()
-            .map(|product| product.id())
-            .collect(),
-        combination: of_scope(Scope::Combination),
-        plate: of_scope(Scope::Account),
-    };
+    let shape = Shape::new(taxonomy, grid.accounts(), &ruled);
     let (axis, id) = match query.slice {
         GridSlice::Account(id) => (Axis::Account, id),
         GridSlice::Product(id) => (Axis::Product, id),
