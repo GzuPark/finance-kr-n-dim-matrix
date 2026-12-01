@@ -119,6 +119,7 @@ dependencies = [
  "js-sys",
  "matrix-engine",
  "matrix-view",
+ "ts-rs",
  "wasm-bindgen",
  "web-sys",
 ]

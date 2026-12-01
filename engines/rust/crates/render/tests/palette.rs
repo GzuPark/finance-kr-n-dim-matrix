@@ -95,3 +95,44 @@ fn every_two_tones_stay_apart_with_and_without_colour_vision_deficiency() {
         }
     }
 }
+
+use matrix_render::appearance::Theme;
+use matrix_render::palette::{backdrop, ink};
+
+/// Every theme. The match fails to compile when a theme is added.
+fn themes() -> [Theme; 2] {
+    let all = [Theme::Dark, Theme::Light];
+    for theme in all {
+        match theme {
+            Theme::Dark | Theme::Light => {}
+        }
+    }
+    all
+}
+
+/// The relative luminance of an sRGB colour, as WCAG 2 defines it.
+fn luminance(rgb: [f32; 3]) -> f32 {
+    let [r, g, b] = rgb.map(linear);
+    0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+fn contrast(a: [f32; 3], b: [f32; 3]) -> f32 {
+    let (light, dark) = (
+        luminance(a).max(luminance(b)),
+        luminance(a).min(luminance(b)),
+    );
+    (light + 0.05) / (dark + 0.05)
+}
+
+#[test]
+fn the_ink_of_each_theme_reads_on_its_backdrop() {
+    for theme in themes() {
+        let ratio = contrast(ink(theme), backdrop(theme));
+        assert!(ratio >= 7.0, "{theme:?}: {ratio:.2}");
+    }
+}
+
+#[test]
+fn the_dark_backdrop_is_darker_than_the_light_one() {
+    assert!(luminance(backdrop(Theme::Dark)) < luminance(backdrop(Theme::Light)));
+}
