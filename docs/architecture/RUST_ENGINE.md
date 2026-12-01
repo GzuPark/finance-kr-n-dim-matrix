@@ -190,6 +190,7 @@ engine.attach(Box::new(scene));          // 붙이면 지금의 그림을 바로
 engine.detach();                         // Scene을 버림. 여러 번 불러도 같음(#125)
 engine.reset_camera();                   // 붙인 Scene의 시점을 처음으로. 붙이지 않았으면 아무 일도 없음(#128)
 engine.set_auto_rotate(true);            // Outcome. 조회하지 않고 Scene에 알림(#129)
+engine.set_front_locked(false);          // Outcome. 정면 회전 잠금. 처음에는 true(#135)
 ```
 
 - `Engine::new`는 `Rc<Matrix>`와 조회일을 받습니다. 처음 넣는 계좌는 #102의 기본 선택입니다. 날짜가 틀리면 `SliceError::Query`입니다.
@@ -201,11 +202,11 @@ engine.set_auto_rotate(true);            // Outcome. 조회하지 않고 Scene�
 
 위의 설계와 지금 코드가 다른 점입니다. 모두 그 일을 하는 이슈에서 더합니다.
 
-- `EngineState`는 `date`, `accounts`, `view`, `selection`, `auto_rotate`(#129)를 가집니다. `front_locked`는 그 값을 바꾸는 API가 생길 때 더합니다. `set_auto_rotate`는 위 "다시 계산하는 범위"의 표대로 조회하지 않고 `Scene::apply`만 부릅니다.
+- `EngineState`는 `date`, `accounts`, `view`, `selection`, `auto_rotate`(#129), `front_locked`(#135)를 가집니다. `set_auto_rotate`와 `set_front_locked`는 위 "다시 계산하는 범위"의 표대로 조회하지 않고 `Scene::apply`만 부릅니다.
 - 엔진은 조회 결과를 따로 가지지 않고 상태가 바뀔 때마다 화면 모델을 조회 한 번으로 다시 만듭니다. 그래서 위 "다시 계산하는 범위"의 표와 달리 보기만 바뀌어도 조회합니다. 조회 결과를 남겨 두는 일은 느려진 것을 잰 뒤에 합니다.
 - `date`는 `Day`가 아니라 `String`입니다. `matrix-query`가 `Day`를 공개하지 않고, 날짜의 검사는 조회가 맡기 때문입니다.
 - `accounts`는 `AccountSet`이 아니라 `Vec<String>`입니다. 분류의 순서와 겹치지 않음은 조회(`grid`)가 고른 계좌를 그대로 담아 지킵니다. 계좌를 받는 길이 `set_accounts` 하나라 따로 타입을 두지 않았습니다.
-- `SceneInput`은 `model`과 `auto_rotate`(#129)를 가집니다. `Scene`에는 `apply`와 `reset_camera`(#128)가 있습니다. `front_locked`는 그 값이 엔진에 생길 때 더합니다.
+- `SceneInput`은 `model`, `auto_rotate`(#129), `front_locked`(#135)를 가집니다. `Scene`에는 `apply`와 `reset_camera`(#128)가 있습니다.
 - 그리는 쪽이 알리는 `SceneEvent`(누른 칸과 가리킨 칸)는 없습니다. 3D에서 눌러 고르기(#139)와 가리키기(#138)에서 더합니다. 누름도 아래 "선택"의 `select`를 부릅니다.
 - 알림 받기와 멈추기는 위 "알림"의 결정대로 `matrix-wasm`이 합니다(#117). 엔진은 `Outcome`으로 바뀌었는지만 알립니다.
 
@@ -813,7 +814,7 @@ engine.dispose();
 | 이름 | 하는 일 | 던지는 것 |
 |---|---|---|
 | `new Engine(matrix, { date })` | 기본 계좌로 엔진을 만듦. `Matrix`는 `Rc`로 함께 가지므로 JS에서 `Matrix`를 먼저 없애도 됨 | 날짜가 틀리면 `QueryError` |
-| `engine.state` | `EngineState`(`date`, `accounts`, `view`, 있으면 `selection`, `autoRotate`). 읽을 때마다 새 객체. `autoRotate`는 TypeScript 엔진과 같은 이름 | 없앤 뒤 `disposed` |
+| `engine.state` | `EngineState`(`date`, `accounts`, `view`, 있으면 `selection`, `autoRotate`, `frontLocked`). 읽을 때마다 새 객체. `autoRotate`, `frontLocked`는 TypeScript 엔진과 같은 이름 | 없앤 뒤 `disposed` |
 | `engine.cube` | `CubeModel`. 지금 큐브의 화면 모델. 읽을 때마다 새 객체 | 없앤 뒤 `disposed` |
 | `engine.setAccounts(accounts)` | 넣을 계좌를 바꿈. 분류의 순서로 겹치지 않게. 단면이 더 성립하지 않으면 같은 알림 안에서 전체 보기로 돌아감 | 문자열 목록이 아니거나 없는 계좌면 `QueryError`. 상태는 그대로 |
 | `engine.setView(view)` | 보기를 바꿈(#118). `view`는 `CubeView` | 모양이 틀리면 `invalid_argument`(`expected`가 `CubeView`), 큐브에 없는 단면이면 `not_in_cube`의 `QueryError`. 상태는 그대로. 없앤 뒤 `disposed` |
@@ -824,6 +825,7 @@ engine.dispose();
 | `engine.attach(canvas, appearance?)` | canvas에 붙여 그림(#125). 앞에 붙인 것을 먼저 뗌. `appearance`는 `{ theme?, background? }`이고 기본은 어두운 테마와 투명 배경(#130). `AttachResult`(`{ ok: true }` 또는 `{ ok: false, reason: 'webgl_unavailable' }`)를 돌려줌 | `getContext` 함수가 없는 값이면 `invalid_argument`(`key`가 `canvas`, `expected`가 `HTMLCanvasElement`). `appearance`가 객체도 `null`도 `undefined`도 아니면 `key`가 `appearance`, `expected`가 `object`. 고를 수 없는 테마나 배경이면 `key`가 `theme`이나 `background`, `expected`가 `Theme`이나 `Background`. 잘못된 입력이면 앞에 붙인 것을 떼지 않음. 없앤 뒤 `disposed`. 3D를 쓸 수 없는 것은 던지지 않음 |
 | `engine.detach()` | 그리기를 떼어 그리기에 쓴 자원을 풂. 엔진은 그대로 쓸 수 있음. 여러 번 불러도 같음(#125) | 없앤 뒤 `disposed` |
 | `engine.setAutoRotate(on)` | 큐브가 스스로 돌게 하거나 멈춤(#129). 바뀌면 듣는 쪽에 알림. 붙이기 전에 정해도 붙일 때 적용됨 | 불리언이 아니면 `invalid_argument`(`key`가 `on`, `expected`가 `boolean`). 없앤 뒤 `disposed` |
+| `engine.setFrontLocked(on)` | 정면 보기의 회전을 잠그거나 풂(#135). 처음에는 잠금. 바뀌면 듣는 쪽에 알림. 보기를 바꿔도 그대로이고, 붙이기 전에 정해도 붙일 때 적용됨 | `setAutoRotate`와 같음 |
 | `engine.resetCamera()` | 붙인 canvas의 시점을 처음으로 되돌림(#128). 붙이지 않았거나 3D를 쓸 수 없으면 아무 일도 없음. 상태가 바뀌지 않으므로 알리지 않음 | 없앤 뒤 `disposed` |
 | `engine.dispose()` | 엔진과 듣는 쪽을 버림 | 던지지 않음 |
 
@@ -1133,6 +1135,22 @@ engine.attach(canvas, { theme: 'light', background: 'filled' });
 - **확인 페이지.** 축과 단면을 고르는 선택 상자, 빼내기 버튼, 되돌리기 버튼(`engine.back()`)이 있습니다. 단면의 목록은 모델의 `sliceable`에서 만들고 이름은 분류에서 읽으며, 계좌를 바꾸면 `subscribe`로 목록을 다시 만듭니다. 고를 단면이 없으면 빼내기 버튼을 끕니다. 보기를 바꾸지 못하면 그 이유를 조작 옆에 보이고, 다음에 보기가 바뀌면 지웁니다(#134의 리뷰). 자동 회전, 계좌, 축 선택 상자처럼 보기를 바꾸지 않는 변화는 그 글을 건드리지 않습니다. 지금 보기는 '전체', '단면: <이름>', '정면: <이름>'으로 보입니다.
 - **테스트.** `tests/instances.rs`가 흐린 칸의 불투명도와 그 값이 TypeScript 엔진의 `FAINT_OPACITY`(0.12)와 같음을 확인합니다. 값을 0.3으로 바꾸면 실패하는 것을 보았습니다. `test/attach.test.mjs`가 가짜 문맥의 `drawElementsInstanced`로 계좌, 상품, 항목, 계좌 단위 항목의 단면에서 불투명한 블록과 흐린 블록이 따로 그려지고, 그 수가 모델의 흐린 칸의 수와 같으며, 인스턴스의 알파가 불투명한 블록은 1이고 흐린 블록은 0.12임을 확인합니다. 불투명도를 0.4로 바꾸면 네 테스트가 모두 실패하는 것을 보았습니다. 리뷰 전에는 수만 보아 1보다 작은 어떤 값에도 통과했습니다. 같은 파일이 끌어서 돌린 뒤 단면으로 갔다 돌아와도 시선 방향(행렬의 화면 가로와 세로에 수직인 방향)이 같음을, 다른 테스트에서 단면의 시점이 다시 맞춰짐을 확인합니다. `reframed`가 방향을 두지 않고 시작 시점으로 가게 바꾸면 이 테스트가 실패하는 것을 보았습니다.
 - **확인 페이지에서 본 것.** Chrome에서 계좌 단면은 왼쪽으로, 상품 단면은 위로, 항목 단면은 앞으로 빠졌고, 계좌 단위 항목(납입 한도)의 단면은 계좌별 칸이 큐브 아래에 한 줄로 나왔습니다. 계좌 단면에서는 그 계좌의 계좌 단위 항목 줄도 함께 나왔습니다. 나머지 블록은 뒤가 비치게 옅었고, 빠진 블록이 틀과 막대를 가리지 않았습니다. 되돌리면 줄이 옅어지며 사라지고 큐브가 다시 진해지는 중간 모습을 거쳐 전체 큐브로 돌아왔습니다. 콘솔 오류는 없었습니다.
+
+### 정면 보기의 시점과 회전 잠금
+
+이슈 [#135](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/135)에서 정면 보기에서 카메라가 면을 마주 보게 하고, 회전 잠금을 더했습니다. 규칙은 DISPLAY.md "단면 분리"의 뒷부분입니다. 칸의 글자와 이름, 그 자리를 시점에 넣는 일은 #136, #137입니다.
+
+- **정면의 시점.** `Camera::facing(aspect, &Face)`입니다. `Face`는 모델의 `focus()`에서 만든 면의 상자(칸의 가운데에서 반 칸씩 넓힘), 면에서 보는 사람 쪽 방향(`toward`), 화면의 위(`up`)입니다. 카메라는 면의 가운데를 보고, 면 전체가 지금 가로세로 비에 들어오는 가장 가까운 거리에 섭니다. 맞추는 계산은 다른 시점과 같은 `fitted`입니다.
+- **바로 위에서 보기.** 상품의 면은 바로 위에서 내려다보고 뒤(`-z`)가 화면의 위입니다. 그래서 화면의 오른쪽을 `+y`와의 외적이 아니라 방위각에서 바로 구하도록 바꿨습니다(`camera::basis`). 이 바꿈은 다른 시점의 모양을 바꾸지 않습니다. 바로 위나 아래를 볼 때 방위각은 `up`에서 읽습니다.
+- **맞추는 범위.** 정면에서는 면의 상자를 시점을 맞추는 범위(`bounds`)에 넣습니다. 면에는 빈 칸이 있어 블록만 담은 범위보다 넓습니다. 넣지 않으면 막 맞춘 정면의 거리가 이미 축소의 한도 밖이라 휠로 멀어지지 않았습니다(JS 테스트가 잡음).
+- **흐린 칸.** 정면의 모델에는 흐린 칸이 없습니다(위 "정면"). 그래서 단면에서 정면으로 갈 때 흐린 블록은 #133의 움직임 안에서 옅어져 사라지고, 나오면 다시 옅게 나타납니다. 따로 더한 코드는 없습니다.
+- **돌아갈 시점.** 정면에 들어갈 때의 카메라를 기억하고, 정면을 나오면 그 카메라로 돌아갑니다. 크기가 바뀌어 있으면 `Camera::resized`의 규칙대로 움직이지 않은 카메라만 다시 맞춥니다. 정면에서 다른 면으로 바로 가면 기억은 처음 들어갈 때의 것 그대로입니다.
+- **회전 잠금.** 엔진의 `EngineState::front_locked`이고 처음에는 잠금입니다. `Engine::set_front_locked`가 바꾸고 `SceneInput::front_locked`로 장면에 넘깁니다. 자동 회전과 같은 길이라 보기를 바꿔도 그대로이고, 붙이기 전에 정한 값도 첫 그림에 들어갑니다. JS에서는 `engine.setFrontLocked(on)`과 `state.frontLocked`입니다.
+- **돌릴 수 있는지.** `gesture::can_turn(facing, locked)`가 보기의 종류와 잠금만으로 정합니다. 잠긴 정면에서만 끌기가 돌리지 않습니다. 확대와 시점 초기화는 됩니다. 정면에서 시점을 초기화하면 면을 다시 마주 봅니다. 풀어서 돌린 뒤 다시 잠그면 면을 다시 마주 봅니다(움직임 안에서). 전체와 단면에서는 잠금과 상관없이 돌립니다.
+- **크기가 바뀔 때.** 정면에서 움직이지 않은 카메라는 새 비에서 면에 다시 맞추고, 확대한 카메라는 그대로 둡니다.
+- **자동 회전.** 정면에서는 쉬고 나오면 이어집니다. #129에서 만든 규칙 그대로입니다.
+- **테스트.** `crates/engine/tests/`가 처음의 잠금, 바꾸기와 바뀌지 않음, 보기를 바꿔도 그대로, 장면에 넘기기, 붙이기 전의 값을 확인합니다. `test/engine.test.mjs`와 `test/types.test.mjs`가 JS의 상태, 알림, 잘못된 인자, 없앤 뒤, 선언을 확인합니다. `tests/gesture.rs`가 `can_turn`의 네 경우를, `tests/camera.rs`가 세 면에서 면의 가운데가 화면의 가운데, 면의 위가 화면의 위, 오른쪽이 화면의 오른쪽이고, 세 가로세로 비에서 면 전체가 들어오며 한쪽을 0.85 넘게 채움을 확인합니다. `test/attach.test.mjs`가 세 축의 정면에서 시선이 면에 수직, 정면을 나오면 앞의 시점(깊이의 행을 뺀 행렬)으로 돌아감, 잠긴 정면에서 끌어도 그대로이고 휠은 확대함, 풀면 돌고 다시 잠그면 면을 마주 봄, 정면에서 초기화하면 면을 마주 봄을 확인합니다. 기억한 시점 대신 다시 맞추게 바꾸면 돌아가는 테스트가 실패하는 것을 보았습니다.
+- **확인 페이지.** 정면 보기 버튼과 정면 회전 잠금 체크박스가 있습니다. ego lite(Chromium)에서 세 축 모두 정면으로 가 면을 마주 보았고 흐린 칸이 없었으며, 되돌리면 단면으로 돌아왔습니다. 잠긴 정면에서 끌어도 그림이 그대로였고, 풀면 돌았으며, 다시 잠그면 면을 다시 마주 보았습니다(스크린샷을 눈으로 비교). 계좌의 면은 빛이 위, 오른쪽, 앞에서 와서 다른 면보다 어둡게 보였습니다. 빛은 이 이슈에서 바꾸지 않았습니다.
 
 ## 도구
 
