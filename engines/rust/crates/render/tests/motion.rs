@@ -1,0 +1,223 @@
+use std::collections::BTreeMap;
+
+use matrix_render::camera::{Bounds, Pose};
+use matrix_render::motion::{DURATION, Key, Movement, Picture, Shown, duration, ease};
+use matrix_view::Tone;
+
+fn key(account: &str, metric: &str) -> Key {
+    Key {
+        account: account.to_owned(),
+        product: Some("stock".to_owned()),
+        metric: metric.to_owned(),
+    }
+}
+
+fn shown(at: [f32; 3]) -> Shown {
+    Shown {
+        at,
+        tone: Tone::Value,
+        opacity: 1.0,
+    }
+}
+
+fn pose(azimuth: f32, distance: f32) -> Pose {
+    Pose {
+        target: [0.0, 0.0, 0.0],
+        polar: 1.0,
+        azimuth,
+        distance,
+    }
+}
+
+fn picture(blocks: &[(Key, [f32; 3])], pose: Pose) -> Picture {
+    Picture {
+        blocks: blocks
+            .iter()
+            .map(|(key, at)| (key.clone(), shown(*at)))
+            .collect::<BTreeMap<_, _>>(),
+        pose,
+        frame: None,
+    }
+}
+
+/// A movement over `DURATION` from a cube of a kept and a leaving cell to
+/// one of the kept cell, moved, and a new cell.
+fn movement() -> Movement {
+    let from = picture(
+        &[
+            (key("isa", "a"), [0.0, 0.0, 0.0]),
+            (key("gone", "a"), [1.0, 0.0, 0.0]),
+        ],
+        pose(0.0, 10.0),
+    );
+    let to = picture(
+        &[
+            (key("isa", "a"), [2.0, 0.0, 0.0]),
+            (key("new", "a"), [0.0, 3.0, 0.0]),
+        ],
+        pose(1.0, 20.0),
+    );
+    Movement::new(from, to, 100.0, DURATION)
+}
+
+fn block(picture: &Picture, key: &Key) -> Option<Shown> {
+    picture.blocks.get(key).copied()
+}
+
+#[test]
+fn the_easing_starts_and_ends_still_and_is_half_way_at_the_middle() {
+    assert_eq!(ease(0.0), 0.0);
+    assert_eq!(ease(1.0), 1.0);
+    assert_eq!(ease(0.5), 0.5);
+    assert!(ease(0.05) < 0.05 && ease(0.95) > 0.95);
+    assert_eq!(ease(-1.0), 0.0);
+    assert_eq!(ease(2.0), 1.0);
+}
+
+#[test]
+fn a_change_of_model_takes_the_time_display_md_gives() {
+    assert_eq!(DURATION, 450.0);
+    assert_eq!(duration(false), DURATION);
+}
+
+#[test]
+fn a_cell_in_both_models_moves_from_its_place_to_its_new_one() {
+    let movement = movement();
+    let kept = key("isa", "a");
+
+    assert_eq!(
+        block(&movement.at(100.0), &kept).expect("drawn").at,
+        [0.0, 0.0, 0.0]
+    );
+    assert_eq!(
+        block(&movement.at(325.0), &kept).expect("drawn").at,
+        [1.0, 0.0, 0.0]
+    );
+    assert_eq!(
+        block(&movement.at(550.0), &kept).expect("drawn").at,
+        [2.0, 0.0, 0.0]
+    );
+    assert_eq!(
+        block(&movement.at(325.0), &kept).expect("drawn").opacity,
+        1.0
+    );
+}
+
+#[test]
+fn a_new_cell_fades_in_at_its_place_and_a_gone_one_fades_out_at_its_own() {
+    let movement = movement();
+    let (new, gone) = (key("new", "a"), key("gone", "a"));
+    let half = movement.at(325.0);
+
+    assert_eq!(
+        block(&movement.at(100.0), &new).expect("drawn").opacity,
+        0.0
+    );
+    assert_eq!(
+        block(&half, &new).expect("drawn"),
+        Shown {
+            opacity: 0.5,
+            ..shown([0.0, 3.0, 0.0])
+        }
+    );
+    assert_eq!(
+        block(&half, &gone).expect("drawn"),
+        Shown {
+            opacity: 0.5,
+            ..shown([1.0, 0.0, 0.0])
+        }
+    );
+    assert_eq!(
+        block(&movement.at(100.0), &gone).expect("drawn").opacity,
+        1.0
+    );
+}
+
+#[test]
+fn once_over_the_movement_shows_the_new_model_and_only_it() {
+    let movement = movement();
+
+    assert!(!movement.done(549.0));
+    assert!(movement.done(550.0));
+    assert_eq!(movement.at(550.0), movement.to);
+    assert_eq!(movement.at(9999.0), movement.to);
+}
+
+#[test]
+fn the_camera_moves_with_the_cells() {
+    let movement = movement();
+    let half = movement.at(325.0).pose;
+
+    assert_eq!(movement.at(100.0).pose, pose(0.0, 10.0));
+    assert!((half.azimuth - 0.5).abs() < 1e-6, "{half:?}");
+    assert!((half.distance - 15.0).abs() < 1e-4, "{half:?}");
+}
+
+#[test]
+fn the_camera_turns_the_shorter_way_round() {
+    let tau = std::f32::consts::TAU;
+    let from = picture(&[], pose(0.1, 10.0));
+    let to = picture(&[], pose(tau - 0.1, 10.0));
+    let half = Movement::new(from, to, 0.0, DURATION)
+        .at(DURATION / 2.0)
+        .pose;
+
+    assert!(
+        half.azimuth
+            .rem_euclid(tau)
+            .min(tau - half.azimuth.rem_euclid(tau))
+            < 1e-5,
+        "{half:?}"
+    );
+}
+
+#[test]
+fn the_frame_moves_from_the_old_to_the_new() {
+    let mut from = picture(&[], pose(0.0, 10.0));
+    let mut to = picture(&[], pose(0.0, 10.0));
+    from.frame = Some(Bounds {
+        low: [0.0; 3],
+        high: [2.0; 3],
+    });
+    to.frame = Some(Bounds {
+        low: [-2.0; 3],
+        high: [4.0; 3],
+    });
+
+    let half = Movement::new(from, to, 0.0, DURATION).at(DURATION / 2.0);
+
+    assert_eq!(
+        half.frame,
+        Some(Bounds {
+            low: [-1.0; 3],
+            high: [3.0; 3],
+        })
+    );
+}
+
+#[test]
+fn a_movement_begun_again_part_way_starts_from_what_was_shown_then() {
+    let first = movement();
+    let shown_then = first.at(200.0);
+    let elsewhere = picture(&[(key("isa", "a"), [5.0, 5.0, 5.0])], pose(2.0, 30.0));
+
+    let again = first.toward(elsewhere.clone(), 200.0, DURATION);
+
+    assert_eq!(again.at(200.0), shown_then);
+    assert_eq!(again.at(200.0 + DURATION), elsewhere);
+}
+
+#[test]
+fn with_reduced_motion_a_change_shows_the_new_model_at_once() {
+    let movement = movement();
+    let at_once = Movement::new(
+        movement.from.clone(),
+        movement.to.clone(),
+        100.0,
+        duration(true),
+    );
+
+    assert_eq!(duration(true), 0.0);
+    assert!(at_once.done(100.0));
+    assert_eq!(at_once.at(100.0), movement.to);
+}

@@ -8,6 +8,7 @@ mod gl;
 pub mod instances;
 pub mod light;
 pub mod mesh;
+pub mod motion;
 pub mod palette;
 mod scene;
 pub mod spin;
