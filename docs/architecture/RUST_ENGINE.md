@@ -975,16 +975,16 @@ engine.dispose();
 
 ### 붙이기와 떼기
 
-이슈 [#125](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/125)에서 `matrix-render` crate를 만들었습니다. 지금은 canvas의 WebGL2 문맥을 얻어 배경을 투명하게 지우는 데까지입니다.
+이슈 [#125](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/125)에서 `matrix-render` crate를 만들었습니다. #125에서는 canvas의 WebGL2 문맥을 얻어 배경을 투명하게 지우는 데까지였고, 그리는 일과 모습은 아래의 절들이 더했습니다.
 
 ```js
-const result = engine.attach(canvas); // { ok: true } 또는 { ok: false, reason: 'webgl_unavailable' }
+const result = engine.attach(canvas, appearance); // { ok: true } 또는 { ok: false, reason: 'webgl_unavailable' }. appearance는 #130
 engine.detach();                      // 그리기만 뗌. 엔진은 그대로
 ```
 
-- `matrix-render`는 `attach(&HtmlCanvasElement) -> Result<WebGlScene, Unavailable>` 하나를 내보입니다. `WebGlScene`이 `Scene`을 구현하고 `apply`마다 배경을 투명하게 지웁니다. WebGL2를 부르는 곳은 `src/gl.rs`뿐입니다.
+- `matrix-render`는 `attach(&HtmlCanvasElement, Appearance) -> Result<Result<WebGlScene, Unavailable>, JsValue>`를 내보입니다(모습은 #130). 바깥 `Err`는 `getContext`가 던진 것입니다. `WebGlScene`이 `Scene`을 구현하고 그릴 때마다 모습의 배경으로 지운 뒤 블록을 그립니다(아래 "테마와 배경"). WebGL2를 부르는 곳은 `src/gl.rs`뿐입니다.
 - `getContext("webgl2")`가 `null`이거나 이미 잃은 문맥이면 `Unavailable::WebGl2`이고 JS에는 `reason: 'webgl_unavailable'`로 갑니다. 받은 문맥은 `instanceof WebGL2RenderingContext`로 확인하지 않습니다. `getContext("webgl2")`는 WebGL2 문맥이나 `null`만 돌려주고, `instanceof`는 iframe 같은 다른 realm의 문맥에서 거짓이기 때문입니다. Chrome 158(화면 없음)에서 iframe 안의 canvas가 `{ ok: true }`로 붙는 것을 확인했습니다. 이름은 TypeScript 엔진의 `AttachResult`와 같습니다.
-- `matrix-wasm`의 `attach`는 앞의 `Scene`을 먼저 떼고 새 문맥을 얻습니다. 실패해도 앞의 것은 떼어진 채입니다. 한 엔진이 canvas 둘에 그리지 않습니다. `getContext`를 부르는 동안 엔진을 빌려 두지 않습니다.
+- `matrix-wasm`의 `attach`는 canvas와 모습을 검사한 뒤 앞의 `Scene`을 떼고 새 문맥을 얻습니다. 잘못된 canvas나 모습은 떼기 전에 거절하므로 앞의 것이 그대로입니다(#130). 문맥을 얻지 못하면 앞의 것은 떼어진 채입니다. 한 엔진이 canvas 둘에 그리지 않습니다. `getContext`를 부르는 동안 엔진을 빌려 두지 않습니다.
 - `getContext`가 던지면(예: `transferControlToOffscreen()`한 canvas의 `InvalidStateError`) 그 예외를 그대로 던집니다. GPU가 없는 것이 아니라 부르는 쪽이 고칠 일이기 때문입니다. 앞의 `Scene`은 이미 떼어진 채입니다.
 - canvas는 `getContext` 함수를 가진 객체인지만 봅니다. `instanceof HTMLCanvasElement`를 보지 않으므로 다른 realm의 canvas와 테스트의 가짜 canvas도 받습니다.
 - 떼면 엔진이 `Scene`을 버리고, `Drop`이 그리기에 쓴 자원을 풉니다. #126부터는 블록의 버퍼, vertex array, program입니다. 그리기 문맥은 canvas의 것이라 버리지 않습니다. 브라우저는 같은 canvas에 같은 문맥을 돌려주므로 다시 붙여도 문맥이 늘지 않습니다. 확인 페이지와 같은 서버에 띄운 임시 페이지에서 Chrome 158(화면 없음)으로 붙이고 떼기를 500번 되풀이하니, 결과는 모두 `{ ok: true }`였고 문맥은 하나였으며 잃지 않았습니다.
@@ -1065,14 +1065,14 @@ engine.attach(canvas);                                          // 어두운 테
 engine.attach(canvas, { theme: 'light', background: 'filled' });
 ```
 
-- **값.** `appearance::Appearance`가 `Theme`(`Dark`, `Light`)과 `Background`(`Transparent`, `Filled`)를 가집니다. 기본은 어두운 테마와 투명 배경이고, TypeScript 엔진과 같습니다. JS의 이름(`'dark'`, `'light'`, `'transparent'`, `'filled'`)은 `Theme::parse`, `Background::parse`가 읽습니다. 모습은 엔진의 상태가 아니라 붙일 때의 선택이므로 `EngineState`에 없고, 바꾸려면 다시 붙입니다.
+- **값.** `appearance::Appearance`가 `Theme`(`Dark`, `Light`)과 `Background`(`Transparent`, `Filled`)를 가집니다. 기본은 어두운 테마와 투명 배경이고, TypeScript 엔진과 같습니다. JS의 이름(`'dark'`, `'light'`, `'transparent'`, `'filled'`)은 `Theme::parse`, `Background::parse`가 읽습니다. 모습은 엔진의 상태가 아니라 붙일 때의 선택이므로 `EngineState`에 없고, 바꾸려면 다시 붙입니다. 다시 붙이면 새 장면이므로 시점도 처음(`Camera::start`)으로 돌아갑니다. 모습을 바꾸는 일은 페이지의 테마가 바뀔 때처럼 드물고, 붙인 장면의 모습만 바꾸는 길을 두면 `Scene`에 명령이 하나 늘기 때문에 #130의 리뷰에서 이것을 받아들였습니다.
 - **배경.** 투명이면 canvas를 투명하게 지워 뒤의 페이지가 비칩니다. 채움이면 테마의 배경색(`palette::backdrop`)으로 불투명하게 지웁니다. 지울 색은 `palette::clear`가 정합니다. 임의의 색은 받지 않습니다. 다른 색이 필요하면 투명으로 두고 canvas 뒤에 색을 깔면 됩니다.
-- **글자와 선의 색.** 테마마다 `palette::ink`입니다. 틀과 막대(#131, #132), 정면의 글자(#136)가 이 색을 씁니다. 지금은 쓰는 곳이 없습니다.
-- **고른 색.** 어두운 테마는 배경 `#161B22`, 글자 `#E6EDF3`, 밝은 테마는 배경 `#F6F8FA`, 글자 `#1F2328`입니다. 글자가 같은 테마의 배경에서 WCAG 대비 7 이상이 되도록 골랐고, `tests/palette.rs`가 지킵니다. 투명 배경일 때는 페이지의 배경이 테마와 밝기가 같아야 글자가 읽힙니다.
+- **글자와 선의 색.** 테마가 글자와 선의 색도 정하지만, 그 값은 그 색으로 처음 그리는 이슈(틀과 막대 #131, #132, 정면의 글자 #136)에서 더합니다. 쓰는 곳 없이 값만 두지 않으려고 #130의 리뷰에서 뺐습니다. 그 이슈는 글자색이 같은 테마의 배경에서 읽히는지(대비)를 테스트로 지켜야 합니다.
+- **고른 색.** 채운 배경은 어두운 테마가 `#161B22`, 밝은 테마가 `#F6F8FA`입니다. `tests/palette.rs`가 어두운 쪽이 더 어두운지를 확인합니다. 투명 배경일 때는 페이지의 배경이 테마와 밝기가 같아야 뒤에 그릴 글자와 선이 읽힙니다.
 - **TypeScript 타입.** `Theme`, `Background`는 `matrix-render`의 열거형에서 `ts` feature로 만들고, `Appearance`(키가 모두 선택)는 `matrix-wasm`이 선언합니다. 그래서 이름의 원본은 `appearance.rs` 한 곳입니다.
-- **잘못된 입력.** `appearance`가 객체가 아니면(`null`, `undefined`는 기본값) `invalid_argument`(`key`가 `appearance`)이고, 고를 수 없는 테마나 배경은 `key`가 `theme`, `background`입니다. 둘 다 틀리면 문제가 둘입니다. 검사는 앞에 붙인 장면을 떼기 전에 하므로, 잘못된 입력은 아무것도 바꾸지 않습니다.
-- **테스트.** `tests/appearance.rs`가 기본값과 이름 읽기, 고를 수 없는 이름을, `tests/palette.rs`가 글자와 배경의 대비와 두 배경의 밝기를 확인합니다. `test/attach.test.mjs`는 가짜 문맥이 받은 `clearColor`로 확인합니다. 확인하는 것은 모습 없이 붙이면 투명, 투명 배경은 두 테마에서 투명, 채운 배경은 테마의 불투명한 색이고 어두운 쪽이 더 어두움, 잘못된 입력의 문제, 잘못된 입력이면 앞의 canvas가 그대로임입니다. `test/types.test.mjs`가 선언을 확인합니다.
-- **확인 페이지.** 테마와 배경을 고르는 선택 상자가 있고, 바꾸면 그 모습으로 다시 붙입니다. 페이지의 배경색과 글자색이 고른 테마를 따르므로 투명 배경에서는 테마에 맞는 페이지 색이 비칩니다. Chrome 158(화면 없음)에서 네 조합을 찍어 보았습니다. 투명이면 페이지 색이, 채움이면 테마의 배경색이 블록 뒤에 보였습니다. 블록의 색은 두 테마에서 같고, 밝은 배경에서도 블록의 면이 구분되어 보였습니다(눈으로 본 판단).
+- **잘못된 입력.** `appearance`가 객체가 아니거나 배열이면 `invalid_argument`(`key`가 `appearance`)입니다. `null`과 `undefined`는 기본값입니다. 고를 수 없는 테마나 배경은 `key`가 `theme`, `background`이고, 둘 다 틀리면 문제가 둘입니다. 두 키의 `null`도 `undefined`처럼 기본값입니다. TypeScript 엔진이 `appearance?.theme ?? 'dark'`로 받는 것과 맞췄습니다. 검사는 앞에 붙인 장면을 떼기 전에 하므로, 잘못된 입력은 아무것도 바꾸지 않습니다.
+- **테스트.** `tests/appearance.rs`가 기본값과 이름 읽기, 고를 수 없는 이름을, `tests/palette.rs`가 두 배경의 밝기를 확인합니다. `test/attach.test.mjs`는 가짜 문맥이 받은 `clearColor`로 확인합니다. 확인하는 것은 모습 없이 붙이면 투명, 투명 배경은 두 테마에서 투명, 채운 배경은 테마의 불투명한 색이고 어두운 쪽이 더 어두움, 잘못된 입력의 문제(배열과 함수 포함), 두 키의 `null`이 기본값, 잘못된 입력이면 앞의 canvas가 그대로임입니다. `test/types.test.mjs`가 선언을 확인합니다.
+- **확인 페이지.** 테마와 배경을 고르는 선택 상자가 있고, 바꾸면 그 모습으로 다시 붙입니다. 페이지의 배경색과 글자색이 고른 테마를 따르므로 투명 배경에서는 테마에 맞는 페이지 색이 비칩니다. Chrome 158(화면 없음)에서 네 조합을 찍어 보았습니다. 투명이면 페이지 색이, 채움이면 테마의 배경색이 블록 뒤에 보였습니다. 블록의 색은 두 테마에서 같고, 밝은 배경에서도 블록의 면이 구분되어 보였습니다(눈으로 본 판단). 다시 붙이다 던지면 상태 줄에 이유를 보입니다. canvas의 `getContext`가 던지게 바꾼 뒤 배경을 바꾸어 `붙이지 못함: Error: ...`이 나오는 것을 보았습니다.
 
 ## 도구
 
