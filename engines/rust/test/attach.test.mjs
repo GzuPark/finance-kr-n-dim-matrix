@@ -882,7 +882,8 @@ for (const [name, axis, pick] of [
     const instanced = [];
     let uploaded;
     const methods = {
-      bufferData: (target, data) => (uploaded = data),
+      // The data is a view into the wasm memory, which the engine reuses once the call returns.
+      bufferData: (target, data) => (uploaded = data.slice()),
       // Each instance is its centre, its colour and its alpha, seven floats.
       drawElementsInstanced: (mode, count, type, offset, instances) => {
         const floats = new Float32Array(uploaded.buffer, uploaded.byteOffset, uploaded.byteLength / 4);
@@ -985,6 +986,9 @@ for (const axis of ['account', 'product', 'metric']) {
 test('leaving the head-on view goes back to the view before it', () => {
   const drawn = {};
   moving((engine, { listeners, matrices }, clock) => {
+    engine.setView({ mode: 'slice', axis: 'metric', id: engine.cube.sliceable.metric[0] });
+    clock.run(1000);
+    clock.run(1450);
     mouse(listeners, 'pointerdown', 0);
     mouse(listeners, 'pointermove', 120);
     mouse(listeners, 'pointerup', 120);
@@ -996,9 +1000,49 @@ test('leaving the head-on view goes back to the view before it', () => {
     drawn.after = matrices.at(-1);
   });
 
-  // The depth row follows the bounds, which the slice changes; where the camera stands and looks is the rest.
-  const placed = (matrix) => matrix.filter((value, i) => i % 4 !== 2);
-  assert.ok(near(placed(drawn.after), placed(drawn.before)));
+  assert.ok(near(drawn.after, drawn.before));
+});
+
+test('leaving the head-on view for another view keeps the direction from before it and fits that view', () => {
+  const drawn = {};
+  moving((engine, { listeners, matrices }, clock) => {
+    mouse(listeners, 'pointerdown', 0);
+    mouse(listeners, 'pointermove', 120);
+    mouse(listeners, 'pointerup', 120);
+    drawn.before = matrices.at(-1);
+    faceSlice(engine, clock, matrices, 'metric');
+    engine.back();
+    clock.run(5000);
+    clock.run(5450);
+    drawn.slice = matrices.at(-1);
+  });
+  let fitted;
+  moving((engine, { listeners, matrices }, clock) => {
+    mouse(listeners, 'pointerdown', 0);
+    mouse(listeners, 'pointermove', 120);
+    mouse(listeners, 'pointerup', 120);
+    engine.setView({ mode: 'slice', axis: 'metric', id: engine.cube.sliceable.metric[0] });
+    clock.run(1000);
+    clock.run(1450);
+    fitted = matrices.at(-1);
+  });
+
+  const along = lineOfSight(drawn.slice).reduce((sum, c, i) => sum + c * lineOfSight(drawn.before)[i], 0);
+  assert.ok(along > 0.99999, 'seen from where the viewer turned to');
+  assert.ok(near(drawn.slice, fitted), 'fitted to the slice as going into it from the whole cube is');
+});
+
+test('a new size of canvas in the head-on view still lets the wheel zoom out', () => {
+  const drawn = {};
+  moving((engine, { listeners, matrices, resize }, clock) => {
+    faceSlice(engine, clock, matrices, 'account');
+    resize([700, 480]);
+    drawn.resized = matrices.at(-1);
+    wheel(listeners, 100);
+    drawn.zoomed = matrices.at(-1);
+  });
+
+  assert.ok(!near(drawn.zoomed, drawn.resized));
 });
 
 test('a locked head-on view does not turn with a drag but zooms', () => {

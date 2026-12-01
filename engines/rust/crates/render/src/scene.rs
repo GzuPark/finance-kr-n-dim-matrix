@@ -122,8 +122,9 @@ struct Drawing {
     face: Option<Face>,
     /// Whether a drag leaves the head-on view faced.
     locked: bool,
-    /// Where the camera was before the head-on view, to go back to after.
-    before_face: Option<Camera>,
+    /// Where the camera was before the head-on view, and what it fitted
+    /// then, to go back to after.
+    before_face: Option<(Camera, Bounds)>,
     /// The frame and the blocks, before the room for the titles.
     around: Bounds,
     camera: Camera,
@@ -580,12 +581,17 @@ impl Drawing {
     }
 
     /// What the camera fits: the frame and the blocks, with room for the
-    /// titles as the start sees them.
+    /// titles as the start sees them. In a head-on view, the whole face: it
+    /// reaches past its blocks where its cells are empty, and the camera is
+    /// fitted to all of it, so zooming takes it in too.
     fn fitted(&self) -> Bounds {
         let room = self
             .outline
             .map_or_else(Vec::new, |frame| fit::room(&frame, &self.labels));
-        self.around.including(&room)
+        let face = self
+            .face
+            .map_or_else(Vec::new, |face| vec![face.bounds.low, face.bounds.high]);
+        self.around.including(&room).including(&face)
     }
 
     /// Draws the picture of now: the blocks, then the frame and the bars
@@ -789,20 +795,14 @@ impl Scene for WebGlScene {
             toward: focus.toward().map(|c| c as f32),
             up: focus.up().map(|c| c as f32),
         });
-        // A face reaches past its blocks where its cells are empty, and the
-        // camera is fitted to the whole face, so zooming takes it in too.
-        let bounds = match face {
-            Some(face) => drawing
-                .fitted()
-                .including(&[face.bounds.low, face.bounds.high]),
-            None => drawing.fitted(),
-        };
+        let faced = std::mem::replace(&mut drawing.face, face);
+        let bounds = drawing.fitted();
         let aspect = drawing.blocks.aspect();
-        drawing.camera = match (drawing.face, face) {
+        drawing.camera = match (faced, face) {
             // A new face, or the lock put back on, faces it again.
             (before, Some(face)) => {
                 if before.is_none() {
-                    drawing.before_face = Some(drawing.camera);
+                    drawing.before_face = Some((drawing.camera, drawing.bounds));
                 }
                 if before != Some(face) || (input.front_locked && !drawing.locked) {
                     Camera::facing(aspect, &face)
@@ -811,12 +811,15 @@ impl Scene for WebGlScene {
                 }
             }
             (Some(_), None) => match drawing.before_face.take() {
-                Some(before) => before.resized(aspect, &bounds),
+                // Back where it came from, the same bounds keep it as it was;
+                // another view is fitted from where it looked.
+                Some((before, fitted)) => before
+                    .reframed(aspect, &fitted, &bounds)
+                    .resized(aspect, &bounds),
                 None => drawing.camera.reframed(aspect, &drawing.bounds, &bounds),
             },
             (None, None) => drawing.camera.reframed(aspect, &drawing.bounds, &bounds),
         };
-        drawing.face = face;
         drawing.locked = input.front_locked;
         drawing.bounds = bounds;
         let after = Picture {
