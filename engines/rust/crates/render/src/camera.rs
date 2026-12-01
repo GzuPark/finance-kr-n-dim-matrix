@@ -53,7 +53,15 @@ impl Bounds {
         })
     }
 
-    fn middle(&self) -> [f32; 3] {
+    /// The box grown to hold every one of `points` too.
+    pub fn including(self, points: &[[f32; 3]]) -> Bounds {
+        points.iter().fold(self, |bounds, point| Bounds {
+            low: std::array::from_fn(|i| at(&bounds.low, i).min(at(point, i))),
+            high: std::array::from_fn(|i| at(&bounds.high, i).max(at(point, i))),
+        })
+    }
+
+    pub(crate) fn middle(&self) -> [f32; 3] {
         std::array::from_fn(|i| (at(&self.low, i) + at(&self.high, i)) / 2.0)
     }
 

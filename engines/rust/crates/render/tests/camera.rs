@@ -594,3 +594,22 @@ fn a_point_behind_the_camera_is_not_seen() {
 
     assert_eq!(camera.seen(behind), None);
 }
+
+#[test]
+fn bounds_including_points_hold_the_box_and_every_point() {
+    let box_ = Bounds {
+        low: [-1.0, -1.0, -1.0],
+        high: [1.0, 1.0, 1.0],
+    };
+
+    let grown = box_.including(&[[3.0, 0.0, 0.0], [0.0, -2.0, 0.5]]);
+
+    assert_eq!(
+        grown,
+        Bounds {
+            low: [-1.0, -2.0, -1.0],
+            high: [3.0, 1.0, 1.0],
+        }
+    );
+    assert_eq!(box_.including(&[]), box_);
+}
