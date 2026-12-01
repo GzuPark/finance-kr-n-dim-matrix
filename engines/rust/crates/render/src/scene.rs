@@ -96,12 +96,14 @@ struct Drawing {
     ink: [f32; 3],
     /// The corner the axes meet at, kept so a small turn does not move it.
     corner: Option<Corner>,
-    /// The blocks and the frame of the last model applied. Its pose is
-    /// where `camera` was then; `camera` is where it is now.
-    picture: Picture,
+    /// The blocks of the last model applied, by their cell. With `camera`
+    /// and `outline` they are the picture once nothing moves.
+    settled: BTreeMap<Key, Shown>,
+    /// The frame of the last model applied, in cells, when it has one.
+    outline: Option<Bounds>,
     /// Whether a model has been applied: the first is shown at once.
     applied: bool,
-    /// The movement from the model before to `picture`, while it runs.
+    /// The movement from the model before to the last one, while it runs.
     movement: Option<Movement>,
     /// The time of the frame drawn, in milliseconds.
     now: f64,
@@ -169,11 +171,8 @@ pub fn attach(
         labels: Vec::new(),
         corner: None,
         camera: Camera::start(blocks.aspect(), &bounds),
-        picture: Picture {
-            blocks: BTreeMap::new(),
-            pose: Camera::start(blocks.aspect(), &bounds).pose,
-            frame: None,
-        },
+        settled: BTreeMap::new(),
+        outline: None,
         applied: false,
         movement: None,
         now: 0.0,
@@ -557,8 +556,7 @@ impl Drawing {
     /// titles as the start sees them.
     fn fitted(&self) -> Bounds {
         let room = self
-            .picture
-            .frame
+            .outline
             .map_or_else(Vec::new, |frame| fit::room(&frame, &self.labels));
         self.around.including(&room)
     }
@@ -571,7 +569,7 @@ impl Drawing {
         let moving = self.movement.as_ref().map(|movement| movement.at(self.now));
         let (pose, shown, frame) = match &moving {
             Some(picture) => (picture.pose, &picture.blocks, picture.frame),
-            None => (self.camera.pose, &self.picture.blocks, self.picture.frame),
+            None => (self.camera.pose, &self.settled, self.outline),
         };
         let camera = Camera {
             pose,
@@ -756,14 +754,15 @@ impl Scene for WebGlScene {
         drawing.now = now.unwrap_or(drawing.now);
         let before = drawing.movement.as_ref().map_or_else(
             || Picture {
+                blocks: drawing.settled.clone(),
                 pose: drawing.camera.pose,
-                ..drawing.picture.clone()
+                frame: drawing.outline,
             },
             |movement| movement.at(drawing.now),
         );
         let reach_before = drawing.reach.unwrap_or(drawing.bounds);
         drawing.write_titles(input.model.axes().iter().map(|axis| axis.title()).collect());
-        drawing.picture.frame = frame;
+        drawing.outline = frame;
         drawing.around = camera::bounds(frame, &blocks);
         let bounds = drawing.fitted();
         drawing.camera = drawing
@@ -771,7 +770,7 @@ impl Scene for WebGlScene {
             .reframed(drawing.blocks.aspect(), &drawing.bounds, &bounds);
         drawing.bounds = bounds;
         let after = Picture {
-            blocks: shown,
+            blocks: shown.clone(),
             pose: drawing.camera.pose,
             frame,
         };
@@ -784,12 +783,12 @@ impl Scene for WebGlScene {
             match now {
                 Some(now) if drawing.applied && duration > 0.0 => {
                     drawing.reach = Some(reach_before.including(&[bounds.low, bounds.high]));
-                    drawing.movement = Some(Movement::new(before, after.clone(), now, duration));
+                    drawing.movement = Some(Movement::new(before, after, now, duration));
                 }
                 _ => drawing.settle(),
             }
         }
-        drawing.picture = after;
+        drawing.settled = shown;
         drawing.applied = true;
         drawing.draw();
         // A slice looked at head on stays faced: only that view has a focus.
