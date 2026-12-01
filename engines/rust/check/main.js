@@ -54,6 +54,7 @@ function showViews(engine, matrix) {
   const axis = document.querySelector('#axis');
   const slice = document.querySelector('#slice');
   const viewing = document.querySelector('#viewing');
+  const pull = document.querySelector('#pull');
   const names = { account: matrix.taxonomy.accounts, product: matrix.taxonomy.products, metric: matrix.taxonomy.metrics };
   const nameOf = (on, id) => names[on].find((member) => member.id === id)?.name ?? id;
   const fill = () => {
@@ -62,6 +63,7 @@ function showViews(engine, matrix) {
       ...engine.cube.sliceable[axis.value].map((id) => Object.assign(document.createElement('option'), { value: id, textContent: nameOf(axis.value, id) })),
     );
     if ([...slice.options].some((option) => option.value === chosen)) slice.value = chosen;
+    pull.disabled = slice.options.length === 0;
     const { view } = engine.state;
     viewing.textContent = view.mode === 'full' ? '전체' : `${view.mode}: ${nameOf(view.axis, view.id)}`;
   };
@@ -69,11 +71,12 @@ function showViews(engine, matrix) {
     try {
       change();
     } catch (error) {
-      status.textContent = `보기를 바꾸지 못함: ${describe(error)}`;
+      // Told beside the controls, so the next change of view clears it.
+      viewing.textContent = `보기를 바꾸지 못함: ${describe(error)}`;
     }
   };
   axis.addEventListener('change', fill);
-  document.querySelector('#pull').addEventListener('click', tried(() => engine.setView({ mode: 'slice', axis: axis.value, id: slice.value })));
+  pull.addEventListener('click', tried(() => engine.setView({ mode: 'slice', axis: axis.value, id: slice.value })));
   document.querySelector('#back').addEventListener('click', tried(() => engine.back()));
   engine.subscribe(fill);
   fill();
