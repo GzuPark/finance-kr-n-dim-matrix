@@ -1,6 +1,6 @@
 mod support;
 
-use matrix_query::Matrix;
+use matrix_query::{DatasetText, Matrix};
 use matrix_view::{Axis, CubeModel, CubeQuery, CubeView, Look, SliceError, SliceRef, Tone, cube};
 use serde_json::{Value, json};
 use support::rule;
@@ -336,4 +336,29 @@ fn an_account_metric_cell_has_the_look_of_its_value() {
         limit.map(|cell| cell.look()),
         Some(Look::Block(Tone::Value))
     );
+}
+
+#[test]
+fn the_account_metric_row_of_a_cube_without_products_sits_three_quarters_of_a_cell_below_the_centre()
+ {
+    let taxonomy = json!({
+        "schema_version": 1,
+        "accounts": [{ "id": "general", "name": "일반" }],
+        "products": [],
+        "metrics": [{ "id": "limit", "name": "한도", "scope": "account" }],
+        "components": []
+    })
+    .to_string();
+    let rules = json!({ "schema_version": 1, "rules": [limit("general")] }).to_string();
+    let matrix = Matrix::new(&DatasetText {
+        taxonomy: &taxonomy,
+        sources: r#"{ "schema_version": 1, "sources": [] }"#,
+        rules: vec![("rules.json", &rules)],
+    })
+    .unwrap();
+    let view = slice_of(SliceRef::Metric("limit".to_owned()));
+    let model = cube(&matrix, &query(&["general"], &view)).unwrap();
+
+    let places: Vec<[i32; 3]> = model.cells().iter().map(|cell| cell.at()).collect();
+    assert_eq!(places, [[0, -3, 8]]);
 }
