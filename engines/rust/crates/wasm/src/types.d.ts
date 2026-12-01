@@ -11,6 +11,8 @@ export type CellResult = { "status": "resolved", entries: Array<Entry>, } | { "s
 
 export type Entry = { rule_id: string, component?: string, conditions?: Array<string>, state: string, value?: JsonValue, };
 
+export type SelectableSituation = "pension_over_threshold_separate";
+
 export type Taxonomy = { accounts: Array<Member>, products: Array<Member>, metrics: Array<Metric>, components: Array<Member>, };
 
 export type Member = { id: string, name: string, };
