@@ -18,10 +18,13 @@ const TAXONOMY: &str = r#"{
   "metrics": [
     { "id": "tax", "name": "세금", "scope": "combination" }
   ],
-  "components": []
+  "components": [
+    { "id": "income_tax", "name": "소득세" }
+  ]
 }"#;
 
-/// A `tax` rule of `general` and `stock` and one of `pension` and `bond`.
+/// A `tax` rule of `general` and `stock`, and two of `pension` and `bond`:
+/// one by default and one in the situation `pension_over_threshold_separate`.
 /// `isa` has no rule, so the default accounts leave it out.
 const RULES: &str = r#"{
   "schema_version": 1,
@@ -44,8 +47,24 @@ const RULES: &str = r#"{
       "accounts": ["pension"],
       "products": ["bond"],
       "metric": "tax",
+      "component": "income_tax",
       "state": "value",
       "value": { "type": "rate", "rate": "0.2", "base": "dividend" },
+      "effective_from": "2020-01-01",
+      "effective_to": null,
+      "date_basis": "trade_date",
+      "legal_status": "enacted",
+      "review_status": "verified"
+    },
+    {
+      "id": "tax_a003",
+      "accounts": ["pension"],
+      "products": ["bond"],
+      "metric": "tax",
+      "component": "income_tax",
+      "situation": "pension_over_threshold_separate",
+      "state": "value",
+      "value": { "type": "rate", "rate": "0.15", "base": "dividend" },
       "effective_from": "2020-01-01",
       "effective_to": null,
       "date_basis": "trade_date",
