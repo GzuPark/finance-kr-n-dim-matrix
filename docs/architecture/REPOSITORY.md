@@ -112,6 +112,7 @@ flowchart TD
 
 - pnpm workspace의 루트는 저장소 루트입니다. `engines/typescript`와 `examples/*`를 넣습니다. 예제는 예제 패키지를 만드는 이슈에서 `pnpm-workspace.yaml`에 더합니다.
 - 루트 패키지는 지금처럼 데이터 검사를 가집니다.
+- 루트 패키지는 Rust 엔진의 JS 쪽 빌드와 검사에 쓰는 도구도 가집니다. `wasm-pack`은 wasm을 묶고, `vite`와 `typescript`는 설치한 패키지를 번들러로 빌드하고 타입을 검사합니다([RUST_PACKAGE.md](RUST_PACKAGE.md) "설치해 쓰는 검사"). `engines/rust`는 pnpm 패키지가 아니므로 루트에 둡니다. TypeScript 엔진에도 `vite`와 `typescript`가 있지만 빌려 쓰지 않습니다. 두 엔진은 도구를 공유하지 않기 때문입니다.
 - Cargo workspace의 루트는 `engines/rust`입니다. `target/`과 `node_modules/`가 서로 다른 폴더 아래에 생깁니다.
 - `examples/rust`는 pnpm 패키지입니다. Rust 엔진의 빌드 결과물을 브라우저에 올리는 페이지이고 Cargo workspace에는 넣지 않습니다. 예제에 Rust 코드가 필요해지면 #56에서 다시 정합니다.
 
