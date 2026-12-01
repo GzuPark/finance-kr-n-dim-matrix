@@ -191,6 +191,35 @@ test('auto rotate that is not a boolean is an invalid argument', () => {
   }
 });
 
+test('a new engine locks turning the head-on view', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  assert.equal(engine.state.frontLocked, true);
+});
+
+test('unlocking the head-on view keeps it in the state and tells a listener once', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const told = [];
+  engine.subscribe((state) => told.push(state.frontLocked));
+
+  engine.setFrontLocked(false);
+  engine.setFrontLocked(false);
+
+  assert.equal(engine.state.frontLocked, false);
+  assert.deepEqual(told, [false]);
+});
+
+test('a lock that is not a boolean is an invalid argument', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  for (const given of ['yes', 1, undefined, null]) {
+    assert.deepEqual(thrown(() => engine.setFrontLocked(given)), {
+      name: 'QueryError',
+      problems: [{ code: 'invalid_argument', key: 'on', expected: 'boolean' }],
+    });
+  }
+});
+
 test('every call on a disposed engine is a QueryError', () => {
   const engine = new Engine(new Matrix(data), { date });
 
@@ -198,6 +227,7 @@ test('every call on a disposed engine is a QueryError', () => {
 
   assert.deepEqual(thrown(() => engine.state), disposed);
   assert.deepEqual(thrown(() => engine.setAccounts([taxonomyAccounts[0]])), disposed);
+  assert.deepEqual(thrown(() => engine.setFrontLocked(false)), disposed);
   assert.deepEqual(thrown(() => engine.subscribe(() => {})), disposed);
   assert.deepEqual(thrown(() => engine.setAutoRotate(true)), disposed);
 });

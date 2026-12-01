@@ -104,6 +104,8 @@ test('the engine declares its options, state, cube, and listener by type', () =>
   assert.match(main, /resetCamera\(\): void;/);
   assert.match(main, /setAutoRotate\(on: boolean\): void;/);
   assert.match(main, /autoRotate: boolean/);
+  assert.match(main, /setFrontLocked\(on: boolean\): void;/);
+  assert.match(main, /frontLocked: boolean/);
   assert.match(main, /select\(cell: CellRef \| null \| undefined\): void;/);
   assert.match(main, /slice\(options\?: SliceOptions \| null\): Slice \| undefined;/);
   assert.match(main, /subscribe\(listener: \(state: EngineState\) => void\): \(\) => void;/);
