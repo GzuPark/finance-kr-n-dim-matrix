@@ -32,6 +32,8 @@ pub(crate) enum Expected {
     CubeView,
     #[cfg(feature = "cube")]
     SelectableSituation,
+    #[cfg(feature = "cube")]
+    CellRef,
 }
 
 impl Expected {
@@ -49,6 +51,8 @@ impl Expected {
             Expected::CubeView => "CubeView",
             #[cfg(feature = "cube")]
             Expected::SelectableSituation => "SelectableSituation",
+            #[cfg(feature = "cube")]
+            Expected::CellRef => "CellRef",
         }
     }
 
@@ -59,7 +63,8 @@ impl Expected {
             Expected::Strings
             | Expected::Function
             | Expected::CubeView
-            | Expected::SelectableSituation => "a",
+            | Expected::SelectableSituation
+            | Expected::CellRef => "a",
             Expected::Object | Expected::ObjectOfStrings => "an",
         }
     }

@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use js_sys::{Function, Reflect};
 use matrix_engine::Outcome;
-use matrix_view::{CubeView, Situation, SliceError, SliceRef};
+use matrix_view::{CellRef, CubeView, Situation, SliceError, SliceRef};
 use wasm_bindgen::prelude::*;
 
 use crate::argument::{Expected, Fields, Invalid, strings};
@@ -91,6 +91,16 @@ impl Engine {
     /// whole cube. In the whole cube it does nothing.
     pub fn back(&self) -> Result<(), JsValue> {
         self.change(matrix_engine::Engine::back)
+    }
+
+    /// Selects `cell`, or clears the selection with `undefined`. A cell the
+    /// cube cannot pick is a `QueryError` and changes nothing.
+    pub fn select(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "CellRef | undefined")] cell: JsValue,
+    ) -> Result<(), JsValue> {
+        let cell = read_cell(&cell).map_err(|invalid| error::invalid(&invalid))?;
+        self.change(|engine| engine.select(cell))
     }
 
     /// The values of the slice looked at, on the state's date and accounts,
@@ -288,4 +298,25 @@ fn read_slice_options(value: Option<&SliceOptions>) -> Result<SliceArgs, Vec<Inv
         }),
     };
     fields.finish(read)
+}
+
+/// `undefined` is no cell. Anything else of the wrong shape is invalid as a
+/// whole.
+fn read_cell(value: &JsValue) -> Result<Option<CellRef>, Vec<Invalid>> {
+    if value.is_undefined() {
+        return Ok(None);
+    }
+    let invalid = || {
+        vec![Invalid {
+            key: "cell",
+            expected: Expected::CellRef,
+        }]
+    };
+    let mut fields = Fields::of(value, "cell").map_err(|_| invalid())?;
+    let read = CellRef {
+        account: fields.string("account"),
+        product: fields.optional_string("product"),
+        metric: fields.string("metric"),
+    };
+    fields.finish(read).map(Some).map_err(|_| invalid())
 }
