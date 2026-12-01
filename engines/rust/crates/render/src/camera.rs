@@ -7,30 +7,86 @@ const HALF_FOV: f32 = std::f32::consts::PI / 8.0;
 /// above and in front of the middle.
 const FROM: [f32; 3] = [1.2, 1.0, 1.6];
 
-/// The view and projection of a camera that looks at the middle of the
-/// cube from a fixed direction, far enough to see every cell of `blocks`
-/// on a canvas of `aspect` (width over height). Column-major, as WebGL
-/// takes it. A canvas with no width or height shows nothing; its aspect is
-/// taken as 1 so the matrix stays finite.
-pub fn fixed(aspect: f32, blocks: &[Block]) -> [f32; 16] {
+/// How far out on the screen the bounds may reach, as a share of the half
+/// screen, so the cube does not touch the canvas's edge.
+const FILL: f32 = 0.9;
+
+/// A box, in cells.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Bounds {
+    pub low: [f32; 3],
+    pub high: [f32; 3],
+}
+
+impl Bounds {
+    /// The box that holds the whole cell of every block, or `None` without
+    /// blocks.
+    pub fn around(blocks: &[Block]) -> Option<Bounds> {
+        let first = blocks.first()?;
+        let start = Bounds {
+            low: first.at,
+            high: first.at,
+        };
+        let centres = blocks.iter().fold(start, |bounds, block| Bounds {
+            low: std::array::from_fn(|i| at(&bounds.low, i).min(at(&block.at, i))),
+            high: std::array::from_fn(|i| at(&bounds.high, i).max(at(&block.at, i))),
+        });
+        Some(Bounds {
+            low: centres.low.map(|c| c - 0.5),
+            high: centres.high.map(|c| c + 0.5),
+        })
+    }
+
+    fn middle(&self) -> [f32; 3] {
+        std::array::from_fn(|i| (at(&self.low, i) + at(&self.high, i)) / 2.0)
+    }
+
+    fn corners(&self) -> impl Iterator<Item = [f32; 3]> + '_ {
+        (0..8).map(|corner| {
+            std::array::from_fn(|axis| {
+                if corner >> axis & 1 == 0 {
+                    at(&self.low, axis)
+                } else {
+                    at(&self.high, axis)
+                }
+            })
+        })
+    }
+}
+
+/// The view and projection of a camera that looks at the middle of
+/// `bounds` from a fixed direction, as close as it can while every corner
+/// of `bounds` is on a canvas of `aspect` (width over height).
+/// Column-major, as WebGL takes it. A canvas with no width or height shows
+/// nothing; its aspect is taken as 1 so the matrix stays finite.
+pub fn fit(aspect: f32, bounds: &Bounds) -> [f32; 16] {
     let aspect = if aspect.is_finite() && aspect > 0.0 {
         aspect
     } else {
         1.0
     };
-    // The half-diagonal of a cell, so whole cells fit and not only centres.
-    let cell = 3.0_f32.sqrt() / 2.0;
-    let radius = blocks
-        .iter()
-        .map(|block| length(block.at) + cell)
-        .fold(cell, f32::max);
-    let half_width = (HALF_FOV.tan() * aspect).atan();
-    let distance = radius / HALF_FOV.min(half_width).sin();
-    let direction = FROM.map(|c| c / length(FROM));
-    let eye = direction.map(|c| c * distance);
-    let near = distance - radius;
+    let back = normalize(FROM);
+    let right = normalize(cross([0.0, 1.0, 0.0], back));
+    let up = cross(back, right);
+    let middle = bounds.middle();
+    let reach_y = HALF_FOV.tan() * FILL;
+    let reach_x = reach_y * aspect;
+    // A corner `x` across, `y` up and `z` towards the camera from the
+    // middle is on screen once the camera is `z + |x| / reach_x` and
+    // `z + |y| / reach_y` away.
+    let distance = bounds
+        .corners()
+        .map(|corner| {
+            let from_middle = sub(corner, middle);
+            let [x, y, z] = [right, up, back].map(|axis| dot(from_middle, axis));
+            z + (x.abs() / reach_x).max(y.abs() / reach_y)
+        })
+        .fold(f32::MIN_POSITIVE, f32::max);
+    let radius = length(sub(bounds.high, middle));
+    let eye = std::array::from_fn(|i| at(&middle, i) + at(&back, i) * distance);
+    let near = (distance - radius).max(distance / 100.0);
     let far = distance + radius;
-    multiply(perspective(aspect, near, far), look_at(eye))
+    multiply(perspective(aspect, near, far), look_at(eye, middle))
 }
 
 fn perspective(aspect: f32, near: f32, far: f32) -> [f32; 16] {
@@ -55,9 +111,9 @@ fn perspective(aspect: f32, near: f32, far: f32) -> [f32; 16] {
     ]
 }
 
-/// The view from `eye` towards the origin, with +y up.
-fn look_at(eye: [f32; 3]) -> [f32; 16] {
-    let back = normalize(eye);
+/// The view from `eye` towards `target`, with +y up.
+fn look_at(eye: [f32; 3], target: [f32; 3]) -> [f32; 16] {
+    let back = normalize(sub(eye, target));
     let right = normalize(cross([0.0, 1.0, 0.0], back));
     let up = cross(back, right);
     [
@@ -91,6 +147,10 @@ fn multiply(a: [f32; 16], b: [f32; 16]) -> [f32; 16] {
 
 fn at(values: &[f32], index: usize) -> f32 {
     values.get(index).copied().unwrap_or(0.0)
+}
+
+fn sub(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    std::array::from_fn(|i| at(&a, i) - at(&b, i))
 }
 
 fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {

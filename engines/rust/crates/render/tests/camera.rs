@@ -1,6 +1,10 @@
-use matrix_render::camera::fixed;
+use matrix_render::camera::{Bounds, fit};
 use matrix_render::instances::Block;
 use matrix_view::Tone;
+
+const WIDE: f32 = 2.0;
+const SQUARE: f32 = 1.0;
+const TALL: f32 = 0.5;
 
 /// Where `point` lands on screen, as normalized device coordinates.
 fn screen(matrix: [f32; 16], point: [f32; 3]) -> [f32; 3] {
@@ -12,36 +16,89 @@ fn screen(matrix: [f32; 16], point: [f32; 3]) -> [f32; 3] {
     [row(0) / w, row(1) / w, row(2) / w]
 }
 
-fn block(at: [f32; 3]) -> Block {
-    Block {
-        at,
-        tone: Tone::Value,
-    }
+fn corners(bounds: &Bounds) -> Vec<[f32; 3]> {
+    (0..8)
+        .map(|corner| {
+            let mut point = [0.0; 3];
+            let ends = bounds.low.into_iter().zip(bounds.high);
+            for (axis, (slot, (low, high))) in point.iter_mut().zip(ends).enumerate() {
+                *slot = if corner >> axis & 1 == 0 { low } else { high };
+            }
+            point
+        })
+        .collect()
 }
 
-/// Blocks at the corners of a cube of 6 × 8 × 15 cells.
-fn corners() -> Vec<Block> {
-    let mut blocks = Vec::new();
-    for x in [-2.5, 2.5] {
-        for y in [-3.5, 3.5] {
-            for z in [-7.0, 7.0] {
-                blocks.push(block([x, y, z]));
-            }
-        }
-    }
-    blocks
+/// A cube of 6 × 8 × 15 cells, one wide flat box, one tall thin box, and a
+/// box away from the origin, as a slice pulled out of the cube is.
+fn boxes() -> [Bounds; 4] {
+    [
+        Bounds {
+            low: [-3.1, -4.1, -7.6],
+            high: [3.1, 4.1, 7.6],
+        },
+        Bounds {
+            low: [-9.0, -0.5, -2.0],
+            high: [9.0, 0.5, 2.0],
+        },
+        Bounds {
+            low: [-0.5, -8.0, -0.5],
+            high: [0.5, 8.0, 0.5],
+        },
+        Bounds {
+            low: [-6.0, -4.1, -7.6],
+            high: [-4.0, 4.1, 7.6],
+        },
+    ]
 }
 
 #[test]
-fn the_middle_of_the_cube_is_the_middle_of_the_screen() {
-    let [x, y, _] = screen(fixed(4.0 / 3.0, &corners()), [0.0, 0.0, 0.0]);
+fn every_corner_of_the_bounds_is_on_a_wide_a_square_and_a_tall_screen() {
+    for bounds in boxes() {
+        for aspect in [WIDE, SQUARE, TALL] {
+            let matrix = fit(aspect, &bounds);
+            for corner in corners(&bounds) {
+                let landed = screen(matrix, corner);
+                assert!(
+                    landed.iter().all(|c| (-1.0..=1.0).contains(c)),
+                    "aspect {aspect}: {corner:?} of {bounds:?} lands at {landed:?}"
+                );
+            }
+        }
+    }
+}
 
-    assert!(x.abs() < 1e-5 && y.abs() < 1e-5, "{x} {y}");
+#[test]
+fn the_bounds_fill_the_screen_on_one_side() {
+    for bounds in boxes() {
+        for aspect in [WIDE, SQUARE, TALL] {
+            let matrix = fit(aspect, &bounds);
+            let reach = corners(&bounds)
+                .into_iter()
+                .map(|corner| {
+                    let [x, y, _] = screen(matrix, corner);
+                    x.abs().max(y.abs())
+                })
+                .fold(0.0, f32::max);
+            assert!(reach >= 0.85, "aspect {aspect}: {bounds:?} reaches {reach}");
+        }
+    }
+}
+
+#[test]
+fn the_middle_of_the_bounds_is_the_middle_of_the_screen() {
+    for bounds in boxes() {
+        let middle = std::array::from_fn(|axis| (bounds.low[axis] + bounds.high[axis]) / 2.0);
+        let [x, y, _] = screen(fit(SQUARE, &bounds), middle);
+
+        assert!(x.abs() < 1e-4 && y.abs() < 1e-4, "{bounds:?}: {x} {y}");
+    }
 }
 
 #[test]
 fn up_in_the_cube_is_up_on_the_screen() {
-    let matrix = fixed(4.0 / 3.0, &corners());
+    let [bounds, ..] = boxes();
+    let matrix = fit(SQUARE, &bounds);
     let [_, high, _] = screen(matrix, [0.0, 1.0, 0.0]);
     let [_, low, _] = screen(matrix, [0.0, -1.0, 0.0]);
 
@@ -49,35 +106,35 @@ fn up_in_the_cube_is_up_on_the_screen() {
 }
 
 #[test]
-fn every_cell_of_every_block_is_on_a_wide_or_a_tall_screen() {
-    for blocks in [corners(), vec![block([0.0, 0.0, 0.0])], vec![]] {
-        for aspect in [0.5, 1.0, 4.0 / 3.0, 2.0] {
-            let matrix = fixed(aspect, &blocks);
-            for block in &blocks {
-                for corner in 0..8 {
-                    let point = [0, 1, 2].map(|axis| {
-                        let side = if corner >> axis & 1 == 0 { -0.5 } else { 0.5 };
-                        block.at[axis] + side
-                    });
-                    let landed = screen(matrix, point);
-                    assert!(
-                        landed.iter().all(|c| (-1.0..=1.0).contains(c)),
-                        "aspect {aspect}: {point:?} lands at {landed:?}"
-                    );
-                }
-            }
-        }
-    }
-}
-
-#[test]
 fn a_canvas_without_width_or_height_still_gets_a_finite_view() {
+    let [bounds, ..] = boxes();
     for aspect in [0.0, -1.0, f32::NAN, f32::INFINITY] {
-        let matrix = fixed(aspect, &corners());
+        let matrix = fit(aspect, &bounds);
 
         assert!(
             matrix.iter().all(|c| c.is_finite()),
             "aspect {aspect}: {matrix:?}"
         );
     }
+}
+
+#[test]
+fn the_bounds_around_blocks_hold_the_whole_cell_of_each() {
+    let block = |at| Block {
+        at,
+        tone: Tone::Value,
+    };
+
+    assert_eq!(
+        Bounds::around(&[block([1.0, -2.0, 0.0]), block([-1.0, 0.0, 3.0])]),
+        Some(Bounds {
+            low: [-1.5, -2.5, -0.5],
+            high: [1.5, 0.5, 3.5],
+        })
+    );
+}
+
+#[test]
+fn no_blocks_have_no_bounds() {
+    assert_eq!(Bounds::around(&[]), None);
 }
