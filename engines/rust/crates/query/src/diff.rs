@@ -50,17 +50,18 @@ pub(crate) fn parse<'a>(
 
 /// How one cell differs between `from` and `to`.
 #[derive(Debug, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct DiffResult {
-    from_status: Status,
-    to_status: Status,
+    from_status: DiffStatus,
+    to_status: DiffStatus,
     changes: Vec<Change>,
 }
 
 impl DiffResult {
     pub(crate) fn new(from: Selection<'_>, to: Selection<'_>) -> DiffResult {
         DiffResult {
-            from_status: Status::of(&from),
-            to_status: Status::of(&to),
+            from_status: DiffStatus::of(&from),
+            to_status: DiffStatus::of(&to),
             changes: changes(rules(from), rules(to)),
         }
     }
@@ -68,19 +69,20 @@ impl DiffResult {
 
 /// The `status` of a cell result.
 #[derive(Debug, Clone, Copy, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "snake_case")]
-enum Status {
+pub enum DiffStatus {
     Resolved,
     Unknown,
     Ineligible,
 }
 
-impl Status {
-    fn of(selection: &Selection<'_>) -> Status {
+impl DiffStatus {
+    fn of(selection: &Selection<'_>) -> DiffStatus {
         match selection {
-            Selection::Rules(rules) if rules.is_empty() => Status::Unknown,
-            Selection::Rules(_) => Status::Resolved,
-            Selection::Ineligible(_) => Status::Ineligible,
+            Selection::Rules(rules) if rules.is_empty() => DiffStatus::Unknown,
+            Selection::Rules(_) => DiffStatus::Resolved,
+            Selection::Ineligible(_) => DiffStatus::Ineligible,
         }
     }
 }
@@ -95,19 +97,23 @@ fn rules(selection: Selection<'_>) -> Vec<Ranked<'_>> {
 
 /// One pair that changed, with its component and conditions.
 #[derive(Debug, Serialize)]
-struct Change {
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct Change {
     #[serde(flatten)]
-    kind: Kind,
+    kind: ChangeKind,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     component: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     conditions: Option<Vec<String>>,
 }
 
 /// Each kind has exactly the sides it is about.
 #[derive(Debug, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "kind", rename_all = "snake_case")]
-enum Kind {
+pub enum ChangeKind {
     Added { to: Side },
     Removed { from: Side },
     StateChanged { from: Side, to: Side },
@@ -116,10 +122,12 @@ enum Kind {
 
 /// One rule of a pair.
 #[derive(Debug, Serialize)]
-struct Side {
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct Side {
     rule_id: String,
     state: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     value: Option<Value>,
 }
 
@@ -144,7 +152,7 @@ fn changes(from: Vec<Ranked<'_>>, to: Vec<Ranked<'_>>) -> Vec<Change> {
             .position(|(_, before)| same_pair(before, after))
             .map(|index| unpaired.remove(index).1);
         let kind = match before {
-            None => Some(Kind::Added {
+            None => Some(ChangeKind::Added {
                 to: Side::of(after),
             }),
             Some(before) => changed(before, after),
@@ -152,7 +160,7 @@ fn changes(from: Vec<Ranked<'_>>, to: Vec<Ranked<'_>>) -> Vec<Change> {
         found.extend(kind.map(|kind| (rank, change(kind, after))));
     }
     found.extend(unpaired.into_iter().map(|(rank, before)| {
-        let kind = Kind::Removed {
+        let kind = ChangeKind::Removed {
             from: Side::of(before),
         };
         (rank, change(kind, before))
@@ -169,18 +177,18 @@ fn same_pair(left: &Rule, right: &Rule) -> bool {
         && left.pending == right.pending
 }
 
-fn changed(before: &Rule, after: &Rule) -> Option<Kind> {
+fn changed(before: &Rule, after: &Rule) -> Option<ChangeKind> {
     let (from, to) = (Side::of(before), Side::of(after));
     if from.state != to.state {
-        Some(Kind::StateChanged { from, to })
+        Some(ChangeKind::StateChanged { from, to })
     } else if !same_value(from.value.as_ref(), to.value.as_ref()) {
-        Some(Kind::ValueChanged { from, to })
+        Some(ChangeKind::ValueChanged { from, to })
     } else {
         None
     }
 }
 
-fn change(kind: Kind, rule: &Rule) -> Change {
+fn change(kind: ChangeKind, rule: &Rule) -> Change {
     Change {
         kind,
         component: rule.component.clone(),

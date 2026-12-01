@@ -30,6 +30,22 @@ pub(crate) struct CellArgs {
     pub(crate) include_unverified: Option<bool>,
 }
 
+/// What `diff` takes. QUERY.md "두 날짜 비교".
+#[derive(TS)]
+#[ts(rename = "DiffQuery")]
+pub(crate) struct DiffArgs {
+    pub(crate) from: String,
+    pub(crate) to: String,
+    pub(crate) account: String,
+    #[ts(optional)]
+    pub(crate) product: Option<String>,
+    pub(crate) metric: String,
+    #[ts(optional)]
+    pub(crate) include_pending: Option<bool>,
+    #[ts(optional)]
+    pub(crate) include_unverified: Option<bool>,
+}
+
 /// What `new Engine` takes besides the `Matrix`.
 #[cfg(feature = "cube")]
 #[derive(TS)]
@@ -49,10 +65,10 @@ pub(crate) struct SliceArgs {
 
 #[cfg(test)]
 mod tests {
-    use matrix_query::{CellResult, Entry};
+    use matrix_query::{CellResult, Change, DiffResult, DiffStatus, Entry, Side};
     use ts_rs::{Config, TS};
 
-    use super::{CellArgs, DatasetArgs};
+    use super::{CellArgs, DatasetArgs, DiffArgs};
     use crate::error::{DataProblemView, QueryProblemView};
 
     /// The two errors are real `Error`s told apart by `name`.
@@ -76,6 +92,11 @@ export interface QueryError extends Error {
             CellArgs::decl(&config),
             CellResult::decl(&config),
             Entry::decl(&config),
+            DiffArgs::decl(&config),
+            DiffResult::decl(&config),
+            DiffStatus::decl(&config),
+            Change::decl(&config),
+            Side::decl(&config),
             <serde_json::Value as TS>::decl(&config),
             DataProblemView::decl(&config),
             QueryProblemView::decl(&config),
