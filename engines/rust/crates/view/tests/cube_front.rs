@@ -118,7 +118,7 @@ fn a_front_view_has_only_the_cells_of_its_slice() {
 
 /// Where the front of `slice` is seen from: the span of its cell centres,
 /// the direction toward the viewer, the screen's up, and the width and
-/// height of its cells, all in quarter cells.
+/// height of its cells, all in twentieths of a cell.
 type Seen = ([i32; 3], [i32; 3], [i32; 3], [i32; 3], i32, i32);
 
 fn focus_of(slice: SliceRef) -> Result<Seen, String> {
@@ -138,7 +138,14 @@ fn focus_of(slice: SliceRef) -> Result<Seen, String> {
 fn an_account_front_is_seen_from_the_left_with_its_account_metrics_below() {
     assert_eq!(
         focus_of(SliceRef::Account("general".to_owned())).unwrap(),
-        ([-10, -9, -2], [-10, 4, 2], [-1, 0, 0], [0, 1, 0], 8, 17)
+        (
+            [-50, -45, -10],
+            [-50, 20, 10],
+            [-1, 0, 0],
+            [0, 1, 0],
+            40,
+            85
+        )
     );
 }
 
@@ -146,7 +153,7 @@ fn an_account_front_is_seen_from_the_left_with_its_account_metrics_below() {
 fn a_product_front_is_seen_from_above_with_the_back_at_the_top() {
     assert_eq!(
         focus_of(SliceRef::Product("bond".to_owned())).unwrap(),
-        ([-2, 12, -2], [2, 12, 2], [0, 1, 0], [0, 0, -1], 8, 8)
+        ([-10, 60, -10], [10, 60, 10], [0, 1, 0], [0, 0, -1], 40, 40)
     );
 }
 
@@ -154,7 +161,7 @@ fn a_product_front_is_seen_from_above_with_the_back_at_the_top() {
 fn a_metric_front_is_seen_from_the_front() {
     assert_eq!(
         focus_of(SliceRef::Metric("tax".to_owned())).unwrap(),
-        ([-2, -4, 10], [2, 4, 10], [0, 0, 1], [0, 1, 0], 8, 12)
+        ([-10, -20, 50], [10, 20, 50], [0, 0, 1], [0, 1, 0], 40, 60)
     );
 }
 
@@ -162,7 +169,7 @@ fn a_metric_front_is_seen_from_the_front() {
 fn an_account_metric_front_is_seen_from_the_front() {
     assert_eq!(
         focus_of(SliceRef::Metric("limit".to_owned())).unwrap(),
-        ([-2, -9, 8], [2, -9, 8], [0, 0, 1], [0, 1, 0], 8, 4)
+        ([-10, -45, 40], [10, -45, 40], [0, 0, 1], [0, 1, 0], 40, 20)
     );
 }
 
@@ -320,12 +327,12 @@ fn an_account_front_names_products_on_the_left_metrics_on_top_and_its_account_me
     assert_eq!(
         headers_of(SliceRef::Account("general".to_owned())).unwrap(),
         [
-            named(Axis::Product, "stock", "주식", [-10, 4, -6], [0, 0, -1]),
-            named(Axis::Product, "bond", "채권", [-10, 0, -6], [0, 0, -1]),
-            named(Axis::Product, "fund", "펀드", [-10, -4, -6], [0, 0, -1]),
-            named(Axis::Metric, "tax", "세금", [-10, 8, -2], [0, 1, 0]),
-            named(Axis::Metric, "fee", "수수료", [-10, 8, 2], [0, 1, 0]),
-            named(Axis::Metric, "limit", "한도", [-10, -13, 0], [0, -1, 0]),
+            named(Axis::Product, "stock", "주식", [-50, 20, -30], [0, 0, -1]),
+            named(Axis::Product, "bond", "채권", [-50, 0, -30], [0, 0, -1]),
+            named(Axis::Product, "fund", "펀드", [-50, -20, -30], [0, 0, -1]),
+            named(Axis::Metric, "tax", "세금", [-50, 40, -10], [0, 1, 0]),
+            named(Axis::Metric, "fee", "수수료", [-50, 40, 10], [0, 1, 0]),
+            named(Axis::Metric, "limit", "한도", [-50, -65, 0], [0, -1, 0]),
         ]
     );
 }
@@ -342,10 +349,10 @@ fn a_product_front_names_metrics_on_the_left_and_accounts_on_top() {
     assert_eq!(
         headers_of(SliceRef::Product("bond".to_owned())).unwrap(),
         [
-            named(Axis::Metric, "tax", "세금", [-6, 12, -2], [-1, 0, 0]),
-            named(Axis::Metric, "fee", "수수료", [-6, 12, 2], [-1, 0, 0]),
-            named(Axis::Account, "general", "일반", [-2, 12, -6], [0, 0, -1]),
-            named(Axis::Account, "pension", "연금", [2, 12, -6], [0, 0, -1]),
+            named(Axis::Metric, "tax", "세금", [-30, 60, -10], [-1, 0, 0]),
+            named(Axis::Metric, "fee", "수수료", [-30, 60, 10], [-1, 0, 0]),
+            named(Axis::Account, "general", "일반", [-10, 60, -30], [0, 0, -1]),
+            named(Axis::Account, "pension", "연금", [10, 60, -30], [0, 0, -1]),
         ]
     );
 }
@@ -355,11 +362,11 @@ fn a_metric_front_names_products_on_the_left_and_accounts_on_top() {
     assert_eq!(
         headers_of(SliceRef::Metric("tax".to_owned())).unwrap(),
         [
-            named(Axis::Product, "stock", "주식", [-6, 4, 10], [-1, 0, 0]),
-            named(Axis::Product, "bond", "채권", [-6, 0, 10], [-1, 0, 0]),
-            named(Axis::Product, "fund", "펀드", [-6, -4, 10], [-1, 0, 0]),
-            named(Axis::Account, "general", "일반", [-2, 8, 10], [0, 1, 0]),
-            named(Axis::Account, "pension", "연금", [2, 8, 10], [0, 1, 0]),
+            named(Axis::Product, "stock", "주식", [-30, 20, 50], [-1, 0, 0]),
+            named(Axis::Product, "bond", "채권", [-30, 0, 50], [-1, 0, 0]),
+            named(Axis::Product, "fund", "펀드", [-30, -20, 50], [-1, 0, 0]),
+            named(Axis::Account, "general", "일반", [-10, 40, 50], [0, 1, 0]),
+            named(Axis::Account, "pension", "연금", [10, 40, 50], [0, 1, 0]),
         ]
     );
 }
@@ -369,8 +376,8 @@ fn an_account_metric_front_names_only_the_accounts_on_top() {
     assert_eq!(
         headers_of(SliceRef::Metric("limit".to_owned())).unwrap(),
         [
-            named(Axis::Account, "general", "일반", [-2, -5, 8], [0, 1, 0]),
-            named(Axis::Account, "pension", "연금", [2, -5, 8], [0, 1, 0]),
+            named(Axis::Account, "general", "일반", [-10, -25, 40], [0, 1, 0]),
+            named(Axis::Account, "pension", "연금", [10, -25, 40], [0, 1, 0]),
         ]
     );
 }

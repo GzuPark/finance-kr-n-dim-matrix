@@ -85,7 +85,7 @@ impl Header {
         &self.name
     }
 
-    /// Where the text starts, in quarter cells: in line with its row or
+    /// Where the text starts, in units of `CELL`: in line with its row or
     /// column and one cell outside the slice's cells.
     pub fn at(&self) -> [i32; 3] {
         self.at
@@ -97,8 +97,8 @@ impl Header {
     }
 }
 
-/// Where the viewer stands to face the slice of a front view, in quarter
-/// cells. DISPLAY.md "단면 분리".
+/// Where the viewer stands to face the slice of a front view, in units of
+/// `CELL`. DISPLAY.md "단면 분리".
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Focus {
     low: [i32; 3],
@@ -132,7 +132,7 @@ impl Focus {
 
     /// The lowest centre of the slice's cells on every axis. With `high`
     /// it spans the slice; their midpoint is the centre of the slice, which
-    /// can fall between quarter cells.
+    /// can fall between two units.
     pub fn low(&self) -> [i32; 3] {
         self.low
     }
@@ -308,9 +308,8 @@ impl CubeCell {
         &self.metric
     }
 
-    /// The centre of the cell in quarter cells from the centre of the cube,
-    /// so it stays an exact integer: a quarter of it is the position in
-    /// cells. `x` runs along accounts left to right, `y` along products top
+    /// The centre of the cell in units of `CELL` from the centre of the cube,
+    /// so it stays an exact integer. `x` runs along accounts left to right, `y` along products top
     /// to bottom going down, and `z` along metrics going forward.
     pub fn at(&self) -> [i32; 3] {
         self.at
@@ -591,19 +590,22 @@ fn cross(a: [i32; 3], b: [i32; 3]) -> [i32; 3] {
     ]
 }
 
-/// Quarter cells in a cell.
-const CELL: i32 = 4;
+/// The units of a place in a cell. Every place and length of the model is an
+/// integer of these units: a twentieth of a cell holds the half cell of a row
+/// of even length, the quarter cell of the row of metrics asked per account,
+/// and the 0.6 cell of the frame exactly.
+pub const CELL: i32 = 20;
 
 /// How far past the centre of the cube's outermost row a pulled-out slice
-/// stands, in quarter cells. DISPLAY.md "단면 분리".
+/// stands, in units of `CELL`. DISPLAY.md "단면 분리".
 const PULL: i32 = 2 * CELL;
 
 /// How far below the centre of the lowest product row the row of metrics
-/// asked per account stands, in quarter cells: next to it, with a quarter of
+/// asked per account stands, in units of `CELL`: next to it, with a quarter of
 /// a cell between so the two parts read as separate.
-const PLATE_DROP: i32 = CELL + 1;
+const PLATE_DROP: i32 = CELL + CELL / 4;
 
-/// The centre of the outermost of `count` cells in a row, in quarter cells
+/// The centre of the outermost of `count` cells in a row, in units of `CELL`
 /// from the middle of the row: `2 × (count − 1)`. A row of no cells gives
 /// half a cell inside the middle, as the TypeScript engine does.
 fn outermost(count: usize) -> i32 {
@@ -632,7 +634,7 @@ fn pull_out(cell: &mut CubeCell, slice: &SliceRef, counts: [usize; 3]) {
     }
 }
 
-/// The centre of the `index`-th of `count` cells in a row, in quarter cells
+/// The centre of the `index`-th of `count` cells in a row, in units of `CELL`
 /// from the middle of the row: `2 × (2 × index − (count − 1))`.
 fn offset(index: usize, count: usize) -> i32 {
     let whole = |value: usize| i32::try_from(value).unwrap_or(i32::MAX);
