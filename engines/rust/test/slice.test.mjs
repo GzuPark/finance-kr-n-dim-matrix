@@ -61,3 +61,11 @@ test('an ID the taxonomy lacks is not in the cube', () => {
     problems: [{ code: 'not_in_cube', axis: 'product', id: 'gold' }],
   });
 });
+
+test('the axis, the id, and the situation of the wrong type are told, and the date is not checked', () => {
+  assert.deepEqual(thrown(() => matrix.slice({ date: 'not-a-date', axis: 'x', id: 1, situation: 'nope' })).problems, [
+    { code: 'invalid_argument', key: 'axis', expected: 'Axis' },
+    { code: 'invalid_argument', key: 'id', expected: 'string' },
+    { code: 'invalid_argument', key: 'situation', expected: 'SelectableSituation' },
+  ]);
+});

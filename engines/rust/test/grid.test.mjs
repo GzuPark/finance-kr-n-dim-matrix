@@ -75,3 +75,10 @@ test('the problems of a grid query come in the order date, flags, slice, account
     ['date', 'include_pending', 'include_unverified', 'slice', 'accounts'],
   );
 });
+
+test('a key of the wrong type hides the problems of the IDs, so only shape problems are told', () => {
+  assert.deepEqual(thrown(() => matrix.grid({ date, include_pending: 'yes', slice: { axis: 'metric', id: 'missing' }, accounts: ['missing'] })), {
+    name: 'QueryError',
+    problems: [{ code: 'invalid_argument', key: 'include_pending', expected: 'boolean' }],
+  });
+});

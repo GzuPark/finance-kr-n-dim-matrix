@@ -53,11 +53,17 @@ export type QueryProblem = { readonly message: string } & (
   | { readonly code: 'product_required'; readonly metric: string }
 );
 
-/** A mistake the caller can fix in its arguments. Carries every problem found, and never none. A data problem is a `DataError`. */
+/**
+ * A mistake the caller can fix in its arguments. Carries every problem found, and never none. A data problem is a
+ * `DataError`. A key of the wrong type hides every other kind of problem: only the `invalid_argument` problems are
+ * kept, since a value of the wrong type leaves the meaning of the rest of the query unread.
+ */
 export class QueryError extends Error {
   readonly problems: readonly [QueryProblem, ...QueryProblem[]];
 
-  constructor(problems: readonly [QueryProblem, ...QueryProblem[]]) {
+  constructor(found: readonly [QueryProblem, ...QueryProblem[]]) {
+    const [firstShape, ...otherShapes] = found.filter((problem) => problem.code === 'invalid_argument');
+    const problems: readonly [QueryProblem, ...QueryProblem[]] = firstShape ? [firstShape, ...otherShapes] : found;
     super(problems.map((problem) => problem.message).join('\n'));
     this.name = 'QueryError';
     this.problems = problems;

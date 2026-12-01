@@ -132,10 +132,10 @@ test('불리언이 아닌 포함 여부는 정부안이나 미검증 규칙을 �
   assert.throws(() => matrix.cell(asQuery({ ...taxQuery, date: '2027-06-01', account: 'sample_account_a', product: 'kr_stock_kospi', metric: 'sample_fee', include_pending: 'false' })), QueryError);
 });
 
-test('인자 하나가 틀려도 다른 인자의 문제를 함께 알린다', () => {
+test('타입이 틀린 인자가 있으면 타입의 문제만 알리고 없는 ID 는 알리지 않는다', () => {
   const problems = problemsOf(asQuery({ date: ['2025-06-01'], account: 'no_such_account', product: 5, metric: 'sample_fee', include_pending: 'yes' }));
 
-  assert.deepEqual(invalidArguments(problems), ['date', 'unknown_id', 'product', 'include_pending']);
+  assert.deepEqual(invalidArguments(problems), ['date', 'product', 'include_pending']);
 });
 
 test('항목이 없어도 없는 상품은 함께 알린다', () => {
@@ -150,10 +150,10 @@ test('항목이 없어도 없는 상품은 함께 알린다', () => {
   );
 });
 
-test('항목이 문자열이 아니어도 없는 상품은 함께 알린다', () => {
+test('항목이 문자열이 아니면 없는 상품은 알리지 않는다', () => {
   const problems = problemsOf(asQuery({ ...taxQuery, metric: 5, product: 'no_such_product' }));
 
-  assert.deepEqual(invalidArguments(problems), ['metric', 'unknown_id']);
+  assert.deepEqual(invalidArguments(problems), ['metric']);
 });
 
 test('문제는 날짜, 계좌, 항목, 상품의 순서로 알린다', () => {

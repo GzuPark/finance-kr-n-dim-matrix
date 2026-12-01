@@ -200,12 +200,9 @@ test('id 가 문자열이 아니면 id 의 인자 오류이다', () => {
   }
 });
 
-test('고를 수 없는 상황은 situation 의 인자 오류이고 다른 오류 뒤에 붙는다', () => {
+test('고를 수 없는 상황은 situation 의 인자 오류이고 큐브에 없는 단면의 문제를 가린다', () => {
   assert.deepStrictEqual(problemsOf(ask({ axis: 'account', id: 'a', situation: 'nope' })), [{ code: 'invalid_argument', key: 'situation', expected: 'SelectableSituation' }]);
-  assert.deepStrictEqual(problemsOf(ask({ axis: 'account', id: 'nope', situation: 'nope' })), [
-    { code: 'not_in_cube', axis: 'account', id: 'nope' },
-    { code: 'invalid_argument', key: 'situation', expected: 'SelectableSituation' },
-  ]);
+  assert.deepStrictEqual(problemsOf(ask({ axis: 'account', id: 'nope', situation: 'nope' })), [{ code: 'invalid_argument', key: 'situation', expected: 'SelectableSituation' }]);
 });
 
 test('격자의 QueryError 는 그대로 나온다', () => {

@@ -62,3 +62,12 @@ test('cells that are not a list of cells are an invalid argument', () => {
     });
   }
 });
+
+test('a situation a screen cannot offer hides the problems of the cell', () => {
+  const query = { date: '2026-01-01', account: 'no_such_account', product: 'kr_stock_kospi', metric: 'sell_transaction_tax', situation: 'non_annuity_withdrawal' };
+
+  assert.deepEqual(thrown(() => matrix.display(query)).problems, [{ code: 'invalid_argument', key: 'situation', expected: 'SelectableSituation' }]);
+  assert.deepEqual(thrown(() => matrix.displayTable({ date: query.date, cells: [{ ...query, situation: undefined }], situation: query.situation })).problems, [
+    { code: 'invalid_argument', key: 'situation', expected: 'SelectableSituation' },
+  ]);
+});
