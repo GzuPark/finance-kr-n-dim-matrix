@@ -46,6 +46,39 @@ function showAccounts(engine, matrix) {
   });
 }
 
+/**
+ * A choice of slice for each one the cube can pull out on the chosen axis, named from the taxonomy, a button to
+ * pull it out and one to go back. The choices follow the cube as accounts change.
+ */
+function showViews(engine, matrix) {
+  const axis = document.querySelector('#axis');
+  const slice = document.querySelector('#slice');
+  const viewing = document.querySelector('#viewing');
+  const names = { account: matrix.taxonomy.accounts, product: matrix.taxonomy.products, metric: matrix.taxonomy.metrics };
+  const nameOf = (on, id) => names[on].find((member) => member.id === id)?.name ?? id;
+  const fill = () => {
+    const chosen = slice.value;
+    slice.replaceChildren(
+      ...engine.cube.sliceable[axis.value].map((id) => Object.assign(document.createElement('option'), { value: id, textContent: nameOf(axis.value, id) })),
+    );
+    if ([...slice.options].some((option) => option.value === chosen)) slice.value = chosen;
+    const { view } = engine.state;
+    viewing.textContent = view.mode === 'full' ? '전체' : `${view.mode}: ${nameOf(view.axis, view.id)}`;
+  };
+  const tried = (change) => () => {
+    try {
+      change();
+    } catch (error) {
+      status.textContent = `보기를 바꾸지 못함: ${describe(error)}`;
+    }
+  };
+  axis.addEventListener('change', fill);
+  document.querySelector('#pull').addEventListener('click', tried(() => engine.setView({ mode: 'slice', axis: axis.value, id: slice.value })));
+  document.querySelector('#back').addEventListener('click', tried(() => engine.back()));
+  engine.subscribe(fill);
+  fill();
+}
+
 try {
   await init();
   const matrix = new Matrix(data);
@@ -67,6 +100,7 @@ try {
   theme.addEventListener('change', attach);
   background.addEventListener('change', attach);
   showAccounts(engine, matrix);
+  showViews(engine, matrix);
   document.querySelector('#reset').addEventListener('click', () => engine.resetCamera());
   const spin = document.querySelector('#spin');
   spin.checked = engine.state.autoRotate;
