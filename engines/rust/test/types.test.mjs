@@ -22,3 +22,10 @@ test('the result and the two errors have declared types', () => {
     assert.match(declarations, new RegExp(`(type|interface) ${name}\\b`), name);
   }
 });
+
+test('the data module is declared as the Dataset the constructor takes', async () => {
+  const data = await readFile(new URL(import.meta.resolve('@gzupark/matrix-engine-rust/data').replace(/\.js$/, '.d.ts')), 'utf8');
+
+  assert.match(data, /import type \{ Dataset \} from '\.\.\/query\/matrix_wasm\.js';/);
+  assert.match(data, /declare const data: Dataset;/);
+});
