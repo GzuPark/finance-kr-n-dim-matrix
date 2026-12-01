@@ -103,6 +103,28 @@ test('a view of the wrong shape is an invalid argument', () => {
   }
 });
 
+test('going back steps from the front to its slice and then to the whole cube', () => {
+  const { engine, told } = watched();
+  const slice = firstAccount(engine);
+  engine.setView({ mode: 'front', ...slice });
+
+  engine.back();
+  engine.back();
+
+  assert.deepEqual(
+    told.map((state) => state.view),
+    [{ mode: 'front', ...slice }, { mode: 'slice', ...slice }, { mode: 'full' }],
+  );
+});
+
+test('going back from the whole cube tells nothing', () => {
+  const { engine, told } = watched();
+
+  engine.back();
+
+  assert.equal(told.length, 0);
+});
+
 test('taking out the account of the slice looks at the whole cube in one change', () => {
   const { engine, told } = watched();
   const slice = firstAccount(engine);
