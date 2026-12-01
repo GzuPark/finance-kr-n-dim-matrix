@@ -59,6 +59,44 @@ pub struct CubeModel {
     sliceable: Sliceable,
     focus: Option<Focus>,
     headers: Vec<Header>,
+    frame: Option<Frame>,
+}
+
+/// The box the frame is drawn on, in units of `CELL`: the span of the
+/// centres of the drawn blocks, widened by `FRAME_MARGIN` every way.
+/// DISPLAY.md "칸의 모양과 색".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Frame {
+    low: [i32; 3],
+    high: [i32; 3],
+}
+
+impl Frame {
+    /// The frame follows the blocks, not the grid: the outer cells are often
+    /// empty, and a frame at their edge would float away from what is drawn.
+    fn around(cells: &[CubeCell]) -> Option<Frame> {
+        let mut blocks = cells
+            .iter()
+            .filter(|cell| matches!(cell.look, Look::Block(_)));
+        let first = blocks.next()?.at;
+        let (low, high) = blocks.fold((first, first), |(low, high), cell| {
+            (zip(low, cell.at, i32::min), zip(high, cell.at, i32::max))
+        });
+        Some(Frame {
+            low: zip(low, [FRAME_MARGIN; 3], i32::saturating_sub),
+            high: zip(high, [FRAME_MARGIN; 3], i32::saturating_add),
+        })
+    }
+
+    /// The corner with the lowest `x`, `y` and `z`.
+    pub fn low(&self) -> [i32; 3] {
+        self.low
+    }
+
+    /// The corner with the highest `x`, `y` and `z`.
+    pub fn high(&self) -> [i32; 3] {
+        self.high
+    }
 }
 
 /// The name of one row or column of a front view.
@@ -292,6 +330,12 @@ impl CubeModel {
     pub fn headers(&self) -> &[Header] {
         &self.headers
     }
+
+    /// Absent in a front view and when the cube has no block. A slice keeps
+    /// the frame of the whole cube, so it does not grow.
+    pub fn frame(&self) -> Option<&Frame> {
+        self.frame.as_ref()
+    }
 }
 
 impl CubeCell {
@@ -422,6 +466,7 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
             }
         }
     }
+    let mut frame = Frame::around(&cells);
     if let Some(slice) = slice {
         // DISPLAY.md "계좌 단위 항목": the row of metrics asked per account
         // goes out only with its account or its own metric.
@@ -462,6 +507,7 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
             .filter(|(cell, _)| !cell.dimmed)
             .unzip();
         cells = kept;
+        frame = None;
         focus = Focus::on(slice.axis(), &cells);
         if let Some(focus) = &focus {
             label(&mut cells, kept_values, focus);
@@ -474,6 +520,7 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
         sliceable: Sliceable::of(&shape),
         focus,
         headers,
+        frame,
     })
 }
 
@@ -595,6 +642,10 @@ fn cross(a: [i32; 3], b: [i32; 3]) -> [i32; 3] {
 /// of even length, the quarter cell of the row of metrics asked per account,
 /// and the 0.6 cell of the frame exactly.
 pub const CELL: i32 = 20;
+
+/// How far the frame lies past the centre of the outermost block: half a
+/// block and a hand of air, so no edge touches a face.
+const FRAME_MARGIN: i32 = CELL * 6 / 10;
 
 /// How far past the centre of the cube's outermost row a pulled-out slice
 /// stands, in units of `CELL`. DISPLAY.md "단면 분리".
