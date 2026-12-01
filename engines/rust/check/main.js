@@ -57,6 +57,7 @@ function showViews(engine, matrix) {
   const pull = document.querySelector('#pull');
   const names = { account: matrix.taxonomy.accounts, product: matrix.taxonomy.products, metric: matrix.taxonomy.metrics };
   const nameOf = (on, id) => names[on].find((member) => member.id === id)?.name ?? id;
+  const modes = { full: '전체', slice: '단면', front: '정면' };
   const fill = () => {
     const chosen = slice.value;
     slice.replaceChildren(
@@ -64,22 +65,31 @@ function showViews(engine, matrix) {
     );
     if ([...slice.options].some((option) => option.value === chosen)) slice.value = chosen;
     pull.disabled = slice.options.length === 0;
-    const { view } = engine.state;
-    viewing.textContent = view.mode === 'full' ? '전체' : `${view.mode}: ${nameOf(view.axis, view.id)}`;
+  };
+  /** The view shown last, so a change that keeps the view leaves the label, and an error in it, alone. */
+  let shown;
+  const show = ({ view }) => {
+    const key = JSON.stringify(view);
+    if (key === shown) return;
+    shown = key;
+    viewing.textContent = view.mode === 'full' ? modes.full : `${modes[view.mode]}: ${nameOf(view.axis, view.id)}`;
   };
   const tried = (change) => () => {
     try {
       change();
     } catch (error) {
-      // Told beside the controls, so the next change of view clears it.
       viewing.textContent = `보기를 바꾸지 못함: ${describe(error)}`;
     }
   };
   axis.addEventListener('change', fill);
   pull.addEventListener('click', tried(() => engine.setView({ mode: 'slice', axis: axis.value, id: slice.value })));
   document.querySelector('#back').addEventListener('click', tried(() => engine.back()));
-  engine.subscribe(fill);
+  engine.subscribe((state) => {
+    fill();
+    show(state);
+  });
   fill();
+  show(engine.state);
 }
 
 try {
