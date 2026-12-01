@@ -894,3 +894,39 @@ for (const [name, axis, pick] of [
     assert.deepEqual(instanced, [blocks.length - dimmed, dimmed], 'solid blocks, then faint ones');
   });
 }
+
+/** The unit direction the view of `matrix` looks along: across both the screen's right and its up. */
+function lineOfSight(matrix) {
+  const across = [matrix[0], matrix[4], matrix[8]];
+  const up = [matrix[1], matrix[5], matrix[9]];
+  const along = [
+    across[1] * up[2] - across[2] * up[1],
+    across[2] * up[0] - across[0] * up[2],
+    across[0] * up[1] - across[1] * up[0],
+  ];
+  const length = Math.hypot(...along);
+  return along.map((c) => c / length);
+}
+
+test('going into a slice and back keeps the direction the viewer looked from', () => {
+  const drawn = {};
+  moving((engine, { listeners, matrices }, clock) => {
+    mouse(listeners, 'pointerdown', 0);
+    mouse(listeners, 'pointermove', 120);
+    mouse(listeners, 'pointerup', 120);
+    drawn.turned = matrices.at(-1);
+    engine.setView({ mode: 'slice', axis: 'metric', id: engine.cube.sliceable.metric[0] });
+    clock.run(1000);
+    clock.run(1450);
+    drawn.slice = matrices.at(-1);
+    engine.back();
+    clock.run(1500);
+    clock.run(1950);
+    drawn.back = matrices.at(-1);
+  });
+
+  const along = (matrix) => lineOfSight(matrix).reduce((sum, c, i) => sum + c * lineOfSight(drawn.turned)[i], 0);
+  assert.ok(along(drawn.slice) > 0.99999, 'the slice is seen from where the viewer turned to');
+  assert.ok(along(drawn.back) > 0.99999, 'and so is the whole cube again');
+  assert.ok(!near(drawn.slice, drawn.turned), 'the slice is fitted to its own bounds');
+});
