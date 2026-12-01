@@ -69,7 +69,7 @@ impl Look {
                 Some(Tone::Value)
             }
         };
-        let pending = shown.pending;
+        let pending = value.pending();
         tone.map_or(Look::Empty, |tone| {
             Look::Block(if pending { Tone::Pending } else { tone })
         })
