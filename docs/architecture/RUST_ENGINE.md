@@ -831,6 +831,7 @@ engine.dispose();
 - wasm-bindgen이 만드는 `free()`와 `[Symbol.dispose]()`도 그대로 있습니다. `[Symbol.dispose]()`는 `free()`를 부르므로 `using`으로 만든 엔진도 `free()`로 풀립니다. `free()` 뒤의 호출은 `disposed`가 아니라 wasm-bindgen의 `Error`(`null pointer passed to rust`)이고, `free()` 뒤의 `dispose()`도 그 오류를 던집니다. 그래서 쓰는 쪽은 `dispose()`를 부르고, 필요하면 그 뒤에 `free()`를 부릅니다.
 - 알림 안에서 `free()`를 부르면 wasm-bindgen이 "attempted to take ownership of Rust value while it was borrowed"를 던지지만 풀기는 이뤄집니다. 바깥의 호출이 끝나면 엔진이 풀리고, 그 뒤의 호출은 위와 같은 wasm-bindgen의 `Error`입니다.
 - 받는 값은 엔진을 빌리기 전에 모두 읽습니다. 읽는 동안 JS가 던지면 빌림이 남지 않게 하려는 것입니다.
+- 없앤 엔진은 인자를 읽기 전에 `disposed`를 던집니다. 인자의 모양이 틀려도 `disposed`가 먼저입니다(#121).
 - `state`와 `cube`는 엔진의 값을 JSON 호환 모드로 바꾼 것입니다. 바인딩에 사본 타입을 두지 않으려고 `EngineState`(`matrix-engine`)와 `CubeModel`(`matrix-view`)이 `Serialize`와 feature `ts`의 `ts_rs::TS`를 가집니다. 화면 모델의 축 목록과 정면의 가로, 세로는 직렬화되도록 만들 때 정해 필드로 둡니다.
 - `CubeModel`의 자리와 길이는 `CELL`(20) 단위의 정수입니다. 칸의 모양(`look`)은 `{ shape: "empty" }` 또는 `{ shape: "block", tone }`입니다.
 - 선언은 `crates/wasm/src/cube.d.ts`에 커밋하고 feature `cube`일 때만 패키지의 `.d.ts`에 넣습니다. `types.d.ts`와 같은 테스트가 어긋남을 잡습니다.
