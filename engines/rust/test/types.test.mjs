@@ -95,6 +95,8 @@ test('the engine declares its options, state, cube, and listener by type', () =>
   assert.match(main, /setView\(view: CubeView\): void;/);
   assert.match(main, /back\(\): void;/);
   assert.match(main, /attach\(canvas: HTMLCanvasElement\): AttachResult;/);
+  assert.match(main, /type AttachResult = \{ ok: true \} \| \{ ok: false, reason: AttachReason \};/);
+  assert.match(main, /type AttachReason = "webgl_unavailable";/);
   assert.match(main, /detach\(\): void;/);
   assert.match(main, /select\(cell: CellRef \| null \| undefined\): void;/);
   assert.match(main, /slice\(options\?: SliceOptions \| null\): Slice \| undefined;/);

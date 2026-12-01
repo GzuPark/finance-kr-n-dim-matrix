@@ -2,6 +2,8 @@ export type EngineOptions = { date: string, };
 
 export type SliceOptions = { situation?: SelectableSituation, };
 
+export type AttachReason = "webgl_unavailable";
+
 export type EngineState = { date: string, accounts: Array<string>, view: CubeView, 
 /**
  * Only a cell the model can pick: in the cube and not dimmed.
@@ -38,5 +40,5 @@ export type Header = { axis: Axis, id: string, name: string, at: [number, number
 
 export type Frame = { low: [number, number, number], high: [number, number, number], };
 
-export type AttachResult = { ok: true } | { ok: false, reason: "webgl_unavailable" };
+export type AttachResult = { ok: true } | { ok: false, reason: AttachReason };
 
