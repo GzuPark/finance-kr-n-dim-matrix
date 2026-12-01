@@ -98,3 +98,10 @@ pub fn wheel_zoom(delta: f32, unit: WheelUnit, height: f32) -> Option<f32> {
     };
     Some((pixels * ZOOM_PER_PIXEL).exp())
 }
+
+/// Whether a drag turns the cube: always, but in a head-on view (`facing`)
+/// only once it is unlocked. Zooming and resetting the camera work either
+/// way. DISPLAY.md "단면 분리".
+pub fn can_turn(facing: bool, locked: bool) -> bool {
+    !(facing && locked)
+}

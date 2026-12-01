@@ -1,4 +1,4 @@
-use matrix_render::gesture::{Change, Gesture, WheelUnit, wheel_zoom};
+use matrix_render::gesture::{Change, Gesture, WheelUnit, can_turn, wheel_zoom};
 
 /// The factor of a zoom, or NaN for anything else, which no assertion on
 /// a number passes.
@@ -138,4 +138,15 @@ fn a_pressed_pointer_is_held_until_it_goes_up() {
 
     gesture.released(1);
     assert!(!gesture.holding());
+}
+
+#[test]
+fn a_drag_turns_the_cube_unless_the_head_on_view_is_locked() {
+    assert!(can_turn(false, true), "the whole cube or a slice, locked");
+    assert!(
+        can_turn(false, false),
+        "the whole cube or a slice, unlocked"
+    );
+    assert!(!can_turn(true, true), "head on, locked");
+    assert!(can_turn(true, false), "head on, unlocked");
 }
