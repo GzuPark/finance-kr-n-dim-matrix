@@ -237,7 +237,7 @@ if (result.status === 'resolved') for (const entry of result.entries) matrix.rul
 
 - 항목이 없으면 상품이 항목에 맞는지는 따지지 않습니다. 그래도 상품이 분류에 없으면 그것도 함께 알립니다. 항목의 타입이 틀리면 위 규칙대로 상품의 문제는 나오지 않습니다. 계좌 단위 항목에 상품을 주면 그 상품이 있는지는 보지 않고 `product_not_allowed`만 알립니다.
 - 타입이 틀린 키는 그 키의 나머지 검사를 건너뜁니다. 문자열이 아닌 `date`는 `invalid_date`가 아니라 `invalid_argument`만 알립니다. 타입이 틀린 `include_pending`을 참으로 보지 않습니다.
-- 타입이 틀린 키가 하나라도 있으면 `QueryError`는 `invalid_argument` 문제만 담습니다. 없는 ID, 날짜, 큐브에 없는 단면 같은 뜻의 문제는 모양이 맞을 때만 나옵니다. 이 거르기는 `QueryError`의 생성자 한 곳이 합니다. #121에서 Rust 엔진과 같은 규칙으로 맞췄고, 그 전에는 뜻의 문제도 함께 담았습니다.
+- 타입이 틀린 키가 하나라도 있으면 `QueryError`는 `invalid_argument` 문제만 담습니다. 없는 ID, 날짜, 큐브에 없는 단면 같은 뜻의 문제는 모양이 맞을 때만 나옵니다. 이 거르기는 `QueryError`의 생성자 한 곳이 하므로 `cell`, `diff`, `grid` 같은 조회에도, 화면 쪽의 `display`, `displayTable`, `slice`, `cube`에도 같습니다. 예를 들어 `grid({ date, accounts: ['nope'], include_pending: 'x' })`는 `include_pending`의 문제 하나만 알립니다. #121에서 Rust 엔진과 같은 규칙으로 맞췄고, 그 전에는 뜻의 문제도 함께 담았습니다. 거르기를 화면 쪽에만 두면 `grid`에서 두 엔진이 다시 달라지므로 조회에도 둡니다. QUERY.md는 오류의 모양을 엔진이 정하게 하고 계약 사례에 두지 않습니다.
 - 문제는 `date`, `account`, `metric`, `product`, `include_pending`, `include_unverified`의 순서로 담습니다. `diff`는 `date` 자리에 `from`, `to`가 차례로 옵니다. 부르는 쪽이 보는 순서이므로 테스트가 고정합니다.
 - `cell`이 `QueryError`만 던진다고 말할 수 있는 조건은 둘입니다. 데이터가 스키마와 `tools/check-dataset.mjs`의 검사를 통과했고, 질의가 객체입니다. 객체가 아닌 값(`null`, 문자열)은 계약 밖이고 무엇이 던져지는지 정하지 않습니다.
 - 잘못된 질문에 `unknown`을 돌려주지 않습니다. `unknown`은 아직 수집하지 않았다는 뜻입니다([QUERY.md](../data/QUERY.md)).
