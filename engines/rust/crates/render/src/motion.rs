@@ -73,8 +73,10 @@ impl Movement {
         }
     }
 
+    /// Whether the movement is over at `now`. One that takes no time is
+    /// over whenever it is asked, as TypeScript's `frameAt` takes it.
     pub fn done(&self, now: f64) -> bool {
-        now - self.start >= self.duration
+        self.duration <= 0.0 || now - self.start >= self.duration
     }
 
     /// The picture at `now`. A cell in both pictures moves between its
