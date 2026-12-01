@@ -336,6 +336,15 @@ impl CubeModel {
     pub fn frame(&self) -> Option<&Frame> {
         self.frame.as_ref()
     }
+
+    /// The axes drawn along the frame, in the order account, product,
+    /// metric. Empty when there is no frame to draw them on.
+    pub fn axes(&self) -> &[Axis] {
+        match self.frame {
+            Some(_) => &[Axis::Account, Axis::Product, Axis::Metric],
+            None => &[],
+        }
+    }
 }
 
 impl CubeCell {

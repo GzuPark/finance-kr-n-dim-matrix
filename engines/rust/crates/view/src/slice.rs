@@ -40,6 +40,16 @@ impl Axis {
             Axis::Metric => "metric",
         }
     }
+
+    /// The title of the axis on the cube: a word for the axis, not a name of
+    /// one of its members.
+    pub fn title(self) -> &'static str {
+        match self {
+            Axis::Account => "계좌",
+            Axis::Product => "상품",
+            Axis::Metric => "항목",
+        }
+    }
 }
 
 /// The values of one slice for a table without 3D, DISPLAY.md "정면".
