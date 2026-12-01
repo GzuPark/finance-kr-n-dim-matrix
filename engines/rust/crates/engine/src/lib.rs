@@ -1,3 +1,3 @@
 mod engine;
 
-pub use engine::{Engine, EngineState};
+pub use engine::{Engine, EngineState, Outcome};
