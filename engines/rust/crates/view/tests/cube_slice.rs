@@ -140,6 +140,11 @@ fn split(view: &CubeView, pulled: impl Fn(&Seen) -> bool) -> Result<Vec<Seen>, S
     Ok(out)
 }
 
+/// The cells of `view` that `pick` picks.
+fn pulled(view: &CubeView, pick: impl Fn(&Seen) -> bool) -> Result<Vec<Seen>, String> {
+    Ok(seen(view)?.into_iter().filter(pick).collect())
+}
+
 fn slice_of(slice: SliceRef) -> CubeView {
     CubeView::Slice(slice)
 }
@@ -152,7 +157,7 @@ fn the_whole_cube_dims_no_cell() {
 #[test]
 fn an_account_slice_pulls_its_cells_two_cells_left_of_the_cube() {
     let view = slice_of(SliceRef::Account("pension".to_owned()));
-    let out = split(&view, |cell| cell.0 == "pension").unwrap();
+    let out = pulled(&view, |cell| cell.0 == "pension").unwrap();
     let cube: Vec<_> = out.iter().filter(|cell| cell.1.is_some()).collect();
 
     assert_eq!(cube.len(), 6);
@@ -176,7 +181,7 @@ fn an_account_slice_dims_the_other_cells_in_place() {
 #[test]
 fn a_product_slice_pulls_its_cells_two_cells_above_the_cube() {
     let view = slice_of(SliceRef::Product("bond".to_owned()));
-    let out = split(&view, |cell| cell.1.as_deref() == Some("bond")).unwrap();
+    let out = pulled(&view, |cell| cell.1.as_deref() == Some("bond")).unwrap();
 
     let mut places: Vec<[i32; 3]> = out.iter().map(|cell| cell.3).collect();
     places.sort_unstable();
@@ -194,13 +199,22 @@ fn a_product_slice_dims_the_other_cells_in_place() {
 #[test]
 fn a_metric_slice_pulls_its_cells_two_cells_in_front_of_the_cube() {
     let view = slice_of(SliceRef::Metric("tax".to_owned()));
-    let out = split(&view, |cell| cell.2 == "tax").unwrap();
+    let out = pulled(&view, |cell| cell.2 == "tax").unwrap();
 
-    assert_eq!(out.len(), 6);
-    for cell in &out {
-        assert!(!cell.4, "{cell:?}");
-        assert_eq!(cell.3[2], 10, "{cell:?}");
-    }
+    let mut places: Vec<[i32; 3]> = out.iter().map(|cell| cell.3).collect();
+    places.sort_unstable();
+    assert_eq!(
+        places,
+        [
+            [-2, -4, 10],
+            [-2, 0, 10],
+            [-2, 4, 10],
+            [2, -4, 10],
+            [2, 0, 10],
+            [2, 4, 10]
+        ]
+    );
+    assert!(out.iter().all(|cell| !cell.4));
 }
 
 #[test]
@@ -239,6 +253,16 @@ fn a_slice_of_an_account_not_put_in_is_not_in_the_cube() {
     assert_eq!(
         not_in_cube(&view).unwrap(),
         (Axis::Account, "pension".to_owned())
+    );
+}
+
+#[test]
+fn a_slice_of_an_id_the_taxonomy_lacks_is_not_in_the_cube() {
+    let view = slice_of(SliceRef::Product("gold".to_owned()));
+
+    assert_eq!(
+        not_in_cube(&view).unwrap(),
+        (Axis::Product, "gold".to_owned())
     );
 }
 
