@@ -94,6 +94,7 @@ dependencies = [
 name = "matrix-wasm"
 version = "0.0.0"
 dependencies = [
+ "js-sys",
  "matrix-query",
  "serde",
  "serde-wasm-bindgen",
