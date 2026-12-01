@@ -369,7 +369,7 @@ matrix.source(id);            // 기록된 출처
 - `Matrix::new`는 파일의 글자를 받습니다. `rules`는 부르는 쪽이 고른 이름(보통 파일 이름)과 그 파일의 글자의 짝입니다. 이름은 오류를 알릴 때만 씁니다.
 - 규칙과 출처는 ID로 색인합니다. 같은 ID가 두 번 나오면 파일을 가로질러도 `DataError`입니다. 어느 쪽을 쓸지 고르지 않으므로 규칙 파일을 넘기는 순서는 결과를 바꾸지 않습니다. 문제 목록의 순서도 넘기는 순서와 상관없이 같습니다.
 - `taxonomy()`는 계좌, 상품, 항목, 세목을 분류 파일에 적힌 순서로 돌려줍니다. 이 순서가 축의 순서입니다. `id`와 `name`을 읽고, 항목(`Metric`)은 `scope`(`Scope::Combination`, `Scope::Account`)도 읽습니다.
-- `rule(id)`와 `source(id)`는 파일에 기록된 그대로의 JSON 값(`serde_json::Value`)을 돌려줍니다. 없는 ID는 QUERY.md의 잘못된 입력이므로 `kind`가 `rule`이나 `source`인 `UnknownId`의 `QueryError`입니다. #100에서는 `None`이었고, 이 둘을 JS에 내보인 #120에서 `Result`로 바꿨습니다. 없는 ID를 판단하는 곳을 조회 하나로 두려는 것입니다.
+- `rule(id)`와 `source(id)`는 파일에 기록된 그대로의 JSON 값(`serde_json::Value`)을 돌려줍니다. 없는 ID는 QUERY.md의 잘못된 입력이므로 `kind`가 `rule`이나 `source`인 `UnknownId`의 `QueryError`입니다. 규칙이 정부안인지 묻는 `pending(id)`도 없는 ID에 같은 오류를 돌려줍니다. #100에서는 `None`이었고, 이 둘을 JS에 내보인 #120에서 `Result`로 바꿨습니다. 없는 ID를 판단하는 곳을 조회 하나로 두려는 것입니다.
 - 규칙은 합칠 때 칸 조회가 읽는 타입(`src/rule.rs`의 `Rule`)으로 읽고, 기록된 값도 함께 가집니다. #97에서는 미뤘고 칸 조회(#99)에서 더했습니다.
 - 안에 무엇을 어떻게 저장하는지는 밖에 보이지 않습니다. 부르는 쪽은 위 메서드로 묻기만 합니다.
 - 합칠 수 없는 데이터는 `DataError`로 돌려줍니다. 아래 "쓸 수 없는 데이터"입니다.
@@ -724,14 +724,15 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 - 키의 이름은 계약 사례의 `query`와 같습니다. `include_pending`처럼 밑줄로 씁니다. 결과의 키(`rule_id`)와 맞춥니다.
 - `rules`는 평범한 객체(`{}`나 `Object.create(null)`)여야 합니다. 프로토타입이 `null`이거나 프로토타입의 프로토타입이 `null`인 객체로 보므로, iframe이나 Node의 `vm`처럼 다른 realm에서 만든 객체도 받습니다. `Map`이나 배열은 타입이 틀린 값입니다. 규칙 파일을 넘기는 순서는 결과와 문제의 순서를 바꾸지 않습니다(아래 "데이터를 합치는 방법"). 이름은 문제를 알릴 때만 씁니다.
 - `taxonomy`는 엔진이 읽는 키만 줍니다. TypeScript 엔진은 분류 파일의 다른 키(`note`, 상품의 `kind`, `listing`, `exposure`)도 주지만, 이 엔진의 `matrix-query`는 그 키를 읽지 않습니다. 필요해지면 그때 더합니다.
-- `grid`의 `slice`가 `{ axis, id }`가 아니거나 `axis`가 셋 가운데 하나가 아니면 `key`가 `slice`, `expected`가 `GridSlice`인 `invalid_argument`입니다. TypeScript 엔진은 `expected`가 `slice`입니다.
+- `grid`의 `slice`가 `{ axis, id }`가 아니거나 `axis`가 셋 가운데 하나가 아니면 `key`가 `slice`, `expected`가 `GridSlice`인 `invalid_argument`입니다. 이 엔진의 `expected`는 원시 타입이 아니면 선언의 타입 이름(`CubeView`, `CellRef`, `SelectableSituation`)을 씁니다. 쓰는 쪽이 선언에서 그 이름을 찾을 수 있기 때문입니다. TypeScript 엔진은 `expected`가 `slice`이고, 두 엔진의 차이는 #121에서 맞춥니다.
 - `.`은 feature `cube`를 켠 빌드(`Engine`과 조회), `./query`는 끈 빌드(조회만)입니다. 빌드 스크립트가 두 번 빌드합니다.
 
 ### 질의의 모양
 
 - 받는 값을 `js_sys`로 직접 읽습니다(`src/argument.rs`). 키마다 타입을 보고, 틀린 키를 모두 모아 `invalid_argument` 문제로 알립니다. 모양이 틀리면 뜻(없는 ID, 날짜)은 검사하지 않습니다.
 - `undefined`는 없는 값입니다. `null`은 없는 값이 아니라 타입이 틀린 값입니다. TypeScript 엔진과 같습니다.
-- 문제의 순서는 `date`, `account`, `metric`, `product`, `include_pending`, `include_unverified`입니다. 객체가 아니면 `key`가 `query`(생성자는 `dataset`)인 문제 하나입니다.
+- 문제의 순서는 `date`, `account`, `metric`, `product`, `include_pending`, `include_unverified`입니다. `grid`는 `date`, `include_pending`, `include_unverified`, `slice`, `accounts`입니다. 둘 다 TypeScript 엔진이 읽는 순서와 같습니다.
+- `grid`도 모양이 틀리면 `slice`와 `accounts`의 ID를 검사하지 않습니다. TypeScript 엔진은 플래그의 타입이 틀려도 ID를 검사해 `unknown_id`를 함께 알립니다. 이 엔진은 모든 질의에서 모양을 먼저 보고 뜻은 모양이 맞을 때만 보는 규칙 하나를 지킵니다. 두 엔진의 차이는 #121에서 맞춥니다. 객체가 아니면 `key`가 `query`(생성자는 `dataset`)인 문제 하나입니다.
 - `expected`는 `string`, `boolean`, `object`, `object of strings`, `string[]`, `GridSlice` 가운데 하나이고, 엔진의 메서드는 `function`, `CubeView`, `SelectableSituation`, `CellRef`도 씁니다. 글은 TypeScript 엔진과 같은 `<key> must be a <expected>`이고, 모음으로 시작하는 말 앞에는 `an`을 씁니다.
 - 처음에는 `serde-wasm-bindgen`으로 읽으려 했으나, 첫 틀린 키에서 멈추고 오류가 `QueryError`가 아니어서 직접 읽었습니다.
 - 읽다가 던지는 키(getter, Proxy)는 없는 값으로 보지 않고 타입이 틀린 값으로 알립니다. `rules`의 키를 읽는 `Object.entries`도 던지는 것을 잡습니다.
