@@ -818,11 +818,12 @@ engine.dispose();
 |---|---|
 | 전체 검사 | 루트에서 `pnpm test`. 데이터 검사, pnpm 패키지, Rust 검사의 차례 |
 | Rust 엔진만 검사 | 루트에서 `pnpm run test:rust`. `engines/rust`에서 `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, 조회만 있는 빌드의 `cargo clippy -p matrix-wasm --all-targets --locked --no-default-features -- -D warnings`, `cargo test --workspace --locked`, `node scripts/build-package.mjs`, `node --test "test/**/*.test.mjs"`를 차례로 실행 |
-| wasm 패키지 빌드 | `engines/rust`에서 `node scripts/build-package.mjs`. 결과는 `target/package`. 루트의 `pnpm install`이 npm의 `wasm-pack` 패키지를 두고, 그 패키지가 처음 불릴 때 wasm-pack을 GitHub에서 받음. wasm-pack은 다시 wasm-bindgen CLI와 wasm-opt를 받음. 그래서 처음 빌드할 때와 CI에서는 네트워크가 필요함. 설치 스크립트는 `pnpm-workspace.yaml`의 `allowBuilds`로 돌리지 않음 |
+| wasm 패키지 빌드 | `engines/rust`에서 `node scripts/build-package.mjs`. 결과는 `target/package`. 루트의 `pnpm install`이 npm의 `wasm-pack` 패키지를 두고, 그 패키지가 처음 불릴 때 wasm-pack을 GitHub에서 받음. wasm-pack은 다시 wasm-bindgen CLI와 wasm-opt를 받음. 그래서 처음 빌드할 때는 네트워크가 필요함. CI는 이 셋을 캐시함(아래). 설치 스크립트는 `pnpm-workspace.yaml`의 `allowBuilds`로 돌리지 않음 |
 | 선언 파일 다시 만들기 | `engines/rust`에서 `UPDATE_TYPES=1 cargo test -p matrix-wasm --lib` |
 
 - 명령은 `engines/rust` 안에서 실행합니다. rustup은 지금 디렉터리에서 `rust-toolchain.toml`을 찾으므로, 루트에서 `--manifest-path`로 부르면 고정한 버전을 쓰지 않습니다.
 - `rust-toolchain.toml`의 버전이 없으면 `engines/rust`에서 `rustup toolchain install`이 그 버전을 설치합니다. CI도 같은 명령을 쓰고, `Swatinem/rust-cache`로 `engines/rust`의 빌드 결과를 캐시합니다.
+- CI는 `actions/cache`로 wasm-pack 실행 파일(npm 패키지 안의 `binary/`)과 wasm-pack이 받는 wasm-bindgen CLI, wasm-opt(`~/.cache/.wasm-pack`)를 캐시합니다. 실행마다 GitHub에서 받다가 받기가 실패하면 코드와 상관없이 `pnpm test`가 실패했기 때문입니다(#168). 키는 운영체제와 `pnpm-lock.yaml`, `engines/rust/Cargo.lock`입니다. 앞의 것이 wasm-pack의, 뒤의 것이 wasm-bindgen의 버전을 정합니다. 키가 바뀌면 운영체제가 같은 가장 최근의 캐시에서 시작하고, 없는 것만 받습니다. 로컬은 wasm-pack이 같은 자리에 두므로 처음 한 번만 받습니다.
 - `--locked`는 `Cargo.lock`과 `Cargo.toml`이 어긋나면 실패합니다. `Cargo.lock`은 커밋합니다.
 
 wasm은 wasm-pack으로 묶고 wasm-pack이 wasm-opt를 돌립니다. 빌드 대상, 배포 빌드의 설정, 묶음의 모양은 [RUST_PACKAGE.md](RUST_PACKAGE.md)에 있고, 묶는 명령은 아래 "명령"의 표에 있습니다.
