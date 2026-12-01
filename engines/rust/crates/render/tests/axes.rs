@@ -228,3 +228,45 @@ fn a_bar_is_brighter_than_the_frame_at_the_corner_and_fades_away_from_it() {
         assert!(band.iter().all(|vertex| vertex.color[..3] == INK));
     }
 }
+
+/// How many of the bars at `corner` run along an edge of a face turned
+/// toward the camera, and so are not behind the blocks. The rule the
+/// TypeScript engine chooses by; the score and the hysteresis keep to it.
+fn bars_in_sight(corner: Corner, toward: [f32; 3]) -> usize {
+    let facing: Vec<bool> = corner
+        .high
+        .into_iter()
+        .zip(toward)
+        .map(|(high, along)| if high { along } else { -along } > 0.02)
+        .collect();
+    (0..3)
+        .filter(|&bar| {
+            facing
+                .iter()
+                .enumerate()
+                .any(|(face, &faces)| face != bar && faces)
+        })
+        .count()
+}
+
+#[test]
+fn the_chosen_corner_has_at_least_two_bars_in_sight_from_every_side() {
+    let mut previous = None;
+    for step in 0..720 {
+        let azimuth = step as f32 * std::f32::consts::TAU / 720.0;
+        for polar in [0.1_f32, 0.8, 1.5, 2.3, 3.0] {
+            let toward = [
+                polar.sin() * azimuth.sin(),
+                polar.cos(),
+                polar.sin() * azimuth.cos(),
+            ];
+            let right = unit([toward[2], 0.0, -toward[0]]);
+            let corner = choose_corner(toward, right, previous);
+            assert!(
+                bars_in_sight(corner, toward) >= 2,
+                "{corner:?} from {toward:?}, after {previous:?}"
+            );
+            previous = Some(corner);
+        }
+    }
+}
