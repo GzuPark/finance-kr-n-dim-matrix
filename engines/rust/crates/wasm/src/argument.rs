@@ -1,5 +1,13 @@
-use js_sys::{Object, Reflect};
+use js_sys::{Array, Object, Reflect};
+use wasm_bindgen::prelude::wasm_bindgen;
 use wasm_bindgen::{JsCast, JsValue};
+
+#[wasm_bindgen]
+extern "C" {
+    /// `Object.entries`, catching what a getter or a proxy throws.
+    #[wasm_bindgen(js_namespace = Object, js_name = entries, catch)]
+    fn entries(object: &JsValue) -> Result<Array, JsValue>;
+}
 
 /// A value of the wrong type under `key`, which only a caller from JS can
 /// pass. RUST_ENGINE.md "질의": the shape is checked here, the meaning inside.
@@ -58,8 +66,9 @@ impl Fields {
         }
     }
 
-    fn get(&self, key: &str) -> JsValue {
-        Reflect::get(&self.object, &JsValue::from_str(key)).unwrap_or(JsValue::UNDEFINED)
+    /// The value under `key`, or `None` when reading it throws.
+    fn get(&self, key: &str) -> Option<JsValue> {
+        Reflect::get(&self.object, &JsValue::from_str(key)).ok()
     }
 
     fn wrong(&mut self, key: &'static str, expected: Expected) {
@@ -67,8 +76,8 @@ impl Fields {
     }
 
     pub(crate) fn string(&mut self, key: &'static str) -> String {
-        let value = self.get(key);
-        value.as_string().unwrap_or_else(|| {
+        let text = self.get(key).and_then(|value| value.as_string());
+        text.unwrap_or_else(|| {
             self.wrong(key, Expected::String);
             String::new()
         })
@@ -76,38 +85,40 @@ impl Fields {
 
     /// `undefined` is absent.
     pub(crate) fn optional_string(&mut self, key: &'static str) -> Option<String> {
-        let value = self.get(key);
-        if value.is_undefined() {
-            return None;
-        }
-        let text = value.as_string();
-        if text.is_none() {
-            self.wrong(key, Expected::String);
-        }
-        text
+        self.optional(key, Expected::String, |value| value.as_string())
     }
 
     /// `undefined` is absent.
     pub(crate) fn optional_flag(&mut self, key: &'static str) -> Option<bool> {
-        let value = self.get(key);
-        if value.is_undefined() {
-            return None;
-        }
-        let flag = value.as_bool();
-        if flag.is_none() {
-            self.wrong(key, Expected::Boolean);
-        }
-        flag
+        self.optional(key, Expected::Boolean, |value| value.as_bool())
     }
 
-    /// An object whose every value is a string, as name and text pairs in
-    /// the order of its keys.
-    pub(crate) fn texts(&mut self, key: &'static str) -> Vec<(String, String)> {
+    fn optional<T>(
+        &mut self,
+        key: &'static str,
+        expected: Expected,
+        read: impl Fn(&JsValue) -> Option<T>,
+    ) -> Option<T> {
         let value = self.get(key);
-        let pairs = value
-            .is_object()
-            .then(|| {
-                Object::entries(value.unchecked_ref::<Object>())
+        if value.as_ref().is_some_and(JsValue::is_undefined) {
+            return None;
+        }
+        let read = value.as_ref().and_then(read);
+        if read.is_none() {
+            self.wrong(key, expected);
+        }
+        read
+    }
+
+    /// A plain object whose every value is a string, as name and text pairs
+    /// in the order of its keys. A `Map` or an array is not one.
+    pub(crate) fn texts(&mut self, key: &'static str) -> Vec<(String, String)> {
+        let pairs = self
+            .get(key)
+            .filter(is_plain_object)
+            .and_then(|value| entries(&value).ok())
+            .and_then(|entries| {
+                entries
                     .iter()
                     .map(|entry| {
                         let name = Reflect::get_u32(&entry, 0).ok()?.as_string()?;
@@ -115,9 +126,7 @@ impl Fields {
                         Some((name, text))
                     })
                     .collect::<Option<Vec<_>>>()
-            })
-            .flatten()
-            .filter(|_| !js_sys::Array::is_array(&value));
+            });
         pairs.unwrap_or_else(|| {
             self.wrong(key, Expected::ObjectOfStrings);
             Vec::new()
@@ -132,4 +141,16 @@ impl Fields {
             Err(self.invalid)
         }
     }
+}
+
+/// An object made by `{}` or `Object.create(null)`.
+fn is_plain_object(value: &JsValue) -> bool {
+    if !value.is_object() {
+        return false;
+    }
+    let Ok(prototype) = Reflect::get_prototype_of(value) else {
+        return false;
+    };
+    let object_prototype = Object::get_prototype_of(&Object::new());
+    prototype.is_null() || JsValue::from(prototype) == JsValue::from(object_prototype)
 }
