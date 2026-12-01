@@ -19,6 +19,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "matrix-engine"
+version = "0.0.0"
+dependencies = [
+ "matrix-query",
+ "matrix-view",
+]
+
+[[package]]
 name = "matrix-query"
 version = "0.0.0"
 dependencies = [
