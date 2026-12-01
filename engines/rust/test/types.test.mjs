@@ -42,6 +42,12 @@ test('display gives a CellDisplay whose blank kind has no other keys', async () 
   for (const kind of kinds) assert.match(declared, new RegExp(`"${kind}"`), kind);
 });
 
+test('displayTable gives a DisplayTable whose blank cell has no other keys', () => {
+  assert.match(declarations, /displayTable\(query: TableQuery\): DisplayTable;/);
+  assert.match(declarations, /type DisplayTable = \{ cells: Array<MarkedCell>, footnotes: Array<string>, \}/);
+  assert.match(declarations, /type MarkedCell = \{ kind: "blank", text: "" \} \| \{ kind: Exclude<DisplayKind, "blank">, text: string, pending\?: true, marks\?: Array<number> \};/);
+});
+
 test('grid takes a GridQuery and gives a GridResult', () => {
   assert.match(declarations, /grid\(query: GridQuery\): GridResult;/);
   assert.match(declarations, /type GridSlice = \{ axis: "account" \| "product" \| "metric", id: string, \}/);

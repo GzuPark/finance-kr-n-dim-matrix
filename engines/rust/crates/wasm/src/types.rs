@@ -48,6 +48,31 @@ pub(crate) struct DisplayArgs {
     pub(crate) situation: Option<matrix_view::Situation>,
 }
 
+/// What `displayTable` takes: the cells of one table, read on one date in
+/// one situation. CELL_VALUE.md "표의 각주 번호".
+#[derive(TS)]
+#[ts(rename = "TableQuery")]
+pub(crate) struct TableArgs {
+    pub(crate) date: String,
+    pub(crate) cells: Vec<TableCellArgs>,
+    #[ts(optional)]
+    pub(crate) include_pending: Option<bool>,
+    #[ts(optional)]
+    pub(crate) include_unverified: Option<bool>,
+    #[ts(optional)]
+    pub(crate) situation: Option<matrix_view::Situation>,
+}
+
+/// One cell of a table, as a cell query names it.
+#[derive(TS)]
+#[ts(rename = "TableCell")]
+pub(crate) struct TableCellArgs {
+    pub(crate) account: String,
+    #[ts(optional)]
+    pub(crate) product: Option<String>,
+    pub(crate) metric: String,
+}
+
 /// What `grid` takes. QUERY.md "전체와 단면 조회".
 #[derive(TS)]
 #[ts(rename = "GridQuery")]
@@ -136,6 +161,8 @@ export type DisplayKind = \"blank\" | \"ineligible\" | \"not_applicable\" | \"ex
 
 export type CellDisplay = { kind: \"blank\", text: \"\" } | { kind: Exclude<DisplayKind, \"blank\">, text: string, footnotes?: Array<string>, pending?: true };
 
+export type MarkedCell = { kind: \"blank\", text: \"\" } | { kind: Exclude<DisplayKind, \"blank\">, text: string, pending?: true, marks?: Array<number> };
+
 ";
 
     /// The two errors are real `Error`s told apart by `name`.
@@ -161,6 +188,9 @@ export interface QueryError extends Error {
             Entry::decl(&config),
             matrix_view::Situation::decl(&config),
             super::DisplayArgs::decl(&config),
+            super::TableArgs::decl(&config),
+            super::TableCellArgs::decl(&config),
+            matrix_view::Table::decl(&config),
             Taxonomy::decl(&config),
             Member::decl(&config),
             Metric::decl(&config),
@@ -212,7 +242,6 @@ export interface QueryError extends Error {
             matrix_view::Slice::decl(&config),
             matrix_view::SliceTable::decl(&config),
             matrix_view::SliceMember::decl(&config),
-            matrix_view::MarkedCellShape::<'static>::decl(&config),
         ];
         types
             .iter()

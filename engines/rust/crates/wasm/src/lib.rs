@@ -9,12 +9,14 @@ mod types;
 use std::rc::Rc;
 
 use matrix_query::{CellQuery, DatasetText, DiffQuery, GridQuery, GridSlice};
+use matrix_view::{TableCell, TableQuery};
 use wasm_bindgen::prelude::*;
 
 use crate::argument::Fields;
 use crate::argument::{Expected, Invalid, strings};
 use crate::types::{
-    CellArgs, DatasetArgs, DiffArgs, DisplayArgs, GridArgs, GridAxis, GridSliceArgs,
+    CellArgs, DatasetArgs, DiffArgs, DisplayArgs, GridArgs, GridAxis, GridSliceArgs, TableArgs,
+    TableCellArgs,
 };
 
 #[wasm_bindgen(typescript_custom_section)]
@@ -108,6 +110,38 @@ impl Matrix {
         )
         .map_err(|error| error::query_error(&error))?;
         js::to_js(&value)
+    }
+
+    /// The cells of one table with their footnotes numbered as one table,
+    /// CELL_VALUE.md "표의 각주 번호". Throws a `QueryError` with the problems
+    /// of the first cell the caller can fix.
+    #[wasm_bindgen(js_name = displayTable, unchecked_return_type = "DisplayTable")]
+    pub fn display_table(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "TableQuery")] query: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        let query = read_table(&query).map_err(|invalid| error::invalid(&invalid))?;
+        let cells: Vec<TableCell<'_>> = query
+            .cells
+            .iter()
+            .map(|cell| TableCell {
+                account: &cell.account,
+                product: cell.product.as_deref(),
+                metric: &cell.metric,
+            })
+            .collect();
+        let table = matrix_view::table(
+            &self.inner,
+            &TableQuery {
+                date: &query.date,
+                situation: query.situation,
+                include_pending: query.include_pending.unwrap_or(false),
+                include_unverified: query.include_unverified.unwrap_or(false),
+                cells: &cells,
+            },
+        )
+        .map_err(|error| error::query_error(&error))?;
+        js::to_js(&table)
     }
 
     /// The situations a screen can offer, for a picker. A new list on every
@@ -315,4 +349,43 @@ pub(crate) fn read_situation(fields: &mut Fields) -> Option<matrix_view::Situati
             .as_string()
             .and_then(|id| matrix_view::Situation::parse(&id).ok())
     })
+}
+
+fn read_table(value: &JsValue) -> Result<TableArgs, Vec<Invalid>> {
+    let mut fields = Fields::of(value, "query")?;
+    let date = fields.string("date");
+    let cells = fields
+        .optional_value("cells")
+        .and_then(|cells| read_cells(&cells))
+        .unwrap_or_else(|| {
+            fields.reject("cells", Expected::TableCells);
+            Vec::new()
+        });
+    let read = TableArgs {
+        date,
+        cells,
+        include_pending: fields.optional_flag("include_pending"),
+        include_unverified: fields.optional_flag("include_unverified"),
+        situation: read_situation(&mut fields),
+    };
+    fields.finish(read)
+}
+
+/// An array of `{ account, product?, metric }`, or `None` for anything else.
+fn read_cells(value: &JsValue) -> Option<Vec<TableCellArgs>> {
+    if !js_sys::Array::is_array(value) {
+        return None;
+    }
+    js_sys::Array::from(value)
+        .iter()
+        .map(|cell| {
+            let mut fields = Fields::of(&cell, "cells").ok()?;
+            let read = TableCellArgs {
+                account: fields.string("account"),
+                product: fields.optional_string("product"),
+                metric: fields.string("metric"),
+            };
+            fields.finish(read).ok()
+        })
+        .collect()
 }

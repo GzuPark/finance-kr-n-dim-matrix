@@ -26,6 +26,7 @@ pub(crate) enum Expected {
     ObjectOfStrings,
     Strings,
     GridSlice,
+    TableCells,
     #[cfg(feature = "cube")]
     Function,
     #[cfg(feature = "cube")]
@@ -44,6 +45,7 @@ impl Expected {
             Expected::ObjectOfStrings => "object of strings",
             Expected::Strings => "string[]",
             Expected::GridSlice => "GridSlice",
+            Expected::TableCells => "TableCell[]",
             #[cfg(feature = "cube")]
             Expected::Function => "function",
             #[cfg(feature = "cube")]
@@ -60,7 +62,8 @@ impl Expected {
             | Expected::Boolean
             | Expected::Strings
             | Expected::GridSlice
-            | Expected::SelectableSituation => "a",
+            | Expected::SelectableSituation
+            | Expected::TableCells => "a",
             #[cfg(feature = "cube")]
             Expected::Function | Expected::CubeView | Expected::CellRef => "a",
             Expected::Object | Expected::ObjectOfStrings => "an",

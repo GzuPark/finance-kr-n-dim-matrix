@@ -59,5 +59,3 @@ export type SliceTable = { rowAxis: Axis, columnAxis: Axis, rows: Array<SliceMem
 
 export type SliceMember = { id: string, name: string, };
 
-export type MarkedCell = { kind: string, text: string, pending?: boolean, marks?: Array<number>, };
-
