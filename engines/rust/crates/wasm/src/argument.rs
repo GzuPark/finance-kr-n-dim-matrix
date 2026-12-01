@@ -143,7 +143,9 @@ impl Fields {
     }
 }
 
-/// An object made by `{}` or `Object.create(null)`.
+/// An object made by `{}` or `Object.create(null)`, in any realm: its
+/// prototype is `null` or an `Object.prototype`, whose own prototype is
+/// `null`. A `Map` or an array has a prototype in between.
 fn is_plain_object(value: &JsValue) -> bool {
     if !value.is_object() {
         return false;
@@ -151,6 +153,5 @@ fn is_plain_object(value: &JsValue) -> bool {
     let Ok(prototype) = Reflect::get_prototype_of(value) else {
         return false;
     };
-    let object_prototype = Object::get_prototype_of(&Object::new());
-    prototype.is_null() || JsValue::from(prototype) == JsValue::from(object_prototype)
+    prototype.is_null() || Reflect::get_prototype_of(&prototype).is_ok_and(|above| above.is_null())
 }

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { runInNewContext } from 'node:vm';
 import { Matrix } from '@gzupark/matrix-engine-rust/query';
 import { dataset } from './support.mjs';
 
@@ -104,4 +105,11 @@ test('rules that are not a plain object are an invalid argument', () => {
   const rules = new Map(Object.entries(valid.rules));
 
   assert.deepEqual(thrown(() => new Matrix({ ...valid, rules })).problems, [invalid('rules', 'object of strings', 'an')]);
+});
+
+test('rules made as a plain object in another realm are read', () => {
+  const rules = runInNewContext('({ ...given })', { given: valid.rules });
+
+  assert.notEqual(Object.getPrototypeOf(rules), Object.prototype);
+  assert.doesNotThrow(() => new Matrix({ ...valid, rules }));
 });
