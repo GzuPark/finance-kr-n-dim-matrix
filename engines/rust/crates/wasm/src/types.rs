@@ -135,6 +135,20 @@ export interface QueryError extends Error {
 
     #[cfg(feature = "cube")]
     #[test]
+    fn the_declared_situations_are_the_ones_slice_reads() {
+        let ids: Vec<String> = matrix_view::Situation::selectable()
+            .iter()
+            .map(|situation| format!("\"{}\"", situation.id()))
+            .collect();
+
+        assert_eq!(
+            matrix_view::Situation::inline(&Config::default()),
+            ids.join(" | ")
+        );
+    }
+
+    #[cfg(feature = "cube")]
+    #[test]
     fn the_committed_cube_declarations_are_the_ones_the_rust_types_make() {
         matches_the_committed("cube.d.ts", &cube_declarations());
     }
