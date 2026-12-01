@@ -80,7 +80,9 @@ struct Drawing {
     clear: [f32; 4],
     blocks: Instanced,
     strokes: gl::Strokes,
-    titles: gl::Titles,
+    /// Absent when the context cannot make what titles are drawn with; the
+    /// cube, its frame and its bars are drawn without them.
+    titles: Option<gl::Titles>,
     /// The axis titles written in `titles` and the pixel ratio they were
     /// written at.
     written: (Vec<&'static str>, f64),
@@ -136,7 +138,7 @@ pub fn attach(
     let made = gl::context(canvas)?.and_then(|gl| {
         let blocks = Instanced::new(gl.clone(), &mesh)?;
         let strokes = gl::Strokes::new(gl.clone())?;
-        Some((blocks, strokes, gl::Titles::new(gl)?))
+        Some((blocks, strokes, gl::Titles::new(gl)))
     });
     let Some((blocks, strokes, titles)) = made else {
         return Ok(Err(Unavailable::WebGl2));
@@ -473,6 +475,7 @@ impl Drawing {
             return;
         }
         let written: Vec<text::Written> = window
+            .filter(|_| self.titles.is_some())
             .and_then(|window| window.document())
             .and_then(|document| {
                 texts
@@ -482,7 +485,9 @@ impl Drawing {
             })
             .unwrap_or_default();
         let canvases: Vec<_> = written.iter().map(|w| w.canvas.clone()).collect();
-        self.titles.write(&canvases);
+        if let Some(titles) = &mut self.titles {
+            titles.write(&canvases);
+        }
         self.labels = written.iter().map(|w| w.label).collect();
         self.written = (texts, ratio);
     }
@@ -515,7 +520,9 @@ impl Drawing {
                         })
                     })
                     .collect();
-            self.titles.draw(self.ink, &places);
+            if let Some(titles) = &self.titles {
+                titles.draw(self.ink, &places);
+            }
         }
     }
 }

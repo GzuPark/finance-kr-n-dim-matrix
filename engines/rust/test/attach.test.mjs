@@ -16,7 +16,7 @@ const withoutWebGl2 = () => ({ getContext: () => null });
  * A canvas from another realm, such as an iframe: its WebGL2 context is not an `instanceof` this realm's
  * `WebGL2RenderingContext`, but has its methods. Every method the fake does not name makes an object.
  */
-const fromAnotherRealm = (matrices = [], clears = [], arrays = []) => {
+const fromAnotherRealm = (matrices = [], clears = [], arrays = [], methods = {}) => {
   const named = {
     drawArrays: (mode, first, count) => arrays.push([mode, count]),
     uniformMatrix4fv: (location, transpose, matrix) => matrices.push([...matrix]),
@@ -26,6 +26,7 @@ const fromAnotherRealm = (matrices = [], clears = [], arrays = []) => {
     getProgramParameter: () => true,
     drawingBufferWidth: 300,
     drawingBufferHeight: 150,
+    ...methods,
   };
   const context = new Proxy(named, { get: (target, name) => (name in target ? target[name] : () => ({})) });
   return { getContext: (kind) => (kind === 'webgl2' ? context : null) };
@@ -500,13 +501,13 @@ const TRIANGLE_STRIP = 5;
  * A page whose `document` makes 2D canvases that keep what is written on them in `labels`. A text is measured as
  * wide as its font size per letter.
  */
-const labelling = (labels) => ({
+const labelling = (labels, measure = (text, font) => [...text].length * font) => ({
   document: {
     createElement: () => {
       const label = { width: 300, height: 150, written: [] };
       const context = {
         font: '',
-        measureText: (text) => ({ width: [...text].length * Number.parseFloat(context.font.split(' ')[1]) }),
+        measureText: (text) => ({ width: measure(text, Number.parseFloat(context.font.split(' ')[1])) }),
         fillText: (text) => label.written.push({ text, font: context.font }),
       };
       label.getContext = (kind) => (kind === '2d' ? context : null);
@@ -536,6 +537,21 @@ test('a framed cube on a page draws the title of each bar, written at the pixel 
     [TRIANGLE_STRIP, 4],
     [TRIANGLE_STRIP, 4],
     [TRIANGLE_STRIP, 4],
+  ]);
+});
+
+test('a context that cannot make the program of the titles still draws the cube, its frame and its bars', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const arrays = [];
+  let programs = 0;
+  const canvas = fromAnotherRealm([], [], arrays, { createProgram: () => (++programs === 3 ? null : {}) });
+
+  const attached = inBrowser({ devicePixelRatio: 1, ...labelling([]) }, () => engine.attach(canvas));
+
+  assert.deepEqual(attached, { ok: true });
+  assert.deepEqual(arrays, [
+    [LINES, 24],
+    [TRIANGLES, 18],
   ]);
 });
 
