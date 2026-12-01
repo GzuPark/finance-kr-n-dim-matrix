@@ -203,11 +203,34 @@ test('detaching an engine never attached, or detaching twice, does nothing', () 
   assert.ok(engine.state.accounts.length > 0);
 });
 
-test('attach and detach on a disposed engine say so', () => {
+test('resetting the camera of an engine never attached, or attached without WebGL2, does nothing', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const told = [];
+  engine.subscribe((state) => told.push(state));
+
+  engine.resetCamera();
+  engine.attach(withoutWebGl2());
+  engine.resetCamera();
+
+  assert.deepEqual(told, []);
+});
+
+test('resetting the camera of an attached engine changes no state', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const told = [];
+  engine.subscribe((state) => told.push(state));
+  engine.attach(fromAnotherRealm());
+
+  engine.resetCamera();
+
+  assert.deepEqual(told, []);
+});
+
+test('attach, detach and resetting the camera on a disposed engine say so', () => {
   const engine = new Engine(new Matrix(data), { date });
   engine.dispose();
 
-  for (const run of [() => engine.attach(withoutWebGl2()), () => engine.detach()]) {
+  for (const run of [() => engine.attach(withoutWebGl2()), () => engine.detach(), () => engine.resetCamera()]) {
     assert.deepEqual(thrown(run), { name: 'QueryError', problems: [{ code: 'disposed' }] });
   }
 });
