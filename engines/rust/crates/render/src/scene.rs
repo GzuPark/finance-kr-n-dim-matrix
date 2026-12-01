@@ -12,16 +12,21 @@ use web_sys::{
 use crate::appearance::Appearance;
 use crate::axes::{self, Corner};
 use crate::camera::{Bounds, Camera};
+use crate::fit::{self, Label};
 use crate::gesture::{Change, Gesture, WheelUnit};
 use crate::gl::{self, Frame, Instanced};
 use crate::light::LIGHT;
 use crate::spin::Spin;
-use crate::{camera, canvas, gesture, instances, mesh, palette};
+use crate::{camera, canvas, gesture, instances, mesh, palette, text};
 
 /// The side of a block, in cells, and the radius of its rounded edges.
 const BLOCK: f32 = 0.8;
 const ROUNDING: f32 = 0.1;
 const ROUNDING_STEPS: u16 = 4;
+
+/// How high an axis title is written, in CSS pixels before the pixel
+/// ratio, so it stays sharp when it is seen larger than at the start.
+const LABEL_HEIGHT: f64 = 64.0;
 
 /// Why a canvas cannot be drawn on. RUST_ENGINE.md "렌더러" "3D를 쓸 수
 /// 없음".
@@ -75,6 +80,13 @@ struct Drawing {
     clear: [f32; 4],
     blocks: Instanced,
     strokes: gl::Strokes,
+    titles: gl::Titles,
+    /// The axis titles written in `titles` and the pixel ratio they were
+    /// written at.
+    written: (Vec<&'static str>, f64),
+    /// What each title was written on, in the order of the axes. Empty
+    /// where the page cannot write, as in Node.
+    labels: Vec<Label>,
     /// The colour of the frame and the bars: the theme's ink.
     ink: [f32; 3],
     /// The model's frame, in cells, when it has one.
@@ -83,6 +95,8 @@ struct Drawing {
     corner: Option<Corner>,
     /// Per block, its centre then its colour.
     instances: Vec<f32>,
+    /// The centre of each block, which a title keeps off.
+    centres: Vec<[f32; 3]>,
     bounds: Bounds,
     camera: Camera,
     gesture: Gesture,
@@ -121,9 +135,10 @@ pub fn attach(
     let mesh = mesh::rounded_box(BLOCK, ROUNDING, ROUNDING_STEPS);
     let made = gl::context(canvas)?.and_then(|gl| {
         let blocks = Instanced::new(gl.clone(), &mesh)?;
-        Some((blocks, gl::Strokes::new(gl)?))
+        let strokes = gl::Strokes::new(gl.clone())?;
+        Some((blocks, strokes, gl::Titles::new(gl)?))
     });
-    let Some((blocks, strokes)) = made else {
+    let Some((blocks, strokes, titles)) = made else {
         return Ok(Err(Unavailable::WebGl2));
     };
     let bounds = camera::bounds(None, &[]);
@@ -132,11 +147,15 @@ pub fn attach(
         clear: palette::clear(appearance),
         ink: palette::ink(appearance.theme),
         strokes,
+        titles,
+        written: (Vec::new(), 0.0),
+        labels: Vec::new(),
         outline: None,
         corner: None,
         camera: Camera::start(blocks.aspect(), &bounds),
         blocks,
         instances: Vec::new(),
+        centres: Vec::new(),
         bounds,
         gesture: Gesture::default(),
         content: None,
@@ -363,6 +382,8 @@ impl Drawing {
         if self.canvas.height() != height {
             self.canvas.set_height(height);
         }
+        let texts = self.written.0.clone();
+        self.write_titles(texts);
         self.camera = self.camera.resized(self.blocks.aspect(), &self.bounds);
         self.draw();
         if self.spinning {
@@ -440,8 +461,35 @@ impl Drawing {
         }
     }
 
+    /// Writes `texts` for the axis titles at the screen's pixel ratio, up
+    /// to the ratio drawn at, unless they are written so already.
+    fn write_titles(&mut self, texts: Vec<&'static str>) {
+        let window = web_sys::window();
+        let ratio = window
+            .as_ref()
+            .map_or(1.0, Window::device_pixel_ratio)
+            .clamp(1.0, canvas::MAX_PIXEL_RATIO);
+        if self.written == (texts.clone(), ratio) {
+            return;
+        }
+        let written: Vec<text::Written> = window
+            .and_then(|window| window.document())
+            .and_then(|document| {
+                texts
+                    .iter()
+                    .map(|title| text::write(&document, title, (LABEL_HEIGHT * ratio) as f32))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let canvases: Vec<_> = written.iter().map(|w| w.canvas.clone()).collect();
+        self.titles.write(&canvases);
+        self.labels = written.iter().map(|w| w.label).collect();
+        self.written = (texts, ratio);
+    }
+
     /// Draws the blocks, then the frame and the bars from the corner
-    /// nearest the camera, chosen again from the corner before.
+    /// nearest the camera, chosen again from the corner before, then a
+    /// title past each bar.
     fn draw(&mut self) {
         let view_projection = self.camera.matrix(self.blocks.aspect(), &self.bounds);
         self.blocks.draw(&Frame {
@@ -456,6 +504,18 @@ impl Drawing {
             self.corner = Some(corner);
             let drawn = axes::strokes(&outline, corner, toward, self.ink);
             self.strokes.draw(&view_projection, &drawn);
+            let aspect = self.blocks.aspect();
+            let places: Vec<_> =
+                fit::titles(&self.camera, &outline, corner, &self.labels, &self.centres)
+                    .into_iter()
+                    .map(|area| {
+                        area.map(|fit::Area { low, high }| {
+                            let ([left, bottom], [right, top]) = (low, high);
+                            [left / aspect, bottom, right / aspect, top]
+                        })
+                    })
+                    .collect();
+            self.titles.draw(self.ink, &places);
         }
     }
 }
@@ -539,9 +599,12 @@ impl Scene for WebGlScene {
             low: frame.low().map(cells),
             high: frame.high().map(cells),
         });
-        let bounds = camera::bounds(frame, &blocks);
         let mut drawing = self.drawing.borrow_mut();
+        drawing.write_titles(input.model.axes().iter().map(|axis| axis.title()).collect());
+        let room = frame.map_or_else(Vec::new, |frame| fit::room(&frame, &drawing.labels));
+        let bounds = camera::bounds(frame, &blocks).including(&room);
         drawing.outline = frame;
+        drawing.centres = blocks.iter().map(|block| block.at).collect();
         drawing.instances = blocks
             .iter()
             .flat_map(|block| block.at.into_iter().chain(palette::color(block.tone)))
