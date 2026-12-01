@@ -98,3 +98,30 @@ fn every_slice_the_data_lists_pulls_out_cells_without_two_in_one_place() {
 
     assert!(slices > 0);
 }
+
+#[test]
+fn every_slice_the_data_lists_keeps_the_frame_of_the_whole_cube() {
+    let files = support::files("data").unwrap();
+    let matrix = Matrix::new(&files.input()).unwrap();
+
+    let mut slices = 0;
+    for date in files.rule_dates().unwrap() {
+        let whole = cube(&matrix, &query(&date, &CubeView::Full)).unwrap();
+        assert!(whole.frame().is_some(), "{date}");
+        for (axis, slice) in [
+            (Axis::Account, SliceRef::Account as fn(String) -> SliceRef),
+            (Axis::Product, SliceRef::Product),
+            (Axis::Metric, SliceRef::Metric),
+        ] {
+            for id in whole.sliceable().ids(axis) {
+                let view = CubeView::Slice(slice(id.clone()));
+                let model = cube(&matrix, &query(&date, &view)).unwrap();
+
+                assert_eq!(model.frame(), whole.frame(), "{date} {view:?}");
+                slices += 1;
+            }
+        }
+    }
+
+    assert!(slices > 0);
+}
