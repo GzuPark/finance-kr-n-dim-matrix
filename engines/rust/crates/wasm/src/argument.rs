@@ -30,6 +30,8 @@ pub(crate) enum Expected {
     Function,
     #[cfg(feature = "cube")]
     CubeView,
+    #[cfg(feature = "cube")]
+    SelectableSituation,
 }
 
 impl Expected {
@@ -45,6 +47,8 @@ impl Expected {
             Expected::Function => "function",
             #[cfg(feature = "cube")]
             Expected::CubeView => "CubeView",
+            #[cfg(feature = "cube")]
+            Expected::SelectableSituation => "SelectableSituation",
         }
     }
 
@@ -52,7 +56,10 @@ impl Expected {
         match self {
             Expected::String | Expected::Boolean => "a",
             #[cfg(feature = "cube")]
-            Expected::Strings | Expected::Function | Expected::CubeView => "a",
+            Expected::Strings
+            | Expected::Function
+            | Expected::CubeView
+            | Expected::SelectableSituation => "a",
             Expected::Object | Expected::ObjectOfStrings => "an",
         }
     }
@@ -107,7 +114,9 @@ impl Fields {
         self.optional(key, Expected::Boolean, |value| value.as_bool())
     }
 
-    fn optional<T>(
+    /// `undefined` is absent; `read` gives `None` for a value of the wrong
+    /// type.
+    pub(crate) fn optional<T>(
         &mut self,
         key: &'static str,
         expected: Expected,
