@@ -111,16 +111,17 @@ impl Camera {
     /// corner of `bounds` is on a canvas of `aspect` (width over height).
     pub fn start(aspect: f32, bounds: &Bounds) -> Camera {
         let [x, y, z] = normalize(FROM);
-        let (polar, azimuth) = (y.acos(), x.atan2(z));
+        let towards = Pose {
+            target: bounds.middle(),
+            polar: y.acos(),
+            azimuth: x.atan2(z),
+            distance: 1.0,
+        };
         Camera {
-            pose: Pose {
-                target: bounds.middle(),
-                polar,
-                azimuth,
-                distance: fitted(aspect, bounds, polar, azimuth),
-            },
+            pose: towards,
             moved: false,
         }
+        .fitted_to(aspect, bounds)
     }
 
     /// The camera after a drag of `by` (right, down) on a canvas `height`
@@ -162,6 +163,42 @@ impl Camera {
                 ..self.pose
             },
             moved: true,
+        }
+    }
+
+    /// The camera on a canvas that now has `aspect`. One the viewer has not
+    /// moved is fitted again from where it looks; one the viewer moved
+    /// stays, and `zoomed` takes its limits from the new aspect.
+    pub fn resized(self, aspect: f32, bounds: &Bounds) -> Camera {
+        if self.moved {
+            self
+        } else {
+            self.fitted_to(aspect, bounds)
+        }
+    }
+
+    /// The camera once the bounds change from `before` to `after`, as when
+    /// accounts come in or go: fitted to `after` from where it looks, as
+    /// though the viewer had not moved it. The same bounds leave it as it
+    /// is.
+    pub fn reframed(self, aspect: f32, before: &Bounds, after: &Bounds) -> Camera {
+        if before == after {
+            self
+        } else {
+            self.fitted_to(aspect, after)
+        }
+    }
+
+    fn fitted_to(self, aspect: f32, bounds: &Bounds) -> Camera {
+        let Pose { polar, azimuth, .. } = self.pose;
+        Camera {
+            pose: Pose {
+                target: bounds.middle(),
+                polar,
+                azimuth,
+                distance: fitted(aspect, bounds, polar, azimuth),
+            },
+            moved: false,
         }
     }
 

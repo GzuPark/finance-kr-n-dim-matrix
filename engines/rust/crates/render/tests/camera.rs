@@ -355,3 +355,66 @@ fn a_zoom_by_a_factor_that_is_not_a_finite_positive_number_changes_nothing() {
         assert_eq!(camera.zoomed(factor, SQUARE, &bounds), camera, "{factor}");
     }
 }
+
+#[test]
+fn a_new_shape_of_canvas_refits_a_camera_the_viewer_has_not_moved() {
+    let (camera, bounds) = started();
+
+    assert_eq!(camera.resized(WIDE, &bounds), Camera::start(WIDE, &bounds));
+}
+
+#[test]
+fn a_new_shape_of_canvas_keeps_the_view_the_viewer_moved_to() {
+    let (camera, bounds) = started();
+    let moved = camera
+        .dragged([40.0, 20.0], 400.0)
+        .zoomed(0.9, SQUARE, &bounds);
+
+    assert_eq!(moved.resized(WIDE, &bounds), moved);
+}
+
+#[test]
+fn new_bounds_refit_the_camera_from_where_it_looks() {
+    let [before, after, ..] = boxes();
+    let dragged = Camera::start(SQUARE, &before).dragged([40.0, 20.0], 400.0);
+
+    let reframed = dragged.reframed(SQUARE, &before, &after);
+
+    assert_eq!(
+        (reframed.pose.polar, reframed.pose.azimuth),
+        (dragged.pose.polar, dragged.pose.azimuth)
+    );
+    assert!(!reframed.moved);
+    let matrix = reframed.matrix(SQUARE, &after);
+    for corner in corners(&after) {
+        let landed = screen(matrix, corner);
+        assert!(
+            landed.iter().all(|c| (-1.0..=1.0).contains(c)),
+            "{corner:?} at {landed:?}"
+        );
+    }
+}
+
+#[test]
+fn the_same_bounds_keep_the_view_the_viewer_moved_to() {
+    let (camera, bounds) = started();
+    let moved = camera.dragged([40.0, 20.0], 400.0);
+
+    assert_eq!(moved.reframed(SQUARE, &bounds, &bounds), moved);
+}
+
+#[test]
+fn a_new_shape_of_canvas_refits_from_where_a_refitted_camera_looks() {
+    let [before, after, ..] = boxes();
+    let reframed = Camera::start(SQUARE, &before)
+        .dragged([40.0, 20.0], 400.0)
+        .reframed(SQUARE, &before, &after);
+
+    let resized = reframed.resized(WIDE, &after);
+
+    assert_eq!(
+        (resized.pose.polar, resized.pose.azimuth),
+        (reframed.pose.polar, reframed.pose.azimuth)
+    );
+    assert_ne!(resized.pose.distance, reframed.pose.distance);
+}
