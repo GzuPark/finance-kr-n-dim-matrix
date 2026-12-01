@@ -1,5 +1,7 @@
 use js_sys::{Error, Reflect};
 use matrix_query::{DataError, DataProblem, Place, QueryError, QueryProblem};
+
+use crate::argument::Invalid;
 use serde::Serialize;
 use wasm_bindgen::JsValue;
 
@@ -131,6 +133,11 @@ enum QueryProblemView<'a> {
         metric: &'a str,
         message: String,
     },
+    InvalidArgument {
+        key: &'a str,
+        expected: &'a str,
+        message: String,
+    },
 }
 
 impl<'a> QueryProblemView<'a> {
@@ -173,6 +180,32 @@ pub(crate) fn query_error(error: &QueryError) -> JsValue {
     let problems: Vec<QueryProblemView<'_>> =
         error.problems().iter().map(QueryProblemView::of).collect();
     named("QueryError", &error.to_string(), &problems)
+}
+
+/// The JS `Error` named `QueryError` that holds every key of the wrong type.
+pub(crate) fn invalid(invalid: &[Invalid]) -> JsValue {
+    let messages: Vec<String> = invalid
+        .iter()
+        .map(|one| {
+            let expected = one.expected;
+            format!(
+                "{} must be {} {}",
+                one.key,
+                expected.article(),
+                expected.name()
+            )
+        })
+        .collect();
+    let problems: Vec<QueryProblemView<'_>> = invalid
+        .iter()
+        .zip(&messages)
+        .map(|(one, message)| QueryProblemView::InvalidArgument {
+            key: one.key,
+            expected: one.expected.name(),
+            message: message.clone(),
+        })
+        .collect();
+    named("QueryError", &messages.join("\n"), &problems)
 }
 
 /// A real `Error`, so `instanceof Error` holds and it has a `stack`, told

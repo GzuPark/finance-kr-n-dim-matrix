@@ -1,10 +1,11 @@
+mod argument;
 mod error;
 
-use std::collections::BTreeMap;
-
 use matrix_query::{CellQuery, DatasetText};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use wasm_bindgen::prelude::*;
+
+use crate::argument::Fields;
 
 /// The merged data, made from the text of the data files.
 #[wasm_bindgen]
@@ -12,35 +13,24 @@ pub struct Matrix {
     inner: matrix_query::Matrix,
 }
 
-#[derive(Deserialize)]
-struct DatasetInput {
-    taxonomy: String,
-    sources: String,
-    rules: BTreeMap<String, String>,
-}
-
-#[derive(Deserialize)]
-struct CellInput {
-    date: String,
-    account: String,
-    product: Option<String>,
-    metric: String,
-    #[serde(default)]
-    include_pending: bool,
-    #[serde(default)]
-    include_unverified: bool,
-}
-
 #[wasm_bindgen]
 impl Matrix {
+    /// `dataset` is `{ taxonomy, sources, rules }`: the text of each file, with
+    /// `rules` keyed by a name the problems use.
     #[wasm_bindgen(constructor)]
-    pub fn new(input: JsValue) -> Result<Matrix, JsValue> {
-        let input: DatasetInput = serde_wasm_bindgen::from_value(input)?;
+    pub fn new(dataset: JsValue) -> Result<Matrix, JsValue> {
+        let mut fields =
+            Fields::of(&dataset, "dataset").map_err(|invalid| error::invalid(&invalid))?;
+        let taxonomy = fields.string("taxonomy");
+        let sources = fields.string("sources");
+        let rules = fields.texts("rules");
+        let (taxonomy, sources, rules) = fields
+            .finish((taxonomy, sources, rules))
+            .map_err(|invalid| error::invalid(&invalid))?;
         let inner = matrix_query::Matrix::new(&DatasetText {
-            taxonomy: &input.taxonomy,
-            sources: &input.sources,
-            rules: input
-                .rules
+            taxonomy: &taxonomy,
+            sources: &sources,
+            rules: rules
                 .iter()
                 .map(|(name, text)| (name.as_str(), text.as_str()))
                 .collect(),
@@ -49,17 +39,27 @@ impl Matrix {
         Ok(Matrix { inner })
     }
 
+    /// The entries that answer one cell, as QUERY.md "칸 조회" gives them.
     pub fn cell(&self, query: JsValue) -> Result<JsValue, JsValue> {
-        let query: CellInput = serde_wasm_bindgen::from_value(query)?;
+        let mut fields = Fields::of(&query, "query").map_err(|invalid| error::invalid(&invalid))?;
+        let date = fields.string("date");
+        let account = fields.string("account");
+        let metric = fields.string("metric");
+        let product = fields.optional_string("product");
+        let include_pending = fields.flag("include_pending");
+        let include_unverified = fields.flag("include_unverified");
+        fields
+            .finish(())
+            .map_err(|invalid| error::invalid(&invalid))?;
         let result = self
             .inner
             .cell(&CellQuery {
-                date: &query.date,
-                account: &query.account,
-                product: query.product.as_deref(),
-                metric: &query.metric,
-                include_pending: query.include_pending,
-                include_unverified: query.include_unverified,
+                date: &date,
+                account: &account,
+                product: product.as_deref(),
+                metric: &metric,
+                include_pending,
+                include_unverified,
             })
             .map_err(|error| error::query_error(&error))?;
         Ok(result.serialize(&serde_wasm_bindgen::Serializer::json_compatible())?)
