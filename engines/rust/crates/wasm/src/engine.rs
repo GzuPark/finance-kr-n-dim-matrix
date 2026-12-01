@@ -158,6 +158,34 @@ impl Engine {
         Ok(stop.into_js_value())
     }
 
+    /// Draws the cube on `canvas` from now on, after letting go of a canvas
+    /// attached before. A canvas the browser gives no WebGL2 for is told in
+    /// the result, not thrown; the rest of the engine works without it.
+    #[wasm_bindgen(unchecked_return_type = "AttachResult")]
+    pub fn attach(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "HTMLCanvasElement")] canvas: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        self.alive()?;
+        let canvas: web_sys::HtmlCanvasElement = canvas.unchecked_into();
+        self.with_engine_mut(matrix_engine::Engine::detach)?;
+        let attached = matrix_render::attach(&canvas);
+        let outcome = match attached {
+            Ok(scene) => {
+                self.with_engine_mut(|engine| engine.attach(Box::new(scene)))?;
+                AttachOutcome {
+                    ok: true,
+                    reason: None,
+                }
+            }
+            Err(matrix_render::Unavailable::WebGl2) => AttachOutcome {
+                ok: false,
+                reason: Some("webgl_unavailable"),
+            },
+        };
+        to_js(&outcome)
+    }
+
     /// Drops the engine and its listeners. Every later call is a
     /// `QueryError` whose code is `disposed`; disposing again does nothing.
     pub fn dispose(&self) {
@@ -174,6 +202,16 @@ impl Engine {
     fn with_engine<T>(&self, read: impl FnOnce(&matrix_engine::Engine) -> T) -> Result<T, JsValue> {
         let read = self.inner.borrow().as_ref().map(read);
         read.ok_or_else(error::disposed)
+    }
+
+    /// What `change` makes of the engine, or the `disposed` error. The borrow
+    /// ends before the error is built.
+    fn with_engine_mut<T>(
+        &self,
+        change: impl FnOnce(&mut matrix_engine::Engine) -> T,
+    ) -> Result<T, JsValue> {
+        let changed = self.inner.borrow_mut().as_mut().map(change);
+        changed.ok_or_else(error::disposed)
     }
 
     /// The `disposed` error once the engine is disposed. Every call checks
@@ -327,4 +365,12 @@ fn read_cell(value: &JsValue) -> Result<Option<CellRef>, Vec<Invalid>> {
         metric: fields.string("metric"),
     };
     fields.finish(read).map(Some).map_err(|_| invalid())
+}
+
+/// What `attach` gives: `{ ok: true }`, or `{ ok: false, reason }`.
+#[derive(serde::Serialize)]
+struct AttachOutcome {
+    ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason: Option<&'static str>,
 }

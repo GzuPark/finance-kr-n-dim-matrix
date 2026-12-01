@@ -113,6 +113,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "matrix-render"
+version = "0.0.0"
+dependencies = [
+ "matrix-engine",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "matrix-view"
 version = "0.0.0"
 dependencies = [
@@ -129,11 +138,13 @@ dependencies = [
  "js-sys",
  "matrix-engine",
  "matrix-query",
+ "matrix-render",
  "matrix-view",
  "serde",
  "serde_json",
  "ts-rs",
  "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]
@@ -345,6 +356,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3b1f9c3798725016c6ee5f2f57869ec0831e8bbc0ab0310a86e787e97f41389e"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "web-sys"
+version = "0.3.107"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d7d179596ff5ec0f6de4db64d54011bde6289cc49603d3a6e4ce3f329207ab88"
+dependencies = [
+ "js-sys",
+ "wasm-bindgen",
 ]
 
 [[package]]
