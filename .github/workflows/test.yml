@@ -24,4 +24,12 @@ jobs:
         with:
           workspaces: engines/rust
       - run: pnpm install --frozen-lockfile
+      # The wasm-pack binary, and the wasm-bindgen and wasm-opt it fetches, so a run does not download them. RUST_ENGINE.md "명령".
+      - uses: actions/cache@v6
+        with:
+          path: |
+            node_modules/.pnpm/wasm-pack@*/node_modules/wasm-pack/binary
+            ~/.cache/.wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'engines/rust/Cargo.lock') }}
+          restore-keys: wasm-pack-${{ runner.os }}-
       - run: pnpm test
