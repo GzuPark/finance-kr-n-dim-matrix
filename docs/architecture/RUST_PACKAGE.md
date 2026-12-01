@@ -17,10 +17,11 @@
 | 이름 | `@gzupark/matrix-engine-rust` |
 | 버전 | SemVer. 태그 `rust-v<버전>`과 `package.json`의 버전이 같음 |
 | 조회만 쓰는 진입점 | 같은 패키지의 `./query`. `.`은 3D까지 있는 빌드 |
+| 배포하는 때 | 저장소 주인이 지정할 때만. 그 전에는 저장소 안의 예제로 시험함 |
 | 배포 위치 | GitHub Releases에 붙인 tarball을 URL로 설치 |
 | 데이터 | 같은 패키지의 `./data`. 릴리스할 때 `data/`의 파일을 그대로 담음 |
 | 데이터와 엔진의 짝 | 같은 패키지에 담겨 고정됨. 다른 데이터를 넘기면 엔진이 `schema_version`을 검사함 |
-| 릴리스를 일으키는 것 | `rust-v*` 태그를 push |
+| 릴리스를 일으키는 것 | 저장소 주인이 `rust-v*` 태그를 push |
 | `--weak-refs` | 따로 켜지 않음. 지금의 wasm-bindgen은 켜지 않아도 같은 코드를 만듦 |
 | 크기 | 상한은 두지 않고 크기를 기록함. 배포 빌드는 `opt-level = "z"`, LTO, `codegen-units = 1`, wasm-opt |
 
@@ -151,7 +152,7 @@ wasm-pack으로 빌드합니다.
 
 ## 배포 위치
 
-GitHub Releases에 tarball을 붙이고, 쓰는 쪽은 그 URL로 설치합니다.
+GitHub Releases에 tarball을 붙이고, 쓰는 쪽은 그 URL로 설치합니다. 아래 명령은 첫 릴리스를 한 뒤에 쓸 수 있습니다. 언제 릴리스하는지는 아래 "배포하는 때"를 따릅니다.
 
 ```sh
 npm install https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/rust-v0.1.0/gzupark-matrix-engine-rust-0.1.0.tgz
@@ -160,7 +161,7 @@ pnpm add https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/ru
 
 - **인증.** 저장소가 공개이므로 필요 없습니다.
 - **버전 고정.** URL에 버전이 있습니다. npm과 pnpm 모두 lockfile에 URL과 `sha512` 무결성 값을 적었습니다. 같은 URL의 파일을 바꿔 두고 빈 캐시로 lockfile대로 설치하니 npm은 `EINTEGRITY`, pnpm은 무결성 검사 실패로 멈췄습니다. 캐시에 앞의 파일이 있으면 둘 다 받지 않고 캐시의 파일을 썼습니다. 그래서 한 번 낸 묶음은 바꾸지 않고, 고칠 것이 있으면 버전을 올려 다시 냅니다.
-- **주의.** 이 URL 자체로는 아직 설치해 보지 않았습니다. 첫 릴리스(#123) 전에는 그 URL이 없기 때문입니다. 같은 모양을 로컬 서버로 확인했습니다. `/releases/download/<태그>/<파일>`에 302로 같은 서버의 다른 경로를 가리키게 하고, npm이 따라가 설치했습니다. GitHub Releases는 다른 호스트로 302를 보내므로 이것과 같지는 않습니다. 첫 릴리스 뒤에 실제 URL로 설치되는지 #123에서 확인합니다.
+- **주의.** 이 URL 자체로는 아직 설치해 보지 않았습니다. 첫 릴리스 전에는 그 URL이 없기 때문입니다. 같은 모양을 로컬 서버로 확인했습니다. `/releases/download/<태그>/<파일>`에 302로 같은 서버의 다른 경로를 가리키게 하고, npm이 따라가 설치했습니다. GitHub Releases는 다른 호스트로 302를 보내므로 이것과 같지는 않습니다. 실제 URL로 설치되는지는 첫 릴리스를 할 때 확인합니다.
 - 버전을 올리려면 쓰는 쪽이 URL을 바꿉니다.
 
 ### 후보마다 해 본 것
@@ -198,9 +199,16 @@ import data from '@gzupark/matrix-engine-rust/data';
 - **데이터 패키지를 따로 냄.** 짝을 맞추는 일이 쓰는 쪽으로 가고, 릴리스가 둘이 됩니다.
 - **쓰는 쪽이 저장소에서 가져감.** `main`의 데이터는 언제든 바뀌고 엔진 버전과 짝이 없습니다. 태그의 파일을 가져가면 짝은 맞지만 파일 목록을 쓰는 쪽이 알아야 합니다.
 
+## 배포하는 때
+
+- 배포는 저장소 주인이 지정할 때만 합니다. 이슈를 끝내거나 PR을 머지했다고 배포하지 않습니다.
+- 배포하기 전에는 저장소 안의 예제(`examples/rust`)가 엔진을 씁니다. 사용자는 예제를 띄워 엔진을 시험합니다. 예제는 저장소에서 빌드한 패키지를 가져오고 릴리스의 묶음을 거치지 않습니다. 가져오는 방법은 예제를 만드는 이슈에서 정합니다.
+- 묶음이 저장소 밖에서 설치되는지는 #122가 배포 없이 로컬에서 만든 묶음으로 확인합니다.
+- 릴리스 워크플로(#123)는 태그가 push될 때만 돕니다. PR, `main`으로의 push, 정해진 시각에는 돌지 않습니다.
+
 ## 릴리스
 
-- `rust-v<버전>` 태그를 push하면 GitHub Actions가 릴리스합니다. 워크플로는 #123에서 만듭니다.
+- 저장소 주인이 `rust-v<버전>` 태그를 push하면 GitHub Actions가 릴리스합니다. 워크플로는 #123에서 만듭니다.
 - 워크플로가 하는 일은 차례로 태그와 `package.json`의 버전 비교, `pnpm test`, wasm 빌드, 묶음 만들기, GitHub Release를 만들고 묶음을 붙이기입니다.
 - 묶음은 `npm pack`으로 만듭니다. 파일 이름은 `gzupark-matrix-engine-rust-<버전>.tgz`입니다.
 - 저장소 밖에서 그 묶음이 설치되고 불리는지는 #122가 `pnpm test`에서 확인합니다.
