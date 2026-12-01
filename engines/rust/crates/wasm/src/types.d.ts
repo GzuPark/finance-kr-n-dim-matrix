@@ -11,6 +11,20 @@ export type CellResult = { "status": "resolved", entries: Array<Entry>, } | { "s
 
 export type Entry = { rule_id: string, component?: string, conditions?: Array<string>, state: string, value?: JsonValue, };
 
+export type GridQuery = { date: string, 
+/**
+ * The accounts to put in. Absent selects the default accounts.
+ */
+accounts?: Array<string>, slice?: GridSlice, include_pending?: boolean, include_unverified?: boolean, };
+
+export type GridSlice = { axis: "account" | "product" | "metric", id: string, };
+
+export type GridResult = { accounts: Array<string>, combination: Array<CombinationCell>, account: Array<AccountCell>, };
+
+export type CombinationCell = { account: string, product: string, metric: string, result: CellResult, };
+
+export type AccountCell = { account: string, metric: string, result: CellResult, };
+
 export type DiffQuery = { from: string, to: string, account: string, product?: string, metric: string, include_pending?: boolean, include_unverified?: boolean, };
 
 export type DiffResult = { from_status: DiffStatus, to_status: DiffStatus, changes: Array<Change>, };

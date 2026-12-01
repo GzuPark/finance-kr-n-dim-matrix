@@ -24,8 +24,8 @@ pub(crate) enum Expected {
     Boolean,
     Object,
     ObjectOfStrings,
-    #[cfg(feature = "cube")]
     Strings,
+    GridSlice,
     #[cfg(feature = "cube")]
     Function,
     #[cfg(feature = "cube")]
@@ -43,8 +43,8 @@ impl Expected {
             Expected::Boolean => "boolean",
             Expected::Object => "object",
             Expected::ObjectOfStrings => "object of strings",
-            #[cfg(feature = "cube")]
             Expected::Strings => "string[]",
+            Expected::GridSlice => "GridSlice",
             #[cfg(feature = "cube")]
             Expected::Function => "function",
             #[cfg(feature = "cube")]
@@ -58,10 +58,9 @@ impl Expected {
 
     pub(crate) fn article(self) -> &'static str {
         match self {
-            Expected::String | Expected::Boolean => "a",
+            Expected::String | Expected::Boolean | Expected::Strings | Expected::GridSlice => "a",
             #[cfg(feature = "cube")]
-            Expected::Strings
-            | Expected::Function
+            Expected::Function
             | Expected::CubeView
             | Expected::SelectableSituation
             | Expected::CellRef => "a",
@@ -113,6 +112,21 @@ impl Fields {
     #[cfg(feature = "cube")]
     pub(crate) fn is_absent(&self, key: &str) -> bool {
         self.get(key).is_some_and(|value| value.is_undefined())
+    }
+
+    /// The value under `key`, or `None` when it is `undefined`. A getter
+    /// that throws gives `null`, which no reader of a value accepts.
+    pub(crate) fn optional_value(&mut self, key: &'static str) -> Option<JsValue> {
+        match self.get(key) {
+            Some(value) if value.is_undefined() => None,
+            Some(value) => Some(value),
+            None => Some(JsValue::NULL),
+        }
+    }
+
+    /// Records that `key` held a value of the wrong type.
+    pub(crate) fn reject(&mut self, key: &'static str, expected: Expected) {
+        self.wrong(key, expected);
     }
 
     /// `undefined` is absent.
@@ -190,7 +204,6 @@ fn is_plain_object(value: &JsValue) -> bool {
     prototype.is_null() || Reflect::get_prototype_of(&prototype).is_ok_and(|above| above.is_null())
 }
 
-#[cfg(feature = "cube")]
 /// The array of strings `value` is, read as `key`. Every read catches what a
 /// getter or a proxy throws, so nothing escapes past the caller's borrows.
 pub(crate) fn strings(value: &JsValue, key: &'static str) -> Result<Vec<String>, Vec<Invalid>> {

@@ -30,6 +30,39 @@ pub(crate) struct CellArgs {
     pub(crate) include_unverified: Option<bool>,
 }
 
+/// What `grid` takes. QUERY.md "전체와 단면 조회".
+#[derive(TS)]
+#[ts(rename = "GridQuery")]
+pub(crate) struct GridArgs {
+    pub(crate) date: String,
+    /// The accounts to put in. Absent selects the default accounts.
+    #[ts(optional)]
+    pub(crate) accounts: Option<Vec<String>>,
+    #[ts(optional)]
+    pub(crate) slice: Option<GridSliceArgs>,
+    #[ts(optional)]
+    pub(crate) include_pending: Option<bool>,
+    #[ts(optional)]
+    pub(crate) include_unverified: Option<bool>,
+}
+
+/// One axis fixed at one ID.
+#[derive(TS)]
+#[ts(rename = "GridSlice")]
+pub(crate) struct GridSliceArgs {
+    #[ts(inline)]
+    pub(crate) axis: GridAxis,
+    pub(crate) id: String,
+}
+
+#[derive(TS, Clone, Copy)]
+#[ts(rename_all = "lowercase")]
+pub(crate) enum GridAxis {
+    Account,
+    Product,
+    Metric,
+}
+
 /// What `diff` takes. QUERY.md "두 날짜 비교".
 #[derive(TS)]
 #[ts(rename = "DiffQuery")]
@@ -65,10 +98,13 @@ pub(crate) struct SliceArgs {
 
 #[cfg(test)]
 mod tests {
-    use matrix_query::{CellResult, Change, DiffResult, DiffStatus, Entry, Side};
+    use matrix_query::{
+        AccountCell, CellResult, Change, CombinationCell, DiffResult, DiffStatus, Entry,
+        GridResult, Side,
+    };
     use ts_rs::{Config, TS};
 
-    use super::{CellArgs, DatasetArgs, DiffArgs};
+    use super::{CellArgs, DatasetArgs, DiffArgs, GridArgs, GridSliceArgs};
     use crate::error::{DataProblemView, QueryProblemView};
 
     /// The two errors are real `Error`s told apart by `name`.
@@ -92,6 +128,11 @@ export interface QueryError extends Error {
             CellArgs::decl(&config),
             CellResult::decl(&config),
             Entry::decl(&config),
+            GridArgs::decl(&config),
+            GridSliceArgs::decl(&config),
+            GridResult::decl(&config),
+            CombinationCell::decl(&config),
+            AccountCell::decl(&config),
             DiffArgs::decl(&config),
             DiffResult::decl(&config),
             DiffStatus::decl(&config),

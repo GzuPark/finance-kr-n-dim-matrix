@@ -8,11 +8,12 @@ mod types;
 
 use std::rc::Rc;
 
-use matrix_query::{CellQuery, DatasetText, DiffQuery};
+use matrix_query::{CellQuery, DatasetText, DiffQuery, GridQuery, GridSlice};
 use wasm_bindgen::prelude::*;
 
 use crate::argument::Fields;
-use crate::types::{CellArgs, DatasetArgs, DiffArgs};
+use crate::argument::{Expected, Invalid, strings};
+use crate::types::{CellArgs, DatasetArgs, DiffArgs, GridArgs, GridAxis, GridSliceArgs};
 
 #[wasm_bindgen(typescript_custom_section)]
 const TYPES: &str = include_str!("types.d.ts");
@@ -68,6 +69,36 @@ impl Matrix {
                 account: &query.account,
                 product: query.product.as_deref(),
                 metric: &query.metric,
+                include_pending: query.include_pending.unwrap_or(false),
+                include_unverified: query.include_unverified.unwrap_or(false),
+            })
+            .map_err(|error| error::query_error(&error))?;
+        js::to_js(&result)
+    }
+
+    /// Many cells of one date at once, each as `cell` answers it.
+    /// QUERY.md "전체와 단면 조회". Throws a `QueryError` for a query the
+    /// caller can fix.
+    #[wasm_bindgen(unchecked_return_type = "GridResult")]
+    pub fn grid(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "GridQuery")] query: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        let query = read_grid(&query).map_err(|invalid| error::invalid(&invalid))?;
+        let accounts: Option<Vec<&str>> = query
+            .accounts
+            .as_ref()
+            .map(|accounts| accounts.iter().map(String::as_str).collect());
+        let result = self
+            .inner
+            .grid(&GridQuery {
+                date: &query.date,
+                accounts: accounts.as_deref(),
+                slice: query.slice.as_ref().map(|slice| match slice.axis {
+                    GridAxis::Account => GridSlice::Account(&slice.id),
+                    GridAxis::Product => GridSlice::Product(&slice.id),
+                    GridAxis::Metric => GridSlice::Metric(&slice.id),
+                }),
                 include_pending: query.include_pending.unwrap_or(false),
                 include_unverified: query.include_unverified.unwrap_or(false),
             })
@@ -134,4 +165,44 @@ fn read_diff(value: &JsValue) -> Result<DiffArgs, Vec<argument::Invalid>> {
         include_unverified: fields.optional_flag("include_unverified"),
     };
     fields.finish(read)
+}
+
+fn read_grid(value: &JsValue) -> Result<GridArgs, Vec<Invalid>> {
+    let mut fields = Fields::of(value, "query")?;
+    let accounts = fields.optional_value("accounts").and_then(|accounts| {
+        let read = strings(&accounts, "accounts").ok();
+        if read.is_none() {
+            fields.reject("accounts", Expected::Strings);
+        }
+        read
+    });
+    let slice = fields.optional_value("slice").and_then(|slice| {
+        let read = read_slice(&slice);
+        if read.is_none() {
+            fields.reject("slice", Expected::GridSlice);
+        }
+        read
+    });
+    let read = GridArgs {
+        date: fields.string("date"),
+        accounts,
+        slice,
+        include_pending: fields.optional_flag("include_pending"),
+        include_unverified: fields.optional_flag("include_unverified"),
+    };
+    fields.finish(read)
+}
+
+/// `{ axis, id }` with a known axis, or `None` for anything else.
+fn read_slice(value: &JsValue) -> Option<GridSliceArgs> {
+    let mut fields = Fields::of(value, "slice").ok()?;
+    let axis = fields.string("axis");
+    let id = fields.string("id");
+    let axis = match axis.as_str() {
+        "account" => GridAxis::Account,
+        "product" => GridAxis::Product,
+        "metric" => GridAxis::Metric,
+        _ => return None,
+    };
+    fields.finish(GridSliceArgs { axis, id }).ok()
 }

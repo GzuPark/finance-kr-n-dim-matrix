@@ -68,6 +68,7 @@ fn keeps(query: &GridQuery<'_>, axis: Axis, id: &str) -> bool {
 /// The selected accounts and their cells, in taxonomy order. Metrics asked
 /// per account have no product, so they are listed apart.
 #[derive(Debug, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct GridResult {
     accounts: Vec<String>,
     combination: Vec<CombinationCell>,
@@ -90,6 +91,7 @@ impl GridResult {
 
 /// A cell of a metric asked per account and product.
 #[derive(Debug, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct CombinationCell {
     account: String,
     product: String,
@@ -117,6 +119,7 @@ impl CombinationCell {
 
 /// A cell of a metric asked per account, which has no product.
 #[derive(Debug, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct AccountCell {
     account: String,
     metric: String,
