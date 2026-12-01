@@ -507,3 +507,22 @@ fn spinning_turns_the_same_way_as_dragging_right() {
         turn(camera.pose.azimuth, dragged.pose.azimuth).signum()
     );
 }
+
+#[test]
+fn the_camera_looks_along_toward_and_right_is_the_right_of_the_screen() {
+    let (camera, bounds) = started();
+    let camera = camera.dragged([70.0, -30.0], 400.0);
+    let matrix = camera.matrix(SQUARE, &bounds);
+    let target = camera.pose.target;
+    let (toward, right) = (camera.toward(), camera.right());
+    let along = |direction: [f32; 3]| std::array::from_fn(|i| target[i] + direction[i]);
+
+    let [x, y, _] = screen(matrix, along(toward));
+    assert!(
+        x.abs() < 1e-4 && y.abs() < 1e-4,
+        "toward is the line of sight: {x} {y}"
+    );
+    let [x, y, _] = screen(matrix, along(right));
+    assert!(x > 0.0 && y.abs() < 1e-4, "right is right: {x} {y}");
+    assert!((toward[0] * right[0] + toward[1] * right[1] + toward[2] * right[2]).abs() < 1e-5);
+}

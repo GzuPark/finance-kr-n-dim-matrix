@@ -220,6 +220,16 @@ impl Camera {
         }
     }
 
+    /// The unit direction from the target towards the camera.
+    pub fn toward(&self) -> [f32; 3] {
+        back(self.pose.polar, self.pose.azimuth)
+    }
+
+    /// The unit direction of the screen's right, which is level.
+    pub fn right(&self) -> [f32; 3] {
+        normalize(cross([0.0, 1.0, 0.0], self.toward()))
+    }
+
     /// The view and projection, column-major as WebGL takes it, on a
     /// canvas of `aspect`, with depth enough for `bounds`.
     pub fn matrix(&self, aspect: f32, bounds: &Bounds) -> [f32; 16] {
