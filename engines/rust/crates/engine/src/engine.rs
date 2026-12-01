@@ -158,6 +158,12 @@ impl Engine {
         self.draw();
     }
 
+    /// Stops drawing and drops the scene, which frees what it drew with.
+    /// Detaching again does nothing.
+    pub fn detach(&mut self) {
+        self.scene = None;
+    }
+
     fn draw(&mut self) {
         if let Some(scene) = &mut self.scene {
             scene.apply(SceneInput { model: &self.model });
