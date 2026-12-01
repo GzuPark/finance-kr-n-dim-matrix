@@ -16,8 +16,9 @@ const withoutWebGl2 = () => ({ getContext: () => null });
  * A canvas from another realm, such as an iframe: its WebGL2 context is not an `instanceof` this realm's
  * `WebGL2RenderingContext`, but has its methods. Every method the fake does not name makes an object.
  */
-const fromAnotherRealm = (matrices = [], clears = []) => {
+const fromAnotherRealm = (matrices = [], clears = [], arrays = []) => {
   const named = {
+    drawArrays: (mode, first, count) => arrays.push([mode, count]),
     uniformMatrix4fv: (location, transpose, matrix) => matrices.push([...matrix]),
     clearColor: (...color) => clears.push(color),
     isContextLost: () => false,
@@ -160,16 +161,17 @@ test('a drag as long as the content box is high turns half a turn, the padding l
   const { canvas, listeners, matrices, browser } = unstyledCanvas();
   canvas.clientHeight = 520;
 
-  const [before, after] = inBrowser(browser, () => {
+  const [before, half, after] = inBrowser(browser, () => {
     engine.attach(canvas);
     const before = matrices.at(-1);
     mouse(listeners, 'pointerdown', 0);
     mouse(listeners, 'pointermove', 480);
+    const half = matrices.at(-1);
     mouse(listeners, 'pointermove', 960);
-    return [before, matrices.at(-1)];
+    return [before, half, matrices.at(-1)];
   });
 
-  assert.ok(!near(before, matrices.at(-2)), 'the first half turn changes the view');
+  assert.ok(!near(before, half), 'the first half turn changes the view');
   assert.ok(near(before, after), 'two half turns come back to the view before');
 });
 
@@ -475,6 +477,33 @@ test('an invalid look leaves the canvas attached before as it was', () => {
   engine.setAccounts([engine.state.accounts[0]]);
 
   assert.equal(clears.length, cleared + 1, 'the first canvas still draws');
+});
+
+const LINES = 1;
+const TRIANGLES = 4;
+
+test('a framed cube draws the twelve edges of its frame and its three bars', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const arrays = [];
+
+  engine.attach(fromAnotherRealm([], [], arrays));
+
+  assert.deepEqual(arrays, [
+    [LINES, 24],
+    [TRIANGLES, 18],
+  ]);
+});
+
+test('a cube with no frame, as one looked at head on, draws no frame or bars', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const arrays = [];
+  engine.attach(fromAnotherRealm([], [], arrays));
+  const before = arrays.length;
+
+  engine.setView({ mode: 'front', axis: 'account', id: engine.cube.sliceable.account[0] });
+
+  assert.equal(engine.cube.frame, undefined);
+  assert.deepEqual(arrays.slice(before), []);
 });
 
 test('a canvas without WebGL2 is told as a value, not thrown', () => {

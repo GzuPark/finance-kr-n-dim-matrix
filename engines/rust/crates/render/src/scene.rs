@@ -10,6 +10,7 @@ use web_sys::{
 };
 
 use crate::appearance::Appearance;
+use crate::axes::{self, Corner};
 use crate::camera::{Bounds, Camera};
 use crate::gesture::{Change, Gesture, WheelUnit};
 use crate::gl::{self, Frame, Instanced};
@@ -73,6 +74,13 @@ struct Drawing {
     /// What every frame is cleared to: the look's background.
     clear: [f32; 4],
     blocks: Instanced,
+    strokes: gl::Strokes,
+    /// The colour of the frame and the bars: the theme's ink.
+    ink: [f32; 3],
+    /// The model's frame, in cells, when it has one.
+    outline: Option<Bounds>,
+    /// The corner the axes meet at, kept so a small turn does not move it.
+    corner: Option<Corner>,
     /// Per block, its centre then its colour.
     instances: Vec<f32>,
     bounds: Bounds,
@@ -111,13 +119,21 @@ pub fn attach(
     appearance: Appearance,
 ) -> Result<Result<WebGlScene, Unavailable>, JsValue> {
     let mesh = mesh::rounded_box(BLOCK, ROUNDING, ROUNDING_STEPS);
-    let Some(blocks) = gl::context(canvas)?.and_then(|gl| Instanced::new(gl, &mesh)) else {
+    let made = gl::context(canvas)?.and_then(|gl| {
+        let blocks = Instanced::new(gl.clone(), &mesh)?;
+        Some((blocks, gl::Strokes::new(gl)?))
+    });
+    let Some((blocks, strokes)) = made else {
         return Ok(Err(Unavailable::WebGl2));
     };
     let bounds = camera::bounds(None, &[]);
     let drawing = Rc::new(RefCell::new(Drawing {
         canvas: canvas.clone(),
         clear: palette::clear(appearance),
+        ink: palette::ink(appearance.theme),
+        strokes,
+        outline: None,
+        corner: None,
         camera: Camera::start(blocks.aspect(), &bounds),
         blocks,
         instances: Vec::new(),
@@ -424,13 +440,23 @@ impl Drawing {
         }
     }
 
-    fn draw(&self) {
+    /// Draws the blocks, then the frame and the bars from the corner
+    /// nearest the camera, chosen again from the corner before.
+    fn draw(&mut self) {
+        let view_projection = self.camera.matrix(self.blocks.aspect(), &self.bounds);
         self.blocks.draw(&Frame {
             clear: self.clear,
-            view_projection: self.camera.matrix(self.blocks.aspect(), &self.bounds),
+            view_projection,
             light: LIGHT,
             instances: &self.instances,
         });
+        if let Some(outline) = self.outline {
+            let toward = self.camera.toward();
+            let corner = axes::choose_corner(toward, self.camera.right(), self.corner);
+            self.corner = Some(corner);
+            let drawn = axes::strokes(&outline, corner, toward, self.ink);
+            self.strokes.draw(&view_projection, &drawn);
+        }
     }
 }
 
@@ -515,6 +541,7 @@ impl Scene for WebGlScene {
         });
         let bounds = camera::bounds(frame, &blocks);
         let mut drawing = self.drawing.borrow_mut();
+        drawing.outline = frame;
         drawing.instances = blocks
             .iter()
             .flat_map(|block| block.at.into_iter().chain(palette::color(block.tone)))

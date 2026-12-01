@@ -4,6 +4,7 @@ use web_sys::{
     WebGlUniformLocation, WebGlVertexArrayObject,
 };
 
+use crate::axes::{Strokes as Drawn, Vertex};
 use crate::light::Light;
 use crate::mesh::Mesh;
 
@@ -49,6 +50,28 @@ void main() {
 }
 ";
 
+const STROKE_VERTEX: &str = r"#version 300 es
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec4 color;
+uniform mat4 view_projection;
+out vec4 v_color;
+void main() {
+  v_color = color;
+  gl_Position = view_projection * vec4(position, 1.0);
+}
+";
+
+/// The canvas's alpha is premultiplied, so the colour goes out multiplied
+/// by its alpha.
+const STROKE_FRAGMENT: &str = r"#version 300 es
+precision mediump float;
+in vec4 v_color;
+out vec4 out_color;
+void main() {
+  out_color = vec4(v_color.rgb * v_color.a, v_color.a);
+}
+";
+
 /// What `apply` hands to WebGL2 for one frame.
 pub(crate) struct Frame<'a> {
     /// What the canvas is cleared to, alpha last.
@@ -78,7 +101,7 @@ impl Instanced {
     /// made.
     pub(crate) fn new(gl: Gl, mesh: &Mesh) -> Option<Instanced> {
         let made = (
-            program(&gl),
+            program(&gl, VERTEX, FRAGMENT),
             gl.create_vertex_array(),
             [gl.create_buffer(), gl.create_buffer(), gl.create_buffer()],
             i32::try_from(mesh.indices.len()).ok(),
@@ -194,6 +217,89 @@ impl Drop for Instanced {
     }
 }
 
+/// Lines and triangles of points that each carry their colour, drawn over
+/// the blocks and hidden behind them. Dropping it frees what WebGL2 holds
+/// for it.
+pub(crate) struct Strokes {
+    gl: Gl,
+    program: WebGlProgram,
+    vertex_array: WebGlVertexArrayObject,
+    buffer: WebGlBuffer,
+    view_projection: Option<WebGlUniformLocation>,
+}
+
+impl Strokes {
+    /// The program and buffer to draw strokes, or `None` when the context
+    /// cannot make them. On `None` it keeps nothing it made.
+    pub(crate) fn new(gl: Gl) -> Option<Strokes> {
+        let made = (
+            program(&gl, STROKE_VERTEX, STROKE_FRAGMENT),
+            gl.create_vertex_array(),
+            gl.create_buffer(),
+        );
+        let (Some(program), Some(vertex_array), Some(buffer)) = made else {
+            let (program, vertex_array, buffer) = made;
+            gl.delete_buffer(buffer.as_ref());
+            gl.delete_vertex_array(vertex_array.as_ref());
+            gl.delete_program(program.as_ref());
+            return None;
+        };
+        gl.bind_vertex_array(Some(&vertex_array));
+        gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&buffer));
+        const FLOAT: i32 = 4;
+        gl.enable_vertex_attrib_array(0);
+        gl.vertex_attrib_pointer_with_i32(0, 3, Gl::FLOAT, false, 7 * FLOAT, 0);
+        gl.enable_vertex_attrib_array(1);
+        gl.vertex_attrib_pointer_with_i32(1, 4, Gl::FLOAT, false, 7 * FLOAT, 3 * FLOAT);
+        gl.bind_vertex_array(None);
+        Some(Strokes {
+            view_projection: gl.get_uniform_location(&program, "view_projection"),
+            program,
+            vertex_array,
+            buffer,
+            gl,
+        })
+    }
+
+    /// Draws `drawn` blended over what is drawn already: the frame as
+    /// lines, the bars as triangles. Behind a block they are hidden, and
+    /// they hide nothing themselves.
+    pub(crate) fn draw(&self, view_projection: &[f32; 16], drawn: &Drawn) {
+        let gl = &self.gl;
+        gl.use_program(Some(&self.program));
+        gl.uniform_matrix4fv_with_f32_array(self.view_projection.as_ref(), false, view_projection);
+        gl.bind_vertex_array(Some(&self.vertex_array));
+        gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&self.buffer));
+        gl.enable(Gl::DEPTH_TEST);
+        gl.disable(Gl::CULL_FACE);
+        gl.enable(Gl::BLEND);
+        gl.blend_func(Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA);
+        gl.depth_mask(false);
+        for (mode, vertices) in [(Gl::LINES, &drawn.frame), (Gl::TRIANGLES, &drawn.bars)] {
+            let Ok(count) = i32::try_from(vertices.len()) else {
+                continue;
+            };
+            let floats: Vec<f32> = vertices
+                .iter()
+                .flat_map(|Vertex { at, color }| at.iter().chain(color).copied())
+                .collect();
+            gl.buffer_data_with_u8_array(Gl::ARRAY_BUFFER, &bytes(&floats), Gl::DYNAMIC_DRAW);
+            gl.draw_arrays(mode, 0, count);
+        }
+        gl.depth_mask(true);
+        gl.disable(Gl::BLEND);
+        gl.bind_vertex_array(None);
+    }
+}
+
+impl Drop for Strokes {
+    fn drop(&mut self) {
+        self.gl.delete_buffer(Some(&self.buffer));
+        self.gl.delete_vertex_array(Some(&self.vertex_array));
+        self.gl.delete_program(Some(&self.program));
+    }
+}
+
 /// A float attribute of three at `location`, `offset` floats into each
 /// record of `stride` floats, read per vertex (`divisor` 0) or per instance
 /// (1).
@@ -220,9 +326,9 @@ fn bytes(values: &[f32]) -> Vec<u8> {
 }
 
 /// The linked program, or `None` keeping nothing it made.
-fn program(gl: &Gl) -> Option<WebGlProgram> {
-    let vertex = shader(gl, Gl::VERTEX_SHADER, VERTEX);
-    let fragment = shader(gl, Gl::FRAGMENT_SHADER, FRAGMENT);
+fn program(gl: &Gl, vertex: &str, fragment: &str) -> Option<WebGlProgram> {
+    let vertex = shader(gl, Gl::VERTEX_SHADER, vertex);
+    let fragment = shader(gl, Gl::FRAGMENT_SHADER, fragment);
     let program = gl.create_program();
     let linked = match (&vertex, &fragment, &program) {
         (Some(vertex), Some(fragment), Some(program)) => {
