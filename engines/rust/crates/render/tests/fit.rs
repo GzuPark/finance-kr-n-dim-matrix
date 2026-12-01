@@ -335,3 +335,23 @@ fn distance_to(Area { low, high }: Area, [x, y]: [f32; 2]) -> f32 {
     let ([lx, ly], [hx, hy]) = (low, high);
     (x.clamp(lx, hx) - x).hypot(y.clamp(ly, hy) - y)
 }
+
+#[test]
+fn a_title_is_as_high_as_a_cell_seen_at_the_middle_of_the_frame_wherever_the_camera_looks() {
+    let (frame, blocks) = cube();
+    let aside = frame.including(&[[0.0, 0.0, 30.0]]);
+    let camera = Camera::start(1.0, &aside);
+    let (_, unit) = camera.seen([0.0, 0.0, 0.0]).expect("in front");
+    let labels = labels();
+
+    let placed = titles(&camera, &frame, corner_of(&camera, None), &labels, &blocks);
+
+    for (area, label) in placed.into_iter().zip(&labels) {
+        let area = area.expect("shown");
+        let [_, height] = label.size(unit);
+        assert!(
+            (area.high[1] - area.low[1] - height).abs() < 1e-5,
+            "{area:?} {height}"
+        );
+    }
+}
