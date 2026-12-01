@@ -263,9 +263,11 @@ impl Strokes {
 
     /// Draws `drawn` blended over what is drawn already: the frame as
     /// lines, the bars as triangles. Behind a block they are hidden, and
-    /// they hide nothing themselves.
+    /// they hide nothing themselves. It sets every state it draws with, so
+    /// it does not lean on the blocks having been drawn first.
     pub(crate) fn draw(&self, view_projection: &[f32; 16], drawn: &Drawn) {
         let gl = &self.gl;
+        gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
         gl.use_program(Some(&self.program));
         gl.uniform_matrix4fv_with_f32_array(self.view_projection.as_ref(), false, view_projection);
         gl.bind_vertex_array(Some(&self.vertex_array));
