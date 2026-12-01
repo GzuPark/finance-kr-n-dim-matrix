@@ -260,7 +260,8 @@ engine.dispose();
 ### 돌려주는 값
 
 - 결과의 타입은 안쪽 crate에 있고 `serde::Serialize`를 구현합니다. serde의 속성(`#[serde(tag = "status")]`, 없는 키는 쓰지 않음)으로 계약 사례의 키와 모양을 그대로 만듭니다.
-- `matrix-wasm`은 그 값을 `serde-wasm-bindgen`의 JSON 호환 모드로 JS 객체로 바꿉니다. 네이티브 계약 테스트는 같은 `Serialize`를 `serde_json`으로 씁니다. 그래서 네이티브 계약 테스트가 통과하면 JS에서의 모양도 맞습니다. JS 테스트는 옮기는 길을 확인합니다.
+- `matrix-wasm`은 그 값을 `serde_json`으로 글자로 쓰고 `JSON.parse`로 JS 객체로 바꿉니다(`src/js.rs`의 `to_js`). 네이티브 계약 테스트도 같은 `Serialize`를 `serde_json`으로 씁니다. 그래서 네이티브 계약 테스트가 통과하면 JS에서의 모양도 맞습니다. JS 테스트는 옮기는 길을 확인합니다.
+- 처음에는 `serde-wasm-bindgen`의 JSON 호환 모드로 바꿨으나 #117에서 바꿨습니다. 그 방법은 키를 하나씩 대입하므로 `Object.prototype`에 상속된 setter가 불렸고, setter가 던진 것은 `Err`로 돌아오지 않고 wasm을 지나 바깥으로 나갔습니다. 알림을 보내는 중이면 다시는 알리지 않는 상태로 남았습니다. `JSON.parse`는 자기 속성을 정의하므로 JS를 부르지 않습니다. 오류의 `problems`도 같은 이유로 대입하지 않고 `defineProperty`로 둡니다.
 - 바인딩에 결과 타입의 사본(DTO)을 두지 않습니다. 사본은 손으로 맞춰야 하는 목록이 됩니다.
 - 돌려주는 값은 부를 때마다 새 JS 객체입니다. 바꿔도 엔진에 닿지 않습니다.
 
@@ -722,7 +723,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 
 ### 금액의 범위
 
-- 금액은 JS의 숫자로 나갑니다. `serde-wasm-bindgen`의 JSON 호환 모드는 `2^53 - 1`보다 큰 정수를 JS 숫자로 바꾸지 못해 오류를 냈고, `u64`보다 큰 수는 `serde_json`이 부동소수로 읽어 값이 바뀌었습니다.
+- 금액은 JS의 숫자로 나갑니다. #116에서 쓴 `serde-wasm-bindgen`의 JSON 호환 모드는 `2^53 - 1`보다 큰 정수를 JS 숫자로 바꾸지 못해 오류를 냈고, `u64`보다 큰 수는 `serde_json`이 부동소수로 읽어 값이 바뀌었습니다. 지금의 `JSON.parse`는 큰 정수를 알리지 않고 가까운 부동소수로 바꿉니다. 아래 검사가 그런 수를 합칠 때 막습니다.
 - 그래서 규칙 스키마(`schemas/rules.schema.json`)의 금액에 `maximum`을 `Number.MAX_SAFE_INTEGER`로 두었습니다. 저장소의 데이터와 패키지의 `./data`는 이 범위 안입니다. 패키지 밖의 데이터는 받치지 않습니다([RUST_PACKAGE.md](RUST_PACKAGE.md) "엔진 버전과 데이터의 짝").
 - 엔진은 스키마 검사를 하지 않습니다. 그래서 `new Matrix`가 합치기 전에 `matrix-wasm`의 `src/number.rs`가 규칙의 `value` 안의 숫자를 봅니다. JS의 숫자가 정확히 담지 못하는 수(절댓값이 `Number.MAX_SAFE_INTEGER`보다 큰 정수, `u64`를 넘어 부동소수로 읽힌 수)가 있으면 그 규칙을 `unsupported_number` 문제로 알립니다. 합치기의 문제와 함께 `DataError` 하나에 담고, 합치기의 문제 뒤에 둡니다.
 - 이 검사는 JS로 내보낼 때만 생기는 제약이라 `matrix-wasm`에 둡니다. `matrix-query`는 바뀌지 않았습니다. 그래서 조회가 `cell`에서 이름 없는 `Error`를 던지는 길이 없습니다.
@@ -758,7 +759,7 @@ engine.dispose();
 
 - 메서드의 이름은 JS의 관례대로 `setAccounts`처럼 씁니다. 객체의 키(`include_pending`, `rule_id`)는 계약 사례와 맞추려고 밑줄로 쓰므로 둘이 다릅니다.
 - 같은 값으로 바꾸거나 바꾸기에 실패하면 알리지 않습니다. 엔진의 `Outcome`이 `Changed`일 때만 알립니다(#114).
-- 알림은 엔진의 빌림이 모두 끝난 뒤에 부릅니다. 메서드는 모두 `&self`를 받고 `RefCell`을 짧게 빌리므로, 알림 안에서 엔진을 다시 불러도 panic하지 않습니다. JS 객체를 만드는 동안에도(상속된 setter가 JS를 부를 수 있음) 엔진을 빌려 두지 않습니다. 오류 객체도 같습니다. 엔진을 읽는 길은 모두 `with_engine` 하나를 거쳐 빌림을 끝낸 뒤에 JS 값을 만듭니다.
+- 알림은 엔진의 빌림이 모두 끝난 뒤에 부릅니다. 메서드는 모두 `&self`를 받고 `RefCell`을 짧게 빌리므로, 알림 안에서 엔진을 다시 불러도 panic하지 않습니다. 돌려주는 JS 값은 `JSON.parse`로 만들어 상속된 setter를 부르지 않습니다(위 "돌려주는 값"). 그래도 엔진을 읽는 길은 모두 `with_engine` 하나를 거쳐, 오류를 포함한 JS 값을 빌림이 끝난 뒤에 만듭니다.
 - 알림은 바뀐 순서대로 갑니다. 알림 안에서 바꾸면 그 변경은 지금 알리는 변경이 모든 알림 함수에 간 뒤에 알립니다. 그래서 알림 함수가 마지막으로 받은 상태가 늘 가장 새 상태입니다.
 - 알림 함수마다 따로 만든 상태 객체를 받습니다. 한 함수가 받은 객체를 바꿔도 다른 함수에 닿지 않습니다.
 - 알림 함수가 던지면 `globalThis.reportError`로 알리고, 없으면(Node) `console.error`로 알립니다. 다른 알림 함수는 계속 부르고, 상태를 바꾼 쪽은 예외를 받지 않습니다.

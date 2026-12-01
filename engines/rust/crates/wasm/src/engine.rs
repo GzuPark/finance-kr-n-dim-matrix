@@ -4,10 +4,10 @@ use std::rc::Rc;
 
 use js_sys::{Function, Reflect};
 use matrix_engine::Outcome;
-use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
 use crate::argument::{Expected, Fields, Invalid, strings};
+use crate::js::to_js;
 use crate::types::EngineArgs;
 use crate::{Matrix, error};
 
@@ -80,14 +80,14 @@ impl Engine {
     #[wasm_bindgen(getter, unchecked_return_type = "EngineState")]
     pub fn state(&self) -> Result<JsValue, JsValue> {
         let state = self.with_engine(|engine| engine.state().clone())?;
-        Ok(state.serialize(&serde_wasm_bindgen::Serializer::json_compatible())?)
+        to_js(&state)
     }
 
     /// What the cube shows now. A new object on every read.
     #[wasm_bindgen(getter, unchecked_return_type = "CubeModel")]
     pub fn cube(&self) -> Result<JsValue, JsValue> {
         let model = self.with_engine(|engine| engine.model().clone())?;
-        Ok(model.serialize(&serde_wasm_bindgen::Serializer::json_compatible())?)
+        to_js(&model)
     }
 
     /// Calls `listener` with the new state after every change. Returns the
@@ -124,10 +124,9 @@ impl Engine {
 }
 
 impl Engine {
-    /// What `read` gives from the engine, or the `disposed` error. Building a
-    /// JS value can run JS (an inherited setter can), and that JS can call the
-    /// engine, so every JS value, errors included, is built after the borrow
-    /// ends.
+    /// What `read` gives from the engine, or the `disposed` error. Every JS
+    /// value, errors included, is built after the borrow ends, so a call from
+    /// JS while it is built would find nothing borrowed.
     fn with_engine<T>(&self, read: impl FnOnce(&matrix_engine::Engine) -> T) -> Result<T, JsValue> {
         let read = self.inner.borrow().as_ref().map(read);
         read.ok_or_else(error::disposed)
@@ -147,15 +146,17 @@ impl Engine {
         if self.telling.replace(true) {
             return Ok(());
         }
-        let told = self.tell_untold();
+        self.tell_untold();
         self.telling.set(false);
-        told
+        Ok(())
     }
 
-    fn tell_untold(&self) -> Result<(), JsValue> {
+    /// A state that cannot be built for a listener is reported like a
+    /// listener that throws, so no change is left untold behind the next one.
+    fn tell_untold(&self) {
         loop {
             let Some(changed) = self.untold.borrow_mut().pop_front() else {
-                return Ok(());
+                return;
             };
             let listeners: Vec<Function> = self
                 .listeners
@@ -165,10 +166,10 @@ impl Engine {
                 .collect();
             for listener in listeners {
                 if self.inner.borrow().is_none() {
-                    return Ok(());
+                    return;
                 }
-                let state = changed.serialize(&serde_wasm_bindgen::Serializer::json_compatible())?;
-                if let Err(thrown) = listener.call1(&JsValue::NULL, &state) {
+                let told = to_js(&changed).and_then(|state| listener.call1(&JsValue::NULL, &state));
+                if let Err(thrown) = told {
                     report(&thrown);
                 }
             }

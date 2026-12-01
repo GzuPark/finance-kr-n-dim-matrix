@@ -1,7 +1,9 @@
-use js_sys::{Error, Reflect};
+use js_sys::{Error, Object, Reflect};
 use matrix_query::{DataProblem, Place, QueryError, QueryProblem};
+use wasm_bindgen::JsCast;
 
 use crate::argument::Invalid;
+use crate::js::to_js;
 use crate::number::UnsupportedNumber;
 use serde::Serialize;
 use ts_rs::TS;
@@ -294,10 +296,30 @@ pub(crate) fn invalid(invalid: &[Invalid]) -> JsValue {
 fn named(name: &str, message: &str, problems: &impl Serialize) -> JsValue {
     let error = Error::new(message);
     error.set_name(name);
-    let problems = problems
-        .serialize(&serde_wasm_bindgen::Serializer::json_compatible())
-        .unwrap_or(JsValue::UNDEFINED);
-    // Setting a property on a fresh `Error` cannot fail.
-    let _ = Reflect::set(&error, &JsValue::from_str("problems"), &problems);
+    let problems = to_js(problems).unwrap_or(JsValue::UNDEFINED);
+    // Defined, not assigned, so an inherited `problems` setter is not called.
+    // The descriptor has no prototype for the same reason.
+    let descriptor = Object::create(&JsValue::NULL.unchecked_into());
+    let defined = Reflect::set(&descriptor, &JsValue::from_str("value"), &problems)
+        .and_then(|_| {
+            Reflect::set(
+                &descriptor,
+                &JsValue::from_str("enumerable"),
+                &JsValue::TRUE,
+            )
+        })
+        .and_then(|_| Reflect::set(&descriptor, &JsValue::from_str("writable"), &JsValue::TRUE))
+        .and_then(|_| {
+            Reflect::set(
+                &descriptor,
+                &JsValue::from_str("configurable"),
+                &JsValue::TRUE,
+            )
+        })
+        .and_then(|_| {
+            Reflect::define_property(&error, &JsValue::from_str("problems"), &descriptor)
+        });
+    // Defining a property on a fresh `Error` cannot fail.
+    drop(defined);
     error.into()
 }
