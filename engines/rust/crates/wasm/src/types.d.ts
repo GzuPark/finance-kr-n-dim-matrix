@@ -21,6 +21,29 @@ export type TableCell = { account: string, product?: string, metric: string, };
 
 export type DisplayTable = { cells: Array<MarkedCell>, footnotes: Array<string>, };
 
+export type SliceQuery = { date: string, accounts?: Array<string>, include_pending?: boolean, axis: Axis, id: string, situation?: SelectableSituation, };
+
+export type Slice = { axis: Axis, id: string, 
+/**
+ * The cells of metrics asked per account and product.
+ */
+combination?: SliceTable, 
+/**
+ * The cells of metrics asked per account.
+ */
+account?: SliceTable, 
+/**
+ * One numbering over both tables, the combination one first, each read
+ * row by row.
+ */
+footnotes: Array<string>, };
+
+export type SliceTable = { rowAxis: Axis, columnAxis: Axis, rows: Array<SliceMember>, columns: Array<SliceMember>, cells: Array<Array<MarkedCell>>, };
+
+export type SliceMember = { id: string, name: string, };
+
+export type Axis = "account" | "product" | "metric";
+
 export type Taxonomy = { accounts: Array<Member>, products: Array<Member>, metrics: Array<Metric>, components: Array<Member>, };
 
 export type Member = { id: string, name: string, };

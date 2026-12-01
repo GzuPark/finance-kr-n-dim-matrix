@@ -48,6 +48,11 @@ test('displayTable gives a DisplayTable whose blank cell has no other keys', () 
   assert.match(declarations, /type MarkedCell = \{ kind: "blank", text: "" \} \| \{ kind: Exclude<DisplayKind, "blank">, text: string, pending\?: true, marks\?: Array<number> \};/);
 });
 
+test('slice takes a SliceQuery and gives a Slice', () => {
+  assert.match(declarations, /slice\(query: SliceQuery\): Slice;/);
+  assert.match(declarations, /type SliceQuery = \{ date: string, accounts\?: Array<string>, include_pending\?: boolean, axis: Axis, id: string, situation\?: SelectableSituation, \}/);
+});
+
 test('grid takes a GridQuery and gives a GridResult', () => {
   assert.match(declarations, /grid\(query: GridQuery\): GridResult;/);
   assert.match(declarations, /type GridSlice = \{ axis: "account" \| "product" \| "metric", id: string, \}/);

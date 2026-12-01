@@ -9,14 +9,14 @@ mod types;
 use std::rc::Rc;
 
 use matrix_query::{CellQuery, DatasetText, DiffQuery, GridQuery, GridSlice};
-use matrix_view::{TableCell, TableQuery};
+use matrix_view::{Axis, SliceQuery, TableCell, TableQuery};
 use wasm_bindgen::prelude::*;
 
 use crate::argument::Fields;
 use crate::argument::{Expected, Invalid, strings};
 use crate::types::{
-    CellArgs, DatasetArgs, DiffArgs, DisplayArgs, GridArgs, GridAxis, GridSliceArgs, TableArgs,
-    TableCellArgs,
+    CellArgs, DatasetArgs, DiffArgs, DisplayArgs, GridArgs, GridSliceArgs, SliceQueryArgs,
+    TableArgs, TableCellArgs,
 };
 
 #[wasm_bindgen(typescript_custom_section)]
@@ -144,6 +144,37 @@ impl Matrix {
         js::to_js(&table)
     }
 
+    /// The values of one slice for a table without 3D, DISPLAY.md "정면".
+    /// Throws a `QueryError` for a query the caller can fix and for a slice
+    /// the cube lacks.
+    #[wasm_bindgen(unchecked_return_type = "Slice")]
+    pub fn slice(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "SliceQuery")] query: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        let query = read_slice_query(&query).map_err(|invalid| error::invalid(&invalid))?;
+        let accounts: Option<Vec<&str>> = query
+            .accounts
+            .as_ref()
+            .map(|accounts| accounts.iter().map(String::as_str).collect());
+        let values = matrix_view::slice(
+            &self.inner,
+            &SliceQuery {
+                date: &query.date,
+                accounts: accounts.as_deref(),
+                slice: match query.axis {
+                    Axis::Account => GridSlice::Account(&query.id),
+                    Axis::Product => GridSlice::Product(&query.id),
+                    Axis::Metric => GridSlice::Metric(&query.id),
+                },
+                situation: query.situation,
+                include_pending: query.include_pending.unwrap_or(false),
+            },
+        )
+        .map_err(|error| error::slice_error(&error))?;
+        js::to_js(&values)
+    }
+
     /// The situations a screen can offer, for a picker. A new list on every
     /// read.
     #[wasm_bindgen(getter, unchecked_return_type = "SelectableSituation[]")]
@@ -204,9 +235,9 @@ impl Matrix {
                 date: &query.date,
                 accounts: accounts.as_deref(),
                 slice: query.slice.as_ref().map(|slice| match slice.axis {
-                    GridAxis::Account => GridSlice::Account(&slice.id),
-                    GridAxis::Product => GridSlice::Product(&slice.id),
-                    GridAxis::Metric => GridSlice::Metric(&slice.id),
+                    Axis::Account => GridSlice::Account(&slice.id),
+                    Axis::Product => GridSlice::Product(&slice.id),
+                    Axis::Metric => GridSlice::Metric(&slice.id),
                 }),
                 include_pending: query.include_pending.unwrap_or(false),
                 include_unverified: query.include_unverified.unwrap_or(false),
@@ -288,13 +319,7 @@ fn read_grid(value: &JsValue) -> Result<GridArgs, Vec<Invalid>> {
         }
         read
     });
-    let accounts = fields.optional_value("accounts").and_then(|accounts| {
-        let read = strings(&accounts, "accounts").ok();
-        if read.is_none() {
-            fields.reject("accounts", Expected::Strings);
-        }
-        read
-    });
+    let accounts = read_accounts(&mut fields);
     let read = GridArgs {
         date,
         accounts,
@@ -310,13 +335,27 @@ fn read_slice(value: &JsValue) -> Option<GridSliceArgs> {
     let mut fields = Fields::of(value, "slice").ok()?;
     let axis = fields.string("axis");
     let id = fields.string("id");
-    let axis = match axis.as_str() {
-        "account" => GridAxis::Account,
-        "product" => GridAxis::Product,
-        "metric" => GridAxis::Metric,
-        _ => return None,
-    };
+    let axis = read_axis(&axis)?;
     fields.finish(GridSliceArgs { axis, id }).ok()
+}
+
+fn read_axis(axis: &str) -> Option<Axis> {
+    match axis {
+        "account" => Some(Axis::Account),
+        "product" => Some(Axis::Product),
+        "metric" => Some(Axis::Metric),
+        _ => None,
+    }
+}
+
+/// The accounts to put in, or `None` when `accounts` is absent.
+fn read_accounts(fields: &mut Fields) -> Option<Vec<String>> {
+    let accounts = fields.optional_value("accounts")?;
+    let read = strings(&accounts, "accounts").ok();
+    if read.is_none() {
+        fields.reject("accounts", Expected::Strings);
+    }
+    read
 }
 
 fn read_id(value: &JsValue) -> Result<String, JsValue> {
@@ -388,4 +427,24 @@ fn read_cells(value: &JsValue) -> Option<Vec<TableCellArgs>> {
             fields.finish(read).ok()
         })
         .collect()
+}
+
+fn read_slice_query(value: &JsValue) -> Result<SliceQueryArgs, Vec<Invalid>> {
+    let mut fields = Fields::of(value, "query")?;
+    let date = fields.string("date");
+    let accounts = read_accounts(&mut fields);
+    let include_pending = fields.optional_flag("include_pending");
+    let axis = read_axis(&fields.string("axis"));
+    if axis.is_none() {
+        fields.reject("axis", Expected::Axis);
+    }
+    let read = SliceQueryArgs {
+        date,
+        accounts,
+        include_pending,
+        axis: axis.unwrap_or(Axis::Account),
+        id: fields.string("id"),
+        situation: read_situation(&mut fields),
+    };
+    fields.finish(read)
 }
