@@ -176,6 +176,9 @@ impl Engine {
                 {
                     state.view = CubeView::Full;
                 }
+                Err(SliceError::NotSelectable(_)) if state.selection.is_some() => {
+                    state.selection = None;
+                }
                 committed => return committed,
             }
         }

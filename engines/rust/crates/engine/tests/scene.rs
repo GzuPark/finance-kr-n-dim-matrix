@@ -98,3 +98,19 @@ fn taking_out_the_account_of_the_slice_draws_once() {
 
     assert_eq!(pictures.borrow().len(), 3);
 }
+
+#[test]
+fn taking_out_the_account_of_the_selection_draws_once() {
+    let (mut engine, pictures) = attached().unwrap();
+    engine
+        .select(Some(matrix_view::CellRef {
+            account: "pension".to_owned(),
+            product: Some("bond".to_owned()),
+            metric: "tax".to_owned(),
+        }))
+        .unwrap();
+
+    engine.set_accounts(&["general"]).unwrap();
+
+    assert_eq!(pictures.borrow().len(), 3);
+}
