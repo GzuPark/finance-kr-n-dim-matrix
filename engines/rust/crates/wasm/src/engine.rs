@@ -192,6 +192,13 @@ impl Engine {
         self.with_engine_mut(matrix_engine::Engine::detach)
     }
 
+    /// Puts the camera back where it starts. An engine not attached does
+    /// nothing. The state does not change, so no listener is told.
+    #[wasm_bindgen(js_name = resetCamera)]
+    pub fn reset_camera(&self) -> Result<(), JsValue> {
+        self.with_engine_mut(matrix_engine::Engine::reset_camera)
+    }
+
     /// Drops the engine and its listeners. Every later call is a
     /// `QueryError` whose code is `disposed`; disposing again does nothing.
     pub fn dispose(&self) {
