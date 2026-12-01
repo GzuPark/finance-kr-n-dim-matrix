@@ -946,13 +946,16 @@ engine.dispose();
 | `palette` | 색의 값과 테마 | 계산만 |
 
 - 이 표는 시작점입니다. 모듈을 나누거나 합치는 일은 그 일을 하는 이슈에서 하고 이 표를 함께 고칩니다.
-- 계산만 하는 모듈이 `web-sys`를 쓰지 않는다는 규칙은 지금은 리뷰가 지킵니다. 모듈이 생기면 구조 검사로 옮길지 #125에서 정합니다.
+- 계산만 하는 모듈이 브라우저를 부르지 않는다는 규칙은 아래 "검사"의 구조 검사가 지킵니다(#126). 브라우저를 부르는 모듈은 이 표에서 "부름"인 `gl`, `text`, `scene`과 `lib`뿐이고, 그 밖의 모듈은 모두 계산만 하는 모듈로 셉니다. 새 모듈은 따로 적지 않아도 검사를 받습니다.
 - 검토한 대안: 그리는 대상(블록, 틀과 축, 글자)마다 모듈을 두기. 이슈의 경계와 맞지만, 한 모듈 안에 WebGL2 호출과 계산이 섞여 계산을 화면 없이 테스트하기 어렵습니다. 대상마다의 차이는 `instances`, `camera`, `fit` 같은 계산 모듈의 함수로 나눕니다.
 
 ### 색의 값
 
 - 색의 값은 `src/palette.rs` 한 곳에 둡니다. 화면 모델은 색의 이름(`Tone`)만 가지고(위 "큐브의 화면 모델"), 이름에서 값으로 바꾸는 일은 렌더러만 합니다.
-- DISPLAY.md의 뜻을 따릅니다. 상태마다 색이 하나이고, 색각 차이가 있어도 구분되는 색에서 고릅니다. TypeScript 엔진의 값을 가져오지 않고 이 엔진에서 따로 고릅니다. 값과 고른 근거는 색의 표를 처음 만드는 #126에서 정하고, 테마에 따라 달라지는 값은 #130에서 더합니다.
+- DISPLAY.md의 뜻을 따릅니다. 상태마다 색이 하나이고, 색각 차이가 있어도 구분되는 색에서 고릅니다. TypeScript 엔진의 값을 가져오지 않고 이 엔진에서 따로 고릅니다. 테마에 따라 달라지는 값은 #130에서 더합니다.
+- 값은 #126에서 골랐습니다. 색각 차이를 위해 만든 Okabe-Ito 색 여덟 가운데 어두운 배경에서 보이지 않는 검정을 뺀 일곱에서, 색의 이름 다섯에 줄 다섯을 골랐습니다. 다섯을 고르는 모든 조합(21가지)에서 보통의 색각과 제1, 제2, 제3 색맹(Machado 외 2009, 정도 1.0)으로 바꾼 색끼리의 OKLab 거리를 재어, 가장 가까운 두 색의 거리가 가장 큰 조합을 골랐습니다. 주황, 하늘색, 노랑, 파랑, 주홍이고 가장 가까운 거리는 0.131입니다. 다음으로 좋은 조합(파랑 대신 청록)은 0.110이었습니다. 처음에 고른 조합(하늘색, 청록, 주황, 분홍, 노랑)은 제1 색맹에서 청록과 분홍이 0.096까지 가까워져 아래 테스트에 걸렸습니다.
+- 이름마다의 색: 값 있음은 하늘색, 비과세는 노랑, 과세이연은 주황, 거래 가능은 파랑, 정부안은 주홍입니다. 가장 흔한 값 있음에 차분한 색을, 아직 정해지지 않은 정부안에 눈에 띄는 색을 주었습니다.
+- `tests/palette.rs`가 색의 이름마다 sRGB 범위 안의 값이 있음과, 위 네 가지 색각에서 모든 두 색의 OKLab 거리가 0.1 이상임을 확인합니다. 색의 이름을 빠짐없이 다루는 것은 `palette::color`의 `match`가 지킵니다. 이름이 늘면 컴파일되지 않고, 테스트의 이름 목록도 같은 `match`로 막혀 있어 함께 고쳐야 합니다.
 - 검토한 대안: 화면 모델에 색의 값을 담기. 모델이 테마와 배경을 알아야 하고, 같은 모델을 다른 테마로 그릴 수 없습니다. 위 "큐브의 화면 모델"이 색의 이름만 담기로 한 것과 같은 이유입니다.
 
 ### 테스트와 확인 페이지
@@ -975,12 +978,25 @@ engine.detach();                      // 그리기만 뗌. 엔진은 그대로
 - `matrix-wasm`의 `attach`는 앞의 `Scene`을 먼저 떼고 새 문맥을 얻습니다. 실패해도 앞의 것은 떼어진 채입니다. 한 엔진이 canvas 둘에 그리지 않습니다. `getContext`를 부르는 동안 엔진을 빌려 두지 않습니다.
 - `getContext`가 던지면(예: `transferControlToOffscreen()`한 canvas의 `InvalidStateError`) 그 예외를 그대로 던집니다. GPU가 없는 것이 아니라 부르는 쪽이 고칠 일이기 때문입니다. 앞의 `Scene`은 이미 떼어진 채입니다.
 - canvas는 `getContext` 함수를 가진 객체인지만 봅니다. `instanceof HTMLCanvasElement`를 보지 않으므로 다른 realm의 canvas와 테스트의 가짜 canvas도 받습니다.
-- 떼면 엔진이 `Scene`을 버리고, `Drop`이 그리기에 쓴 자원을 풉니다. 지금 만드는 GPU 자원은 없습니다. 그리기 문맥은 canvas의 것이라 버리지 않습니다. 브라우저는 같은 canvas에 같은 문맥을 돌려주므로 다시 붙여도 문맥이 늘지 않습니다. 확인 페이지와 같은 서버에 띄운 임시 페이지에서 Chrome 158(화면 없음)으로 붙이고 떼기를 500번 되풀이하니, 결과는 모두 `{ ok: true }`였고 문맥은 하나였으며 잃지 않았습니다.
+- 떼면 엔진이 `Scene`을 버리고, `Drop`이 그리기에 쓴 자원을 풉니다. #126부터는 블록의 버퍼, vertex array, program입니다. 그리기 문맥은 canvas의 것이라 버리지 않습니다. 브라우저는 같은 canvas에 같은 문맥을 돌려주므로 다시 붙여도 문맥이 늘지 않습니다. 확인 페이지와 같은 서버에 띄운 임시 페이지에서 Chrome 158(화면 없음)으로 붙이고 떼기를 500번 되풀이하니, 결과는 모두 `{ ok: true }`였고 문맥은 하나였으며 잃지 않았습니다.
 - 그리는 중에 문맥을 잃는 일(`webglcontextlost`)은 지금 알리지 않고, 다시 얻는 일(`webglcontextrestored`)도 받치지 않습니다. 잃은 뒤 다시 붙이면 `webgl_unavailable`입니다. 붙이기는 그 자리에서 결과를 돌려주므로 나중에 잃는 일을 같은 값으로 알릴 수 없고, 알리려면 엔진에 알림의 길이 하나 더 생깁니다. 그리는 자원이 생기는 #126 뒤에 필요해지면 다시 정합니다. TypeScript 엔진도 문맥을 잃는 일을 다루지 않습니다.
-- 계산만 하는 모듈이 `web-sys`를 쓰지 않는다는 규칙은 아직 리뷰가 지킵니다. 지금은 `gl`과 `scene` 두 모듈뿐이고 둘 다 브라우저를 부릅니다. 계산만 하는 첫 모듈이 생기는 #126에서 구조 검사로 옮길지 정합니다.
+- 계산만 하는 모듈이 브라우저를 부르지 않는다는 규칙은 #126에서 구조 검사로 옮겼습니다. 아래 "검사"입니다.
 - 테스트: `crates/engine/tests/scene.rs`가 떼면 그리지 않고 `Scene`이 버려지는 것을, `test/attach.test.mjs`가 `getContext`가 `null`인 가짜 canvas로 `webgl_unavailable`, 붙이지 못한 엔진의 나머지, 잘못된 canvas, `detach`를 확인합니다. 성공하는 길은 브라우저에서만 돌므로 확인 페이지로 봅니다.
 
-확인 페이지는 `engines/rust/check/`입니다. 저장소 루트에서 `pnpm run check:rust`가 패키지를 빌드하고 Vite로 띄웁니다. 페이지는 패키지의 공개 이름(`@gzupark/matrix-engine-rust`, `./data`)으로만 가져오고, `vite.config.mjs`가 그 이름을 `target/package`로 잇습니다. 보는 사람의 지역 날짜로 엔진을 만들어 canvas에 붙이고, 결과와 3D를 쓸 수 없는 이유를 글로 보입니다. 시작하지 못하면(데이터, 엔진, canvas의 오류) 오류의 이름과 문제를 글로 보입니다. 조작 UI는 없습니다. Chrome 158(화면 없음)에서 `attached`가, `--disable-3d-apis`로 3D를 끄면 `3D 를 쓸 수 없음: webgl_unavailable`이 나오는 것을 확인했습니다.
+확인 페이지는 `engines/rust/check/`입니다. 저장소 루트에서 `pnpm run check:rust`가 패키지를 빌드하고 Vite로 띄웁니다. 페이지는 패키지의 공개 이름(`@gzupark/matrix-engine-rust`, `./data`)으로만 가져오고, `vite.config.mjs`가 그 이름을 `target/package`로 잇습니다. 보는 사람의 지역 날짜로 엔진을 만들어 canvas에 붙이고, 결과와 3D를 쓸 수 없는 이유를 글로 보입니다. 시작하지 못하면(데이터, 엔진, canvas의 오류) 오류의 이름과 문제를 글로 보입니다. 조작 UI는 아래 "블록 그리기"의 계좌 체크박스뿐입니다. Chrome 158(화면 없음)에서 `attached`가, `--disable-3d-apis`로 3D를 끄면 `3D 를 쓸 수 없음: webgl_unavailable`이 나오는 것을 확인했습니다.
+
+### 블록 그리기
+
+이슈 [#126](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/126)에서 전체 보기의 블록을 고정된 시점에서 그렸습니다.
+
+- `mesh::rounded_box`가 둥근 모서리 상자의 정점, 법선, 삼각형을 만듭니다. 면마다 격자를 두고 격자의 점을 둥근 면 위로 옮깁니다. 격자의 선을 모서리 쪽으로 모아 모서리의 둘레를 같은 각으로 나눕니다. 붙일 때 한 번 만들어 올립니다. 블록은 칸의 0.8, 모서리 반지름은 칸의 0.1이고 `scene.rs`에 있습니다.
+- `instances::blocks`가 칸마다의 자리와 모양을 받아 그릴 블록(자리, 색의 이름)을 칸의 차례로 줍니다. 비어 있는 칸은 블록이 없습니다. 자리는 `matrix_view::CELL`로 나눈 칸 단위입니다. 화면 모델을 통째로 받지 않고 칸의 자리와 모양을 받는 것은, 테스트에서 화면 모델을 만들려면 `matrix-query`가 필요한데 `matrix-render`는 위 "crate"의 표대로 `query`에 의존하지 않고 개발 의존도 막히기 때문입니다. 모델에서 자리와 모양을 꺼내는 한 줄은 `scene`에 있습니다.
+- `camera::fixed`가 오른쪽 위 앞에서 큐브의 가운데를 보는 시점과 투영을 줍니다. 거리는 큐브의 가운데에서 가장 먼 블록의 칸 끝까지를 넓은 화면과 높은 화면 모두에 담는 거리입니다. 블록에서 구하므로 넣을 계좌가 바뀌면 거리도 바뀔 수 있습니다. 시점 맞춤과 돌리기는 #127, #128이 이 모듈을 바꿉니다.
+- `gl::Instanced`가 mesh를 한 번 올리고, `apply`마다 블록의 자리와 색을 인스턴스 버퍼로 올려 `drawElementsInstanced` 한 번으로 그립니다. 블록이 몇 개여도 그리는 호출은 하나입니다. 빛은 위, 오른쪽, 앞에서 오는 방향광 하나와 주변광이고, 카메라에서 보이는 윗면, 오른쪽 면, 앞면의 밝기가 서로 다릅니다.
+- 넣을 계좌가 바뀌면 엔진이 새 모델로 `apply`를 부르고 렌더러가 새로 그립니다. 렌더러는 계좌 이름, 축의 크기, 칸의 수를 적지 않고 모델에서 읽습니다.
+- 흐린 칸(`dimmed()`)은 아직 다른 블록과 같게 그립니다. 흐리게 그리는 일은 #134입니다. 전체 보기에는 흐린 칸이 없습니다.
+- 확인 페이지에 데이터의 계좌마다 체크박스가 있고, 바꾸면 `setAccounts`를 부릅니다. Chrome 158(화면 없음)에서 실제 데이터의 큐브가 그려지고, 일반 위탁계좌를 빼면 그 줄이 없는 큐브로 다시 그려지는 것을 스크린샷으로 확인했습니다.
+- `test/attach.test.mjs`의 다른 realm의 가짜 문맥은 그리는 메서드를 가집니다. 붙이면 곧 셰이더와 버퍼를 만들고 그리기 때문입니다.
 
 ## 도구
 
@@ -1033,7 +1049,7 @@ wasm은 wasm-pack으로 묶고 wasm-pack이 wasm-opt를 돌립니다. 빌드 대
 | 계약 사례 `cell`, `diff`. 데이터와 질의의 오류 | 네이티브 `cargo test`. `tests/contract/`를 글자로 읽음 | `query` |
 | 계약 사례 `display`, `display_table`. 소수, 단면의 값, 화면 모델 | 네이티브 `cargo test` | `view` |
 | 상태가 바뀌는 순서, 다시 계산하는 범위, 바뀔 때 알림 하나, `Scene`이 받는 입력 | 네이티브 `cargo test`. 기록하는 `Scene` | `engine` |
-| 시점, 꼭짓점, 움직임, 칸 찾기, 글자 맞춤의 계산 | 네이티브 `cargo test`. 순수 함수 | `render` |
+| 색의 값, mesh, 그릴 블록의 목록, 시점, 꼭짓점, 움직임, 칸 찾기, 글자 맞춤의 계산 | 네이티브 `cargo test`. 순수 함수 | `render` |
 | 질의의 모양 검사 | 네이티브 `cargo test` | `wasm` |
 | 엔진이 아는 상태 이름, 법적 상태, 비율의 기준이 스키마와 같음 | 네이티브 `cargo test`. `schemas/rules.schema.json`을 읽음 | `query` |
 | 빌드한 패키지가 JS에서 계약 사례를 모두 통과함. 두 오류, JS에서만 생기는 잘못, 듣는 쪽의 예외와 다시 들어오는 호출, 두 번의 `dispose` | `node --test`. 패키지의 공개 진입점만 씀 | `wasm` |
@@ -1062,6 +1078,7 @@ wasm은 wasm-pack으로 묶고 wasm-pack이 wasm-opt를 돌립니다. 빌드 대
 | 브라우저를 모르는 crate는 `wasm-bindgen`, `web-sys`, `js-sys`에 닿지 않음. 건너서 들어오는 의존과, 일반 의존이 wasm 대상에서만 끌어오는 의존도 셈. 개발 의존과 빌드 의존은 wasm에 들어가지 않으므로 따라가지 않음 | `a_crate_that_must_not_know_the_browser_reaching_a_browser_crate_is_a_violation`, `a_browser_crate_reached_only_through_a_dev_dependency_is_not_a_violation`, `a_browser_crate_reached_only_through_a_build_dependency_is_not_a_violation` |
 | 경로로 가리킨 로컬 패키지는 `engines/rust` 안에 있음. TypeScript 엔진을 가리키는 의존이 여기에 걸림 | `a_local_package_outside_the_rust_workspace_is_a_violation` |
 | crate의 `src/`와 `build.rs`의 문자열에 `data/` 경로가 없음 | `a_string_with_a_data_path_is_a_violation`, `a_data_path_inside_a_macro_is_a_violation`, `engine_sources_have_no_data_paths` |
+| `matrix-render`의 계산만 하는 모듈(`src/`에서 `lib`, `gl`, `scene`, `text`가 아닌 파일)이 `wasm_bindgen`, `web_sys`, `js_sys`와 브라우저를 부르는 모듈(`crate::gl`, `super::scene` 따위)의 경로를 쓰지 않음. `use`와 코드 안의 경로를 모두 봄 | `a_browser_crate_or_browser_module_in_a_source_is_a_reach`, `a_source_of_only_computation_reaches_nothing`, `the_compute_modules_of_the_renderer_do_not_reach_the_browser` |
 
 규칙마다 어긴 예를 가짜 입력으로 만들어 위반이 나오는 것을 확인하고, 실제 workspace(`cargo metadata --all-features`)와 실제 소스에 같은 검사를 돌려 위반이 없는 것을 확인합니다.
 
