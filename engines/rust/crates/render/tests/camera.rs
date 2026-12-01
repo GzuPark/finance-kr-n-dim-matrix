@@ -1,6 +1,11 @@
-use matrix_render::camera::{Bounds, bounds, fit};
+use matrix_render::camera::{Bounds, Camera, bounds};
 use matrix_render::instances::Block;
 use matrix_view::Tone;
+
+/// The view and projection where the camera starts.
+fn fit(aspect: f32, bounds: &Bounds) -> [f32; 16] {
+    Camera::start(aspect, bounds).matrix(aspect, bounds)
+}
 
 const WIDE: f32 = 2.0;
 const SQUARE: f32 = 1.0;

@@ -9,7 +9,7 @@ use web_sys::{
     ResizeObserverOptions, Window,
 };
 
-use crate::camera::Bounds;
+use crate::camera::{Bounds, Camera};
 use crate::gl::{self, Frame, Instanced};
 use crate::light::LIGHT;
 use crate::{camera, canvas, instances, mesh, palette};
@@ -171,7 +171,8 @@ impl Drawing {
 
     fn draw(&self) {
         self.blocks.draw(&Frame {
-            view_projection: camera::fit(self.blocks.aspect(), &self.bounds),
+            view_projection: Camera::start(self.blocks.aspect(), &self.bounds)
+                .matrix(self.blocks.aspect(), &self.bounds),
             light: LIGHT,
             instances: &self.instances,
         });
