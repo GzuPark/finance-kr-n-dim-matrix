@@ -22,7 +22,7 @@
 | 데이터 | 같은 패키지의 `./data`. 릴리스할 때 `data/`의 파일을 그대로 담음 |
 | 데이터와 엔진의 짝 | 같은 패키지에 담겨 고정됨. 다른 데이터를 넘기면 엔진이 `schema_version`을 검사함 |
 | 릴리스를 일으키는 것 | 저장소 주인이 `rust-v*` 태그를 push |
-| `--weak-refs` | 따로 켜지 않음. 지금의 wasm-bindgen은 켜지 않아도 같은 코드를 만듦 |
+| `--weak-refs` | 따로 켜지 않음. 지금의 wasm-bindgen은 켜지 않아도 같은 코드를 만듦. 가비지 수집에 기대지 않고 `dispose()`를 부름 |
 | 크기 | 상한은 두지 않고 크기를 기록함. 배포 빌드는 `opt-level = "z"`, LTO, `codegen-units = 1`, wasm-opt |
 
 ## 패키지에 담기는 것
@@ -141,7 +141,7 @@ wasm-pack으로 빌드합니다.
 
 ### `--weak-refs`
 
-따로 켜지 않습니다. wasm-bindgen 0.2.130은 `--weak-refs`를 켜지 않아도 내보낸 클래스마다 `FinalizationRegistry`를 씁니다. 켠 빌드와 켜지 않은 빌드의 JS glue가 같았습니다. 그래서 `dispose()`를 부르지 않은 객체도 JS의 가비지 수집이 풉니다. 쓰는 쪽에 알리는 길은 여전히 `dispose()` 하나입니다([RUST_ENGINE.md](RUST_ENGINE.md) "만들고 없애기").
+따로 켜지 않습니다. wasm-bindgen 0.2.130은 `--weak-refs`를 켜지 않아도 내보낸 클래스마다 `FinalizationRegistry`를 씁니다. 켠 빌드와 켜지 않은 빌드의 JS glue가 같았습니다. 닿을 수 없게 된 객체를 가비지 수집이 풀 수도 있지만 보장되지 않습니다. 명세가 콜백을 부른다고 보장하지 않고, 듣는 쪽이 엔진을 붙잡으면 닿을 수 있는 채로 남습니다. 쓰는 쪽은 다 쓴 엔진에 늘 `dispose()`를 부릅니다([RUST_ENGINE.md](RUST_ENGINE.md) "만들고 없애기"). README에도 이렇게 적습니다.
 
 ## 이름과 버전
 

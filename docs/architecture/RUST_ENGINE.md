@@ -298,7 +298,7 @@ engine.dispose();
 - `Engine`은 `Matrix`를 `Rc`로 함께 가집니다. JS에서 `Matrix`를 먼저 없애도 엔진은 그대로 씁니다.
 - `dispose()`는 여러 번 불러도 같습니다. 엔진과 붙은 `Scene`, 듣는 쪽, 계산해 둔 값을 버리고, 그 뒤의 호출은 `QueryError`(`disposed`)입니다. `Scene`의 `Drop`이 GPU 자원과 canvas의 이벤트 처리를 풉니다.
 - canvas의 이벤트 처리와 `Scene`이 엔진을 부르는 길은 `Weak`로 엔진을 가리킵니다. 서로를 붙잡아 풀리지 않는 고리를 만들지 않습니다.
-- wasm-bindgen이 만드는 `free()`와 `[Symbol.dispose]()`는 그대로 남습니다. 쓰는 쪽에 알리는 길은 `dispose()` 하나입니다. `dispose()`를 부르지 않은 객체는 JS의 가비지 수집이 풉니다. wasm-bindgen 0.2.130은 `--weak-refs` 없이도 `FinalizationRegistry`를 씁니다([RUST_PACKAGE.md](RUST_PACKAGE.md)).
+- wasm-bindgen이 만드는 `free()`와 `[Symbol.dispose]()`는 그대로 남습니다. 쓰는 쪽에 알리는 길은 `dispose()` 하나입니다. wasm-bindgen 0.2.130은 `--weak-refs` 없이도 `FinalizationRegistry`를 씁니다([RUST_PACKAGE.md](RUST_PACKAGE.md)). 그래서 닿을 수 없게 된 객체를 JS의 가비지 수집이 풀 수도 있지만, 기대지 않습니다. JS 명세는 `FinalizationRegistry`의 콜백이 불린다고 보장하지 않습니다. 듣는 쪽이 엔진을 붙잡고 있으면 엔진은 닿을 수 있는 채로 남아 풀리지 않습니다. 그래서 쓰는 쪽은 듣는 쪽을 등록했거나 canvas를 붙였는지와 상관없이 다 쓴 엔진에 `dispose()`를 불러야 합니다.
 
 ### 조회만 쓰는 빌드
 
