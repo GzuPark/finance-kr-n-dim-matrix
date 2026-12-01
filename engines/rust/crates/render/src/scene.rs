@@ -229,11 +229,13 @@ impl Drop for Controls {
 
 impl Drawing {
     /// A pointer comes down: the primary button of a mouse, a pen, or a
-    /// finger. The canvas keeps its moves even off the canvas.
+    /// finger. The canvas keeps its moves even off the canvas, and the page
+    /// does not start a selection or move the focus.
     fn pressed(&mut self, event: &PointerEvent) {
         if event.button() != 0 {
             return;
         }
+        event.prevent_default();
         let _ = self.canvas.set_pointer_capture(event.pointer_id());
         self.gesture.pressed(event.pointer_id(), client(event));
     }
