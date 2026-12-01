@@ -50,3 +50,23 @@ test('a value that is not a canvas is an invalid argument', () => {
     });
   }
 });
+
+test('detaching an engine never attached, or detaching twice, does nothing', () => {
+  const engine = new Engine(new Matrix(data), { date });
+
+  engine.detach();
+  engine.attach(withoutWebGl2());
+  engine.detach();
+  engine.detach();
+
+  assert.ok(engine.state.accounts.length > 0);
+});
+
+test('attach and detach on a disposed engine say so', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  engine.dispose();
+
+  for (const run of [() => engine.attach(withoutWebGl2()), () => engine.detach()]) {
+    assert.deepEqual(thrown(run), { name: 'QueryError', problems: [{ code: 'disposed' }] });
+  }
+});
