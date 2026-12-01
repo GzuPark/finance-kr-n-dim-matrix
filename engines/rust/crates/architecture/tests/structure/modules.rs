@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use proc_macro2::{TokenStream, TokenTree};
 use syn::visit::Visit;
 
 /// The crates that call the browser, by the name code uses them with.
@@ -17,25 +18,37 @@ pub fn render_violations(root: &Path) -> Result<Vec<String>, String> {
     let src = root.join("crates/render/src");
     let mut files = Vec::new();
     rust_files(&src, &mut files)?;
-    let mut violations = Vec::new();
-    for path in files {
-        let module = path
-            .strip_prefix(&src)
+    let module_of = |path: &Path| {
+        path.strip_prefix(&src)
             .ok()
             .and_then(|relative| relative.components().next())
             .and_then(|first| Path::new(first.as_os_str()).file_stem())
             .and_then(|stem| stem.to_str())
-            .unwrap_or_default();
-        if BROWSER_MODULES.contains(&module) {
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let mut compute: Vec<String> = files
+        .iter()
+        .map(|path| module_of(path))
+        .filter(|module| !BROWSER_MODULES.contains(&module.as_str()))
+        .collect();
+    compute.sort();
+    compute.dedup();
+    let compute: Vec<&str> = compute.iter().map(String::as_str).collect();
+    let mut violations = Vec::new();
+    for path in &files {
+        if !compute.contains(&module_of(path).as_str()) {
             continue;
         }
         let name = path
             .strip_prefix(root)
-            .unwrap_or(&path)
+            .unwrap_or(path)
             .display()
             .to_string();
-        let source = std::fs::read_to_string(&path).map_err(|error| format!("{name}: {error}"))?;
-        for reach in browser_reaches(&source).map_err(|error| format!("{name}: {error}"))? {
+        let source = std::fs::read_to_string(path).map_err(|error| format!("{name}: {error}"))?;
+        for reach in
+            browser_reaches(&source, &compute).map_err(|error| format!("{name}: {error}"))?
+        {
             violations.push(format!("{name}: {reach}"));
         }
     }
@@ -56,27 +69,37 @@ fn rust_files(dir: &Path, files: &mut Vec<PathBuf>) -> Result<(), String> {
     Ok(())
 }
 
-/// The paths in `source` that name a browser crate, or a browser module of
-/// the same crate, in the order they appear.
-pub fn browser_reaches(source: &str) -> Result<Vec<String>, String> {
+/// The paths in `source` that reach the browser, in the order they appear:
+/// a browser crate, a `crate::` path to anything but one of the `compute`
+/// modules (so also what `lib.rs` re-exports from a browser module), and a
+/// `super::` path to a browser module. Paths inside macros and `extern
+/// crate` count.
+pub fn browser_reaches(source: &str, compute: &[&str]) -> Result<Vec<String>, String> {
     let file = syn::parse_file(source).map_err(|error| error.to_string())?;
-    let mut reaches = Reaches::default();
+    let mut reaches = Reaches {
+        compute,
+        found: Vec::new(),
+    };
     reaches.visit_file(&file);
-    Ok(reaches.0)
+    Ok(reaches.found)
 }
 
-#[derive(Default)]
-struct Reaches(Vec<String>);
+struct Reaches<'a> {
+    compute: &'a [&'a str],
+    found: Vec<String>,
+}
 
-impl Reaches {
+impl Reaches<'_> {
     fn check(&mut self, segments: &[String]) {
         match segments {
-            [first, ..] if BROWSER_CRATES.contains(&first.as_str()) => self.0.push(first.clone()),
-            [root, module, ..]
-                if matches!(root.as_str(), "crate" | "super")
-                    && BROWSER_MODULES.contains(&module.as_str()) =>
-            {
-                self.0.push(format!("{root}::{module}"));
+            [first, ..] if BROWSER_CRATES.contains(&first.as_str()) => {
+                self.found.push(first.clone());
+            }
+            [root, item, ..] if root == "crate" && !self.compute.contains(&item.as_str()) => {
+                self.found.push(format!("{root}::{item}"));
+            }
+            [root, module, ..] if root == "super" && BROWSER_MODULES.contains(&module.as_str()) => {
+                self.found.push(format!("{root}::{module}"));
             }
             _ => {}
         }
@@ -105,11 +128,55 @@ impl Reaches {
         segments.push(ident.to_string());
         self.check(&segments);
     }
+
+    /// Checks each path written in `tokens`, as idents joined by `::`.
+    fn tokens(&mut self, tokens: TokenStream) {
+        let mut path: Vec<String> = Vec::new();
+        let mut colons = 0;
+        for tree in tokens {
+            match tree {
+                TokenTree::Ident(ident) => {
+                    if colons != 2 {
+                        self.end(&mut path);
+                    }
+                    path.push(ident.to_string());
+                    colons = 0;
+                }
+                TokenTree::Punct(punct) if punct.as_char() == ':' => colons += 1,
+                TokenTree::Group(group) => {
+                    self.end(&mut path);
+                    colons = 0;
+                    self.tokens(group.stream());
+                }
+                TokenTree::Punct(_) | TokenTree::Literal(_) => {
+                    self.end(&mut path);
+                    colons = 0;
+                }
+            }
+        }
+        self.end(&mut path);
+    }
+
+    fn end(&mut self, path: &mut Vec<String>) {
+        if !path.is_empty() {
+            self.check(path);
+            path.clear();
+        }
+    }
 }
 
-impl Visit<'_> for Reaches {
+impl Visit<'_> for Reaches<'_> {
     fn visit_item_use(&mut self, item: &syn::ItemUse) {
         self.use_tree(&item.tree, &mut Vec::new());
+    }
+
+    fn visit_item_extern_crate(&mut self, item: &syn::ItemExternCrate) {
+        self.check(&[item.ident.to_string()]);
+    }
+
+    fn visit_macro(&mut self, mac: &syn::Macro) {
+        self.visit_path(&mac.path);
+        self.tokens(mac.tokens.clone());
     }
 
     fn visit_path(&mut self, path: &syn::Path) {
