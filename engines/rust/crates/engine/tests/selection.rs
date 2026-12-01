@@ -139,6 +139,58 @@ fn a_dimmed_cell_is_an_error_and_changes_nothing() {
 }
 
 #[test]
+fn taking_out_the_account_of_the_selection_clears_it_in_the_same_change() {
+    let mut engine = engine().unwrap();
+    engine.select(Some(cell("pension", "bond", "tax"))).unwrap();
+
+    let outcome = engine.set_accounts(&["general"]).unwrap();
+
+    assert_eq!(outcome, Outcome::Changed);
+    assert_eq!(engine.state().accounts(), ["general"]);
+    assert_eq!(engine.state().selection(), None);
+}
+
+#[test]
+fn other_accounts_keep_a_selection_still_in_the_cube() {
+    let mut engine = engine().unwrap();
+    let pick = cell("general", "stock", "tax");
+    engine.select(Some(pick.clone())).unwrap();
+
+    engine.set_accounts(&["general", "isa"]).unwrap();
+
+    assert_eq!(engine.state().selection(), Some(&pick));
+    assert_eq!(marked(&engine), [pick]);
+}
+
+#[test]
+fn a_view_that_dims_the_selection_clears_it_in_the_same_change() {
+    let mut engine = engine().unwrap();
+    engine.select(Some(cell("pension", "bond", "tax"))).unwrap();
+    let view = CubeView::Front(SliceRef::Account("general".to_owned()));
+
+    let outcome = engine.set_view(view.clone()).unwrap();
+
+    assert_eq!(outcome, Outcome::Changed);
+    assert_eq!(*engine.state().view(), view);
+    assert_eq!(engine.state().selection(), None);
+}
+
+#[test]
+fn a_view_that_keeps_the_selection_keeps_it() {
+    let mut engine = engine().unwrap();
+    let pick = cell("general", "stock", "tax");
+    engine.select(Some(pick.clone())).unwrap();
+
+    engine
+        .set_view(CubeView::Slice(SliceRef::Product("stock".to_owned())))
+        .unwrap();
+    engine.back().unwrap();
+
+    assert_eq!(engine.state().selection(), Some(&pick));
+    assert_eq!(marked(&engine), [pick]);
+}
+
+#[test]
 fn a_view_the_cube_lacks_keeps_the_selection_and_changes_nothing() {
     let mut engine = engine().unwrap();
     engine
