@@ -1,11 +1,11 @@
 use std::collections::HashMap;
 
-use matrix_query::{CellResult, GridQuery, GridSlice, Matrix, RuledMetricsQuery};
+use matrix_query::{CellResult, GridQuery, Matrix, RuledMetricsQuery};
 
 use crate::cell_value::{CellValue, Kind, value_of};
 use crate::item::ShownState;
-use crate::slice::{Axis, Shape, SliceError, SliceQuery, name_of, slice as slice_values};
-use crate::table::MarkedCell;
+use crate::slice::{Axis, Shape, SliceError, name_of};
+use crate::table::{MarkedCell, number};
 
 /// The grid the cube shows: the date, the accounts put in, what part of the
 /// cube is looked at, and whether pending rules count.
@@ -388,7 +388,7 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
         let answer = answers.get(&(account, product, metric));
         debug_assert!(answer.is_some(), "the grid answers every cell of the cube");
         let value = answer.map_or(CellValue::Blank, |answer| value_of(matrix, answer, None));
-        CubeCell {
+        let cell = CubeCell {
             account: account.to_owned(),
             product: product.map(str::to_owned),
             metric: metric.to_owned(),
@@ -396,9 +396,12 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
             look: Look::of(&value),
             dimmed: false,
             label: None,
-        }
+        };
+        (cell, value)
     };
+    // Each cell's value, in the order of `cells`, for the labels of a front.
     let mut cells = Vec::with_capacity(accounts.len() * products.len() * metrics.len());
+    let mut values = Vec::with_capacity(cells.capacity());
     for (account_index, account) in accounts.iter().enumerate() {
         for (product_index, product) in products.iter().enumerate() {
             for (metric_index, metric) in metrics.iter().enumerate() {
@@ -407,7 +410,9 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
                     -offset(product_index, products.len()),
                     offset(metric_index, metrics.len()),
                 ];
-                cells.push(cell(account, Some(product), metric, at));
+                let (cell, value) = cell(account, Some(product), metric, at);
+                cells.push(cell);
+                values.push(value);
             }
         }
     }
@@ -427,7 +432,9 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
                         -(outermost(products.len()) + PLATE_DROP),
                         offset(metric_index, plate.len()),
                     ];
-                    cells.push(cell(account, None, metric, at));
+                    let (cell, value) = cell(account, None, metric, at);
+                    cells.push(cell);
+                    values.push(value);
                 }
             }
         }
@@ -443,10 +450,15 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
     let mut focus = None;
     let mut headers = Vec::new();
     if let CubeView::Front(slice) = query.view {
-        cells.retain(|cell| !cell.dimmed);
+        let (kept, kept_values): (Vec<CubeCell>, Vec<CellValue>) = cells
+            .into_iter()
+            .zip(values)
+            .filter(|(cell, _)| !cell.dimmed)
+            .unzip();
+        cells = kept;
         focus = Focus::on(slice.axis(), &cells);
-        label(matrix, query, slice, &mut cells)?;
         if let Some(focus) = &focus {
+            label(&mut cells, kept_values, focus);
             headers = headers_on(matrix, slice.axis(), &cells, focus);
         }
     }
@@ -459,47 +471,32 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
     })
 }
 
-/// Labels the cells of a front view with the values `slice` gives for the
-/// same slice, so the cube and the 2D table cannot differ in a text or a
-/// footnote number.
-fn label(
-    matrix: &Matrix,
-    query: &CubeQuery<'_>,
-    slice: &SliceRef,
-    cells: &mut [CubeCell],
-) -> Result<(), SliceError> {
-    let id = slice.id();
-    let values = slice_values(
-        matrix,
-        &SliceQuery {
-            date: query.date,
-            accounts: query.accounts,
-            slice: match slice {
-                SliceRef::Account(_) => GridSlice::Account(id),
-                SliceRef::Product(_) => GridSlice::Product(id),
-                SliceRef::Metric(_) => GridSlice::Metric(id),
-            },
-            situation: None,
-            include_pending: query.include_pending,
-        },
-    )?;
-    let shown: HashMap<(&str, Option<&str>, &str), &MarkedCell> = values
-        .coordinated()
-        .into_iter()
-        .map(|(at, marked)| ((at.account, at.product, at.metric), marked))
-        .collect();
-    for cell in cells {
-        let marked = shown.get(&(
-            cell.account.as_str(),
-            cell.product.as_deref(),
-            cell.metric.as_str(),
-        ));
-        debug_assert!(marked.is_some(), "the slice has every cell of its front");
-        cell.label = marked
-            .filter(|marked| !marked.value().text().is_empty())
-            .map(|marked| (*marked).clone());
+/// Numbers the footnotes of a front view's cells as one table, in the order
+/// DISPLAY.md reads the face: the cube's cells row by row from the top of the
+/// screen and left to right, then the row of metrics asked per account. It is
+/// the order `slice` reads its tables in, so the text and the numbers are the
+/// 2D table's. `values` are the cells' values, in the order of `cells`.
+fn label(cells: &mut [CubeCell], values: Vec<CellValue>, focus: &Focus) {
+    let right = cross(focus.up, focus.toward);
+    let mut read: Vec<(usize, CellValue)> = values.into_iter().enumerate().collect();
+    read.sort_by_key(|(index, _)| {
+        cells.get(*index).map(|cell| {
+            (
+                cell.product.is_none(),
+                dot(cell.at, focus.up).saturating_neg(),
+                dot(cell.at, right),
+            )
+        })
+    });
+    let (order, values): (Vec<usize>, Vec<CellValue>) = read.into_iter().unzip();
+    let table = number(values);
+    for (index, marked) in order.into_iter().zip(table.cells()) {
+        if let Some(cell) = cells.get_mut(index)
+            && !marked.value().text().is_empty()
+        {
+            cell.label = Some(marked.clone());
+        }
     }
-    Ok(())
 }
 
 /// DISPLAY.md "단면 분리": the members that run down the viewer's left and
