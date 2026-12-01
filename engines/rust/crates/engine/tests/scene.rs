@@ -17,7 +17,14 @@ impl Scene for Recorder {
     fn apply(&mut self, input: SceneInput<'_>) {
         self.0.borrow_mut().push(input.model.accounts().to_vec());
     }
+
+    fn reset_camera(&mut self) {
+        self.0.borrow_mut().push(vec![RESET.to_owned()]);
+    }
 }
+
+/// What the recorder writes down when the camera is reset.
+const RESET: &str = "reset camera";
 
 /// An engine with a recording scene attached, and what the scene got.
 fn attached() -> Result<(Engine, Pictures), String> {
@@ -140,6 +147,8 @@ struct Dropped(Rc<RefCell<bool>>);
 
 impl Scene for Dropped {
     fn apply(&mut self, _: SceneInput<'_>) {}
+
+    fn reset_camera(&mut self) {}
 }
 
 impl Drop for Dropped {
@@ -168,4 +177,26 @@ fn attaching_again_drops_the_scene_before() {
     engine.attach(Box::new(Dropped(Rc::new(RefCell::new(false)))));
 
     assert!(*dropped.borrow());
+}
+
+#[test]
+fn resetting_the_camera_tells_the_scene_and_draws_nothing_new() {
+    let (mut engine, pictures) = attached().unwrap();
+
+    engine.reset_camera();
+
+    assert_eq!(
+        *pictures.borrow(),
+        [vec!["general", "pension"], vec![RESET]]
+    );
+}
+
+#[test]
+fn resetting_the_camera_of_an_engine_not_attached_does_nothing() {
+    let mut engine = Engine::new(matrix().unwrap(), DATE).unwrap();
+    let before = engine.state().clone();
+
+    engine.reset_camera();
+
+    assert_eq!(*engine.state(), before);
 }
