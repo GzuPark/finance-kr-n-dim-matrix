@@ -152,7 +152,7 @@ wasm-pack으로 빌드합니다.
 
 ## 이름과 버전
 
-- 이름은 `@gzupark/matrix-engine-rust`입니다. [REPOSITORY.md](REPOSITORY.md)의 `matrix-engine-typescript`와 짝을 맞췄습니다.
+- 이름은 `@gzupark/matrix-engine-rust`입니다. scope 뒤의 이름은 [REPOSITORY.md](REPOSITORY.md)가 정한 TypeScript 엔진의 패키지 이름처럼 `matrix-engine-` 다음에 언어를 적었습니다. TypeScript 엔진의 이름 `matrix-engine-typescript`에는 scope가 없습니다. 그 이름은 배포하지 않는 workspace 패키지의 이름이고, TypeScript 엔진을 배포할 때의 이름은 이 문서의 범위 밖입니다.
 - scope는 저장소 주인의 이름을 소문자로 쓴 것입니다. GitHub Packages는 scope가 주인의 이름이어야 합니다. 나중에 배포 위치를 그쪽으로 옮겨도 이름을 바꾸지 않아도 됩니다.
 - 버전은 SemVer이고 `0.1.0`에서 시작합니다. `1.0.0` 전에는 부 버전이 바뀌면 API가 바뀔 수 있습니다.
 - 태그는 `rust-v<버전>`입니다. 저장소에 TypeScript 엔진도 있으므로 태그에 엔진을 적습니다. 릴리스 워크플로가 태그의 버전과 `package.json`의 버전이 같은지 확인합니다.
