@@ -1,5 +1,7 @@
 use matrix_view::Tone;
 
+use crate::appearance::Theme;
+
 /// The sRGB colour of a tone, each channel in `0.0..=1.0`. Five of the
 /// Okabe-Ito colours, the five that stay furthest apart under protanopia,
 /// deuteranopia and tritanopia.
@@ -12,5 +14,26 @@ pub fn color(tone: Tone) -> [f32; 3] {
         Tone::Allowed => [0x00, 0x72, 0xB2],
         Tone::Pending => [0xD5, 0x5E, 0x00],
     };
-    [r, g, b].map(|channel: u8| f32::from(channel) / 255.0)
+    srgb([r, g, b])
+}
+
+/// The colour a filled background paints in `theme`.
+pub fn backdrop(theme: Theme) -> [f32; 3] {
+    srgb(match theme {
+        Theme::Dark => [0x16, 0x1B, 0x22],
+        Theme::Light => [0xF6, 0xF8, 0xFA],
+    })
+}
+
+/// The colour of the text and the lines in `theme`, which reads on its
+/// backdrop and on a page of the same lightness.
+pub fn ink(theme: Theme) -> [f32; 3] {
+    srgb(match theme {
+        Theme::Dark => [0xE6, 0xED, 0xF3],
+        Theme::Light => [0x1F, 0x23, 0x28],
+    })
+}
+
+fn srgb(channels: [u8; 3]) -> [f32; 3] {
+    channels.map(|channel| f32::from(channel) / 255.0)
 }

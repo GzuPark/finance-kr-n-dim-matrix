@@ -10,6 +10,7 @@ workspace = true
 [dependencies]
 matrix-engine = { path = "../engine" }
 matrix-view = { path = "../view" }
+ts-rs = { version = "12.0.1", optional = true, features = ["no-serde-warnings"] }
 js-sys = "0.3.107"
 wasm-bindgen = "0.2.130"
 web-sys = { version = "0.3.107", features = [
@@ -34,3 +35,7 @@ web-sys = { version = "0.3.107", features = [
     "WheelEvent",
     "Window",
 ] }
+
+[features]
+# TypeScript declarations of the appearance, for matrix-wasm. RUST_ENGINE.md "TypeScript 타입".
+ts = ["dep:ts-rs"]
