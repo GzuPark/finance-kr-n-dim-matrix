@@ -114,12 +114,13 @@ impl Matrix {
     }
 
     /// Whether the rule with this ID is a proposal or a passed bill, as
-    /// `cell` decides it. `None` for an unknown ID.
-    pub fn pending(&self, id: &str) -> Option<bool> {
+    /// `cell` decides it. An ID no file has is a `QueryError`, as in `rule`.
+    pub fn pending(&self, id: &str) -> Result<bool, QueryError> {
         self.rule_index
             .get(id)
             .and_then(|index| self.rules.get(*index))
             .map(|rule| rule.pending)
+            .ok_or_else(|| unknown(IdKind::Rule, id))
     }
 
     /// The source with this ID, as recorded in the sources file. An ID the
