@@ -9,6 +9,7 @@ use web_sys::{
     ResizeObserverBoxOptions, ResizeObserverEntry, ResizeObserverOptions, WheelEvent, Window,
 };
 
+use crate::appearance::Appearance;
 use crate::camera::{Bounds, Camera};
 use crate::gesture::{Change, Gesture, WheelUnit};
 use crate::gl::{self, Frame, Instanced};
@@ -69,6 +70,8 @@ struct SizeWatch {
 /// picture applied, kept to draw again when the canvas's size changes.
 struct Drawing {
     canvas: HtmlCanvasElement,
+    /// What every frame is cleared to: the look's background.
+    clear: [f32; 4],
     blocks: Instanced,
     /// Per block, its centre then its colour.
     instances: Vec<f32>,
@@ -103,7 +106,10 @@ struct Drawing {
 /// canvas's `getContext` threw. Without a way to watch the canvas's size, a
 /// browser without `ResizeObserver` or Node, it draws at the canvas's
 /// attributes.
-pub fn attach(canvas: &HtmlCanvasElement) -> Result<Result<WebGlScene, Unavailable>, JsValue> {
+pub fn attach(
+    canvas: &HtmlCanvasElement,
+    appearance: Appearance,
+) -> Result<Result<WebGlScene, Unavailable>, JsValue> {
     let mesh = mesh::rounded_box(BLOCK, ROUNDING, ROUNDING_STEPS);
     let Some(blocks) = gl::context(canvas)?.and_then(|gl| Instanced::new(gl, &mesh)) else {
         return Ok(Err(Unavailable::WebGl2));
@@ -111,6 +117,7 @@ pub fn attach(canvas: &HtmlCanvasElement) -> Result<Result<WebGlScene, Unavailab
     let bounds = camera::bounds(None, &[]);
     let drawing = Rc::new(RefCell::new(Drawing {
         canvas: canvas.clone(),
+        clear: palette::clear(appearance),
         camera: Camera::start(blocks.aspect(), &bounds),
         blocks,
         instances: Vec::new(),
@@ -419,6 +426,7 @@ impl Drawing {
 
     fn draw(&self) {
         self.blocks.draw(&Frame {
+            clear: self.clear,
             view_projection: self.camera.matrix(self.blocks.aspect(), &self.bounds),
             light: LIGHT,
             instances: &self.instances,

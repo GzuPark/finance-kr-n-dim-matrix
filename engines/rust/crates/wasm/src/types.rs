@@ -138,6 +138,17 @@ pub(crate) struct EngineArgs {
     pub(crate) date: String,
 }
 
+/// How `engine.attach` draws, every key optional.
+#[cfg(feature = "cube")]
+#[derive(TS)]
+#[ts(rename = "Appearance")]
+pub(crate) struct AppearanceArgs {
+    #[ts(optional)]
+    pub(crate) theme: Option<matrix_render::appearance::Theme>,
+    #[ts(optional)]
+    pub(crate) background: Option<matrix_render::appearance::Background>,
+}
+
 /// What `engine.slice` takes.
 #[cfg(feature = "cube")]
 #[derive(TS)]
@@ -240,6 +251,9 @@ export interface QueryError extends Error {
             super::EngineArgs::decl(&config),
             super::SliceArgs::decl(&config),
             crate::engine::AttachReason::decl(&config),
+            super::AppearanceArgs::decl(&config),
+            matrix_render::appearance::Theme::decl(&config),
+            matrix_render::appearance::Background::decl(&config),
             matrix_engine::EngineState::decl(&config),
             matrix_view::CubeView::decl(&config),
             matrix_view::SliceRef::decl(&config),

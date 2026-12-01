@@ -1,6 +1,6 @@
 use matrix_view::Tone;
 
-use crate::appearance::Theme;
+use crate::appearance::{Appearance, Background, Theme};
 
 /// The sRGB colour of a tone, each channel in `0.0..=1.0`. Five of the
 /// Okabe-Ito colours, the five that stay furthest apart under protanopia,
@@ -32,6 +32,19 @@ pub fn ink(theme: Theme) -> [f32; 3] {
         Theme::Dark => [0xE6, 0xED, 0xF3],
         Theme::Light => [0x1F, 0x23, 0x28],
     })
+}
+
+/// The colour the canvas is cleared to before the blocks, with its alpha:
+/// see-through for a transparent background, the theme's backdrop for a
+/// filled one.
+pub fn clear(appearance: Appearance) -> [f32; 4] {
+    match appearance.background {
+        Background::Transparent => [0.0; 4],
+        Background::Filled => {
+            let [r, g, b] = backdrop(appearance.theme);
+            [r, g, b, 1.0]
+        }
+    }
 }
 
 fn srgb(channels: [u8; 3]) -> [f32; 3] {
