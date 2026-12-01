@@ -19,6 +19,7 @@ fn has_no_known_entry(
     let chosen = |entry: &&matrix_query::Entry| {
         let own = matrix
             .rule(entry.rule_id())
+            .ok()
             .and_then(|rule| rule.get("situation"))
             .and_then(Value::as_str);
         own.is_none_or(|own| situation.is_some_and(|chosen| chosen.id() == own))
