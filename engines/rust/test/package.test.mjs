@@ -72,3 +72,7 @@ test('a bundler build of the installed package emits the wasm and points the glu
   const scripts = await Promise.all(assets.filter((name) => name.endsWith('.js')).map((name) => readFile(join(project, 'dist', 'assets', name), 'utf8')));
   assert.ok(scripts.some((script) => script.includes(wasm[0])), 'the glue names the emitted wasm');
 });
+
+test('the declarations of the installed package type check', () => {
+  assert.doesNotThrow(() => run(bin('tsc'), ['-p', 'tsconfig.json'], project));
+});
