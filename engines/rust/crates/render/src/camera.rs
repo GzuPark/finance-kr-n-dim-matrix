@@ -74,39 +74,102 @@ pub fn bounds(frame: Option<Bounds>, blocks: &[Block]) -> Bounds {
     }
 }
 
-/// The view and projection of a camera that looks at the middle of
-/// `bounds` from a fixed direction, as close as it can while every corner
-/// of `bounds` is on a canvas of `aspect` (width over height).
-/// Column-major, as WebGL takes it. A canvas with no width or height shows
-/// nothing; its aspect is taken as 1 so the matrix stays finite.
-pub fn fit(aspect: f32, bounds: &Bounds) -> [f32; 16] {
-    let aspect = if aspect.is_finite() && aspect > 0.0 {
+/// Where the camera is: it looks at `target` from `distance` away, along
+/// the direction `polar` radians down from straight above and `azimuth`
+/// radians around the vertical, from `+z` towards `+x`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Pose {
+    pub target: [f32; 3],
+    pub polar: f32,
+    pub azimuth: f32,
+    pub distance: f32,
+}
+
+/// The camera and whether the viewer has moved it since it was last fitted
+/// to the cube.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Camera {
+    pub pose: Pose,
+    pub moved: bool,
+}
+
+impl Camera {
+    /// The camera where it starts: looking at the middle of `bounds` from
+    /// right of, above and in front of it, as close as it can while every
+    /// corner of `bounds` is on a canvas of `aspect` (width over height).
+    pub fn start(aspect: f32, bounds: &Bounds) -> Camera {
+        let [x, y, z] = normalize(FROM);
+        let (polar, azimuth) = (y.acos(), x.atan2(z));
+        Camera {
+            pose: Pose {
+                target: bounds.middle(),
+                polar,
+                azimuth,
+                distance: fitted(aspect, bounds, polar, azimuth),
+            },
+            moved: false,
+        }
+    }
+
+    /// The view and projection, column-major as WebGL takes it, on a
+    /// canvas of `aspect`, with depth enough for `bounds`.
+    pub fn matrix(&self, aspect: f32, bounds: &Bounds) -> [f32; 16] {
+        let aspect = usable(aspect);
+        let Pose {
+            target, distance, ..
+        } = self.pose;
+        let back = back(self.pose.polar, self.pose.azimuth);
+        let radius = bounds
+            .corners()
+            .map(|corner| length(sub(corner, target)))
+            .fold(0.0, f32::max);
+        let eye = std::array::from_fn(|i| at(&target, i) + at(&back, i) * distance);
+        let near = (distance - radius).max(distance / 100.0);
+        let far = distance + radius;
+        multiply(perspective(aspect, near, far), look_at(eye, target))
+    }
+}
+
+/// A canvas with no width or height shows nothing; its aspect is taken as
+/// 1 so the numbers stay finite.
+fn usable(aspect: f32) -> f32 {
+    if aspect.is_finite() && aspect > 0.0 {
         aspect
     } else {
         1.0
-    };
-    let back = normalize(FROM);
+    }
+}
+
+/// The unit direction from the target towards the camera.
+fn back(polar: f32, azimuth: f32) -> [f32; 3] {
+    [
+        polar.sin() * azimuth.sin(),
+        polar.cos(),
+        polar.sin() * azimuth.cos(),
+    ]
+}
+
+/// How far from the middle of `bounds`, along the direction of `polar` and
+/// `azimuth`, the camera is when every corner of `bounds` is just on a
+/// canvas of `aspect`.
+fn fitted(aspect: f32, bounds: &Bounds, polar: f32, azimuth: f32) -> f32 {
+    let back = back(polar, azimuth);
     let right = normalize(cross([0.0, 1.0, 0.0], back));
     let up = cross(back, right);
     let middle = bounds.middle();
     let reach_y = HALF_FOV.tan() * FILL;
-    let reach_x = reach_y * aspect;
+    let reach_x = reach_y * usable(aspect);
     // A corner `x` across, `y` up and `z` towards the camera from the
     // middle is on screen once the camera is `z + |x| / reach_x` and
     // `z + |y| / reach_y` away.
-    let distance = bounds
+    bounds
         .corners()
         .map(|corner| {
             let from_middle = sub(corner, middle);
             let [x, y, z] = [right, up, back].map(|axis| dot(from_middle, axis));
             z + (x.abs() / reach_x).max(y.abs() / reach_y)
         })
-        .fold(f32::MIN_POSITIVE, f32::max);
-    let radius = length(sub(bounds.high, middle));
-    let eye = std::array::from_fn(|i| at(&middle, i) + at(&back, i) * distance);
-    let near = (distance - radius).max(distance / 100.0);
-    let far = distance + radius;
-    multiply(perspective(aspect, near, far), look_at(eye, middle))
+        .fold(f32::MIN_POSITIVE, f32::max)
 }
 
 fn perspective(aspect: f32, near: f32, far: f32) -> [f32; 16] {
