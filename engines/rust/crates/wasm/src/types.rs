@@ -239,6 +239,7 @@ export interface QueryError extends Error {
         let types = [
             super::EngineArgs::decl(&config),
             super::SliceArgs::decl(&config),
+            crate::engine::AttachReason::decl(&config),
             matrix_engine::EngineState::decl(&config),
             matrix_view::CubeView::decl(&config),
             matrix_view::SliceRef::decl(&config),
@@ -263,7 +264,8 @@ export interface QueryError extends Error {
     /// What `attach` gives. `ok` is a boolean literal, which no Rust type
     /// with serde declares.
     #[cfg(feature = "cube")]
-    const ATTACH: &str = "export type AttachResult = { ok: true } | { ok: false, reason: \"webgl_unavailable\" };\n\n";
+    const ATTACH: &str =
+        "export type AttachResult = { ok: true } | { ok: false, reason: AttachReason };\n\n";
 
     /// Set `UPDATE_TYPES` to write the file from the Rust types.
     fn matches_the_committed(file: &str, made: &str) {

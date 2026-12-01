@@ -180,7 +180,7 @@ impl Engine {
             }
             Err(matrix_render::Unavailable::WebGl2) => AttachOutcome {
                 ok: false,
-                reason: Some("webgl_unavailable"),
+                reason: Some(AttachReason::WebglUnavailable),
             },
         };
         to_js(&outcome)
@@ -378,7 +378,15 @@ fn read_cell(value: &JsValue) -> Result<Option<CellRef>, Vec<Invalid>> {
 struct AttachOutcome {
     ok: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
-    reason: Option<&'static str>,
+    reason: Option<AttachReason>,
+}
+
+/// Why `attach` could not draw. The one list of reasons, so the value and
+/// the declaration cannot drift apart.
+#[derive(serde::Serialize, ts_rs::TS)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum AttachReason {
+    WebglUnavailable,
 }
 
 /// An object with a `getContext` function. Its `instanceof` is not checked,
