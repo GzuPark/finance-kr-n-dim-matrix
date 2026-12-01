@@ -5,6 +5,8 @@
     <title>Rust 엔진 확인 페이지</title>
     <style>
       body { margin: 0; font: 14px system-ui, sans-serif; background: #1d2430; color: #e8ecf2; }
+      body[data-theme='light'] { background: #eef2f7; color: #1d2430; }
+      body[data-theme='light'] nav a { color: #0b5cad; }
       canvas { display: block; outline: 1px dashed #5a6577; }
       canvas.fill { width: calc(100% - 16px); height: 70vh; margin: 0 8px; }
       canvas.padded { box-sizing: border-box; padding: 0 100px; }
@@ -26,6 +28,14 @@
     <p>
       <button id="reset" type="button">시점 초기화</button>
       <label><input id="spin" type="checkbox" /> 자동 회전</label>
+      <label>
+        테마
+        <select id="theme"><option value="dark">어두움</option><option value="light">밝음</option></select>
+      </label>
+      <label>
+        배경
+        <select id="background"><option value="transparent">투명</option><option value="filled">채움</option></select>
+      </label>
       끌어서 돌리고, 휠이나 두 손가락으로 확대합니다.
     </p>
     <canvas id="cube" width="640" height="480"></canvas>
