@@ -76,6 +76,13 @@ impl Matrix {
         js::to_js(&result)
     }
 
+    /// The axes, each in the order of the taxonomy file. A new object on
+    /// every read.
+    #[wasm_bindgen(getter, unchecked_return_type = "Taxonomy")]
+    pub fn taxonomy(&self) -> Result<JsValue, JsValue> {
+        js::to_js(self.inner.taxonomy())
+    }
+
     /// Many cells of one date at once, each as `cell` answers it.
     /// QUERY.md "전체와 단면 조회". Throws a `QueryError` for a query the
     /// caller can fix.

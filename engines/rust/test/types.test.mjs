@@ -17,6 +17,11 @@ test('the constructor takes a Dataset and cell takes a CellQuery and gives a Cel
   assert.match(declarations, /cell\(query: CellQuery\): CellResult;/);
 });
 
+test('the taxonomy is declared with the scope of a metric as a union', () => {
+  assert.match(declarations, /readonly taxonomy: Taxonomy;/);
+  assert.match(declarations, /type Scope = "combination" \| "account";/);
+});
+
 test('grid takes a GridQuery and gives a GridResult', () => {
   assert.match(declarations, /grid\(query: GridQuery\): GridResult;/);
   assert.match(declarations, /type GridSlice = \{ axis: "account" \| "product" \| "metric", id: string, \}/);

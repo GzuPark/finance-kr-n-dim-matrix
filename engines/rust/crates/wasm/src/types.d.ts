@@ -11,6 +11,14 @@ export type CellResult = { "status": "resolved", entries: Array<Entry>, } | { "s
 
 export type Entry = { rule_id: string, component?: string, conditions?: Array<string>, state: string, value?: JsonValue, };
 
+export type Taxonomy = { accounts: Array<Member>, products: Array<Member>, metrics: Array<Metric>, components: Array<Member>, };
+
+export type Member = { id: string, name: string, };
+
+export type Metric = { scope: Scope, id: string, name: string, };
+
+export type Scope = "combination" | "account";
+
 export type GridQuery = { date: string, 
 /**
  * The accounts to put in. Absent selects the default accounts.

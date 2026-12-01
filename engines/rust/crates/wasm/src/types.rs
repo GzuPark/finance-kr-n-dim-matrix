@@ -100,7 +100,7 @@ pub(crate) struct SliceArgs {
 mod tests {
     use matrix_query::{
         AccountCell, CellResult, Change, CombinationCell, DiffResult, DiffStatus, Entry,
-        GridResult, Side,
+        GridResult, Member, Metric, Scope, Side, Taxonomy,
     };
     use ts_rs::{Config, TS};
 
@@ -128,6 +128,10 @@ export interface QueryError extends Error {
             CellArgs::decl(&config),
             CellResult::decl(&config),
             Entry::decl(&config),
+            Taxonomy::decl(&config),
+            Member::decl(&config),
+            Metric::decl(&config),
+            Scope::decl(&config),
             GridArgs::decl(&config),
             GridSliceArgs::decl(&config),
             GridResult::decl(&config),
