@@ -1,4 +1,5 @@
 use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
 use std::rc::Rc;
 
 use js_sys::{Function, Reflect};
@@ -27,6 +28,11 @@ pub struct Engine {
     inner: RefCell<Option<matrix_engine::Engine>>,
     listeners: Listeners,
     next_listener: Cell<u32>,
+    /// The states of changes not yet told, oldest first.
+    untold: RefCell<VecDeque<matrix_engine::EngineState>>,
+    /// Whether listeners are being told now, so a change a listener makes
+    /// waits its turn instead of overtaking the one being told.
+    telling: Cell<bool>,
 }
 
 #[wasm_bindgen]
@@ -44,6 +50,8 @@ impl Engine {
             inner: RefCell::new(Some(inner)),
             listeners: Rc::default(),
             next_listener: Cell::new(0),
+            untold: RefCell::default(),
+            telling: Cell::new(false),
         })
     }
 
@@ -126,33 +134,57 @@ impl Engine {
     pub fn dispose(&self) {
         self.inner.borrow_mut().take();
         self.listeners.borrow_mut().clear();
+        self.untold.borrow_mut().clear();
     }
 }
 
 impl Engine {
     /// Tells every listener of a change, after every borrow of the engine has
-    /// ended. A listener that throws is reported and the others are still told;
-    /// the caller that changed the state does not see it.
+    /// ended. Changes are told in the order they were made: one a listener
+    /// makes is told after the change being told. A listener that throws is
+    /// reported and the others are still told; the caller that changed the
+    /// state does not see it.
     fn tell(&self, outcome: Outcome) -> Result<(), JsValue> {
         if outcome == Outcome::Unchanged {
             return Ok(());
         }
-        let state = self.state()?;
-        let listeners: Vec<Function> = self
-            .listeners
+        let changed = self
+            .inner
             .borrow()
-            .iter()
-            .map(|(_, listener)| listener.clone())
-            .collect();
-        for listener in listeners {
-            if self.inner.borrow().is_none() {
-                break;
-            }
-            if let Err(thrown) = listener.call1(&JsValue::NULL, &state) {
-                report(&thrown);
+            .as_ref()
+            .ok_or_else(error::disposed)?
+            .state()
+            .clone();
+        self.untold.borrow_mut().push_back(changed);
+        if self.telling.replace(true) {
+            return Ok(());
+        }
+        let told = self.tell_untold();
+        self.telling.set(false);
+        told
+    }
+
+    fn tell_untold(&self) -> Result<(), JsValue> {
+        loop {
+            let Some(changed) = self.untold.borrow_mut().pop_front() else {
+                return Ok(());
+            };
+            let listeners: Vec<Function> = self
+                .listeners
+                .borrow()
+                .iter()
+                .map(|(_, listener)| listener.clone())
+                .collect();
+            for listener in listeners {
+                if self.inner.borrow().is_none() {
+                    return Ok(());
+                }
+                let state = changed.serialize(&serde_wasm_bindgen::Serializer::json_compatible())?;
+                if let Err(thrown) = listener.call1(&JsValue::NULL, &state) {
+                    report(&thrown);
+                }
             }
         }
-        Ok(())
     }
 }
 
