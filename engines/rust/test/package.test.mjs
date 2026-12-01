@@ -11,8 +11,18 @@ const repository = fileURLToPath(new URL('../../../', import.meta.url));
 const consumer = fileURLToPath(new URL('consumer/', import.meta.url));
 const bin = (name) => join(repository, 'node_modules', '.bin', name);
 
-/** Runs `command` in `cwd` and gives what it printed. Throws when it fails. */
-const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+/**
+ * Runs `command` in `cwd` and gives what it printed. When it fails, the error carries what it printed too, since a
+ * tool such as `tsc` writes its diagnostics there and the project is deleted after the test.
+ */
+const run = (command, args, cwd) => {
+  try {
+    return execFileSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (error) {
+    error.message += `\n${error.stdout ?? ''}`;
+    throw error;
+  }
+};
 
 let scratch;
 let tarball;
@@ -78,5 +88,5 @@ test('a bundler build of the installed package emits the wasm of each entry and 
 });
 
 test('the declarations of the installed package type check', () => {
-  assert.doesNotThrow(() => run(bin('tsc'), ['-p', 'tsconfig.json'], project));
+  run(bin('tsc'), ['-p', 'tsconfig.json'], project);
 });
