@@ -298,6 +298,26 @@ test('auto rotate turned on before attaching turns the cube once attached', () =
   assert.equal(clock.frames.size, 1);
 });
 
+test('a cube held by a pointer stops turning by itself until the pointer goes up', () => {
+  const drawn = {};
+  spinning((engine, { canvas, listeners, matrices }, clock) => {
+    engine.attach(canvas);
+    engine.setAutoRotate(true);
+    clock.run(0);
+    mouse(listeners, 'pointerdown', 0);
+    drawn.pressed = matrices.at(-1);
+    clock.run(16);
+    clock.run(32);
+    drawn.held = matrices.at(-1);
+    mouse(listeners, 'pointerup', 0);
+    clock.run(48);
+    drawn.released = matrices.at(-1);
+  });
+
+  assert.ok(near(drawn.held, drawn.pressed), 'held, it stays');
+  assert.ok(!near(drawn.released, drawn.held), 'let go, it turns again');
+});
+
 test('a cube looked at head on does not turn by itself', () => {
   const { clock } = spinning((engine, { canvas }) => {
     engine.attach(canvas);

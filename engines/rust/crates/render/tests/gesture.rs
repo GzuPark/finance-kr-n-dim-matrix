@@ -127,3 +127,15 @@ fn a_pointer_moving_with_its_button_up_is_let_go() {
 fn a_wheel_turned_only_sideways_zooms_nothing() {
     assert_eq!(wheel_zoom(0.0, WheelUnit::Pixel, 400.0), None);
 }
+
+#[test]
+fn a_pressed_pointer_is_held_until_it_goes_up() {
+    let mut gesture = Gesture::default();
+    assert!(!gesture.holding());
+
+    gesture.pressed(1, [0.0, 0.0]);
+    assert!(gesture.holding());
+
+    gesture.released(1);
+    assert!(!gesture.holding());
+}
