@@ -7,6 +7,9 @@ pub trait Scene {
     /// Makes the picture match `input`. The same input twice gives the same
     /// picture.
     fn apply(&mut self, input: SceneInput<'_>);
+    /// Puts the camera back where it starts. A command, not part of the
+    /// picture, so it is not in `SceneInput`.
+    fn reset_camera(&mut self);
 }
 
 /// The whole picture, handed over on every change.

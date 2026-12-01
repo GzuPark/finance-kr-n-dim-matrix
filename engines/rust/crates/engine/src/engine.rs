@@ -164,6 +164,14 @@ impl Engine {
         self.scene = None;
     }
 
+    /// Puts the camera of the scene back where it starts. Without a scene
+    /// it does nothing.
+    pub fn reset_camera(&mut self) {
+        if let Some(scene) = &mut self.scene {
+            scene.reset_camera();
+        }
+    }
+
     fn draw(&mut self) {
         if let Some(scene) = &mut self.scene {
             scene.apply(SceneInput { model: &self.model });

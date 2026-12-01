@@ -254,6 +254,10 @@ impl Scene for WebGlScene {
         drawing.bounds = bounds;
         drawing.draw();
     }
+
+    /// The camera always sits where it starts, so there is nothing to put
+    /// back yet.
+    fn reset_camera(&mut self) {}
 }
 
 /// A length of the model, in cells.
