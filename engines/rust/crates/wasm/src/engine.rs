@@ -246,7 +246,8 @@ fn read_options(value: &JsValue) -> Result<EngineArgs, Vec<Invalid>> {
 }
 
 /// A view of the wrong shape is invalid as a whole: which key is wrong
-/// depends on the `mode`.
+/// depends on the `mode`. The whole cube has no slice, so an `axis` or an
+/// `id` with it is wrong too.
 fn read_view(value: &JsValue) -> Result<CubeView, Vec<Invalid>> {
     let invalid = || {
         vec![Invalid {
@@ -256,7 +257,7 @@ fn read_view(value: &JsValue) -> Result<CubeView, Vec<Invalid>> {
     };
     let mut fields = Fields::of(value, "view").map_err(|_| invalid())?;
     let view = match fields.string("mode").as_str() {
-        "full" => Some(CubeView::Full),
+        "full" if fields.is_absent("axis") && fields.is_absent("id") => Some(CubeView::Full),
         "slice" => read_slice(&mut fields).map(CubeView::Slice),
         "front" => read_slice(&mut fields).map(CubeView::Front),
         _ => None,
