@@ -93,16 +93,14 @@ struct Drawing {
     strokes: gl::Strokes,
     /// Absent when the context cannot make what titles are drawn with; the
     /// cube, its frame and its bars are drawn without them.
-    titles: Option<gl::Texts>,
+    titles: Option<gl::Texts<usize>>,
     /// Absent when the context cannot make what the cells' texts are drawn
     /// with; the head-on view is drawn without them.
-    letters: Option<gl::Texts>,
+    letters: Option<gl::Texts<Spot>>,
     /// The cells' texts written in `letters` and the pixel ratio they were
-    /// written at.
+    /// written at. A text the page could not write, or the context could
+    /// not put in a texture, is not among them and is not drawn.
     lettered: (BTreeMap<Spot, Words>, f64),
-    /// Which texture of `letters` each cell's text is in. A text the
-    /// context could not put in a texture has none and is not drawn.
-    textures: BTreeMap<Spot, usize>,
     /// The texts of the last model applied, by their cell and face.
     settled_letters: BTreeMap<Spot, Letter>,
     /// The axis titles written in `titles` and the pixel ratio they were
@@ -199,7 +197,6 @@ pub fn attach(
         titles,
         letters,
         lettered: (BTreeMap::new(), 0.0),
-        textures: BTreeMap::new(),
         settled_letters: BTreeMap::new(),
         written: (Vec::new(), 0.0),
         labels: Vec::new(),
@@ -495,10 +492,16 @@ impl Drawing {
         }
     }
 
-    /// Ends the movement that runs, if one does, where it was going.
+    /// Ends the movement that runs, if one does, where it was going. The
+    /// texts that faded out on the way are freed.
     fn settle(&mut self) {
         self.movement = None;
         self.reach = None;
+        let settled = &self.settled_letters;
+        self.lettered.0.retain(|spot, _| settled.contains_key(spot));
+        if let Some(letters) = &mut self.letters {
+            letters.keep(|spot| settled.contains_key(spot));
+        }
     }
 
     /// Asks for a frame while the cube turns by itself or moves.
@@ -593,53 +596,52 @@ impl Drawing {
                     .collect()
             })
             .unwrap_or_default();
-        let canvases: Vec<_> = written.iter().map(|w| w.canvas.clone()).collect();
-        // A title without a texture is not drawn, so it keeps no room.
-        let kept = self
-            .titles
-            .as_mut()
-            .map_or(0, |titles| titles.write(&canvases));
+        // A title without a texture is not drawn, so it keeps no room; nor
+        // does any after it.
+        let kept = self.titles.as_mut().map_or(0, |titles| {
+            titles.keep(|_| false);
+            written
+                .iter()
+                .enumerate()
+                .take_while(|(index, title)| titles.put(*index, &title.canvas))
+                .count()
+        });
         self.labels = written.iter().take(kept).map(|w| w.label).collect();
         self.written = (texts, ratio);
     }
 
     /// Writes the cells' texts `words` at the screen's pixel ratio, up to
-    /// the ratio drawn at, unless they are written so already.
+    /// the ratio drawn at, and frees the texts not among them. A text
+    /// written so already is kept as it is. One that cannot be written is
+    /// left out alone, and tried again next time.
     fn write_letters(&mut self, words: BTreeMap<Spot, Words>) {
         let window = web_sys::window();
         let ratio = pixel_ratio(window.as_ref());
-        if self.lettered == (words.clone(), ratio) {
+        let (before, at) = std::mem::take(&mut self.lettered);
+        let fresh = at == ratio;
+        if fresh && before == words {
+            self.lettered = (before, at);
             return;
         }
         let side = (LETTERING_SIDE * ratio) as u32;
-        let written: Vec<(Spot, web_sys::HtmlCanvasElement)> = window
-            .filter(|_| self.letters.is_some())
-            .and_then(|window| window.document())
-            .map(|document| {
-                // A text that cannot be written is left out alone.
-                words
-                    .iter()
-                    .filter_map(|(spot, (text, marks))| {
-                        Some((
-                            spot.clone(),
-                            text::write_cell(&document, text, marks, side)?,
-                        ))
-                    })
-                    .collect()
-            })
-            .unwrap_or_default();
-        let canvases: Vec<_> = written.iter().map(|(_, canvas)| canvas.clone()).collect();
-        let kept = self
-            .letters
-            .as_mut()
-            .map_or(0, |letters| letters.write(&canvases));
-        self.textures = written
-            .into_iter()
-            .take(kept)
-            .enumerate()
-            .map(|(index, (key, _))| (key, index))
-            .collect();
-        self.lettered = (words, ratio);
+        let document = window.and_then(|window| window.document());
+        let mut written = BTreeMap::new();
+        if let Some(letters) = &mut self.letters {
+            for (spot, said) in words {
+                let kept = fresh && before.get(&spot) == Some(&said);
+                let (text, marks) = &said;
+                let put = kept
+                    || document
+                        .as_ref()
+                        .and_then(|document| text::write_cell(document, text, marks, side))
+                        .is_some_and(|canvas| letters.put(spot.clone(), &canvas));
+                if put {
+                    written.insert(spot, said);
+                }
+            }
+            letters.keep(|spot| written.contains_key(spot));
+        }
+        self.lettered = (written, ratio);
     }
 
     /// What the camera fits: the frame and the blocks, with room for the
@@ -696,17 +698,19 @@ impl Drawing {
                 })
                 .collect()
         };
-        let written: Vec<Text> = letters
+        let written: Vec<Text<Spot>> = letters
             .iter()
             .filter(|(_, letter)| letter.opacity > 0.0)
-            .filter_map(|(spot, letter)| {
-                let toward = spot.toward.map(|c| c as f32);
-                Some(Text {
-                    texture: *self.textures.get(spot)?,
-                    corners: fit::cell::quad(letter.at, toward, letter.up, BLOCK),
-                    ink: letter.ink,
-                    opacity: letter.opacity,
-                })
+            .map(|(spot, letter)| Text {
+                texture: spot.clone(),
+                corners: fit::cell::quad(
+                    letter.at,
+                    spot.toward.map(|c| c as f32),
+                    letter.up,
+                    BLOCK,
+                ),
+                ink: letter.ink,
+                opacity: letter.opacity,
             })
             .collect();
         // The cells' texts go on the solid blocks, under the faint ones that
@@ -740,7 +744,7 @@ impl Drawing {
             .chain(&layers.faint)
             .map(|block| block.at)
             .collect();
-        let places: Vec<Text> = fit::titles(&camera, &frame, corner, &self.labels, &centres)
+        let places: Vec<Text<usize>> = fit::titles(&camera, &frame, corner, &self.labels, &centres)
             .into_iter()
             .enumerate()
             .filter_map(|(texture, area)| {
@@ -917,6 +921,7 @@ impl Scene for WebGlScene {
             .collect();
         kept.extend(words);
         drawing.write_letters(kept);
+        drawing.settled_letters = letters.clone();
         let faced = std::mem::replace(&mut drawing.face, face);
         let bounds = drawing.fitted();
         let aspect = drawing.blocks.aspect();
@@ -967,7 +972,6 @@ impl Scene for WebGlScene {
             }
         }
         drawing.settled = shown;
-        drawing.settled_letters = letters;
         drawing.applied = true;
         drawing.draw();
         // A slice looked at head on stays faced: only that view has a focus.

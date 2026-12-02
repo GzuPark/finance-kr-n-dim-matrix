@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
     HtmlCanvasElement, WebGl2RenderingContext as Gl, WebGlBuffer, WebGlProgram, WebGlShader,
@@ -360,7 +362,7 @@ impl Drop for Strokes {
 
 /// Texts, each from a canvas it was written on, drawn on squares. Dropping
 /// it frees what WebGL2 holds for it.
-pub(crate) struct Texts {
+pub(crate) struct Texts<K: Ord> {
     gl: Gl,
     program: WebGlProgram,
     vertex_array: WebGlVertexArrayObject,
@@ -368,7 +370,8 @@ pub(crate) struct Texts {
     view_projection: Option<WebGlUniformLocation>,
     ink: Option<WebGlUniformLocation>,
     opacity: Option<WebGlUniformLocation>,
-    textures: Vec<WebGlTexture>,
+    /// The texture of each text, by what the text is.
+    textures: BTreeMap<K, WebGlTexture>,
 }
 
 /// What texts on the screen are seen through: their corners are there
@@ -377,11 +380,11 @@ const SCREEN: [f32; 16] = [
     1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
 ];
 
-/// One text to draw: the texture at `texture`, on the square of `corners`
+/// One text to draw: the texture of `texture`, on the square of `corners`
 /// in the order left bottom, right bottom, left top, right top, in `ink`
 /// and as opaque as `opacity`.
-pub(crate) struct Text {
-    pub texture: usize,
+pub(crate) struct Text<K> {
+    pub texture: K,
     pub corners: [[f32; 3]; 4],
     pub ink: [f32; 3],
     pub opacity: f32,
@@ -396,10 +399,10 @@ pub(crate) enum Among {
     Blocks,
 }
 
-impl Texts {
+impl<K: Ord> Texts<K> {
     /// The program and buffer to draw texts, or `None` when the context
     /// cannot make them. On `None` it keeps nothing it made.
-    pub(crate) fn new(gl: Gl) -> Option<Texts> {
+    pub(crate) fn new(gl: Gl) -> Option<Texts<K>> {
         let made = (
             program(&gl, TEXT_VERTEX, TEXT_FRAGMENT),
             gl.create_vertex_array(),
@@ -434,51 +437,60 @@ impl Texts {
             vertex_array,
             buffer,
             gl,
-            textures: Vec::new(),
+            textures: BTreeMap::new(),
         })
     }
 
-    /// Puts `canvases` in textures, in their order, in place of the ones
-    /// before, and gives how many it put. A canvas that cannot get a
-    /// texture leaves the ones after it out.
-    pub(crate) fn write(&mut self, canvases: &[HtmlCanvasElement]) -> usize {
+    /// Puts `canvas` in the texture of `key`, in place of the one before,
+    /// and gives whether it could. When it cannot, `key` has no texture.
+    pub(crate) fn put(&mut self, key: K, canvas: &HtmlCanvasElement) -> bool {
         let gl = &self.gl;
-        for texture in self.textures.drain(..) {
-            gl.delete_texture(Some(&texture));
+        if let Some(before) = self.textures.remove(&key) {
+            gl.delete_texture(Some(&before));
+        }
+        let Some(texture) = gl.create_texture() else {
+            return false;
+        };
+        gl.bind_texture(Gl::TEXTURE_2D, Some(&texture));
+        for (name, value) in [
+            (Gl::TEXTURE_MIN_FILTER, Gl::LINEAR),
+            (Gl::TEXTURE_MAG_FILTER, Gl::LINEAR),
+            (Gl::TEXTURE_WRAP_S, Gl::CLAMP_TO_EDGE),
+            (Gl::TEXTURE_WRAP_T, Gl::CLAMP_TO_EDGE),
+        ] {
+            gl.tex_parameteri(Gl::TEXTURE_2D, name, value as i32);
         }
         gl.pixel_storei(Gl::UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
-        for canvas in canvases {
-            let Some(texture) = gl.create_texture() else {
-                break;
-            };
-            gl.bind_texture(Gl::TEXTURE_2D, Some(&texture));
-            for (name, value) in [
-                (Gl::TEXTURE_MIN_FILTER, Gl::LINEAR),
-                (Gl::TEXTURE_MAG_FILTER, Gl::LINEAR),
-                (Gl::TEXTURE_WRAP_S, Gl::CLAMP_TO_EDGE),
-                (Gl::TEXTURE_WRAP_T, Gl::CLAMP_TO_EDGE),
-            ] {
-                gl.tex_parameteri(Gl::TEXTURE_2D, name, value as i32);
-            }
-            let _ = gl.tex_image_2d_with_u32_and_u32_and_html_canvas_element(
-                Gl::TEXTURE_2D,
-                0,
-                Gl::RGBA as i32,
-                Gl::RGBA,
-                Gl::UNSIGNED_BYTE,
-                canvas,
-            );
-            self.textures.push(texture);
-        }
+        let _ = gl.tex_image_2d_with_u32_and_u32_and_html_canvas_element(
+            Gl::TEXTURE_2D,
+            0,
+            Gl::RGBA as i32,
+            Gl::RGBA,
+            Gl::UNSIGNED_BYTE,
+            canvas,
+        );
         gl.pixel_storei(Gl::UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
         gl.bind_texture(Gl::TEXTURE_2D, None);
-        self.textures.len()
+        self.textures.insert(key, texture);
+        true
+    }
+
+    /// Frees the texture of every text `keep` does not keep.
+    pub(crate) fn keep(&mut self, keep: impl Fn(&K) -> bool) {
+        let gl = &self.gl;
+        self.textures.retain(|key, texture| {
+            let kept = keep(key);
+            if !kept {
+                gl.delete_texture(Some(texture));
+            }
+            kept
+        });
     }
 
     /// Draws each of `texts` `among` the screen or the blocks, among the
     /// blocks seen through `view_projection`. It sets every state it draws
     /// with.
-    pub(crate) fn draw(&self, view_projection: &[f32; 16], among: Among, texts: &[Text]) {
+    pub(crate) fn draw(&self, view_projection: &[f32; 16], among: Among, texts: &[Text<K>]) {
         let gl = &self.gl;
         gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
         gl.use_program(Some(&self.program));
@@ -507,7 +519,7 @@ impl Texts {
         gl.enable(Gl::BLEND);
         gl.blend_func(Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA);
         for text in texts {
-            let Some(texture) = self.textures.get(text.texture) else {
+            let Some(texture) = self.textures.get(&text.texture) else {
                 continue;
             };
             let [lb, rb, lt, rt] = text.corners;
@@ -534,9 +546,9 @@ impl Texts {
     }
 }
 
-impl Drop for Texts {
+impl<K: Ord> Drop for Texts<K> {
     fn drop(&mut self) {
-        for texture in &self.textures {
+        for texture in self.textures.values() {
             self.gl.delete_texture(Some(texture));
         }
         self.gl.delete_buffer(Some(&self.buffer));

@@ -1118,7 +1118,7 @@ function writing(steps, browser = {}) {
   const engine = new Engine(new Matrix(data), { date });
   const setup = unstyledCanvas();
   const clock = frameClock();
-  const drawn = { arrays: [], inks: [], opacities: [], labels: [], strips: [] };
+  const drawn = { arrays: [], inks: [], opacities: [], labels: [], strips: [], textures: [] };
   const enabled = new Set();
   let uploaded;
   const methods = {
@@ -1126,6 +1126,8 @@ function writing(steps, browser = {}) {
     disable: (capability) => enabled.delete(capability),
     bufferData: (target, bytes) => (uploaded = bytes),
     drawElementsInstanced: () => drawn.arrays.push(['instances']),
+    createTexture: () => (drawn.textures.push(1), {}),
+    deleteTexture: (texture) => texture && drawn.textures.push(-1),
     drawArrays: (mode, first, count) => {
       drawn.arrays.push([mode, count]);
       if (mode !== TRIANGLE_STRIP) return;
@@ -1275,6 +1277,27 @@ test('leaving the head-on view, the faint blocks coming in veil the texts going 
     const faint = arrays.findLastIndex(([mode]) => mode === 'instances');
     const text = arrays.findIndex(([mode]) => mode === TRIANGLE_STRIP);
     assert.ok(text >= 0 && text < faint, 'texts, then the faint blocks over them');
+  });
+});
+
+test('from one face to another, only the new face has its texts written', () => {
+  writing((engine, clock, drawn) => {
+    faceSlice(engine, clock, [], 'account');
+    const { labels } = added(drawn, () => faceSlice(engine, clock, [], 'product', 5000));
+
+    assert.equal(labels.length, labelled(engine).length);
+  });
+});
+
+test('once the texts have faded out, what they were drawn from is freed', () => {
+  writing((engine, clock, drawn) => {
+    faceSlice(engine, clock, [], 'metric');
+    engine.back();
+    clock.run(5000);
+    clock.run(5450);
+
+    const titles = 3;
+    assert.equal(drawn.textures.reduce((sum, change) => sum + change, 0), titles);
   });
 });
 
