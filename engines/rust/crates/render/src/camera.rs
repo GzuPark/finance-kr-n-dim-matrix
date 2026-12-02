@@ -282,6 +282,23 @@ impl Camera {
         back(self.pose.polar, self.pose.azimuth)
     }
 
+    /// Where the camera is.
+    pub fn position(&self) -> [f32; 3] {
+        let Pose {
+            target, distance, ..
+        } = self.pose;
+        let toward = self.toward();
+        std::array::from_fn(|i| at(&target, i) + at(&toward, i) * distance)
+    }
+
+    /// The unit direction towards the light the camera carries: from above
+    /// it, halfway between its up and its back, as the TypeScript engine's
+    /// headlight shines from the camera's (0, 1, 0) at its (0, 0, -1).
+    pub fn headlight(&self) -> [f32; 3] {
+        let [back, _, up] = basis(self.pose.polar, self.pose.azimuth);
+        normalize(std::array::from_fn(|i| at(&back, i) + at(&up, i)))
+    }
+
     /// The unit direction of the screen's right, which is level.
     pub fn right(&self) -> [f32; 3] {
         let [_, right, _] = basis(self.pose.polar, self.pose.azimuth);
@@ -293,12 +310,8 @@ impl Camera {
     /// out to the aspect. With it, how long a cell across the line of sight
     /// is seen there. `None` for a point not in front of the camera.
     pub fn seen(&self, point: [f32; 3]) -> Option<([f32; 2], f32)> {
-        let Pose {
-            target, distance, ..
-        } = self.pose;
         let [back, right, up] = basis(self.pose.polar, self.pose.azimuth);
-        let eye: [f32; 3] = std::array::from_fn(|i| at(&target, i) + at(&back, i) * distance);
-        let from_eye = sub(point, eye);
+        let from_eye = sub(point, self.position());
         let depth = -dot(from_eye, back);
         if depth <= 0.0 || depth.is_nan() {
             return None;

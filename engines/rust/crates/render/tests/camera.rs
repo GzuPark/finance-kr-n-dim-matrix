@@ -1,4 +1,4 @@
-use matrix_render::camera::{Bounds, Camera, Face, bounds};
+use matrix_render::camera::{Bounds, Camera, Face, Pose, bounds};
 use matrix_render::instances::Block;
 use matrix_view::Tone;
 
@@ -718,6 +718,39 @@ fn every_point_on_the_ray_through_a_point_of_the_screen_is_seen_at_that_point() 
             assert!(
                 (x - screen[0]).abs() < 1e-4 && (y - screen[1]).abs() < 1e-4,
                 "{screen:?} at {far}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_camera_stands_its_distance_from_the_target_towards_itself() {
+    let camera = Camera::start(SQUARE, &boxes()[0]);
+    let Pose {
+        target, distance, ..
+    } = camera.pose;
+
+    let position = camera.position();
+
+    for ((p, t), toward) in position.iter().zip(target).zip(camera.toward()) {
+        assert!((p - t - toward * distance).abs() < 1e-4, "{position:?}");
+    }
+}
+
+#[test]
+fn the_headlight_comes_from_halfway_between_the_cameras_up_and_its_back() {
+    // As the TypeScript engine's headlight: a DirectionalLight at the
+    // camera's (0, 1, 0) shining at its (0, 0, -1).
+    let half = std::f32::consts::FRAC_1_SQRT_2;
+    let expected = [[-half, half, 0.0], [0.0, half, -half], [0.0, half, half]];
+    for (face, expected) in faces().iter().zip(expected) {
+        let headlight = Camera::facing(SQUARE, face).headlight();
+
+        for (got, expected) in headlight.iter().zip(expected) {
+            assert!(
+                (got - expected).abs() < 1e-5,
+                "{:?}: {headlight:?}",
+                face.toward
             );
         }
     }
