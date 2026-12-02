@@ -187,18 +187,19 @@ const mouse = (listeners, name, x, buttons = 1, keys = {}) => {
 
 const near = (a, b) => a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) < 1e-4);
 
-test('a drag as long as the content box is high turns a whole turn, the padding left out', () => {
+test('a drag as long as the canvas is high with its padding turns a whole turn, as OrbitControls measures clientHeight', () => {
   const engine = new Engine(new Matrix(data), { date });
-  const { canvas, listeners, matrices, browser } = unstyledCanvas();
-  canvas.clientHeight = 520;
+  const { canvas, style, listeners, matrices, browser } = unstyledCanvas();
+  style.set('padding-top', '20px');
+  style.set('padding-bottom', '20px');
 
   const [before, half, after] = inBrowser(browser, () => {
     engine.attach(canvas);
     const before = matrices.at(-1);
     mouse(listeners, 'pointerdown', 0);
-    mouse(listeners, 'pointermove', 240);
+    mouse(listeners, 'pointermove', 260);
     const half = matrices.at(-1);
-    mouse(listeners, 'pointermove', 480);
+    mouse(listeners, 'pointermove', 520);
     return [before, half, matrices.at(-1)];
   });
 

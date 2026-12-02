@@ -589,7 +589,7 @@ impl Drawing {
         }
         self.settle();
         self.camera = match change {
-            Change::Turn(by) => self.camera.dragged(by, self.content_height()),
+            Change::Turn(by) => self.camera.dragged(by, self.drag_height()),
             Change::Zoom(factor) => self.camera.zoomed(
                 factor,
                 self.blocks.aspect(),
@@ -794,12 +794,15 @@ impl Drawing {
         self.ask_for_frame();
     }
 
-    /// How high the canvas's content box is in CSS pixels: what a drag and
-    /// a wheel in pages measure against. Before the browser tells it, the
-    /// canvas's own height, padding and all.
-    fn content_height(&self) -> f32 {
+    /// How high the canvas is in CSS pixels, padding in: what a drag
+    /// measures against, as `OrbitControls` measures `clientHeight`. Before
+    /// the browser tells the content box, the canvas's `clientHeight`.
+    fn drag_height(&self) -> f32 {
+        let [_, top, _, bottom] = self.padding;
         self.content
-            .map_or(self.canvas.client_height() as f32, |[_, height]| height)
+            .map_or(self.canvas.client_height() as f32, |[_, height]| {
+                height + top + bottom
+            })
     }
 
     /// Puts back the canvas's attributes and the inline sizes `resize` set.
