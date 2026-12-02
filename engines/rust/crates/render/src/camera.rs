@@ -185,15 +185,15 @@ impl Camera {
     }
 
     /// The camera after a drag of `by` (right, down) on a canvas `height`
-    /// high, both in CSS pixels. A drag the canvas's height long turns half
-    /// a turn. The cube turns with the pointer: right turns the camera
-    /// left, and down lifts it, up to just short of straight above or
+    /// high, both in CSS pixels. A drag the canvas's height long turns a
+    /// whole turn, as the TypeScript engine's `OrbitControls`. The cube
+    /// turns with the pointer: right turns the camera left, and down lifts it, up to just short of straight above or
     /// below.
     pub fn dragged(self, by: [f32; 2], height: f32) -> Camera {
         if !(height.is_finite() && height > 0.0) || by == [0.0, 0.0] {
             return self;
         }
-        let [right, down] = by.map(|pixels| pixels / height * std::f32::consts::PI);
+        let [right, down] = by.map(|pixels| pixels / height * std::f32::consts::TAU);
         let polar =
             (self.pose.polar - down).clamp(POLAR_MARGIN, std::f32::consts::PI - POLAR_MARGIN);
         Camera {

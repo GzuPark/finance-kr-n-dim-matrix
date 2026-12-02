@@ -182,7 +182,7 @@ const mouse = (listeners, name, x, buttons = 1) => {
 
 const near = (a, b) => a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) < 1e-4);
 
-test('a drag as long as the content box is high turns half a turn, the padding left out', () => {
+test('a drag as long as the content box is high turns a whole turn, the padding left out', () => {
   const engine = new Engine(new Matrix(data), { date });
   const { canvas, listeners, matrices, browser } = unstyledCanvas();
   canvas.clientHeight = 520;
@@ -191,14 +191,14 @@ test('a drag as long as the content box is high turns half a turn, the padding l
     engine.attach(canvas);
     const before = matrices.at(-1);
     mouse(listeners, 'pointerdown', 0);
-    mouse(listeners, 'pointermove', 480);
+    mouse(listeners, 'pointermove', 240);
     const half = matrices.at(-1);
-    mouse(listeners, 'pointermove', 960);
+    mouse(listeners, 'pointermove', 480);
     return [before, half, matrices.at(-1)];
   });
 
-  assert.ok(!near(before, half), 'the first half turn changes the view');
-  assert.ok(near(before, after), 'two half turns come back to the view before');
+  assert.ok(!near(before, half), 'half the height turns the view');
+  assert.ok(near(before, after), 'the whole height comes back to the view before');
 });
 
 test('a mouse moving with only another button held lets go and turns nothing', () => {
