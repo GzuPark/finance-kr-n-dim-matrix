@@ -959,9 +959,33 @@ impl Drawing {
         })
     }
 
-    /// Draws the picture of now: the blocks, then the frame and the bars
+    /// Draws the frame of `frame` as tubes, the bars from `corner` with the
+    /// ball where they meet, and its glow, seen by `camera`.
+    fn axes(&self, view_projection: &[f32; 16], camera: &Camera, frame: &Bounds, corner: Corner) {
+        let tubes = axes::frame(frame, self.ink, self.look.frame);
+        self.strokes
+            .draw(view_projection, &tubes, Sides::Front, Blend::Over);
+        let bars = axes::bars(frame, corner);
+        let rods: Vec<axes::Lit> = bars
+            .into_iter()
+            .flat_map(|line| axes::rod(line, self.ink, self.look))
+            .collect();
+        let [[meet, _], _, _] = bars;
+        let ball = axes::joint(meet, self.ink, self.look.near);
+        self.blocks.pieces(
+            view_projection,
+            camera.position(),
+            camera.headlight(),
+            &[(Finish::Bar, &rods), (Finish::Joint, &ball)],
+        );
+        let glow = axes::glow(meet, camera.right(), camera.up(), self.ink);
+        self.strokes
+            .draw(view_projection, &glow, Sides::Both, self.glow);
+    }
+
+    /// Draws the picture of now: the solid blocks, the frame and the bars
     /// from the corner nearest the camera, chosen again from the corner
-    /// before, then a title past each bar. While a movement runs it is the
+    /// before, the faint blocks over them, then a title past each bar. While a movement runs it is the
     /// movement's at the time of the frame.
     fn draw(&mut self) {
         self.hover(false);
@@ -1048,13 +1072,18 @@ impl Drawing {
                 opacity: letter.opacity,
             })
             .collect();
-        // The cells' texts go on the solid blocks, under the faint ones that
-        // veil them.
+        let corner = frame.map(|_| axes::choose_corner(toward, camera.right(), self.corner));
+        // The cells' texts and the axes go on the solid blocks, under the
+        // faint ones, as the TypeScript engine draws its faint blocks after
+        // the axes (`renderOrder` 1).
         let between = || {
             if let Some(texts) = &self.letters
                 && !written.is_empty()
             {
                 texts.draw(&view_projection, Among::Blocks, &written);
+            }
+            if let (Some(frame), Some(corner)) = (frame, corner) {
+                self.axes(&view_projection, &camera, &frame, corner);
             }
         };
         self.blocks.draw(
@@ -1092,33 +1121,11 @@ impl Drawing {
             };
             axes::outlined(&cell, toward, SELECTED_HALF_WIDTH, self.selection)
         });
-        let Some(frame) = frame else {
-            self.strokes
-                .draw(&view_projection, &bands, Sides::Both, Blend::Over);
-            return;
-        };
-        let corner = axes::choose_corner(toward, camera.right(), self.corner);
-        let tubes = axes::frame(&frame, self.ink, self.look.frame);
-        self.strokes
-            .draw(&view_projection, &tubes, Sides::Front, Blend::Over);
-        let bars = axes::bars(&frame, corner);
-        let rods: Vec<axes::Lit> = bars
-            .into_iter()
-            .flat_map(|line| axes::rod(line, self.ink, self.look))
-            .collect();
-        let [[meet, _], _, _] = bars;
-        let ball = axes::joint(meet, self.ink, self.look.near);
-        self.blocks.pieces(
-            &view_projection,
-            camera.position(),
-            camera.headlight(),
-            &[(Finish::Bar, &rods), (Finish::Joint, &ball)],
-        );
-        let glow = axes::glow(meet, camera.right(), camera.up(), self.ink);
-        self.strokes
-            .draw(&view_projection, &glow, Sides::Both, self.glow);
         self.strokes
             .draw(&view_projection, &bands, Sides::Both, Blend::Over);
+        let (Some(frame), Some(corner)) = (frame, corner) else {
+            return;
+        };
         let centres: Vec<[f32; 3]> = layers
             .solid
             .iter()

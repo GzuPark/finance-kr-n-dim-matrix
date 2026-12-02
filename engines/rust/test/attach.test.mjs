@@ -929,6 +929,21 @@ for (const [name, axis, pick] of [
   });
 }
 
+test('a slice draws the frame and the axes before the faint blocks, which veil them as in the TypeScript engine', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const drawn = [];
+  const methods = {
+    drawArrays: (mode, first, count) => drawn.push('axes'),
+    drawElementsInstanced: () => drawn.push('blocks'),
+  };
+  engine.attach(fromAnotherRealm([], [], [], methods));
+  drawn.length = 0;
+
+  engine.setView({ mode: 'slice', axis: 'metric', id: engine.cube.sliceable.metric[0] });
+
+  assert.deepEqual(drawn, ['blocks', ...AXES.map(() => 'axes'), 'blocks'], 'solid blocks, the axes, then faint blocks');
+});
+
 /** The unit direction the view of `matrix` looks along: across both the screen's right and its up. */
 function lineOfSight(matrix) {
   const across = [matrix[0], matrix[4], matrix[8]];
