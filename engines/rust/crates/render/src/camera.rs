@@ -4,8 +4,9 @@ use crate::instances::Block;
 const HALF_FOV: f32 = std::f32::consts::PI / 8.0;
 
 /// Where the camera looks from, before scaling to the cube: right of,
-/// above and in front of the middle.
-const FROM: [f32; 3] = [1.2, 1.0, 1.6];
+/// above and in front of the middle. The TypeScript engine's
+/// `START_DIRECTION`.
+const FROM: [f32; 3] = [1.0, 1.45, 1.3];
 
 /// How close the camera comes to looking straight down or up, in radians.
 /// Past straight above, the picture would turn over.
