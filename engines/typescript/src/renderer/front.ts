@@ -6,7 +6,7 @@ import { CELL_EDGE } from './cells.ts';
 import { fitLabel, MARK_SCALE } from './fit-text.ts';
 import { layoutHeaders } from './header-layout.ts';
 import type { HeaderBox } from './header-layout.ts';
-import { TONE_INK } from './palette.ts';
+import { LETTERING_HALO, TONE_INK } from './palette.ts';
 import { fontOf, measureText, TEXT_DENSITY } from './text-canvas.ts';
 
 /** The face of a cell lies this far from its centre, and text stands a hair in front of it. */
@@ -43,30 +43,45 @@ function canvasOf(width: number, height: number): [HTMLCanvasElement, CanvasRend
   return [canvas, canvas.getContext('2d')];
 }
 
-/** The text of one cell, with its footnote numbers as small raised digits after the last line. */
-function labelTexture(text: string, marks: string | undefined, color: string): CanvasTexture {
+/** How wide the rim round the text on a block is, as a share of the font size. Half of it lies outside the letters. */
+const HALO_WIDTH = 0.2;
+
+/**
+ * The text of one cell, with its footnote numbers as small raised digits after the last line. With `halo`, every line
+ * is first ringed in that colour and only then filled, so a line's rim never covers the line above it.
+ */
+function labelTexture(text: string, marks: string | undefined, color: string, halo: string | undefined): CanvasTexture {
   const [canvas, context] = canvasOf(CELL_EDGE, CELL_EDGE);
   if (context !== null) {
     const box = { width: CELL_EDGE - CELL_PADDING * 2, height: CELL_EDGE - CELL_PADDING * 2 };
     const { lines, size } = fitLabel(text, marks, measureText, box);
     const pixels = size * TEXT_DENSITY;
-    context.fillStyle = color;
     context.textBaseline = 'middle';
-    context.font = fontOf(pixels);
     const lineHeight = pixels * LINE_HEIGHT;
     const top = canvas.height / 2 - (lineHeight * lines.length) / 2 + lineHeight / 2;
-    lines.forEach((line, index) => {
-      const marked = index === lines.length - 1 ? marks : undefined;
-      const lineWidth = context.measureText(line).width;
-      const markWidth = marked === undefined ? 0 : measureText(marked) * pixels * MARK_SCALE;
-      const left = (canvas.width - lineWidth - markWidth) / 2;
-      const y = top + index * lineHeight;
-      context.fillText(line, left, y);
-      if (marked === undefined) return;
-      context.font = fontOf(pixels * MARK_SCALE);
-      context.fillText(marked, left + lineWidth + 1, y - pixels * 0.32);
+    const write = (draw: (text: string, x: number, y: number) => void): void => {
       context.font = fontOf(pixels);
-    });
+      lines.forEach((line, index) => {
+        const marked = index === lines.length - 1 ? marks : undefined;
+        const lineWidth = context.measureText(line).width;
+        const markWidth = marked === undefined ? 0 : measureText(marked) * pixels * MARK_SCALE;
+        const left = (canvas.width - lineWidth - markWidth) / 2;
+        const y = top + index * lineHeight;
+        draw(line, left, y);
+        if (marked === undefined) return;
+        context.font = fontOf(pixels * MARK_SCALE);
+        draw(marked, left + lineWidth + 1, y - pixels * 0.32);
+        context.font = fontOf(pixels);
+      });
+    };
+    if (halo !== undefined) {
+      context.strokeStyle = halo;
+      context.lineWidth = pixels * HALO_WIDTH;
+      context.lineJoin = 'round';
+      write((line, x, y) => context.strokeText(line, x, y));
+    }
+    context.fillStyle = color;
+    write((line, x, y) => context.fillText(line, x, y));
   }
   return textureOf(canvas);
 }
@@ -120,8 +135,8 @@ export function buildFront(model: CubeModel, color: string): Front | undefined {
   const face = new PlaneGeometry(CELL_EDGE, CELL_EDGE);
   for (const cell of model.cells) {
     if (cell.label === undefined) continue;
-    const ink = cell.shape === 'block' ? TONE_INK[cell.tone] : color;
-    const material = textMaterial(labelTexture(cell.label.text, cell.label.marks?.join(','), ink));
+    const [ink, halo] = cell.shape === 'block' ? [TONE_INK[cell.tone], LETTERING_HALO] : [color, undefined];
+    const material = textMaterial(labelTexture(cell.label.text, cell.label.marks?.join(','), ink, halo));
     materials.push(material);
     place(new Mesh(face, material), new Vector3(...cell.at));
   }

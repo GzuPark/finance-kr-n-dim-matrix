@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { TONE_COLOR, TONE_INK } from '../src/renderer/palette.ts';
+import { LETTERING_HALO, TONE_COLOR, TONE_INK } from '../src/renderer/palette.ts';
 import type { CubeTone } from '../src/view/index.ts';
 
 const luminance = (hex: number): number => {
@@ -20,5 +20,12 @@ for (const tone of Object.keys(TONE_COLOR) as CubeTone[]) {
     assert.ok(own >= 4.5, `대비 ${own}`);
     const other = contrast(hexOf(TONE_INK[tone] === '#0d1520' ? '#ffffff' : '#0d1520'), TONE_COLOR[tone]);
     assert.ok(own >= other);
+  });
+}
+
+for (const tone of Object.keys(TONE_COLOR) as CubeTone[]) {
+  test(`${tone} 칸의 글자는 둘레의 밝은 테두리 위에서 빛과 상관없이 또렷하다`, () => {
+    const ratio = contrast(hexOf(TONE_INK[tone]), hexOf(LETTERING_HALO));
+    assert.ok(ratio >= 4.5, `대비 ${ratio}`);
   });
 }
