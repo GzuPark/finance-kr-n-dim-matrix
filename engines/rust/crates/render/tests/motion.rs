@@ -314,23 +314,44 @@ fn opacity_of(picture: &Picture, cell: &Key) -> Option<f32> {
 }
 
 #[test]
-fn going_head_on_the_text_of_a_cell_comes_in_with_the_movement() {
+fn going_head_on_the_text_of_a_cell_comes_in_over_the_last_three_tenths_of_the_movement() {
     let (slice, front, cell) = slice_and_front();
     let movement = Movement::new(slice, front, 0.0, DURATION);
 
-    assert_eq!(opacity_of(&movement.at(0.0), &cell), Some(0.0));
-    assert_eq!(opacity_of(&movement.at(DURATION / 2.0), &cell), Some(0.5));
-    assert_eq!(opacity_of(&movement.at(DURATION), &cell), Some(1.0));
+    let at = |share: f64| opacity_of(&movement.at(DURATION * share), &cell);
+    assert_eq!(at(0.0), Some(0.0));
+    assert_eq!(at(0.5), Some(0.0));
+    assert_eq!(at(0.7), Some(0.0));
+    assert!(at(0.85).is_some_and(|opacity| (opacity - 0.5).abs() < 1e-5));
+    assert_eq!(at(1.0), Some(1.0));
 }
 
 #[test]
-fn leaving_head_on_the_text_of_a_cell_goes_out_with_the_movement() {
+fn leaving_head_on_the_text_of_a_cell_goes_at_once() {
     let (slice, front, cell) = slice_and_front();
     let movement = Movement::new(front, slice, 0.0, DURATION);
 
-    assert_eq!(opacity_of(&movement.at(0.0), &cell), Some(1.0));
-    assert_eq!(opacity_of(&movement.at(DURATION / 2.0), &cell), Some(0.5));
+    assert_eq!(opacity_of(&movement.at(0.0), &cell), None);
+    assert_eq!(opacity_of(&movement.at(DURATION / 2.0), &cell), None);
     assert_eq!(opacity_of(&movement.at(DURATION), &cell), None);
+}
+
+#[test]
+fn facing_the_same_slice_again_keeps_its_text_whole_all_the_way() {
+    let (_, front, cell) = slice_and_front();
+    let moved = Picture {
+        pose: pose(0.8, 9.0),
+        ..front.clone()
+    };
+    let movement = Movement::refacing(moved, front, 0.0, DURATION);
+
+    for share in [0.0, 0.25, 0.5, 0.75, 1.0] {
+        assert_eq!(
+            opacity_of(&movement.at(DURATION * share), &cell),
+            Some(1.0),
+            "at {share}"
+        );
+    }
 }
 
 #[test]
@@ -350,7 +371,7 @@ fn a_cell_text_coming_in_with_its_moving_block_stays_on_the_block() {
 }
 
 #[test]
-fn from_one_face_to_another_a_cell_text_leaves_with_its_face_and_comes_with_the_new() {
+fn from_one_face_to_another_the_old_faces_text_goes_at_once_and_the_new_comes_late() {
     let cell = key("isa", "a");
     let mut front = picture(&[(cell.clone(), [0.0, 0.0, 2.0])], pose(0.0, 6.0));
     front
@@ -367,8 +388,8 @@ fn from_one_face_to_another_a_cell_text_leaves_with_its_face_and_comes_with_the_
             .get(&spot(&cell, toward))
             .map(|letter| letter.opacity)
     };
-    assert_eq!(opacity(FROM_FRONT), Some(0.5), "the old face's text goes");
-    assert_eq!(opacity(FROM_LEFT), Some(0.5), "the new face's text comes");
+    assert_eq!(opacity(FROM_FRONT), None, "the old face's text goes");
+    assert_eq!(opacity(FROM_LEFT), Some(0.0), "the new face's text comes");
 }
 
 fn tag(id: &str) -> Tag {
@@ -392,16 +413,27 @@ fn heading(left: f32) -> Heading {
 }
 
 #[test]
-fn half_way_a_kept_name_is_between_its_places_and_a_new_one_half_seen() {
+fn a_name_moves_between_its_places_and_like_the_texts_comes_in_late_and_goes_at_once() {
     let (mut from, mut to) = (picture(&[], pose(0.0, 10.0)), picture(&[], pose(0.0, 10.0)));
     from.headings.insert(tag("kept"), heading(-4.0));
     to.headings.insert(tag("kept"), heading(-2.0));
+    from.headings.insert(tag("gone"), heading(-5.0));
     to.headings.insert(tag("new"), heading(-3.0));
+    let movement = Movement::new(from, to, 0.0, DURATION);
 
-    let half = Movement::new(from, to, 0.0, DURATION).at(DURATION / 2.0);
-
+    let half = movement.at(DURATION / 2.0);
     let kept = half.headings.get(&tag("kept")).copied();
     assert_eq!(kept.map(|kept| kept.corners[0][0]), Some(-3.0));
-    let new = half.headings.get(&tag("new")).map(|new| new.opacity);
-    assert!(new.is_some_and(|opacity| opacity > 0.0 && opacity < 1.0));
+    assert_eq!(kept.map(|kept| kept.opacity), Some(0.0));
+    assert_eq!(
+        half.headings.get(&tag("new")).map(|new| new.opacity),
+        Some(0.0)
+    );
+    assert_eq!(half.headings.get(&tag("gone")), None);
+    let late = movement
+        .at(DURATION * 0.85)
+        .headings
+        .get(&tag("new"))
+        .map(|new| new.opacity);
+    assert!(late.is_some_and(|opacity| (opacity - 0.5).abs() < 1e-5));
 }

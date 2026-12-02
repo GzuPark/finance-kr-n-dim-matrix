@@ -1676,7 +1676,7 @@ test('head on, the footnote numbers of a cell are written after its text', () =>
   });
 });
 
-test('from one face to another, the texts of both faces are drawn half way', () => {
+test('from one face to another, only the texts and names of the new face are drawn as they come in', () => {
   writing((engine, clock, drawn) => {
     faceSlice(engine, clock, [], 'account');
     const before = labelled(engine);
@@ -1688,9 +1688,11 @@ test('from one face to another, the texts of both faces are drawn half way', () 
     assert.ok(shared.length > 0, 'the two faces share cells');
     engine.setView({ mode: 'front', axis: 'account', id: engine.cube.sliceable.account[0] });
     clock.run(7000);
-    const half = added(drawn, () => clock.run(7225));
+    const late = added(drawn, () => clock.run(7000 + 450 * 0.85));
 
-    assert.equal(half.strips.length, before.length + after.length + namesBefore + namesAfter, 'each face keeps its own texts and names');
+    assert.equal(late.strips.length, before.length + namesBefore, 'the texts and names of the new face alone');
+    assert.ok(late.opacities.slice(0, before.length + namesBefore).every((opacity) => opacity > 0 && opacity < 1), 'coming in');
+    assert.ok(after.length + namesAfter > 0);
   });
 });
 
@@ -1733,15 +1735,14 @@ test('a page whose canvas cannot ring a text still writes the text on each block
   );
 });
 
-test('leaving the head-on view, the faint blocks coming in veil the texts going out', () => {
+test('going head on, the faint blocks going out veil the texts coming in', () => {
   writing((engine, clock, drawn) => {
     engine.setView({ mode: 'slice', axis: 'metric', id: engine.cube.sliceable.metric[0] });
     clock.run(1000);
     clock.run(1450);
-    faceSlice(engine, clock, [], 'metric');
-    engine.back();
+    engine.setView({ mode: 'front', axis: 'metric', id: engine.cube.sliceable.metric[0] });
     clock.run(5000);
-    const { arrays } = added(drawn, () => clock.run(5225));
+    const { arrays } = added(drawn, () => clock.run(5000 + 450 * 0.85));
 
     const faint = arrays.findLastIndex(([mode]) => mode === 'instances');
     const text = arrays.findIndex(([mode]) => mode === TRIANGLE_STRIP);
@@ -1771,7 +1772,7 @@ test('once the texts have faded out, what they were drawn from is freed', () => 
   });
 });
 
-test('leaving the head-on view, the texts and the names fade out with the movement', () => {
+test('leaving the head-on view, the texts and the names go at once', () => {
   writing((engine, clock, drawn) => {
     faceSlice(engine, clock, [], 'metric');
     const texts = labelled(engine).length + engine.cube.headers.length;
@@ -1781,8 +1782,8 @@ test('leaving the head-on view, the texts and the names fade out with the moveme
     const over = added(drawn, () => clock.run(5450));
 
     const titles = 3;
-    assert.equal(half.arrays.filter(([mode]) => mode === TRIANGLE_STRIP).length, texts + titles);
-    assert.ok(half.opacities.slice(0, texts).every((opacity) => opacity > 0 && opacity < 1), 'half seen');
+    assert.ok(texts > 0);
+    assert.equal(half.arrays.filter(([mode]) => mode === TRIANGLE_STRIP).length, titles, 'gone half way');
     assert.equal(over.arrays.filter(([mode]) => mode === TRIANGLE_STRIP).length, titles, 'gone once over');
   });
 });

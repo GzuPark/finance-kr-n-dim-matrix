@@ -91,6 +91,25 @@ pub struct Movement {
     pub to: Picture,
     pub start: f64,
     pub duration: f64,
+    pub texts: Texts,
+}
+
+/// How the texts on the faces of the blocks and the names beside them go
+/// in a movement. Those of `from` alone go at once either way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Texts {
+    /// They come in over the last part of a change of model, as the
+    /// TypeScript engine's `textOpacity` brings them.
+    Arrive,
+    /// They stay whole while the camera alone faces the same slice again,
+    /// as the TypeScript engine's lock does.
+    Stay,
+}
+
+/// How much of the texts shows at `progress` of a movement, not eased:
+/// none up to 0.7, then more until all at the end.
+fn text_opacity(progress: f32) -> f32 {
+    ((progress - 0.7) / 0.3).clamp(0.0, 1.0)
 }
 
 /// Slow at both ends, and half way at the middle.
@@ -104,12 +123,22 @@ pub fn ease(progress: f32) -> f32 {
 }
 
 impl Movement {
+    /// A change of model, whose texts arrive late.
     pub fn new(from: Picture, to: Picture, start: f64, duration: f64) -> Movement {
         Movement {
             from,
             to,
             start,
             duration,
+            texts: Texts::Arrive,
+        }
+    }
+
+    /// The camera facing the same slice again, whose texts stay whole.
+    pub fn refacing(from: Picture, to: Picture, start: f64, duration: f64) -> Movement {
+        Movement {
+            texts: Texts::Stay,
+            ..Movement::new(from, to, start, duration)
         }
     }
 
@@ -119,19 +148,26 @@ impl Movement {
         self.duration <= 0.0 || now - self.start >= self.duration
     }
 
-    /// The picture at `now`. A cell's block or text in both pictures moves
-    /// between its places. One only in `to` fades in at its place, and one
-    /// only in `from` fades out at its own, so on the way it has those of
-    /// both. A text on a block stays on it. Once over it is `to`.
+    /// The picture at `now`. A cell's block in both pictures moves between
+    /// its places. One only in `to` fades in at its place, and one only in
+    /// `from` fades out at its own, so on the way it has those of both. The
+    /// texts and names are those of `to`, moving from where they were in
+    /// `from`, as opaque as `texts` says. A text on a block stays on it.
+    /// Once over it is `to`.
     pub fn at(&self, now: f64) -> Picture {
         if self.done(now) {
             return self.to.clone();
         }
-        let t = ease(((now - self.start) / self.duration) as f32);
+        let progress = ((now - self.start) / self.duration) as f32;
+        let t = ease(progress);
+        let shown = match self.texts {
+            Texts::Arrive => text_opacity(progress),
+            Texts::Stay => 1.0,
+        };
         let blocks = crossing(&self.from.blocks, &self.to.blocks, t);
         // A text stays on its block, which may be on its way into or out of
         // a slice while the text fades.
-        let letters = crossing(&self.from.letters, &self.to.letters, t)
+        let letters = arriving(&self.from.letters, &self.to.letters, t, shown)
             .into_iter()
             .map(|(spot, letter)| {
                 let at = blocks.get(&spot.cell).map_or(letter.at, |block| block.at);
@@ -141,7 +177,7 @@ impl Movement {
         Picture {
             blocks,
             letters,
-            headings: crossing(&self.from.headings, &self.to.headings, t),
+            headings: arriving(&self.from.headings, &self.to.headings, t, shown),
             pose: pose_between(&self.from.pose, &self.to.pose, t),
             frame: match (self.from.frame, self.to.frame) {
                 (Some(from), Some(to)) => Some(Bounds {
@@ -156,7 +192,10 @@ impl Movement {
     /// A movement to `to` from `now` that starts from what this one shows
     /// then, so nothing jumps.
     pub fn toward(&self, to: Picture, now: f64, duration: f64) -> Movement {
-        Movement::new(self.at(now), to, now, duration)
+        Movement {
+            texts: self.texts,
+            ..Movement::new(self.at(now), to, now, duration)
+        }
     }
 }
 
@@ -253,6 +292,22 @@ fn opacity_at(fade: f32) -> f32 {
     } else {
         FAINT * (2.0 - fade).max(0.0)
     }
+}
+
+/// Each of `to` by its key, `t` of the way from where it was in `from`,
+/// and `shown` opaque. Those only in `from` are gone.
+fn arriving<K: Ord + Clone, T: Fading>(
+    from: &BTreeMap<K, T>,
+    to: &BTreeMap<K, T>,
+    t: f32,
+    shown: f32,
+) -> BTreeMap<K, T> {
+    to.iter()
+        .map(|(key, to)| {
+            let from = from.get(key).unwrap_or(to);
+            (key.clone(), from.between(to, t).with_opacity(shown))
+        })
+        .collect()
 }
 
 /// The camera between two poses by its target, angles and distance, so it
