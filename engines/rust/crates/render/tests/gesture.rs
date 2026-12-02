@@ -97,6 +97,32 @@ fn a_pointer_pressed_to_zoom_moving_only_sideways_changes_nothing() {
 }
 
 #[test]
+fn a_pointer_pressed_again_to_turn_after_a_missed_release_turns() {
+    let mut gesture = Gesture::default();
+    gesture.pressed(1, [0.0, 0.0], Drag::Zoom);
+
+    gesture.pressed(1, [10.0, 10.0], Drag::Turn);
+
+    assert_eq!(
+        gesture.moved(1, [20.0, 10.0], true),
+        Some(Change::Turn([10.0, 0.0]))
+    );
+}
+
+#[test]
+fn the_pointer_left_after_a_pinch_drags_as_it_was_pressed_to() {
+    let mut gesture = Gesture::default();
+    gesture.pressed(1, [0.0, 0.0], Drag::Zoom);
+    gesture.pressed(2, [100.0, 0.0], Drag::Turn);
+    gesture.released(1);
+
+    assert_eq!(
+        gesture.moved(2, [110.0, 0.0], true),
+        Some(Change::Turn([10.0, 0.0]))
+    );
+}
+
+#[test]
 fn scrolling_down_zooms_out_and_scrolling_up_zooms_in() {
     assert!(wheel_zoom(100.0, WheelUnit::Pixel, false).unwrap() > 1.0);
     assert!(wheel_zoom(-100.0, WheelUnit::Pixel, false).unwrap() < 1.0);
