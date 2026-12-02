@@ -112,7 +112,8 @@ vec3 reflected(vec3 n, vec3 v, float r) {
 vec3 room_at(vec3 d) {
   d = normalize(d);
   float polar = acos(clamp(d.y, -1.0, 1.0));
-  float turn = atan(d.z, d.x);
+  // GLSL leaves atan(0, 0) undefined; Rust's atan2 gives 0 straight up and down.
+  float turn = abs(d.x) + abs(d.z) < 1e-6 ? 0.0 : atan(d.z, d.x);
   if (turn < 0.0) turn += 2.0 * PI;
   return texture(room, vec2(turn / (2.0 * PI), 1.0 - polar / PI)).rgb;
 }
