@@ -539,9 +539,10 @@ impl Drawing {
     fn pointer_moved(&mut self, event: &PointerEvent) {
         self.taps.moved(self.press_of(event));
         self.rested(event);
-        // A mouse moves with its button up after a release the canvas missed,
-        // or with only another button held after a chord.
-        let held = event.pointer_type() != "mouse" || event.buttons() & (1 | 4) != 0;
+        // A mouse moves with no button down after a release the canvas
+        // missed. With any button still down, as after a chord, the drag
+        // goes on, as `OrbitControls` ends it only when the last goes up.
+        let held = event.pointer_type() != "mouse" || event.buttons() != 0;
         let Some(change) = self.gesture.moved(event.pointer_id(), client(event), held) else {
             return;
         };

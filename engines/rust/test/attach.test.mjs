@@ -244,15 +244,30 @@ for (const key of ['ctrlKey', 'metaKey', 'shiftKey']) {
   });
 }
 
-test('a mouse moving with only another button held lets go and turns nothing', () => {
+test('a mouse moving with only another button held after a chord keeps turning, as OrbitControls', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const { canvas, listeners, matrices, browser } = unstyledCanvas();
+
+  const [pressed, chorded] = inBrowser(browser, () => {
+    engine.attach(canvas);
+    mouse(listeners, 'pointerdown', 0);
+    const pressed = matrices.at(-1);
+    mouse(listeners, 'pointermove', 100, 2);
+    return [pressed, matrices.at(-1)];
+  });
+
+  assert.ok(!near(chorded, pressed));
+});
+
+test('a mouse moving with no button held lets go and turns nothing after', () => {
   const engine = new Engine(new Matrix(data), { date });
   const { canvas, listeners, matrices, browser } = unstyledCanvas();
 
   const drawn = inBrowser(browser, () => {
     engine.attach(canvas);
     mouse(listeners, 'pointerdown', 0);
+    mouse(listeners, 'pointermove', 100, 0);
     const drawn = matrices.length;
-    mouse(listeners, 'pointermove', 100, 2);
     mouse(listeners, 'pointermove', 200, 1);
     return drawn;
   });
