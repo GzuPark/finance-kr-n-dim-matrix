@@ -1,6 +1,22 @@
-use matrix_render::light::LIGHT;
+use matrix_render::light::{Finish, shade};
 use matrix_render::palette::color;
 use matrix_view::Tone;
+
+const TONES: [Tone; 5] = [
+    Tone::Value,
+    Tone::Exempt,
+    Tone::Deferred,
+    Tone::Allowed,
+    Tone::Pending,
+];
+
+/// The faces measured: right, top, front and left.
+const FACES: [[f32; 3]; 4] = [
+    [1.0, 0.0, 0.0],
+    [0.0, 1.0, 0.0],
+    [0.0, 0.0, 1.0],
+    [-1.0, 0.0, 0.0],
+];
 
 /// The direction towards the camera when it starts, as `camera::FROM`.
 fn starting_eye() -> [f32; 3] {
@@ -12,98 +28,134 @@ fn unit([x, y, z]: [f32; 3]) -> [f32; 3] {
     [x / length, y / length, z / length]
 }
 
-fn linear(channel: f32) -> f32 {
-    if channel <= 0.04045 {
-        channel / 12.92
+/// Where the TypeScript engine's headlight comes from for a camera in the
+/// direction `eye`: from above the camera, between its up and its back.
+/// Three.js turns a camera looking straight down so that its up is -z.
+fn headlight(eye: [f32; 3]) -> [f32; 3] {
+    let [x, y, z] = eye;
+    let level = [-x * y, 1.0 - y * y, -z * y];
+    let up = if level.iter().map(|c| c * c).sum::<f32>() < 1e-8 {
+        [0.0, 0.0, -1.0]
     } else {
-        ((channel + 0.055) / 1.055).powf(2.4)
-    }
+        unit(level)
+    };
+    unit([up[0] + x, up[1] + y, up[2] + z])
 }
 
-fn srgb(channel: f32) -> f32 {
-    if channel <= 0.003_130_8 {
-        channel * 12.92
-    } else {
-        1.055 * channel.powf(1.0 / 2.4) - 0.055
-    }
+fn bytes(color: [f32; 3]) -> [u8; 3] {
+    color.map(|channel| (channel * 255.0).round() as u8)
 }
 
-const GREY: [f32; 3] = [0.6, 0.6, 0.6];
-
-/// The faces the starting camera sees: the top, the right and the front.
-const SEEN: [([f32; 3], &str); 3] = [
-    ([0.0, 1.0, 0.0], "top"),
-    ([1.0, 0.0, 0.0], "right"),
-    ([0.0, 0.0, 1.0], "front"),
-];
-
-#[test]
-fn the_three_faces_the_starting_camera_sees_each_have_their_own_shade() {
-    let eye = starting_eye();
-    for (i, (a, a_name)) in SEEN.into_iter().enumerate() {
-        for (b, b_name) in SEEN.into_iter().skip(i + 1) {
-            let apart = (LIGHT.lit(GREY, a, eye)[0] - LIGHT.lit(GREY, b, eye)[0]).abs();
-            assert!(apart >= 0.05, "{a_name} and {b_name} are {apart:.3} apart");
-        }
-    }
+/// Whether each channel of `got` is within one step of `expected`.
+fn near(got: [u8; 3], expected: [u8; 3]) -> bool {
+    got.iter().zip(expected).all(|(&a, b)| a.abs_diff(b) <= 1)
 }
 
-#[test]
-fn a_face_the_camera_looks_at_is_lit_with_the_fixed_light_behind_it() {
-    let left = [-1.0, 0.0, 0.0];
-
-    let [seen, ..] = LIGHT.lit(GREY, left, left);
-    let [unseen, ..] = LIGHT.lit(GREY, left, [1.0, 0.0, 0.0]);
-
-    assert!(seen - unseen >= 0.15, "{seen:.3} against {unseen:.3}");
-}
-
-#[test]
-fn a_face_turned_from_every_light_keeps_the_ambient_light_in_linear_light() {
-    let below = [0.0, -1.0, 0.0];
-    let colour = color(Tone::Value);
-
-    let lit = LIGHT.lit(colour, below, [0.0, 1.0, 0.0]);
-
-    for (lit, colour) in lit.into_iter().zip(colour) {
-        let expected = srgb(linear(colour) * LIGHT.ambient);
-        assert!((lit - expected).abs() < 1e-4, "{lit} is not {expected}");
-    }
-}
-
-#[test]
-fn a_face_never_shows_brighter_than_its_tone() {
-    let faces = [
-        [1.0, 0.0, 0.0],
-        [-1.0, 0.0, 0.0],
-        [0.0, 1.0, 0.0],
-        [0.0, -1.0, 0.0],
-        [0.0, 0.0, 1.0],
-        [0.0, 0.0, -1.0],
-    ];
-    let tones = [
-        Tone::Value,
-        Tone::Exempt,
-        Tone::Deferred,
-        Tone::Allowed,
-        Tone::Pending,
-    ];
-    for tone in tones {
-        for face in faces {
-            let lit = LIGHT.lit(color(tone), face, face);
-            for (lit, colour) in lit.into_iter().zip(color(tone)) {
-                assert!(
-                    lit <= colour + 1e-4,
-                    "{tone:?} facing {face:?}: {lit} over {colour}"
-                );
+/// Checks that each tone's face of `faces`, seen from `eye_of(face)`,
+/// shows the bytes the TypeScript engine draws, by tone and then by face.
+fn check<const N: usize>(
+    finish: Finish,
+    faces: [[f32; 3]; N],
+    eye_of: impl Fn([f32; 3]) -> [f32; 3],
+    expected: &[[[u8; 3]; N]; 5],
+) {
+    let mut wrong = Vec::new();
+    for (tone, bytes_of_faces) in TONES.into_iter().zip(expected) {
+        for (face, &expected) in faces.into_iter().zip(bytes_of_faces) {
+            let eye = eye_of(face);
+            let got = bytes(shade(color(tone), finish, face, eye, headlight(eye)));
+            if !near(got, expected) {
+                wrong.push(format!("{tone:?} {face:?}: {got:?}, not {expected:?}"));
             }
         }
     }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+// The bytes Three.js draws at the middle of a face of the TypeScript
+// engine's block in its scene, read in Chromium (ego lite) with #196.
+
+#[test]
+fn a_glossy_face_seen_straight_on_shows_what_the_typescript_engine_draws() {
+    check(
+        Finish::Glossy,
+        FACES,
+        |face| face,
+        &[
+            [
+                [56, 133, 166],
+                [75, 149, 187],
+                [87, 156, 185],
+                [39, 124, 178],
+            ],
+            [[0, 112, 70], [0, 128, 93], [14, 136, 94], [0, 103, 78]],
+            [
+                [178, 117, 16],
+                [186, 133, 36],
+                [197, 141, 44],
+                [153, 107, 11],
+            ],
+            [
+                [116, 120, 125],
+                [127, 136, 149],
+                [140, 144, 148],
+                [95, 111, 136],
+            ],
+            [
+                [157, 81, 115],
+                [167, 97, 140],
+                [180, 105, 139],
+                [132, 72, 126],
+            ],
+        ],
+    );
 }
 
 #[test]
-fn the_light_comes_from_a_unit_direction() {
-    let [x, y, z] = LIGHT.toward;
+fn a_glossy_face_seen_from_the_starting_camera_shows_what_the_typescript_engine_draws() {
+    // The left face is turned from this camera.
+    let [right, top, front, _] = FACES;
+    check(
+        Finish::Glossy,
+        [right, top, front],
+        |_| starting_eye(),
+        &[
+            [[33, 109, 139], [189, 218, 239], [50, 130, 162]],
+            [[0, 88, 52], [175, 213, 228], [0, 108, 66]],
+            [[154, 93, 5], [215, 213, 224], [176, 113, 7]],
+            [[94, 97, 99], [198, 214, 234], [114, 117, 120]],
+            [[133, 61, 90], [209, 206, 233], [156, 76, 110]],
+        ],
+    );
+}
 
-    assert!((x * x + y * y + z * z - 1.0).abs() < 1e-5);
+#[test]
+fn a_matte_face_seen_straight_on_shows_what_the_typescript_engine_draws() {
+    check(
+        Finish::Matte,
+        FACES,
+        |face| face,
+        &[
+            [
+                [57, 141, 173],
+                [66, 150, 190],
+                [74, 155, 186],
+                [42, 132, 186],
+            ],
+            [[0, 118, 73], [0, 127, 88], [0, 132, 85], [0, 109, 82]],
+            [[186, 124, 4], [189, 133, 7], [200, 138, 12], [162, 114, 0]],
+            [
+                [123, 127, 132],
+                [127, 136, 151],
+                [137, 142, 146],
+                [101, 118, 144],
+            ],
+            [
+                [166, 84, 122],
+                [170, 92, 141],
+                [181, 98, 136],
+                [141, 76, 134],
+            ],
+        ],
+    );
 }
