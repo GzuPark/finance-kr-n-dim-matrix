@@ -2,63 +2,90 @@
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Rust 엔진 확인 페이지</title>
     <style>
-      body { margin: 0; font: 14px system-ui, sans-serif; background: #1d2430; color: #e8ecf2; }
-      body[data-theme='light'] { background: #eef2f7; color: #1d2430; }
-      body[data-theme='light'] nav a { color: #0b5cad; }
-      canvas { display: block; outline: 1px dashed #5a6577; }
-      canvas.fill { width: calc(100% - 16px); height: 70vh; margin: 0 8px; }
+      :root { --page: #0a0d14; --stage: #11151c; --text: #e8edf3; --line: #2a3340; --tip: #1b2433; --tip-text: #e8edf3; --tip-line: #46556b; }
+      :root[data-theme="light"] { --page: #ffffff; --stage: #f3f6fa; --text: #1a2233; --line: #d5dce6; --tip: #ffffff; --tip-text: #1a2233; --tip-line: #9aa7ba; }
+      html { height: 100%; }
+      body { min-height: 100%; margin: 0; display: flex; flex-direction: column; font: 14px system-ui, sans-serif; background: var(--page); color: var(--text); }
+      #bar { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+      #bar label { white-space: nowrap; }
+      #main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+      #stage { position: relative; flex: 1 0 60vh; background: var(--stage); }
+      :root[data-backdrop="stripes"] #stage { background: repeating-linear-gradient(45deg, #f4a259 0 16px, #5b8e7d 16px 32px); }
+      canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+      #tip { position: absolute; display: none; pointer-events: none; padding: 6px 10px; border: 1px solid var(--tip-line); border-radius: 6px; background: var(--tip); color: var(--tip-text); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); white-space: nowrap; }
+      #tip.shown { display: block; }
+      #tip dt { display: inline; opacity: 0.65; margin-right: 6px; }
+      #tip dd { display: inline; margin: 0; }
+      #tip div { line-height: 1.5; }
+      #message { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; text-align: center; }
+      #message.shown { display: flex; }
+      #foot { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }
+      #view { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      #tables { padding: 8px 12px; border-top: 1px solid var(--line); max-height: 30vh; overflow: auto; }
+      @media (min-width: 1100px) {
+        html, body { height: 100%; }
+        #main { flex-direction: row; }
+        #stage { flex: 1 1 0; min-width: 0; }
+        #tables { flex: 0 0 min(440px, 36vw); max-height: none; border-top: 0; border-left: 1px solid var(--line); }
+      }
+      #tables h2 { font-size: 13px; margin: 6px 0 4px; }
+      #tables table { border-collapse: collapse; margin-bottom: 8px; }
+      #picked { padding: 6px 12px; border-top: 1px solid var(--line); min-height: 1.4em; }
+      #tables td { cursor: pointer; }
+      #tables td.picked { outline: 2px solid var(--selected, #ff3b3b); outline-offset: -2px; font-weight: 600; }
+      #tables th, #tables td { border: 1px solid var(--line); padding: 2px 8px; text-align: left; white-space: nowrap; }
+      #tables ol { margin: 4px 0; padding-left: 22px; }
+      .swatch { display: inline-block; width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; }
+      canvas.unstyled { width: auto; height: auto; }
       canvas.padded { box-sizing: border-box; padding: 0 100px; }
-      nav a { color: #9cc8ff; margin-right: 12px; }
-      p, nav, fieldset { margin: 8px; }
-      label { margin-right: 12px; }
-      #stage { position: relative; }
-      #hover { position: absolute; pointer-events: none; padding: 4px 8px; border-radius: 4px; background: #000c; color: #fff; white-space: nowrap; }
+      #rust { position: absolute; top: 8px; left: 8px; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--tip-line); border-radius: 6px; background: var(--tip); color: var(--tip-text); font-size: 12px; opacity: 0.9; }
+      #rust a { color: inherit; margin-right: 8px; }
+
     </style>
   </head>
   <body>
-    <p id="status">불러오는 중</p>
-    <nav>
-      canvas:
-      <a href="?">창을 따라감</a>
-      <a href="?canvas=unstyled">CSS 크기 없음</a>
-      <a href="?canvas=hidden">숨겼다가 보임</a>
-      <a href="?canvas=padded">padding 있음</a>
-    </nav>
-    <fieldset id="accounts"><legend>넣을 계좌</legend></fieldset>
-    <p>
-      <button id="reset" type="button">시점 초기화</button>
-      <label><input id="spin" type="checkbox" /> 자동 회전</label>
-      <label>
-        테마
-        <select id="theme"><option value="dark">어두움</option><option value="light">밝음</option></select>
-      </label>
-      <label>
-        배경
-        <select id="background"><option value="transparent">투명</option><option value="filled">채움</option></select>
-      </label>
-      끌어서 돌리고, 휠이나 두 손가락으로 확대합니다.
-    </p>
-    <p>
-      <label>
-        단면
-        <select id="axis"><option value="account">계좌</option><option value="product">상품</option><option value="metric">항목</option></select>
-        <select id="slice"></select>
-      </label>
-      <label><input id="front" type="checkbox" /> 정면 보기</label>
-      <button id="back" type="button">되돌리기</button>
-      <label><input id="lock" type="checkbox" /> 정면 회전 잠금</label>
-      <span id="viewing"></span>
-    </p>
-    <p>
-      고른 칸: <span id="selection">없음</span>
-      <button id="select-empty" type="button">블록 없는 칸 고르기</button>
-      <button id="unselect" type="button">선택 지우기</button>
-    </p>
-    <div id="stage">
-      <canvas id="cube" width="640" height="480"></canvas>
-      <div id="hover" hidden></div>
+    <div id="bar">
+      <span id="accounts"></span>
+      <label><input type="checkbox" id="rotate" /> 자동 회전</label>
+      <button type="button" id="reset">시점 초기화</button>
+      <span id="view">
+        <select id="axis" aria-label="나눌 축"></select>
+        <select id="member" aria-label="나눌 자리"></select>
+        <label><input type="checkbox" id="front" /> 정면 보기</label>
+        <label><input type="checkbox" id="front-locked" /> 정면에서 회전 고정</label>
+        <button type="button" id="back">되돌리기</button>
+      </span>
+      <span id="note" hidden></span>
+    </div>
+    <div id="main">
+      <div id="stage">
+        <canvas id="canvas" width="640" height="480"></canvas>
+        <div id="rust">
+          <span id="status">불러오는 중</span>
+          <span>
+            canvas:
+            <a href="?">창을 따라감</a>
+            <a href="?canvas=unstyled">CSS 크기 없음</a>
+            <a href="?canvas=hidden">숨겼다가 보임</a>
+            <a href="?canvas=padded">padding 있음</a>
+          </span>
+          <span>
+            <button id="select-empty" type="button">블록 없는 칸 고르기</button>
+            <button id="unselect" type="button">선택 지우기</button>
+          </span>
+        </div>
+        <dl id="tip" role="tooltip"></dl>
+        <div id="message">3D 를 쓸 수 없는 환경입니다. WebGL2 를 지원하는 브라우저에서 열어 주세요.</div>
+      </div>
+      <div id="tables" hidden></div>
+    </div>
+    <div id="picked"></div>
+    <div id="foot">
+      <span id="legend"></span>
+      <span>연금소득이 기준금액 이하인 경우를 보입니다</span>
     </div>
     <script type="module" src="./main.js"></script>
   </body>
