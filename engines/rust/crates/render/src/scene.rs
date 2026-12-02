@@ -958,9 +958,13 @@ impl Drawing {
     }
 
     /// What is seen first at `content`, in CSS pixels from the content
-    /// box's top left.
+    /// box's top left. Off the content box, as a pointer let go past the
+    /// canvas's edge, nothing is seen.
     fn pointed(&self, [x, y]: [f32; 2]) -> Option<pick::Hit<Key>> {
         let [width, height] = self.content_size()?;
+        if !(0.0..=width).contains(&x) || !(0.0..=height).contains(&y) {
+            return None;
+        }
         let aspect = Some(self.blocks.aspect())
             .filter(|aspect| aspect.is_finite() && *aspect > 0.0)
             .unwrap_or(width / height);

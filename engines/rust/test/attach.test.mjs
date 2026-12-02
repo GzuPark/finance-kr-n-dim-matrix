@@ -1805,6 +1805,26 @@ test('a mouse let go over a block hovers it again', () => {
   assert.deepEqual(heard[2], heard[0]);
 });
 
+test('a mouse let go off the canvas after a drag hovers nothing', () => {
+  let off;
+  const { heard } = hovering((engine, { listeners, matrices }) => {
+    for (let i = 0; i < 3; i += 1) wheel(listeners, -100);
+    const matrix = matrices.at(-1);
+    off = engine.cube.cells
+      .filter((each) => each.look.shape === 'block' && !each.dimmed)
+      .map((each) => {
+        const [x, y, z] = each.at.map((c) => c / 20);
+        const [cx, cy, , cw] = [0, 1, 2, 3].map((row) => matrix[row] * x + matrix[4 + row] * y + matrix[8 + row] * z + matrix[12 + row]);
+        return [((cx / cw + 1) / 2) * 640, ((1 - cy / cw) / 2) * 480];
+      })
+      .find(([x, y]) => x > 0 && x < 640 && y < -10);
+    tap(listeners, [320, 240], off);
+  });
+
+  assert.ok(off !== undefined, 'zoomed in, a block lies past the top edge');
+  assert.deepEqual(heard, [], 'letting go off the canvas hovers nothing');
+});
+
 test('drawing again under a resting pointer that stays on the same block tells nothing', () => {
   const { heard } = hovering((engine, { listeners, resize }, clock, heard, { point }) => {
     rest(listeners, point);
