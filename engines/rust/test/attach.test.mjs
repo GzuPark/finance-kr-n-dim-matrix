@@ -539,23 +539,6 @@ test('a transparent background paints no fade', () => {
   assert.equal(calls.filter((call) => call.image).length, 0);
 });
 
-test("a context that cannot make the fade's program fills the canvas with the TypeScript engine's flat colour", () => {
-  for (const [theme, flat] of [['dark', [0x11, 0x15, 0x1c]], ['light', [0xf3, 0xf6, 0xfa]]]) {
-    const engine = new Engine(new Matrix(data), { date });
-    let programs = 0;
-    // The fade's program is the last the engine makes, after the blocks', the lit axes', the strokes' and the three
-    // texts'.
-    const { canvas, calls } = painting({ createProgram: () => (++programs === 7 ? null : {}) });
-
-    assert.deepEqual(engine.attach(canvas, { theme, background: 'filled' }), { ok: true });
-
-    const clear = calls.findLast((call) => call.clear).clear;
-    assert.deepEqual(clear.slice(0, 3).map((channel) => Math.round(channel * 255)), flat, theme);
-    assert.equal(clear[3], 1);
-    assert.ok(!calls.some((call) => call.arrays?.[0] === 5 && calls.indexOf(call) < calls.findIndex((c) => c.blocks)));
-  }
-});
-
 /**
  * Checks that the last frame of `calls` was cleared to `flat`, opaque, and drew the blocks with no fade before them.
  */
@@ -568,6 +551,20 @@ const paintedFlat = (calls, flat, theme) => {
   assert.ok(blocks > 0, `${theme}: the blocks are drawn`);
   assert.ok(!frame.slice(0, blocks).some((call) => call.arrays?.[0] === 5 && call.arrays[1] === 4), `${theme}: no fade`);
 };
+
+test("a context that cannot make the fade's program fills the canvas with the TypeScript engine's flat colour", () => {
+  for (const [theme, flat] of [['dark', [0x11, 0x15, 0x1c]], ['light', [0xf3, 0xf6, 0xfa]]]) {
+    const engine = new Engine(new Matrix(data), { date });
+    let programs = 0;
+    // The fade's program is the last the engine makes, after the blocks', the lit axes', the strokes' and the three
+    // texts'.
+    const { canvas, calls } = painting({ createProgram: () => (++programs === 7 ? null : {}) });
+
+    assert.deepEqual(engine.attach(canvas, { theme, background: 'filled' }), { ok: true });
+
+    paintedFlat(calls, flat, theme);
+  }
+});
 
 test("a context that cannot take the fade's image fills the canvas with the TypeScript engine's flat colour", () => {
   for (const [theme, flat] of [['dark', [0x11, 0x15, 0x1c]], ['light', [0xf3, 0xf6, 0xfa]]]) {
