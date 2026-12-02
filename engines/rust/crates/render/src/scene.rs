@@ -473,6 +473,14 @@ impl Drawing {
         let Some(at) = self.taps.released(self.press_of(event)) else {
             return;
         };
+        // The padding shows nothing of the cube, so a tap there picks
+        // nothing and clears nothing.
+        let inside = self.content_size().is_some_and(|[width, height]| {
+            (0.0..=width).contains(&at[0]) && (0.0..=height).contains(&at[1])
+        });
+        if !inside {
+            return;
+        }
         let picked = match self.pointed(at) {
             Some(pick::Hit::Block(key)) => Some(cell_of(&key)),
             Some(pick::Hit::Faint) => return,
@@ -918,17 +926,20 @@ impl Drawing {
         before != next
     }
 
-    /// What is seen first at `content`, in CSS pixels from the content
-    /// box's top left.
-    fn pointed(&self, [x, y]: [f32; 2]) -> Option<pick::Hit<Key>> {
+    /// The content box's width and height in CSS pixels, when it has both.
+    fn content_size(&self) -> Option<[f32; 2]> {
         let [left, top, right, bottom] = self.padding;
         let [width, height] = self.content.unwrap_or([
             self.canvas.client_width() as f32 - left - right,
             self.canvas.client_height() as f32 - top - bottom,
         ]);
-        if width <= 0.0 || height <= 0.0 {
-            return None;
-        }
+        (width > 0.0 && height > 0.0).then_some([width, height])
+    }
+
+    /// What is seen first at `content`, in CSS pixels from the content
+    /// box's top left.
+    fn pointed(&self, [x, y]: [f32; 2]) -> Option<pick::Hit<Key>> {
+        let [width, height] = self.content_size()?;
         let aspect = Some(self.blocks.aspect())
             .filter(|aspect| aspect.is_finite() && *aspect > 0.0)
             .unwrap_or(width / height);
