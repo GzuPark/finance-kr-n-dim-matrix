@@ -118,23 +118,33 @@ test('a stopped listener is told nothing, and stopping twice does nothing more',
   assert.equal(told, 0);
 });
 
-test('a listener that throws is reported and leaves the state and the other listeners alone', (context) => {
+test('a listener that throws throws from the call that changed the state, as in the TypeScript engine', () => {
   const engine = createEngine(createMatrix(data), { date });
-  const reported = [];
-  const before = Object.getOwnPropertyDescriptor(globalThis, 'reportError');
-  globalThis.reportError = (error) => reported.push(error.message);
-  context.after(() => (before ? Object.defineProperty(globalThis, 'reportError', before) : delete globalThis.reportError));
   const told = [];
   engine.subscribe(() => {
     throw new Error('listener failed');
   });
   engine.subscribe((state) => told.push(state.accounts));
 
-  engine.setAccounts([taxonomyAccounts[0]]);
-
-  assert.deepEqual(reported, ['listener failed']);
-  assert.deepEqual(told, [[taxonomyAccounts[0]]]);
+  assert.throws(() => engine.setAccounts([taxonomyAccounts[0]]), { message: 'listener failed' });
+  assert.deepEqual(told, []);
   assert.deepEqual(engine.state.accounts, [taxonomyAccounts[0]]);
+});
+
+test('after a listener throws, the next change is told again', () => {
+  const engine = createEngine(createMatrix(data), { date });
+  let failing = true;
+  const told = [];
+  engine.subscribe((state) => {
+    if (failing) throw new Error('listener failed');
+    told.push(state.accounts);
+  });
+
+  assert.throws(() => engine.setAccounts([taxonomyAccounts[0]]));
+  failing = false;
+  engine.setAccounts(taxonomyAccounts.slice(0, 2));
+
+  assert.deepEqual(told, [taxonomyAccounts.slice(0, 2)]);
 });
 
 test('a listener may change the engine again', () => {
@@ -373,20 +383,6 @@ test('a listener added or stopped while listeners are told counts from the next 
   engine.setAccounts(taxonomyAccounts.slice(0, 2));
 
   assert.deepEqual(told, ['A', 'B', '|', 'A', 'C']);
-});
-
-test('a listener that throws where there is no reportError goes to console.error', (context) => {
-  const engine = createEngine(createMatrix(data), { date });
-  assert.equal(globalThis.reportError, undefined);
-  const logged = [];
-  context.mock.method(console, 'error', (error) => logged.push(error.message));
-  engine.subscribe(() => {
-    throw new Error('listener failed');
-  });
-
-  engine.setAccounts([taxonomyAccounts[0]]);
-
-  assert.deepEqual(logged, ['listener failed']);
 });
 
 /** Defines an inherited `code` setter that runs `call` once while an error is built, and gives what that call threw. */
