@@ -364,17 +364,22 @@ fn outline_points(centre: [f32; 3]) -> Vec<[f32; 3]> {
     let core = BLOCK / 2.0 - BLOCK_ROUNDING;
     let mut points = Vec::new();
     for corner in 0..8 {
-        let offset = [0, 1, 2].map(|axis| if corner >> axis & 1 == 1 { core } else { -core });
+        let offset = [1, 2, 4].map(|bit| if corner & bit == 0 { -core } else { core });
         for direction in 0..27 {
-            let d = [direction % 3, direction / 3 % 3, direction / 9].map(|step| step as f32 - 1.0);
-            let length = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+            let [x, y, z] =
+                [direction % 3, direction / 3 % 3, direction / 9].map(|step| step as f32 - 1.0);
+            let length = (x * x + y * y + z * z).sqrt();
             if length == 0.0 {
                 continue;
             }
-            points.push(
-                [0, 1, 2]
-                    .map(|axis| centre[axis] + offset[axis] + d[axis] / length * BLOCK_ROUNDING),
-            );
+            let [cx, cy, cz] = centre;
+            let [ox, oy, oz] = offset;
+            let round = BLOCK_ROUNDING / length;
+            points.push([
+                cx + ox + x * round,
+                cy + oy + y * round,
+                cz + oz + z * round,
+            ]);
         }
     }
     points
@@ -401,7 +406,7 @@ fn covers(area: Area, points: &[[f32; 2]]) -> bool {
         return false;
     }
     for (i, p) in points.iter().enumerate() {
-        for q in &points[i + 1..] {
+        for q in points.iter().skip(i + 1) {
             if apart([q[1] - p[1], p[0] - q[0]]) {
                 return false;
             }
