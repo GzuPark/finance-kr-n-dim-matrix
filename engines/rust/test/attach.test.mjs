@@ -133,6 +133,7 @@ test('a browser without ResizeObserver attaches and draws at the canvas attribut
 const unstyledCanvas = (content = [640, 480]) => {
   const style = new Map();
   const listeners = new Map();
+  const keyListeners = new Map();
   const matrices = [];
   const observers = [];
   /** What the observer tells of a content box of `width` × `height` CSS pixels. */
@@ -150,6 +151,10 @@ const unstyledCanvas = (content = [640, 480]) => {
       removeProperty: (name) => style.delete(name),
     },
     getContext: (kind) => fromAnotherRealm(matrices).getContext(kind),
+    ownerDocument: {
+      addEventListener: (name, listener, options) => keyListeners.set(name, { listener, options }),
+      removeEventListener: (name, listener) => keyListeners.get(name)?.listener === listener && keyListeners.delete(name),
+    },
   };
   const browser = {
     devicePixelRatio: 2,
@@ -169,7 +174,7 @@ const unstyledCanvas = (content = [640, 480]) => {
   };
   /** The canvas's content box becomes `size`, as when it shows, and the observers are told. */
   const resize = (size) => observers.forEach((observer) => observer.told(sized(size)));
-  return { canvas, style, listeners, matrices, browser, resize };
+  return { canvas, style, listeners, keyListeners, matrices, browser, resize };
 };
 
 /** Tells `listeners` that the left button of a mouse did `name` at `x`; gives the event. */
@@ -212,13 +217,16 @@ const middle = (listeners, name, y, buttons = 4) => {
 /** The view matrix after `act` on a newly attached canvas. */
 const viewAfter = (act) => {
   const engine = new Engine(new Matrix(data), { date });
-  const { canvas, listeners, matrices, browser } = unstyledCanvas();
+  const { canvas, listeners, keyListeners, matrices, browser } = unstyledCanvas();
   return inBrowser(browser, () => {
     engine.attach(canvas);
-    act(listeners);
+    act(listeners, keyListeners);
     return matrices.at(-1);
   });
 };
+
+const wheelWith = (listeners, deltaY, keys) =>
+  listeners.get('wheel').listener({ deltaY, deltaMode: 0, preventDefault: () => {}, ...keys });
 
 test('a middle-button drag 100 pixels down zooms out as far as 100 pixels of wheel', () => {
   const before = viewAfter(() => {});
@@ -255,6 +263,29 @@ test('the wheel during a drag zooms nothing and leaves the page to scroll, as Or
 
   assert.ok(near(wheeled, pressed), 'the wheel zooms nothing');
   assert.equal(event.prevented, false, 'the page may scroll');
+});
+
+test('a pinch on a trackpad, a wheel with ctrlKey, zooms as ten times its scroll, as OrbitControls', () => {
+  const pinched = viewAfter((listeners) => wheelWith(listeners, 10, { ctrlKey: true }));
+  const scrolled = viewAfter((listeners) => wheel(listeners, 100));
+
+  assert.ok(near(pinched, scrolled));
+});
+
+test('a wheel with the Control key really held zooms as its scroll, as OrbitControls', () => {
+  const held = viewAfter((listeners, keys) => {
+    keys.get('keydown').listener({ key: 'Control' });
+    wheelWith(listeners, 100, { ctrlKey: true });
+  });
+  const released = viewAfter((listeners, keys) => {
+    keys.get('keydown').listener({ key: 'Control' });
+    keys.get('keyup').listener({ key: 'Control' });
+    wheelWith(listeners, 10, { ctrlKey: true });
+  });
+  const scrolled = viewAfter((listeners) => wheel(listeners, 100));
+
+  assert.ok(near(held, scrolled), 'held, as its scroll');
+  assert.ok(near(released, scrolled), 'let go, as a pinch again');
 });
 
 test('the canvas keeps the context menu from opening, as OrbitControls', () => {
@@ -346,6 +377,21 @@ test('detaching gives the canvas back as it was before attaching', () => {
   assert.deepEqual([canvas.width, canvas.height], [640, 480]);
   assert.deepEqual(Object.fromEntries(style), {});
   assert.deepEqual([...listeners.keys()], []);
+});
+
+test('an attached canvas hears the Control key on its page first, and detaching stops it', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const { canvas, keyListeners, browser } = unstyledCanvas();
+
+  const heard = inBrowser(browser, () => {
+    engine.attach(canvas);
+    const heard = [...keyListeners].map(([name, { options }]) => [name, options.capture]);
+    engine.detach();
+    return heard;
+  });
+
+  assert.deepEqual(heard.sort(), [['keydown', true], ['keyup', true]]);
+  assert.deepEqual([...keyListeners.keys()], []);
 });
 
 test('freeing an attached engine that has a hover listener gives the canvas back', () => {

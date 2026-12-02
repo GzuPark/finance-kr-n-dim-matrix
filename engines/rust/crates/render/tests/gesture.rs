@@ -98,29 +98,36 @@ fn a_pointer_pressed_to_zoom_moving_only_sideways_changes_nothing() {
 
 #[test]
 fn scrolling_down_zooms_out_and_scrolling_up_zooms_in() {
-    assert!(wheel_zoom(100.0, WheelUnit::Pixel).unwrap() > 1.0);
-    assert!(wheel_zoom(-100.0, WheelUnit::Pixel).unwrap() < 1.0);
+    assert!(wheel_zoom(100.0, WheelUnit::Pixel, false).unwrap() > 1.0);
+    assert!(wheel_zoom(-100.0, WheelUnit::Pixel, false).unwrap() < 1.0);
 }
 
 #[test]
 fn a_100_pixel_notch_of_the_wheel_moves_the_camera_to_1_over_0_95_of_its_distance() {
-    assert!((wheel_zoom(100.0, WheelUnit::Pixel).unwrap() - 1.0 / 0.95).abs() < 1e-6);
-    assert!((wheel_zoom(-100.0, WheelUnit::Pixel).unwrap() - 0.95).abs() < 1e-6);
+    assert!((wheel_zoom(100.0, WheelUnit::Pixel, false).unwrap() - 1.0 / 0.95).abs() < 1e-6);
+    assert!((wheel_zoom(-100.0, WheelUnit::Pixel, false).unwrap() - 0.95).abs() < 1e-6);
+}
+
+#[test]
+fn a_pinch_on_a_trackpad_zooms_as_ten_times_its_scroll() {
+    let pinched = wheel_zoom(10.0, WheelUnit::Pixel, true).unwrap();
+
+    assert!((pinched - wheel_zoom(100.0, WheelUnit::Pixel, false).unwrap()).abs() < 1e-6);
 }
 
 #[test]
 fn two_notches_of_the_wheel_zoom_as_much_as_one_notch_twice() {
-    let once = wheel_zoom(100.0, WheelUnit::Pixel).unwrap();
+    let once = wheel_zoom(100.0, WheelUnit::Pixel, false).unwrap();
 
-    assert!((wheel_zoom(200.0, WheelUnit::Pixel).unwrap() - once * once).abs() < 1e-5);
+    assert!((wheel_zoom(200.0, WheelUnit::Pixel, false).unwrap() - once * once).abs() < 1e-5);
 }
 
 #[test]
 fn a_line_of_the_wheel_is_16_pixels_and_a_page_is_100_pixels() {
-    let pixel = |pixels| wheel_zoom(pixels, WheelUnit::Pixel).unwrap();
+    let pixel = |pixels| wheel_zoom(pixels, WheelUnit::Pixel, false).unwrap();
 
-    assert!((wheel_zoom(3.0, WheelUnit::Line).unwrap() - pixel(48.0)).abs() < 1e-6);
-    assert!((wheel_zoom(1.0, WheelUnit::Page).unwrap() - pixel(100.0)).abs() < 1e-6);
+    assert!((wheel_zoom(3.0, WheelUnit::Line, false).unwrap() - pixel(48.0)).abs() < 1e-6);
+    assert!((wheel_zoom(1.0, WheelUnit::Page, false).unwrap() - pixel(100.0)).abs() < 1e-6);
 }
 
 #[test]
@@ -148,7 +155,7 @@ fn a_pointer_moving_with_its_button_up_is_let_go() {
 
 #[test]
 fn a_wheel_turned_only_sideways_zooms_nothing() {
-    assert_eq!(wheel_zoom(0.0, WheelUnit::Pixel), None);
+    assert_eq!(wheel_zoom(0.0, WheelUnit::Pixel, false), None);
 }
 
 #[test]

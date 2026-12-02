@@ -6,6 +6,11 @@ const LINE_PIXELS: f32 = 16.0;
 /// TypeScript engine's `OrbitControls` counts it.
 const PAGE_PIXELS: f32 = 100.0;
 
+/// How many times its scroll a pinch on a trackpad zooms, as
+/// `OrbitControls` counts it. Browsers tell a pinch as a wheel with `ctrlKey`
+/// and small deltas.
+const PINCH_TIMES: f32 = 10.0;
+
 /// How much 100 pixels of wheel scroll zoom in: the distance is multiplied
 /// by this, as `OrbitControls` does at its `zoomSpeed` of 1.
 const ZOOM_PER_100_PIXELS: f32 = 0.95;
@@ -165,15 +170,17 @@ pub enum WheelUnit {
     Page,
 }
 
-/// The zoom of a wheel turned by `delta` (`deltaY`) in `unit`. Scrolling down, a positive delta, zooms out.
-/// `None` when the wheel turned only sideways, which the page keeps for
-/// scrolling.
-pub fn wheel_zoom(delta: f32, unit: WheelUnit) -> Option<f32> {
-    zoom_of(match unit {
+/// The zoom of a wheel turned by `delta` (`deltaY`) in `unit`, ten times as
+/// much when it is a `pinch` on a trackpad. Scrolling down, a positive
+/// delta, zooms out. `None` when the wheel turned only sideways, which the
+/// page keeps for scrolling.
+pub fn wheel_zoom(delta: f32, unit: WheelUnit, pinch: bool) -> Option<f32> {
+    let pixels = match unit {
         WheelUnit::Pixel => delta,
         WheelUnit::Line => delta * LINE_PIXELS,
         WheelUnit::Page => delta * PAGE_PIXELS,
-    })
+    };
+    zoom_of(if pinch { pixels * PINCH_TIMES } else { pixels })
 }
 
 /// The zoom of `pixels` of wheel scroll or of a middle-button drag down,

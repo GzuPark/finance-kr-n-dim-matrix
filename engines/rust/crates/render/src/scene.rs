@@ -6,8 +6,9 @@ use matrix_engine::{HoverPoint, Scene, SceneEvent, SceneInput};
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
-    AddEventListenerOptions, Event, HtmlCanvasElement, PointerEvent, ResizeObserver,
-    ResizeObserverBoxOptions, ResizeObserverEntry, ResizeObserverOptions, WheelEvent, Window,
+    AddEventListenerOptions, Event, EventTarget, HtmlCanvasElement, KeyboardEvent, PointerEvent,
+    ResizeObserver, ResizeObserverBoxOptions, ResizeObserverEntry, ResizeObserverOptions,
+    WheelEvent, Window,
 };
 
 use crate::appearance::{Appearance, Background, Theme};
@@ -84,7 +85,8 @@ pub struct WebGlScene {
 /// canvas its `touch-action` back.
 struct Controls {
     canvas: HtmlCanvasElement,
-    listeners: Vec<(&'static str, Listener)>,
+    /// Each listener, where it listens, and whether in the capture phase.
+    listeners: Vec<(EventTarget, &'static str, bool, Listener)>,
     /// The canvas's inline `touch-action` before.
     touch_action: String,
 }
@@ -196,6 +198,9 @@ struct Drawing {
     around: Bounds,
     camera: Camera,
     gesture: Gesture,
+    /// Whether the Control key is down, so a wheel with `ctrlKey` is not a
+    /// pinch.
+    control: bool,
     /// The canvas's content box in CSS pixels, padding left out, once the
     /// browser tells it.
     content: Option<[f32; 2]>,
@@ -299,6 +304,7 @@ pub fn attach(
         before_face: None,
         around: bounds,
         gesture: Gesture::default(),
+        control: false,
         content: None,
         spinning: false,
         shown: true,
@@ -418,8 +424,25 @@ impl Controls {
             // opens no menu over the cube.
             ("contextmenu", |_, event| event.prevent_default()),
         ];
-        let options = AddEventListenerOptions::new();
-        options.set_passive(false);
+        // Whether the Control key is really down, which a pinch on a
+        // trackpad only pretends, heard first on the whole page as
+        // `OrbitControls` hears it.
+        let keys: [(&'static str, Handler); 2] = [
+            ("keydown", |drawing, event| {
+                drawing.keyed(event.unchecked_ref(), true)
+            }),
+            ("keyup", |drawing, event| {
+                drawing.keyed(event.unchecked_ref(), false)
+            }),
+        ];
+        let page = canvas.owner_document().map(EventTarget::from);
+        let on_canvas = handlers
+            .into_iter()
+            .map(|(name, handle)| (EventTarget::from(canvas.clone()), name, false, handle));
+        let on_page = page.into_iter().flat_map(|page| {
+            keys.into_iter()
+                .map(move |(name, handle)| (page.clone(), name, true, handle))
+        });
         let mut controls = Controls {
             canvas: canvas.clone(),
             listeners: Vec::new(),
@@ -428,19 +451,22 @@ impl Controls {
                 .get_property_value("touch-action")
                 .unwrap_or_default(),
         };
-        for (name, handle) in handlers {
+        for (target, name, capture, handle) in on_canvas.chain(on_page) {
             let drawing = Rc::clone(drawing);
             let tell = Rc::clone(tell);
             let listener = Listener::new(move |event: Event| {
                 handle(&mut drawing.borrow_mut(), &event);
                 tell_all(&drawing, &tell);
             });
-            canvas.add_event_listener_with_callback_and_add_event_listener_options(
+            let options = AddEventListenerOptions::new();
+            options.set_passive(false);
+            options.set_capture(capture);
+            target.add_event_listener_with_callback_and_add_event_listener_options(
                 name,
                 listener.as_ref().unchecked_ref(),
                 &options,
             )?;
-            controls.listeners.push((name, listener));
+            controls.listeners.push((target, name, capture, listener));
         }
         canvas.style().set_property("touch-action", "none")?;
         Ok(controls)
@@ -449,10 +475,12 @@ impl Controls {
 
 impl Drop for Controls {
     fn drop(&mut self) {
-        for (name, listener) in &self.listeners {
-            let _ = self
-                .canvas
-                .remove_event_listener_with_callback(name, listener.as_ref().unchecked_ref());
+        for (target, name, capture, listener) in &self.listeners {
+            let _ = target.remove_event_listener_with_callback_and_bool(
+                name,
+                listener.as_ref().unchecked_ref(),
+                *capture,
+            );
         }
         let style = self.canvas.style();
         if self.touch_action.is_empty() {
@@ -565,6 +593,13 @@ impl Drawing {
         self.draw();
     }
 
+    /// The Control key goes `down` or up.
+    fn keyed(&mut self, event: &KeyboardEvent, down: bool) {
+        if event.key() == "Control" {
+            self.control = down;
+        }
+    }
+
     /// The wheel zooms, and the page does not scroll under it. A wheel
     /// turned only sideways is left to the page, and so is any wheel while
     /// a pointer drags, as `OrbitControls` leaves it.
@@ -577,7 +612,11 @@ impl Drawing {
             WheelEvent::DOM_DELTA_PAGE => WheelUnit::Page,
             _ => WheelUnit::Pixel,
         };
-        let Some(factor) = gesture::wheel_zoom(event.delta_y() as f32, unit) else {
+        let Some(factor) = gesture::wheel_zoom(
+            event.delta_y() as f32,
+            unit,
+            event.ctrl_key() && !self.control,
+        ) else {
             return;
         };
         event.prevent_default();
