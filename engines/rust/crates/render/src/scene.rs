@@ -615,11 +615,15 @@ impl Drawing {
         let written: Vec<(Spot, web_sys::HtmlCanvasElement)> = window
             .filter(|_| self.letters.is_some())
             .and_then(|window| window.document())
-            .and_then(|document| {
+            .map(|document| {
+                // A text that cannot be written is left out alone.
                 words
                     .iter()
-                    .map(|(key, (text, marks))| {
-                        Some((key.clone(), text::write_cell(&document, text, marks, side)?))
+                    .filter_map(|(spot, (text, marks))| {
+                        Some((
+                            spot.clone(),
+                            text::write_cell(&document, text, marks, side)?,
+                        ))
                     })
                     .collect()
             })
