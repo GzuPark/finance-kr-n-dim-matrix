@@ -16,9 +16,9 @@
 | 포트 | `Scene` 하나. `engine`이 정의하고 `render`가 구현함 |
 | 조립하는 곳 | `matrix-wasm` 한 곳 |
 | 엔진의 알림 | 엔진은 밖을 부르지 않고 무엇이 바뀌었는지만 돌려줌. JS에 알리는 일은 `matrix-wasm`이 함 |
-| 받는 데이터 | 파일의 글자. 질의는 JS 객체 하나 |
+| 받는 데이터 | 파일을 `JSON.parse`한 값(TypeScript 엔진과 같음, #204). 질의는 JS 객체 하나 |
 | 돌려주는 값 | 계약 사례와 같은 키의 JS 객체. TypeScript 타입은 Rust 타입에서 만듦 |
-| 오류 | 이름으로 구분하는 JS `Error`. 3D를 쓸 수 없는 것은 값으로 돌려줌 |
+| 오류 | 진입점이 내보내는 `DataError`, `QueryError` class의 JS `Error`(TypeScript 엔진과 같음, #204). 3D를 쓸 수 없는 것은 값으로 돌려줌 |
 | panic | 테스트가 아닌 코드에서 금함. lint가 지킴 |
 | 소수 | 직접 만든 정수 기반 소수. 부동소수 없음 |
 | 테스트 | 경계 안쪽은 네이티브 `cargo test`, 경계는 빌드한 패키지를 Node에서 |
@@ -258,37 +258,65 @@ JS를 아는 것은 `matrix-wasm`뿐입니다. 밖에서 들어온 값의 모양
 
 ```ts
 await init();
-const matrix = new Matrix({ taxonomy, sources, rules: { 'isa.json': isaText } }); // 파일의 글자
+const matrix = createMatrix({ taxonomy, sources, rules: { 'isa.json': isa } }); // 파일을 JSON.parse한 값
 const cell = matrix.cell({ date: '2026-01-01', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' });
+const value = createView(matrix).display({ date: '2026-01-01', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' });
 
-const engine = new Engine(matrix, { date: '2026-01-01' });
+const engine = createEngine(matrix, { date: '2026-01-01' });
 const stop = engine.subscribe((state) => render(state));
 const attached = engine.attach(canvas);
 if (!attached.ok) showTableOnly(attached.reason);
-engine.dispose();
+engine.dispose(); // 그리기만 뗌
+engine.free();
 ```
 
 이름과 인자는 각 기능 이슈에서 테스트와 함께 정합니다. 위는 모양만 보입니다.
 
 ### 받는 데이터
 
-`new Matrix({ taxonomy, sources, rules })`는 파일의 글자를 받습니다. `rules`는 이름을 키로 하는 객체이고 값은 규칙 파일 하나의 글자입니다.
+`createMatrix({ taxonomy, sources, rules })`는 TypeScript 엔진처럼 각 파일을 `JSON.parse`한 값을 받습니다(#204). `rules`는 이름을 키로 하는 객체이고 값은 규칙 파일 하나를 읽은 값입니다.
 
-- 쓰는 쪽은 `fetch(...).text()`로 글자를 이미 가지고 있습니다. 글자를 받으면 Rust의 JSON 파서 하나가 읽고, 네이티브 테스트도 같은 파서로 같은 글자를 읽습니다.
-- 글자는 받을 때 복사되므로, 넘긴 뒤 JS에서 값을 바꿔도 엔진이 바뀌지 않습니다. 이를 위한 코드가 따로 필요 없습니다.
-- 금액 같은 정수를 JS의 숫자를 거치지 않고 읽습니다.
-- 객체로 받는 것과 글자로 받는 것은 실제 데이터 전체에서 모두 1ms 안팎이었습니다(아래 "확인한 사실"). 빠르기로는 고를 이유가 없어 위의 이유로 정했습니다.
-- TypeScript 엔진은 `JSON.parse`한 값을 받습니다. 두 엔진의 공개 API는 같을 필요가 없습니다. 같아야 하는 것은 결과입니다.
+- #204 전에는 파일의 글자를 받았습니다. 두 엔진을 바꿔 끼울 수 있게 하려고 TypeScript 엔진과 같은 값을 받게 바꿨습니다.
+- `matrix-wasm`이 받은 값을 `JSON.stringify`로 글자로 쓴 뒤 그 글자를 `matrix-query`에 넘깁니다. 그래서 안쪽 crate와 네이티브 테스트는 그대로 글자를 읽습니다. 값은 받을 때 글자로 복사되므로, 넘긴 뒤 JS에서 값을 바꿔도 엔진이 바뀌지 않습니다.
+- `JSON.stringify`는 숫자를 그 크기대로 씁니다. 그래서 JS가 정확히 담지 못하는 정수는 그대로 `unsupported_number`로 알립니다.
+- 객체가 아닌 값(글자, 배열 등)은 `malformed_file`입니다. 값은 이미 JSON이므로 `invalid_json`은 JS에서 닿지 않습니다. 선언에는 남겨 둡니다.
 
-엔진은 스키마 검사를 다시 하지 않습니다. 다만 Rust는 받은 글자를 타입이 있는 값으로 읽으므로, TypeScript 엔진의 `DataError` 네 가지(#98)에 아래가 더해집니다.
+엔진은 스키마 검사를 다시 하지 않습니다. 다만 Rust는 받은 값을 타입이 있는 값으로 읽으므로, TypeScript 엔진의 `DataError` 네 가지(#98)에 아래가 더해집니다.
 
 | `code` | 경우 | 더한 이유 |
 |---|---|---|
-| `invalid_json` | 글자가 JSON이 아님 | 글자를 받기 때문 |
+| `invalid_json` | 글자가 JSON이 아님. JS에서는 닿지 않음(#204) | `matrix-query`가 글자를 읽기 때문 |
 | `malformed_file` | TypeScript 엔진의 경우에 더해, 항목이 규칙의 타입으로 읽히지 않음. 엔진이 모르는 상태 이름 포함 | 안쪽에서 타입을 믿으려면 읽을 때 걸러야 함 |
 | `unsupported_rate` | 비율이 엔진이 정확히 계산할 수 있는 자릿수나 크기를 넘음 | 아래 "소수" |
 
 모든 문제를 한 번에 알린다는 규칙은 그대로입니다. 그래서 파일을 serde의 `Deserialize`로 한 번에 읽지 않고, JSON 값으로 읽은 뒤 항목마다 확인합니다. #98에서 정한 경우는 아래 "데이터를 합치는 방법"의 "쓸 수 없는 데이터"에 있습니다.
+
+### TypeScript 엔진과 같은 공개 API
+
+#204에서 두 엔진의 공개 API를 맞췄습니다. 쓰는 쪽이 진입점만 바꿔 두 엔진을 바꿔 끼울 수 있게 하려는 것입니다. 같아야 하는 것은 결과만이 아니라 부르는 방법입니다. 줄마다 정한 것은 아래와 같습니다.
+
+| 줄 | 정한 것 |
+|---|---|
+| 만들기 | `createMatrix(dataset)`, `createEngine(matrix, { date })`, `createView(matrix)`. 생성자는 내보이지 않음 |
+| 받는 데이터 | 파일을 `JSON.parse`한 값. 위 "받는 데이터" |
+| 화면의 조회 | `display`, `displayTable`, `slice`, `situations`, `cube`는 `View`에 있음. `Matrix`에는 없음. `cube`는 큐브가 있는 진입점에만 있음 |
+| 더한 조회 | `matrix.ruled`, `matrix.diffGrid`. `taxonomy`는 항목의 모든 키 |
+| 오류 | `DataError`, `QueryError` class를 내보냄. `DataError`의 문제는 `origin`(`{ input: 'taxonomy' }`, `{ input: 'sources' }`, `{ input: 'rules', label }`)으로, 겹치는 ID는 `origins`로 곳을 알림 |
+| 알림 | 상태 알림 함수가 던지면 상태를 바꾼 호출이 그 예외를 던짐. 아래 "엔진의 상태" |
+| 없애기 | `dispose()`는 그리기만 떼고 엔진은 그대로 씀. `detach()`는 없음. 아래 "만들고 없애기" |
+
+TypeScript 엔진의 `isPending`은 패키지의 진입점(`src/index.ts`)이 내보내지 않으므로 공개 API가 아니어서 더하지 않았습니다.
+
+남긴 차이는 아래 하나의 표에 모읍니다. 이 표에 없는 차이는 고칠 일입니다.
+
+| 차이 | 남긴 까닭 |
+|---|---|
+| 쓰기 전에 `await init()`(또는 `initSync`)을 부름 | wasm 모듈을 받아 컴파일해야 함 |
+| `free()`와 `[Symbol.dispose]()`가 있음 | wasm 메모리는 JS의 가비지 수집이 풀어 준다고 보장되지 않음. 아래 "만들고 없애기" |
+| `engine.state`, `engine.cube`, `matrix.taxonomy`는 읽을 때마다 새 객체 | wasm 경계를 건너는 값은 복사본임 |
+| 인자 검사가 더 엄격함. 틀린 타입은 `invalid_argument` | wasm-bindgen은 타입이 틀린 값을 막지 않으므로 경계에서 모두 검사함. 위 "질의" |
+| `DataError`의 문제에 `invalid_json`, `unsupported_rate`, `unsupported_number`, `unsupported_rate_sum`이 더 있음 | 위 "받는 데이터"와 아래 "소수", "금액의 범위" |
+| 오류 class가 진입점마다 따로 있음 | 두 진입점이 wasm 빌드를 따로 가짐. 아래 "오류" |
 
 ### 질의
 
@@ -324,18 +352,21 @@ engine.dispose();
 
 | 종류 | 언제 | JS에서 보이는 모양 |
 |---|---|---|
-| 쓸 수 없는 데이터 | `new Matrix(...)`가 합치거나 순서를 정할 수 없음 | 던지는 `Error`. `name`이 `DataError`, `problems`가 문제의 목록 |
-| 부르는 쪽이 고칠 수 있는 잘못 | 틀린 모양, 날짜, 없는 ID, 고를 수 없는 칸, 큐브에 없는 단면 | 던지는 `Error`. `name`이 `QueryError`, `problems`가 문제의 목록 |
+| 쓸 수 없는 데이터 | `createMatrix(...)`가 합치거나 순서를 정할 수 없음 | 던지는 `DataError`. `problems`가 문제의 목록 |
+| 부르는 쪽이 고칠 수 있는 잘못 | 틀린 모양, 날짜, 없는 ID, 고를 수 없는 칸, 큐브에 없는 단면 | 던지는 `QueryError`. `problems`가 문제의 목록 |
 | 환경 | 3D를 쓸 수 없음 | `attach`가 `{ ok: false, reason }`을 돌려줌. 던지지 않음 |
 | 엔진의 결함 | panic | `WebAssembly.RuntimeError`. 약속에 들지 않음 |
 
-- 두 오류는 진짜 `Error`입니다. `instanceof Error`가 참이고 `stack`이 있습니다. wasm-bindgen이 내보인 Rust 구조체를 던지면 `instanceof`로 종류를 가릴 수 있지만 `Error`가 아니고 `stack`도 없었습니다(아래 "확인한 사실"). 오류를 `Error`로만 다루는 프레임워크와 로그 도구가 많아 `name`으로 가리는 쪽을 택했습니다.
-- 두 오류의 TypeScript 타입은 선언 파일에 `Error`를 넓힌 인터페이스로 적습니다. 가리는 방법은 `name` 비교입니다(#116). 가리는 함수를 따로 두지 않습니다.
+- 두 오류는 진짜 `Error`입니다. `instanceof Error`가 참이고 `stack`이 있습니다. wasm-bindgen이 내보인 Rust 구조체를 던지면 `instanceof`로 종류를 가릴 수 있지만 `Error`가 아니고 `stack`도 없었습니다(아래 "확인한 사실").
+- #204부터 두 오류는 TypeScript 엔진처럼 진입점이 내보내는 class입니다. `error instanceof QueryError`로 가리고, `name`도 그대로 `DataError`, `QueryError`입니다. `message`는 문제의 `message`를 줄바꿈으로 이은 것입니다.
+- class는 `crates/wasm/js/errors.js`에 있고 wasm-bindgen의 `module` 속성으로 가져옵니다. Rust가 그 생성자로 오류를 만듭니다. wasm-bindgen은 가져온 JS를 `snippets/`에 두지만 내보내지 않으므로, `scripts/build-package.mjs`가 진입점의 끝에 그 class를 다시 내보내는 줄을 붙입니다. 선언은 `types.d.ts`에 `Error`를 넓힌 class로 적습니다.
+- 두 진입점(`.`과 `./query`)은 wasm 빌드를 따로 가지므로 class도 따로입니다. 한 진입점의 오류는 그 진입점의 class로 가립니다.
+- `problems`는 대입하지 않고 `defineProperty`로 둡니다. 상속된 setter를 부르지 않으려는 것입니다(아래 "돌려주는 값").
 - 3D를 쓸 수 없는 경우를 던지지 않는 이유는 TypeScript 엔진과 같습니다. 쓰는 쪽이 표만 보이는 화면으로 넘어가야 하므로 흐름을 끊지 않습니다.
 
 ### panic
 
-- 테스트가 아닌 코드에서는 모든 crate가 panic하지 않습니다. JS에서 닿는 입력에는 모두 오류를 돌려주는 길이 있습니다. 틀린 글자, 틀린 타입, 없는 ID, 다시 들어오는 호출, 없앤 뒤의 호출, 붙이지 않은 엔진이 여기에 듭니다.
+- 테스트가 아닌 코드에서는 모든 crate가 panic하지 않습니다. JS에서 닿는 입력에는 모두 오류를 돌려주는 길이 있습니다. 틀린 값, 틀린 타입, 없는 ID, 다시 들어오는 호출, 붙이지 않은 엔진이 여기에 듭니다.
 - workspace의 clippy 설정이 `unwrap_used`, `expect_used`, `panic`, `indexing_slicing`, `unreachable`, `todo`, `unimplemented`를 금합니다. 테스트에서는 `unwrap`, `expect`, 색인을 허용합니다.
 - 그래도 panic이 나면 wasm이 멈추고 JS에는 `RuntimeError: unreachable`이 보입니다. 그 뒤로 그 객체는 쓸 수 없습니다. panic 뒤에 같은 객체의 `free()`가 "빌린 값"이라며 실패했습니다(아래 "확인한 사실"). 복구하려 하지 않고, 쓰는 쪽은 엔진을 새로 만들어야 한다고 문서에 적습니다.
 - 개발 빌드에서만 panic의 메시지를 콘솔에 보이게 합니다. 배포 빌드에는 넣지 않습니다. #116의 `scripts/build-package.mjs`는 배포 빌드만 만들고, 개발 빌드와 panic 메시지는 아직 없습니다.
@@ -370,9 +401,9 @@ matrix.rule(id);              // 기록된 규칙
 matrix.source(id);            // 기록된 출처
 ```
 
-- `Matrix::new`는 파일의 글자를 받습니다. `rules`는 부르는 쪽이 고른 이름(보통 파일 이름)과 그 파일의 글자의 짝입니다. 이름은 오류를 알릴 때만 씁니다.
+- `Matrix::new`는 파일의 글자를 받습니다. `rules`는 부르는 쪽이 고른 이름(보통 파일 이름)과 그 파일의 글자의 짝입니다. 이름은 오류를 알릴 때만 씁니다. JS에서는 `matrix-wasm`이 받은 값을 글자로 써서 넘깁니다(#204, 위 "받는 데이터").
 - 규칙과 출처는 ID로 색인합니다. 같은 ID가 두 번 나오면 파일을 가로질러도 `DataError`입니다. 어느 쪽을 쓸지 고르지 않으므로 규칙 파일을 넘기는 순서는 결과를 바꾸지 않습니다. 문제 목록의 순서도 넘기는 순서와 상관없이 같습니다.
-- `taxonomy()`는 계좌, 상품, 항목, 세목을 분류 파일에 적힌 순서로 돌려줍니다. 이 순서가 축의 순서입니다. `id`와 `name`을 읽고, 항목(`Metric`)은 `scope`(`Scope::Combination`, `Scope::Account`)도 읽습니다.
+- `taxonomy()`는 계좌, 상품, 항목, 세목을 분류 파일에 적힌 순서로 돌려줍니다. 이 순서가 축의 순서입니다. `id`와 `name`을 읽고, 항목(`Metric`)은 `scope`(`Scope::Combination`, `Scope::Account`)도 읽습니다. 항목마다 기록된 값도 가지며 직렬화하면 그 값이 나옵니다(#204).
 - `rule(id)`와 `source(id)`는 파일에 기록된 그대로의 JSON 값(`serde_json::Value`)을 돌려줍니다. 없는 ID는 QUERY.md의 잘못된 입력이므로 `kind`가 `rule`이나 `source`인 `UnknownId`의 `QueryError`입니다. 규칙이 정부안인지 묻는 `pending(id)`도 없는 ID에 같은 오류를 돌려줍니다. #100에서는 `None`이었고, 이 둘을 JS에 내보인 #120에서 `Result`로 바꿨습니다. 없는 ID를 판단하는 곳을 조회 하나로 두려는 것입니다.
 - 규칙은 합칠 때 칸 조회가 읽는 타입(`src/rule.rs`의 `Rule`)으로 읽고, 기록된 값도 함께 가집니다. #97에서는 미뤘고 칸 조회(#99)에서 더했습니다.
 - 안에 무엇을 어떻게 저장하는지는 밖에 보이지 않습니다. 부르는 쪽은 위 메서드로 묻기만 합니다.
@@ -386,12 +417,12 @@ matrix.source(id);            // 기록된 출처
 
 | `DataProblem` | 경우 | 담는 것 |
 |---|---|---|
-| `InvalidJson` | 글자가 JSON이 아님 | 입력, 파서의 메시지 |
-| `UnsupportedVersion` | 파일의 `schema_version`이 1이 아님. JSON의 수로 읽어 1이면 1로 봄. `1.0`, `1e0`, 부동소수로 1로 반올림되는 `1.0000000000000001`이 여기에 들고, `JSON.parse`를 쓰는 TypeScript 엔진과 데이터 검사(ajv의 `const: 1`)도 같게 봄. 목록은 보지 않음 | 입력 |
-| `MalformedFile` | 파일이 객체가 아님(`Place::File`). 목록이 없거나 배열이 아님(`Place::List`). 항목이 객체가 아니거나 꼭 필요한 필드를 그 타입으로 읽을 수 없음(`Place::Item`, 목록마다 처음 하나만) | 입력, 자리 |
-| `DuplicateId` | 한 종류(`IdKind`) 안에서 ID가 겹침. 규칙은 파일을 가로질러 봄 | 종류, ID, 그 ID가 나온 입력을 나온 만큼 |
-| `UnknownComponent` | 규칙이 분류에 없는 세목을 씀. `component`가 문자열이 아니면(숫자, `null`) 그 값의 JSON 글자를 세목으로 적음. `component`가 없는 규칙은 보지 않음 | 입력, 규칙 ID, 세목 |
-| `UnsupportedRate` | 비율이 소수점 아래 15자리를 넘거나, `u128`에 담기지 않거나, 스키마가 적는 비율의 글자가 아님. 아래 "소수"(#104) | 입력, 규칙 ID |
+| `InvalidJson` | 글자가 JSON이 아님 | `Origin`, 파서의 메시지 |
+| `UnsupportedVersion` | 파일의 `schema_version`이 1이 아님. JSON의 수로 읽어 1이면 1로 봄. `1.0`, `1e0`, 부동소수로 1로 반올림되는 `1.0000000000000001`이 여기에 들고, `JSON.parse`를 쓰는 TypeScript 엔진과 데이터 검사(ajv의 `const: 1`)도 같게 봄. 목록은 보지 않음 | `Origin` |
+| `MalformedFile` | 파일이 객체가 아님(`Place::File`). 목록이 없거나 배열이 아님(`Place::List`). 항목이 객체가 아니거나 꼭 필요한 필드를 그 타입으로 읽을 수 없음(`Place::Item`, 목록마다 처음 하나만) | `Origin`, 자리 |
+| `DuplicateId` | 한 종류(`IdKind`) 안에서 ID가 겹침. 규칙은 파일을 가로질러 봄 | 종류, ID, 그 ID가 나온 `Origin`을 나온 만큼 |
+| `UnknownComponent` | 규칙이 분류에 없는 세목을 씀. `component`가 문자열이 아니면(숫자, `null`) 그 값의 JSON 글자를 세목으로 적음. `component`가 없는 규칙은 보지 않음 | `Origin`, 규칙 ID, 세목 |
+| `UnsupportedRate` | 비율이 소수점 아래 15자리를 넘거나, `u128`에 담기지 않거나, 스키마가 적는 비율의 글자가 아님. 아래 "소수"(#104) | `Origin`, 규칙 ID |
 | `UnsupportedRateSum` | 한 칸(계좌, 상품, 항목)에 답할 수 있는 규칙의 비율을 날짜와 플래그를 가리지 않고 모두 더하면 1000을 넘음. 계좌 단위 항목은 상품이 `None`. 혼자서 `UnsupportedRate`인 비율은 더하지 않음. 한 규칙에 두 번 적은 계좌와 상품, 여러 파일에 겹친 규칙 ID는 한 번만 셈. 아래 "소수"(#104) | 계좌, 상품, 항목 |
 
 - 꼭 필요한 필드는 출처의 `id`, 분류 항목의 `id`와 `name`, 분류의 항목(`metrics`)에서는 `combination`이나 `account`인 `scope`, 규칙에서 칸 조회가 읽는 필드입니다. 규칙은 문자열 `id`, `metric`, `state`, `effective_from`, `legal_status`, `review_status`, 문자열 배열 `accounts`, 있으면 문자열 배열인 `products`와 `conditions`, 없거나 `null`이거나 문자열인 `effective_to`이고, `state`가 `value`이면 `null`이 아닌 `value`가 있어야 합니다. TypeScript 엔진은 `id`만 봅니다. Rust 엔진은 읽은 타입을 안쪽에서 믿으므로 읽을 때 거릅니다. 스키마를 통과한 데이터는 모두 읽힙니다.
@@ -746,25 +777,25 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 - `undefined`는 없는 값입니다. `null`은 없는 값이 아니라 타입이 틀린 값입니다. TypeScript 엔진과 같습니다.
 - 문제의 순서는 `date`, `account`, `metric`, `product`, `include_pending`, `include_unverified`입니다. `grid`는 `date`, `include_pending`, `include_unverified`, `slice`, `accounts`입니다. 둘 다 TypeScript 엔진이 읽는 순서와 같습니다.
 - 타입이 틀린 키가 하나라도 있으면 그 `invalid_argument` 문제만 알립니다. 없는 ID, 날짜, 큐브에 없는 단면, 고를 수 없는 상황 같은 뜻의 문제는 모양이 맞을 때만 봅니다. 모든 질의에 같은 규칙이고, `grid`도 모양이 틀리면 `slice`와 `accounts`의 ID를 검사하지 않습니다. 타입이 틀린 값으로는 질의의 나머지를 뜻으로 읽을 수 없기 때문입니다. #121에서 TypeScript 엔진도 이 규칙을 따르게 했습니다. 그 전의 TypeScript 엔진은 뜻의 문제를 함께 알렸습니다.
-- 객체가 아니면 `key`가 `query`(생성자는 `dataset`)인 문제 하나입니다.
+- 객체가 아니면 `key`가 `query`(`createMatrix`는 `dataset`)인 문제 하나입니다.
 - `expected`는 `string`, `boolean`, `object`, `object of strings`, `string[]`, `GridSlice`, `SelectableSituation`, `TableCell[]`, `Axis` 가운데 하나이고, 엔진의 메서드는 `function`, `CubeView`, `CellRef`도 씁니다. 글은 TypeScript 엔진과 같은 `<key> must be a <expected>`이고, 모음으로 시작하는 말 앞에는 `an`을 씁니다.
 - 처음에는 `serde-wasm-bindgen`으로 읽으려 했으나, 첫 틀린 키에서 멈추고 오류가 `QueryError`가 아니어서 직접 읽었습니다.
 - 읽다가 던지는 키(getter, Proxy)는 없는 값으로 보지 않고 타입이 틀린 값으로 알립니다. `rules`의 키를 읽는 `Object.entries`도 던지는 것을 잡습니다.
 
 ### 오류
 
-- `DataError`와 `QueryError`는 `js_sys::Error`에 `name`과 `problems`를 넣은 진짜 `Error`입니다. 쓰는 쪽은 `name`으로 가립니다.
+- `DataError`와 `QueryError`는 진입점이 내보내는 class의 진짜 `Error`입니다(#204). 쓰는 쪽은 `instanceof`나 `name`으로 가립니다.
 - 문제는 `{ code, ...필드, message }`입니다. `code`는 Rust 열거형의 이름을 밑줄로 쓴 것이고, `message`는 Rust의 `Display`와 같은 한 줄입니다. `Error`의 `message`는 문제의 `message`를 줄바꿈으로 이은 것입니다.
 
 | 오류 | `code` | 필드 |
 |---|---|---|
-| `DataError` | `invalid_json`, `unsupported_version` | `input` |
-| | `malformed_file` | `input`, 있으면 `key`, `index` |
-| | `duplicate_id` | `kind`, `id`, `inputs` |
-| | `unknown_component` | `input`, `rule`, `component` |
-| | `unsupported_rate` | `input`, `rule` |
+| `DataError` | `invalid_json`, `unsupported_version` | `origin` |
+| | `malformed_file` | `origin`, 있으면 `key`, `index` |
+| | `duplicate_id` | `kind`, `id`, `origins` |
+| | `unknown_component` | `origin`, `rule`, `component` |
+| | `unsupported_rate` | `origin`, `rule` |
 | | `unsupported_rate_sum` | `account`, 있으면 `product`, `metric` |
-| | `unsupported_number` | `input`, `rule`. `matrix-wasm`이 찾음 |
+| | `unsupported_number` | `origin`, `rule`. `matrix-wasm`이 찾음 |
 | `QueryError` | `invalid_date` | `key`, `date` |
 | | `unknown_id` | `kind`, `id` |
 | | `product_not_allowed` | `metric`, `product` |
@@ -773,8 +804,8 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 | | `not_in_cube` | `axis`, `id`. 큐브에 없는 단면. 분류에 없는 ID도 포함 |
 | | `not_selectable` | `account`, 있으면 `product`, `metric`. 고를 수 없는 칸 |
 
-- 문제를 JS의 모양으로 바꾸는 것은 `matrix-wasm`의 `src/error.rs`입니다. `matrix-query`의 오류 타입은 바뀌지 않았습니다.
-- TypeScript 엔진의 `DataError`는 문제가 나온 곳을 `origin`으로 적지만 이 엔진은 `input`으로 적습니다. QUERY.md가 오류의 모양을 엔진마다 정하게 했습니다.
+- 문제를 JS의 모양으로 바꾸는 것은 `matrix-wasm`의 `src/error.rs`입니다.
+- 문제가 나온 곳은 TypeScript 엔진처럼 `origin`으로 적습니다(#204). 그 전에는 `input`으로 적었습니다. `matrix-query`의 `DataProblem`도 글자 대신 `Origin`(`Taxonomy`, `Sources`, `Rules { label }`)을 가지고, `matrix-wasm`이 그것을 `{ input: 'taxonomy' }`, `{ input: 'sources' }`, `{ input: 'rules', label }`로 씁니다.
 
 ### TypeScript 타입
 
