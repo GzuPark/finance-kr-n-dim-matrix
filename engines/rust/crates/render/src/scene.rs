@@ -1344,6 +1344,8 @@ impl Scene for WebGlScene {
             .as_ref()
             .map_or(&before, |movement| &movement.to);
         if *going != after {
+            // The picture changes under a press, so it taps nothing.
+            drawing.taps.cancelled();
             let duration = motion::duration(drawing.reduced);
             // Without frames, as in Node, nothing could move it on.
             if drawing.applied && duration > 0.0 && drawing.tick.is_some() {
