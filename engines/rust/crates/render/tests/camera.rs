@@ -301,7 +301,7 @@ fn a_drag_on_a_canvas_without_height_turns_nothing() {
 fn zooming_scales_the_distance_to_the_cube() {
     let (camera, bounds) = started();
 
-    let zoomed = camera.zoomed(0.8, SQUARE, &bounds);
+    let zoomed = camera.zoomed(0.8, SQUARE, &bounds, None);
 
     assert!((zoomed.pose.distance - camera.pose.distance * 0.8).abs() < 1e-4);
     assert_eq!(zoomed.pose.target, camera.pose.target);
@@ -312,16 +312,67 @@ fn zooming_scales_the_distance_to_the_cube() {
 }
 
 #[test]
-fn zooming_in_as_far_as_it_goes_keeps_every_corner_in_front_of_the_camera() {
+fn zooming_in_as_far_as_it_goes_stops_at_half_the_radius_of_the_bounds_as_the_typescript_engine_does()
+ {
+    // The cube is 6.2 × 8.2 × 15.2: half its diagonal is 9.175, and the
+    // TypeScript engine's `limitZoom` comes as close as half that.
     let (camera, bounds) = started();
 
-    let closest = camera.zoomed(1e-6, SQUARE, &bounds);
-    let matrix = closest.matrix(SQUARE, &bounds);
+    let closest = camera.zoomed(1e-6, SQUARE, &bounds, None);
 
-    for corner in corners(&bounds) {
-        screen(matrix, corner);
-    }
-    assert_eq!(closest.zoomed(0.5, SQUARE, &bounds).pose, closest.pose);
+    assert!(
+        (closest.pose.distance - 4.587_483).abs() < 1e-3,
+        "{}",
+        closest.pose.distance
+    );
+    assert_eq!(
+        closest.zoomed(0.5, SQUARE, &bounds, None).pose,
+        closest.pose
+    );
+}
+
+#[test]
+fn zooming_in_on_a_small_box_stops_at_half_a_cell() {
+    let bounds = Bounds {
+        low: [-0.2; 3],
+        high: [0.2; 3],
+    };
+    let camera = Camera::start(SQUARE, &bounds);
+
+    let closest = camera.zoomed(1e-6, SQUARE, &bounds, None);
+
+    assert!(
+        (closest.pose.distance - 0.5).abs() < 1e-5,
+        "{}",
+        closest.pose.distance
+    );
+}
+
+#[test]
+fn a_head_on_view_zooms_between_a_quarter_of_the_face_and_three_times_its_distance() {
+    // The metric face is 8 high, so the TypeScript engine's `frontView`
+    // radius is 4 and `limitZoom` comes as close as 2.
+    let [.., face] = faces();
+    let camera = Camera::facing(SQUARE, &face);
+    let bounds = Bounds {
+        low: [-3.0, -4.0, -7.5],
+        high: [3.0, 4.0, 9.5],
+    };
+
+    let closest = camera.zoomed(1e-6, SQUARE, &bounds, Some(&face));
+    let farthest = camera.zoomed(1e6, SQUARE, &bounds, Some(&face));
+
+    assert!(
+        (closest.pose.distance - 2.0).abs() < 1e-4,
+        "{}",
+        closest.pose.distance
+    );
+    assert!(
+        (farthest.pose.distance - camera.pose.distance * 3.0).abs() < 1e-3,
+        "{} {}",
+        farthest.pose.distance,
+        camera.pose.distance
+    );
 }
 
 #[test]
@@ -330,7 +381,7 @@ fn zooming_out_as_far_as_it_goes_stops_at_three_times_the_fitted_distance() {
         let [bounds, ..] = boxes();
         let camera = Camera::start(aspect, &bounds);
 
-        let farthest = camera.zoomed(1e6, aspect, &bounds);
+        let farthest = camera.zoomed(1e6, aspect, &bounds, None);
 
         assert!(
             (farthest.pose.distance - camera.pose.distance * 3.0).abs() < 1e-3,
@@ -345,14 +396,18 @@ fn zooming_out_as_far_as_it_goes_stops_at_three_times_the_fitted_distance() {
 fn a_zoom_moves_the_camera() {
     let (camera, bounds) = started();
 
-    assert!(camera.zoomed(0.9, SQUARE, &bounds).moved);
+    assert!(camera.zoomed(0.9, SQUARE, &bounds, None).moved);
 }
 
 #[test]
 fn a_zoom_by_a_factor_that_is_not_a_finite_positive_number_changes_nothing() {
     let (camera, bounds) = started();
     for factor in [0.0, -1.0, f32::NAN, f32::INFINITY] {
-        assert_eq!(camera.zoomed(factor, SQUARE, &bounds), camera, "{factor}");
+        assert_eq!(
+            camera.zoomed(factor, SQUARE, &bounds, None),
+            camera,
+            "{factor}"
+        );
     }
 }
 
@@ -368,7 +423,7 @@ fn a_new_shape_of_canvas_keeps_the_view_the_viewer_moved_to() {
     let (camera, bounds) = started();
     let moved = camera
         .dragged([40.0, 20.0], 400.0)
-        .zoomed(0.9, SQUARE, &bounds);
+        .zoomed(0.9, SQUARE, &bounds, None);
 
     assert_eq!(moved.resized(WIDE, &bounds), moved);
 }
@@ -422,9 +477,9 @@ fn a_new_shape_of_canvas_refits_from_where_a_refitted_camera_looks() {
 #[test]
 fn zooming_out_from_beyond_the_far_limit_never_comes_closer() {
     let [bounds, ..] = boxes();
-    let far_on_tall = Camera::start(TALL, &bounds).zoomed(1e6, TALL, &bounds);
+    let far_on_tall = Camera::start(TALL, &bounds).zoomed(1e6, TALL, &bounds, None);
 
-    let zoomed = far_on_tall.zoomed(1.2, WIDE, &bounds);
+    let zoomed = far_on_tall.zoomed(1.2, WIDE, &bounds, None);
 
     assert!(
         zoomed.pose.distance >= far_on_tall.pose.distance,
@@ -437,9 +492,9 @@ fn zooming_out_from_beyond_the_far_limit_never_comes_closer() {
 #[test]
 fn zooming_in_from_beyond_the_far_limit_comes_closer() {
     let [bounds, ..] = boxes();
-    let far_on_tall = Camera::start(TALL, &bounds).zoomed(1e6, TALL, &bounds);
+    let far_on_tall = Camera::start(TALL, &bounds).zoomed(1e6, TALL, &bounds, None);
 
-    let zoomed = far_on_tall.zoomed(0.9, WIDE, &bounds);
+    let zoomed = far_on_tall.zoomed(0.9, WIDE, &bounds, None);
 
     assert!(zoomed.pose.distance < far_on_tall.pose.distance);
 }
@@ -448,7 +503,7 @@ fn zooming_in_from_beyond_the_far_limit_comes_closer() {
 fn a_zoom_by_one_leaves_the_camera_as_it_was() {
     let (camera, bounds) = started();
 
-    assert_eq!(camera.zoomed(1.0, SQUARE, &bounds), camera);
+    assert_eq!(camera.zoomed(1.0, SQUARE, &bounds, None), camera);
 }
 
 #[test]
