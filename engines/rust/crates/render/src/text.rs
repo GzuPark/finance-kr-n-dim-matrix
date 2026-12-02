@@ -68,11 +68,15 @@ pub(crate) fn write_cell(
     canvas.set_width(side);
     canvas.set_height(side);
     ready(&context, fitted.font);
+    let sized = |size: f32| {
+        context.set_font(&font_of(size));
+        context.set_line_width(f64::from(size * HALO_WIDTH));
+    };
     let write = |draw: &dyn Fn(&str, f64, f64) -> Result<(), wasm_bindgen::JsValue>| {
-        context.set_font(&font_of(fitted.font));
+        sized(fitted.font);
         draw(text, f64::from(fitted.left), middle).ok()?;
         if !marks.is_empty() {
-            context.set_font(&font_of(fitted.mark_font));
+            sized(fitted.mark_font);
             draw(
                 marks,
                 f64::from(fitted.mark_left),
@@ -84,7 +88,6 @@ pub(crate) fn write_cell(
     };
     if *ringed {
         context.set_stroke_style_str("#000000");
-        context.set_line_width(f64::from(fitted.font * HALO_WIDTH));
         context.set_line_join("round");
         write(&|line, x, y| context.stroke_text(line, x, y))?;
     }
