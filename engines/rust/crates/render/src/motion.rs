@@ -179,13 +179,7 @@ impl Movement {
             letters,
             headings: arriving(&self.from.headings, &self.to.headings, t, shown),
             pose: pose_between(&self.from.pose, &self.to.pose, t),
-            frame: match (self.from.frame, self.to.frame) {
-                (Some(from), Some(to)) => Some(Bounds {
-                    low: mix_point(from.low, to.low, t),
-                    high: mix_point(from.high, to.high, t),
-                }),
-                (_, to) => to,
-            },
+            frame: self.to.frame,
         }
     }
 
