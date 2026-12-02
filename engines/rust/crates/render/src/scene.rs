@@ -607,9 +607,10 @@ impl Drawing {
 
     /// The wheel zooms, and the page does not scroll under it. A wheel
     /// turned only sideways is left to the page, and so is any wheel while
-    /// a pointer drags, as `OrbitControls` leaves it.
+    /// a mouse drags, as `OrbitControls` leaves it. A wheel with no button
+    /// held zooms even if a finger's going up was missed.
     fn wheeled(&mut self, event: &WheelEvent) {
-        if self.gesture.holding() {
+        if self.gesture.holding() && event.buttons() != 0 {
             return;
         }
         let unit = match event.delta_mode() {
