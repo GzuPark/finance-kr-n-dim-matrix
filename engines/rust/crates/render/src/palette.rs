@@ -33,6 +33,34 @@ pub fn ink(theme: Theme) -> [f32; 3] {
     })
 }
 
+/// How opaque the frame and the axis bars are in a theme: the TypeScript
+/// engine's `THEME_COLORS` axes look. RUST_ENGINE.md "틀과 축 막대".
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AxesLook {
+    /// The frame's edges.
+    pub frame: f32,
+    /// A bar at the corner, and the ball there.
+    pub near: f32,
+    /// A bar at its far end.
+    pub far: f32,
+}
+
+/// How opaque the frame and the axis bars are in `theme`.
+pub fn axes(theme: Theme) -> AxesLook {
+    match theme {
+        Theme::Dark => AxesLook {
+            frame: 0.08,
+            near: 0.7,
+            far: 0.35,
+        },
+        Theme::Light => AxesLook {
+            frame: 0.1,
+            near: 0.55,
+            far: 0.28,
+        },
+    }
+}
+
 /// The colour of the selected cell's outline in `theme`: the TypeScript
 /// engine's `THEME_COLORS.selected`. Under deuteranopia the dark theme's red
 /// comes within 0.097 (OKLab) of the deferred tone, so the outline's
