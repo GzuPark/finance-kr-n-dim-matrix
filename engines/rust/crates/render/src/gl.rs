@@ -247,7 +247,7 @@ uniform float opacity;
 out vec4 out_color;
 void main() {
   vec4 texel = texture(letters, v_texel);
-  float letter = texel.a > 0.0 ? texel.r / texel.a : 1.0;
+  float letter = texel.a > 0.0 ? clamp(texel.r / texel.a, 0.0, 1.0) : 1.0;
   float cover = texel.a * opacity;
   out_color = vec4(mix(halo, ink, letter) * cover, cover);
 }
