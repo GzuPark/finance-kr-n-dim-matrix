@@ -32,34 +32,63 @@ pub(crate) fn write(document: &Document, text: &str, height: f32) -> Option<Writ
     Some(Written { canvas, label })
 }
 
-/// A cell's `text` and its footnote numbers `marks` written in white on a
-/// new square canvas of `document`, `side` pixels wide, as
-/// `cell::lettering` fits them. `None` where the page gives no 2D canvas.
+/// A cell's text, its footnote numbers joined by commas, and whether it is
+/// on a block and so ringed in the light rim it reads on whatever the
+/// light. RUST_ENGINE.md "정면의 칸 글자".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Words {
+    pub text: String,
+    pub marks: String,
+    pub ringed: bool,
+}
+
+/// How wide the rim round a cell's text is, as a share of the font size:
+/// the TypeScript engine's `HALO_WIDTH`. Half of it lies outside the
+/// letters.
+const HALO_WIDTH: f32 = 0.2;
+
+/// A cell's text and its footnote numbers written in white on a new square
+/// canvas of `document`, `side` pixels wide, as `cell::lettering` fits
+/// them. A ringed text is first ringed in black, all of it before any of
+/// it is filled, for the shader to colour the rim apart from the letters.
+/// `None` where the page gives no 2D canvas.
 pub(crate) fn write_cell(
     document: &Document,
-    text: &str,
-    marks: &str,
+    words: &Words,
     side: u32,
 ) -> Option<HtmlCanvasElement> {
+    let Words {
+        text,
+        marks,
+        ringed,
+    } = words;
     let (canvas, context) = blank(document)?;
     let middle = f64::from(side) / 2.0;
     let fitted: Lettering = cell::lettering(text, marks, side as f32, measure(&context));
     canvas.set_width(side);
     canvas.set_height(side);
     ready(&context, fitted.font);
-    context
-        .fill_text(text, f64::from(fitted.left), middle)
-        .ok()?;
-    if !marks.is_empty() {
-        context.set_font(&font_of(fitted.mark_font));
-        context
-            .fill_text(
+    let write = |draw: &dyn Fn(&str, f64, f64) -> Result<(), wasm_bindgen::JsValue>| {
+        context.set_font(&font_of(fitted.font));
+        draw(text, f64::from(fitted.left), middle).ok()?;
+        if !marks.is_empty() {
+            context.set_font(&font_of(fitted.mark_font));
+            draw(
                 marks,
                 f64::from(fitted.mark_left),
                 middle - f64::from(fitted.mark_rise),
             )
             .ok()?;
+        }
+        Some(())
+    };
+    if *ringed {
+        context.set_stroke_style_str("#000000");
+        context.set_line_width(f64::from(fitted.font * HALO_WIDTH));
+        context.set_line_join("round");
+        write(&|line, x, y| context.stroke_text(line, x, y))?;
     }
+    write(&|line, x, y| context.fill_text(line, x, y))?;
     Some(canvas)
 }
 

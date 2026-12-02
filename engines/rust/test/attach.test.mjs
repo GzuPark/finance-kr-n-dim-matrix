@@ -553,11 +553,13 @@ const TRIANGLE_STRIP = 5;
 const labelling = (labels, measure = (text, font) => [...text].length * font) => ({
   document: {
     createElement: () => {
-      const label = { width: 300, height: 150, written: [] };
+      const label = { width: 300, height: 150, written: [], ringed: [] };
       const context = {
         font: '',
+        lineWidth: 1,
         measureText: (text) => ({ width: measure(text, Number.parseFloat(context.font.split(' ')[1])) }),
         fillText: (text) => label.written.push({ text, font: context.font }),
+        strokeText: (text) => label.ringed.push({ text, width: context.lineWidth, filledBefore: label.written.length }),
       };
       label.getContext = (kind) => (kind === '2d' ? context : null);
       labels.push(label);
@@ -1194,7 +1196,7 @@ function writing(steps, browser = {}, content = undefined) {
   const engine = new Engine(new Matrix(data), { date });
   const setup = unstyledCanvas(content);
   const clock = frameClock();
-  const drawn = { arrays: [], inks: [], opacities: [], labels: [], strips: [], textures: [] };
+  const drawn = { arrays: [], inks: [], halos: [], opacities: [], labels: [], strips: [], textures: [] };
   const enabled = new Set();
   let uploaded;
   const methods = {
@@ -1215,7 +1217,10 @@ function writing(steps, browser = {}, content = undefined) {
       drawn.strips.push({ corners, among: enabled.has(DEPTH_TEST) && enabled.has(CULL_FACE) });
     },
     getUniformLocation: (program, name) => ({ name }),
-    uniform3fv: (location, value) => location?.name === 'ink' && drawn.inks.push([...value]),
+    uniform3fv: (location, value) => {
+      if (location?.name === 'ink') drawn.inks.push([...value]);
+      if (location?.name === 'halo') drawn.halos.push([...value]);
+    },
     uniform1f: (location, value) => location?.name === 'opacity' && drawn.opacities.push(value),
     ...(content && { drawingBufferWidth: content[0] * 2, drawingBufferHeight: content[1] * 2 }),
   };
@@ -1250,6 +1255,34 @@ for (const axis of ['account', 'product', 'metric']) {
       );
       assert.ok(expected.length > 0);
       assert.deepEqual(cellLabels(labels).flatMap(({ written }) => written.map(({ text }) => text)).sort(), expected.sort());
+    });
+  });
+
+  test(`head on along the ${axis}, the text on each block is ringed before it is filled, and the text on an empty cell is not`, () => {
+    writing((engine, clock, drawn) => {
+      const { labels } = added(drawn, () => faceSlice(engine, clock, [], axis));
+
+      const blocks = labelled(engine).filter((cell) => cell.look.shape === 'block');
+      const ringed = cellLabels(labels).filter((label) => label.ringed.length > 0);
+      assert.ok(blocks.length > 0);
+      assert.equal(ringed.length, blocks.length, 'one ringed text a block');
+      for (const label of ringed) {
+        assert.deepEqual(
+          label.ringed.map(({ text }) => text),
+          label.written.map(({ text }) => text),
+          'every text and footnote is ringed',
+        );
+        assert.ok(label.ringed.every(({ width, filledBefore }) => width > 0 && filledBefore === 0), 'rings first, then fills');
+      }
+    });
+  });
+
+  test(`head on along the ${axis}, the rings are drawn in the TypeScript engine's light halo colour`, () => {
+    writing((engine, clock, drawn) => {
+      faceSlice(engine, clock, [], axis);
+
+      assert.ok(drawn.halos.length > 0);
+      for (const halo of drawn.halos) assert.ok(near(halo, [0xe8 / 255, 0xed / 255, 0xf3 / 255]), `${halo}`);
     });
   });
 
