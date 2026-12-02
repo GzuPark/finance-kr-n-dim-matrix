@@ -1913,18 +1913,20 @@ test('head on, a context without anisotropic filtering is never asked for its mo
   );
 });
 
-test('after the pixel ratio changes, each name is drawn in the shape it is written at now', () => {
+test('after the pixel ratio changes, no name is written again and each is drawn in the shape it was written at', () => {
   writing((engine, clock, drawn, matrices, resize) => {
-    faceSlice(engine, clock, [], 'product');
+    const before = added(drawn, () => faceSlice(engine, clock, [], 'product')).labels;
     const cells = labelled(engine).length;
     globalThis.devicePixelRatio = 1.5;
     const { labels, strips } = added(drawn, () => resize([640, 480]));
 
+    const names = (list) => list.filter((label) => label.width !== label.height);
     const length = (a, b) => Math.hypot(...a.map((c, i) => c - b[i]));
     const shapes = (list) => [...list].sort((a, b) => a - b);
     const drawnShapes = strips.slice(cells).map(({ corners: [lb, rb, lt] }) => length(lb, rb) / length(lb, lt));
-    const writtenShapes = labels.filter((label) => label.width !== label.height).map(({ width, height }) => width / height);
-    assert.equal(writtenShapes.length, engine.cube.headers.length, 'every name written again');
+    const writtenShapes = names(before).map(({ width, height }) => width / height);
+    assert.equal(writtenShapes.length, engine.cube.headers.length, 'every name written once');
+    assert.deepEqual(names(labels), [], 'names written again');
     assert.ok(near(shapes(drawnShapes), shapes(writtenShapes)), `${shapes(drawnShapes)} against ${shapes(writtenShapes)}`);
   });
 });
