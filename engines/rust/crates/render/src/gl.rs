@@ -953,6 +953,9 @@ impl Drop for Backdrop {
 pub(crate) struct Texts<K: Ord> {
     gl: Gl,
     sampling: Sampling,
+    /// How many samples a slanted texture is read at, when the context can
+    /// read more than one.
+    anisotropy: Option<f32>,
     program: WebGlProgram,
     vertex_array: WebGlVertexArrayObject,
     buffer: WebGlBuffer,
@@ -977,6 +980,23 @@ pub(crate) enum Sampling {
 /// context's anisotropy.
 const TEXTURE_MAX_ANISOTROPY: u32 = 0x84fe;
 const MAX_TEXTURE_MAX_ANISOTROPY: u32 = 0x84ff;
+
+/// The anisotropy `sampling` asks for, as Three.js gives it: no more than
+/// the context can, and none when the context has no
+/// `EXT_texture_filter_anisotropic`, whose names it would not know.
+fn anisotropy(gl: &Gl, sampling: Sampling) -> Option<f32> {
+    let Sampling::Mipmapped { anisotropy } = sampling else {
+        return None;
+    };
+    gl.get_extension("EXT_texture_filter_anisotropic")
+        .ok()
+        .flatten()?;
+    let most = gl
+        .get_parameter(MAX_TEXTURE_MAX_ANISOTROPY)
+        .ok()?
+        .as_f64()?;
+    Some(anisotropy.min(most as f32))
+}
 
 /// What texts on the screen are seen through: their corners are there
 /// already.
@@ -1037,6 +1057,7 @@ impl<K: Ord> Texts<K> {
         gl.use_program(None);
         Some(Texts {
             sampling,
+            anisotropy: anisotropy(&gl, sampling),
             view_projection,
             ink: gl.get_uniform_location(&program, "ink"),
             opacity: gl.get_uniform_location(&program, "opacity"),
@@ -1081,25 +1102,11 @@ impl<K: Ord> Texts<K> {
             canvas,
         );
         gl.pixel_storei(Gl::UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
-        if let Sampling::Mipmapped { anisotropy } = self.sampling {
+        if let Sampling::Mipmapped { .. } = self.sampling {
             gl.generate_mipmap(Gl::TEXTURE_2D);
-            // As Three.js does, no more than the context can.
-            let anisotropic = gl
-                .get_extension("EXT_texture_filter_anisotropic")
-                .ok()
-                .flatten()
-                .is_some();
-            let most = gl
-                .get_parameter(MAX_TEXTURE_MAX_ANISOTROPY)
-                .ok()
-                .and_then(|most| most.as_f64());
-            if let (true, Some(most)) = (anisotropic, most) {
-                gl.tex_parameterf(
-                    Gl::TEXTURE_2D,
-                    TEXTURE_MAX_ANISOTROPY,
-                    anisotropy.min(most as f32),
-                );
-            }
+        }
+        if let Some(anisotropy) = self.anisotropy {
+            gl.tex_parameterf(Gl::TEXTURE_2D, TEXTURE_MAX_ANISOTROPY, anisotropy);
         }
         gl.bind_texture(Gl::TEXTURE_2D, None);
         self.textures.insert(key, texture);
