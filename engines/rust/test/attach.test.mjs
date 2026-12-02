@@ -1114,7 +1114,7 @@ test('locking the head-on view again in the middle of a drag stops the drag and 
  * An engine on a canvas of `unstyledCanvas` in a browser of `frameClock` whose page writes labels; runs `steps` with
  * what the context drew: `arrays`, each frame's `inks` and `opacities` of the texts, and the `labels` written.
  */
-function writing(steps) {
+function writing(steps, browser = {}) {
   const engine = new Engine(new Matrix(data), { date });
   const setup = unstyledCanvas();
   const clock = frameClock();
@@ -1137,7 +1137,7 @@ function writing(steps) {
     uniform1f: (location, value) => location?.name === 'opacity' && drawn.opacities.push(value),
   };
   setup.canvas.getContext = (kind) => fromAnotherRealm(setup.matrices, [], drawn.arrays, methods).getContext(kind);
-  inBrowser({ ...setup.browser, ...clock.browser, ...labelling(drawn.labels) }, () => {
+  inBrowser({ ...setup.browser, ...clock.browser, ...labelling(drawn.labels), ...browser }, () => {
     engine.attach(setup.canvas);
     steps(engine, clock, drawn);
   });
@@ -1237,6 +1237,28 @@ test('from one face to another, the texts of both faces are drawn half way', () 
 
     assert.equal(half.strips.length, before.length + after.length, 'each face keeps its own texts');
   });
+});
+
+test('a cell whose text cannot be written leaves the texts of the other cells', () => {
+  const { document } = labelling([]);
+  let made = 0;
+  const failing = {
+    createElement: () => {
+      const canvas = document.createElement();
+      // The three titles come first; the second cell's canvas gives no 2D context.
+      return ++made === 5 ? { ...canvas, getContext: () => null } : canvas;
+    },
+  };
+  writing(
+    (engine, clock, drawn) => {
+      engine.setView({ mode: 'front', axis: 'metric', id: engine.cube.sliceable.metric[0] });
+      clock.run(3000);
+      const { strips } = added(drawn, () => clock.run(3450));
+
+      assert.equal(strips.length, labelled(engine).length - 1);
+    },
+    { document: failing },
+  );
 });
 
 test('leaving the head-on view, the texts fade out with the movement', () => {
