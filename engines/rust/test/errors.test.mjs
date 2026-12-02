@@ -79,3 +79,18 @@ test('the entry with the cube exports the classes its errors are made from', () 
   assert.ok(error instanceof full.DataError);
   assert.ok(thrown(() => full.createMatrix(valid).cell({ date: 'x', account: 'general', metric: 'sample_limit' })) instanceof full.QueryError);
 });
+
+for (const key of ['get', 'set']) {
+  test(`an inherited ${key} on every object leaves the errors of the engine as they are`, (context) => {
+    Object.defineProperty(Object.prototype, key, { configurable: true, writable: true, value: () => {} });
+    context.after(() => delete Object.prototype[key]);
+
+    const data = thrown(() => createMatrix({ ...valid, taxonomy: '{' }));
+    const query = thrown(() => createMatrix(valid).cell({ date: 'x', account: 'general', metric: 'sample_limit' }));
+    delete Object.prototype[key];
+
+    assert.ok(data instanceof DataError);
+    assert.ok(query instanceof QueryError);
+    assert.equal(query.problems[0].code, 'invalid_date');
+  });
+}
