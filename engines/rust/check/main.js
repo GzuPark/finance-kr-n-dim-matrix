@@ -103,6 +103,19 @@ function showViews(engine, matrix) {
   show(engine.state);
 }
 
+/** The names and value of the cell under the mouse, next to the mouse. */
+function showHover(engine) {
+  const tip = document.querySelector('#hover');
+  engine.subscribeHover((hover) => {
+    tip.hidden = hover === undefined;
+    if (hover === undefined) return;
+    const names = [hover.account, hover.product, hover.metric].filter(Boolean).map(({ name }) => name);
+    tip.textContent = `${names.join(' · ')}: ${hover.text || '(비어 있음)'}`;
+    tip.style.left = `${canvas.offsetLeft + hover.x + 12}px`;
+    tip.style.top = `${canvas.offsetTop + hover.y + 12}px`;
+  });
+}
+
 try {
   await init();
   const matrix = new Matrix(data);
@@ -123,6 +136,7 @@ try {
   attach();
   theme.addEventListener('change', attach);
   background.addEventListener('change', attach);
+  showHover(engine);
   showAccounts(engine, matrix);
   showViews(engine, matrix);
   document.querySelector('#reset').addEventListener('click', () => engine.resetCamera());
