@@ -15,6 +15,10 @@ pub enum Finish {
     Glossy,
     /// A faint block: rough all over, with no reflection.
     Matte,
+    /// An axis bar.
+    Bar,
+    /// The ball where the axis bars meet.
+    Joint,
 }
 
 /// The light of the ambient light, in linear light.
@@ -37,7 +41,7 @@ pub(crate) const ENVIRONMENT: f32 = 0.12;
 pub(crate) const EXPOSURE: f32 = 0.8;
 
 /// The room around the blocks: Three.js's `RoomEnvironment` as its PMREM
-/// gives it, on a 64 × 32 grid of directions. Each point is four half
+/// gives it, on a 128 × 64 grid of directions. Each point is four half
 /// floats, the room blurred to PMREM levels 2, 3, 4 and 5. Above 5 every
 /// level is the same. The first row looks straight down; a row's first
 /// point looks along +x and the points turn towards +z. The room is grey,
@@ -45,8 +49,8 @@ pub(crate) const EXPOSURE: f32 = 0.8;
 /// made.
 pub(crate) const ROOM: &[u8; ROOM_WIDTH * ROOM_HEIGHT * 4 * 2] =
     include_bytes!("light/environment.bin");
-pub(crate) const ROOM_WIDTH: usize = 64;
-pub(crate) const ROOM_HEIGHT: usize = 32;
+pub(crate) const ROOM_WIDTH: usize = 128;
+pub(crate) const ROOM_HEIGHT: usize = 64;
 
 /// The level of `ROOM`'s first channel, and of its last.
 const SHARPEST: f32 = 2.0;
@@ -135,6 +139,24 @@ impl Finish {
                 metalness: 0.0,
                 f0: 0.0,
                 f90: 0.0,
+                clearcoat: 0.0,
+                clearcoat_roughness: 0.0,
+            },
+            // MeshStandardMaterial({ roughness: 0.4, metalness: 0.05 }).
+            Finish::Bar => Surface {
+                roughness: 0.4,
+                metalness: 0.05,
+                f0: 0.04,
+                f90: 1.0,
+                clearcoat: 0.0,
+                clearcoat_roughness: 0.0,
+            },
+            // MeshStandardMaterial({ roughness: 0.3, metalness: 0.05 }).
+            Finish::Joint => Surface {
+                roughness: 0.3,
+                metalness: 0.05,
+                f0: 0.04,
+                f90: 1.0,
                 clearcoat: 0.0,
                 clearcoat_roughness: 0.0,
             },
