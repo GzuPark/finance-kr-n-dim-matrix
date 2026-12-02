@@ -207,7 +207,7 @@ engine.set_front_locked(false);          // Outcome. 정면 회전 잠금. 처�
 - `date`는 `Day`가 아니라 `String`입니다. `matrix-query`가 `Day`를 공개하지 않고, 날짜의 검사는 조회가 맡기 때문입니다.
 - `accounts`는 `AccountSet`이 아니라 `Vec<String>`입니다. 분류의 순서와 겹치지 않음은 조회(`grid`)가 고른 계좌를 그대로 담아 지킵니다. 계좌를 받는 길이 `set_accounts` 하나라 따로 타입을 두지 않았습니다.
 - `SceneInput`은 `model`, `auto_rotate`(#129), `front_locked`(#135)를 가집니다. `Scene`에는 `apply`와 `reset_camera`(#128)가 있습니다.
-- 그리는 쪽이 알리는 `SceneEvent`(누른 칸과 가리킨 칸)는 없습니다. 3D에서 눌러 고르기(#139)와 가리키기(#138)에서 더합니다. 누름도 아래 "선택"의 `select`를 부릅니다.
+- 그리는 쪽이 알리는 `SceneEvent`에는 가리킨 칸(`Hover`)만 있습니다(#138). `Scene` trait를 거치지 않고, `matrix-render`의 `attach`가 받는 함수(`Tell`)로 `matrix-wasm`에 바로 갑니다. 가리킨 칸은 엔진의 상태가 아니고, 엔진은 밖을 부르지 않기 때문입니다. 아래 "가리킨 칸". 누른 칸은 #139에서 더하고, 누름은 아래 "선택"의 `select`를 부릅니다.
 - 알림 받기와 멈추기는 위 "알림"의 결정대로 `matrix-wasm`이 합니다(#117). 엔진은 `Outcome`으로 바뀌었는지만 알립니다.
 
 ### 보기
@@ -822,6 +822,7 @@ engine.dispose();
 | `engine.back()` | 정면은 같은 단면으로, 단면은 전체로 되돌림. 전체에서는 아무 일도 없음 | 없앤 뒤 `disposed` |
 | `engine.slice(options?)` | 지금 단면의 값(`Slice`). 전체 보기에서는 `undefined`. `options.situation`으로 상황을 고름 | `options`가 객체가 아니면 `invalid_argument`(`key`가 `options`, `expected`가 `object`), 고를 수 없는 상황이면 `invalid_argument`(`expected`가 `SelectableSituation`). 없앤 뒤 `disposed` |
 | `engine.subscribe(listener)` | 바뀔 때마다 새 상태로 `listener`를 부름. 멈추는 함수를 돌려줌 | 함수가 아니면 `QueryError` |
+| `engine.subscribeHover(listener)` | 마우스가 멈춘 칸을 `CubeHover`로, 그 칸을 떠나면 `undefined`로 `listener`를 부름(#138). 멈추는 함수를 돌려줌. 아래 "가리킨 칸" | 함수가 아니면 `QueryError`. 없앤 뒤 `disposed` |
 | `engine.attach(canvas, appearance?)` | canvas에 붙여 그림(#125). 앞에 붙인 것을 먼저 뗌. `appearance`는 `{ theme?, background? }`이고 기본은 어두운 테마와 투명 배경(#130). `AttachResult`(`{ ok: true }` 또는 `{ ok: false, reason: 'webgl_unavailable' }`)를 돌려줌 | `getContext` 함수가 없는 값이면 `invalid_argument`(`key`가 `canvas`, `expected`가 `HTMLCanvasElement`). `appearance`가 객체도 `null`도 `undefined`도 아니면 `key`가 `appearance`, `expected`가 `object`. 고를 수 없는 테마나 배경이면 `key`가 `theme`이나 `background`, `expected`가 `Theme`이나 `Background`. 잘못된 입력이면 앞에 붙인 것을 떼지 않음. 없앤 뒤 `disposed`. 3D를 쓸 수 없는 것은 던지지 않음 |
 | `engine.detach()` | 그리기를 떼어 그리기에 쓴 자원을 풂. 엔진은 그대로 쓸 수 있음. 여러 번 불러도 같음(#125) | 없앤 뒤 `disposed` |
 | `engine.setAutoRotate(on)` | 큐브가 스스로 돌게 하거나 멈춤(#129). 바뀌면 듣는 쪽에 알림. 붙이기 전에 정해도 붙일 때 적용됨 | 불리언이 아니면 `invalid_argument`(`key`가 `on`, `expected`가 `boolean`). 없앤 뒤 `disposed` |
@@ -1128,7 +1129,7 @@ engine.attach(canvas, { theme: 'light', background: 'filled' });
 
 이슈 [#134](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/134)에서 단면을 고르면 그 면이 큐브 밖으로 빠져나오고 나머지가 흐려지게 그렸습니다. 규칙은 DISPLAY.md "단면 분리"입니다. 빠진 칸의 자리와 흐림은 모델이 정하고(위 "큐브의 화면 모델"), 렌더러는 그 자리에 그리기만 합니다.
 
-- **흐린 칸.** 모델이 흐리게 표시한 칸(`dimmed()`)의 블록은 불투명도 0.12(`instances::opacity`)로 그립니다. 뒤의 블록이 비칠 만큼 옅고, TypeScript 엔진의 `FAINT_OPACITY`와 같습니다. 블록의 셰이더에는 반짝이는 빛(반사광)이 없어 흐린 블록도 반짝이지 않습니다. 가리킨 칸의 표시는 아직 없습니다(#138, #139).
+- **흐린 칸.** 모델이 흐리게 표시한 칸(`dimmed()`)의 블록은 불투명도 0.12(`instances::opacity`)로 그립니다. 뒤의 블록이 비칠 만큼 옅고, TypeScript 엔진의 `FAINT_OPACITY`와 같습니다. 블록의 셰이더에는 반짝이는 빛(반사광)이 없어 흐린 블록도 반짝이지 않습니다. 가리킨 칸의 표시는 아래 "가리킨 칸"(#138)입니다. 고른 칸의 표시는 #139입니다.
 - **그리는 차례.** 위 "모델 사이의 움직임"의 옅은 블록과 같은 길입니다. 불투명한 블록을 그린 뒤, 흐린 블록을 카메라에서 먼 것부터 깊이를 쓰지 않고 섞습니다(`instances::layers`). 흐린 블록은 깊이를 쓰지 않으므로 그 뒤의 빠진 단면을 가리지 않고 그 위에 옅게 겹칩니다. 칸의 윤곽선(#138)이 생기면 그 다음에 흐린 블록을 그립니다.
 - **움직임.** 흐림은 칸의 불투명도이므로, 흐려지고 되돌아오는 것과 계좌 단위 항목의 줄이 나오고 사라지는 것이 #133의 움직임 안에서 이어집니다. 따로 더한 코드는 없습니다.
 - **시점.** 전체와 단면 사이에서는 `Camera::reframed`가 보던 방향을 두고 거리와 보는 점만 새 범위에 맞춥니다. 범위가 같으면 시점을 그대로 둡니다. #128에서 만든 규칙이 그대로 맞으므로 바꾸지 않았습니다. 빠진 칸이 틀 밖에 있어 단면의 범위가 넓어지므로, 단면으로 갈 때와 돌아올 때 모두 다시 맞습니다.
@@ -1183,6 +1184,19 @@ engine.attach(canvas, { theme: 'light', background: 'filled' });
 - **다시 쓰기와 그릴 수 없을 때.** 칸 글자와 같습니다. 이름이 그대로이면 텍스처를 다시 쓰지 않고(칸 글자와 달리 모든 이름을 하나씩 보며 남깁니다), 픽셀 비율이 바뀌면 모두 다시 씁니다. 다시 쓴 이름은 가로세로비가 조금 다를 수 있으므로, 그때 자리와 정면의 범위도 새로 정합니다(`place_names`). #137의 코드 리뷰 전에는 다음 모델이 올 때까지 새 텍스처를 옛 사각형에 늘여 그렸습니다. 문맥이 이름의 program을 만들지 못하면 이름 없이 정면을 그리고, 쓰지 못한 이름은 그 이름만 빠지며 범위도 넓히지 않습니다.
 - **테스트.** `tests/fit_header.rs`가 행의 이름이 칸 가까이에서 끝나 바깥으로 자라고 그 행과 같은 높이임, 짧은 열의 이름이 열 가운데에 똑바로 섬, 하나라도 넓으면 모두 45도로 기움, 아래쪽 이름은 아래로 기움, 옆 열의 기운 이름이 겹치지 않음, 기운 이름이 칸의 가장자리를 넘지 않음, 크기가 label의 비를 따름, 아주 긴 이름이 3.2칸에 맞게 작아짐을 확인합니다. 가장자리 테스트는 TypeScript의 붙이는 점에서 실패하는 것을 보았습니다. `tests/motion.rs`가 두 모습에 다 있는 이름은 절반에서 두 자리의 가운데에, 새 이름은 옅게 있음을 확인합니다. `test/attach.test.mjs`가 세 축의 정면에서 모든 이름을 씀, 이름마다 사각형 하나를 테마의 `ink`로 깊이 검사를 켠 채 그림, 이름이 `away()`의 쪽에서 칸 밖에 있음, 640 × 480, 1200 × 400, 400 × 900의 canvas에서 모든 이름의 꼭짓점이 화면 안에 있음, 정면을 나오면 칸 글자와 함께 옅어지고 텍스처가 풀림을 확인합니다. 가짜 문맥의 `bufferData`가 wasm 메모리의 view를 그대로 들고 있어 다음 할당에 값이 바뀌었으므로, 실제 WebGL2처럼 그 자리에서 복사하게 고쳤습니다.
 - **확인 페이지.** Chrome(픽셀 비율 2)에서 모든 계좌를 넣고 세 축의 정면을 canvas 900 × 500, 600 × 600, 400 × 800(CSS 픽셀)으로 보았습니다. 아홉 경우 모두 이름이 잘리지 않았고 서로 겹치지 않았습니다. 연금저축펀드와 중개형 ISA (서민형·농어민형) 단면에서 계좌에만 있는 항목의 이름이 그 행의 아래에 기울어 놓였습니다.
+
+### 가리킨 칸
+
+이슈 [#138](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/138)에서 마우스가 멈춘 블록을 찾아 밝히고, 그 칸을 JS에 알렸습니다. 규칙은 DISPLAY.md "칸 고르기"이고, 알리는 때는 TypeScript 엔진의 `hoverNotice`와 같습니다. 위 "화면 좌표에서 칸 찾기"와 "흐린 블록과 윤곽선"의 결정대로 만들었습니다.
+
+- **칸 찾기.** `Camera::ray`가 화면의 점(카메라의 `seen`과 같은 좌표)을 지나는 광선을 주고, `pick::first`가 광선이 처음 만나는 블록 상자를 슬랩 방법으로 찾습니다. 그 블록이 흐리면(불투명도가 1보다 작으면) 아무것도 고르지 않으므로, 흐린 블록과 그 뒤에 비치는 블록은 가리킬 수 없습니다. 카메라 뒤의 상자는 만나지 않습니다. 후보는 움직임이 끝난 모습(`settled`)의 블록이고, 블록이 움직이는 동안에는 가리킨 칸이 없습니다.
+- **포인터.** 마우스이고 누른 버튼이 없는 `pointermove`만 가리킵니다. 터치, 버튼을 누른 이동, `pointerdown`, `pointerleave`는 가리킨 칸을 지웁니다. 광선은 content box 기준의 좌표로 만들고(`padding`을 뺌), 알리는 좌표는 canvas의 왼쪽 위에서의 CSS 픽셀입니다.
+- **알리는 때.** 블록 위의 이동은 좌표가 바뀌었으므로 늘 알립니다. 이동 없이 다시 그릴 때(자동 회전, 크기 바뀜, 새 모델)는 가리킨 칸이 바뀐 때만 알립니다. 블록을 떠나면 `undefined`를 한 번 알립니다. 떼기와 다른 canvas에 붙이기도 가리킨 칸이 있었으면 `undefined`를 알립니다.
+- **알리는 길.** 렌더러는 그릴 때 `SceneEvent::Hover(Option<HoverPoint>)`를 모아 두고, 빌림이 끝난 뒤 `attach`가 받은 `Tell`로 넘깁니다. 이벤트 처리, 프레임, 크기 감시, `apply`, `reset_camera`가 모두 그렇게 합니다. `apply`는 wasm의 엔진을 빌린 채 불리므로, wasm의 `Hovers`는 엔진이 빌려져 있으면 받은 것을 쌓아 두고 변경, 붙이기, 떼기, 시점 초기화가 끝난 뒤 알립니다. 알림 안에서 엔진을 다시 불러도 panic하지 않고, 알림 안에서 생긴 것은 지금의 것 다음에 알립니다.
+- **이름과 값.** `HoverPoint`는 칸과 좌표뿐이고, `matrix-engine`의 `Engine::hover`가 분류에서 계좌, 상품, 항목의 이름을 붙이고 2D 표와 같은 값 하나(`cell_value`의 `text()`)를 붙여 `CubeHover`를 만듭니다. 계좌에만 있는 항목의 칸에는 `product`가 없습니다. 분류에 없는 ID는 ID를 이름으로 씁니다. 듣는 쪽이 없으면 이름을 붙이지 않습니다.
+- **강조.** 가리킨 블록은 색을 흰색 쪽으로 0.3 옮겨 밝히고, 뒤집은 껍질로 윤곽선을 그립니다. 블록을 1.06배 키워 앞면을 버리고 뒷면만 테마의 `ink` 색으로, 불투명한 블록보다 먼저 그립니다. 같은 셰이더에 키우는 비율(`grow`)과 한 색(`flat_color`) uniform을 더했으므로, #139의 고른 칸은 비율과 색만 바꿔 다시 씁니다. 가리킨 칸이 바뀔 때만 다시 그립니다.
+- **테스트.** `tests/camera.rs`가 광선 위의 점이 그 화면의 점에 보임을, `tests/pick.rs`가 가까운 블록, 블록 사이의 빈 곳, 앞의 흐린 블록, 뒤의 흐린 블록, 카메라 뒤, 축과 나란한 광선을, `engine`의 `tests/hover.rs`가 이름, 2D 표와 같은 값, 좌표를 확인합니다. `test/attach.test.mjs`가 정면의 블록 위에 멈춘 마우스의 알림, 떠날 때 한 번, 이동마다 새 좌표, `pointerleave`, 터치, 이동 없이 다시 그릴 때 알리지 않음, 떼기와 다시 붙이기, 멈춘 듣는 쪽, 알림 안의 변경, 밝힌 블록과 윤곽선의 그리기를 가짜 WebGL2 문맥으로 확인합니다.
+- **확인 페이지.** Chrome에서 블록 위에 마우스를 두면 계좌, 상품, 항목의 이름과 값이 마우스 옆에 나오고, 블록이 밝아지며 윤곽선이 보였습니다. canvas 밖으로 나가면 사라졌습니다. `?canvas=padded`에서도 밝힌 블록이 마우스 아래에 있었습니다.
 
 ## 도구
 
