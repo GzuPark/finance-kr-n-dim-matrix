@@ -55,14 +55,32 @@ pub struct Letter {
     pub opacity: f32,
 }
 
+/// The name of a row or column beside one face, by the title of its axis,
+/// its id, and the unit direction the face looks.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Tag {
+    pub axis: &'static str,
+    pub id: String,
+    pub toward: [i32; 3],
+}
+
+/// A name as it is drawn: the corners of its text in cells, lower left,
+/// lower right, upper left and upper right, and how opaque it is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Heading {
+    pub corners: [[f32; 3]; 4],
+    pub opacity: f32,
+}
+
 /// Everything a movement changes: the blocks and the texts by their cell,
-/// the camera, and the frame.
+/// the names of the rows and columns, the camera, and the frame.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Picture {
     pub blocks: BTreeMap<Key, Shown>,
     pub pose: Pose,
     pub frame: Option<Bounds>,
     pub letters: BTreeMap<Spot, Letter>,
+    pub headings: BTreeMap<Tag, Heading>,
 }
 
 /// A movement from one picture to another, from `start` for `duration`.
@@ -122,6 +140,7 @@ impl Movement {
         Picture {
             blocks,
             letters,
+            headings: crossing(&self.from.headings, &self.to.headings, t),
             pose: pose_between(&self.from.pose, &self.to.pose, t),
             frame: match (self.from.frame, self.to.frame) {
                 (Some(from), Some(to)) => Some(Bounds {
@@ -140,7 +159,7 @@ impl Movement {
     }
 }
 
-/// What fades in and out as it moves: a block or a text.
+/// What fades in and out as it moves: a block, a text or a name.
 trait Fading: Copy {
     /// On its way from `self` to `to`, as `to` looks but for its place and
     /// how opaque it is.
@@ -178,6 +197,26 @@ impl Fading for Letter {
 
     fn with_opacity(&self, opacity: f32) -> Letter {
         Letter { opacity, ..*self }
+    }
+
+    fn opacity(&self) -> f32 {
+        self.opacity
+    }
+}
+
+impl Fading for Heading {
+    fn between(&self, to: &Heading, t: f32) -> Heading {
+        Heading {
+            corners: std::array::from_fn(|i| {
+                let at = |heading: &Heading| heading.corners.get(i).copied().unwrap_or_default();
+                mix_point(at(self), at(to), t)
+            }),
+            opacity: mix(self.opacity, to.opacity, t),
+        }
+    }
+
+    fn with_opacity(&self, opacity: f32) -> Heading {
+        Heading { opacity, ..*self }
     }
 
     fn opacity(&self) -> f32 {

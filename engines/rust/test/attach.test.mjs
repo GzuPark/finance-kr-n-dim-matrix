@@ -1112,11 +1112,12 @@ test('locking the head-on view again in the middle of a drag stops the drag and 
 
 /**
  * An engine on a canvas of `unstyledCanvas` in a browser of `frameClock` whose page writes labels; runs `steps` with
- * what the context drew: `arrays`, each frame's `inks` and `opacities` of the texts, and the `labels` written.
+ * what the context drew: `arrays`, each frame's `inks` and `opacities` of the texts, and the `labels` written, and
+ * the matrices drawn with. `content` sizes the canvas, and its drawing buffer at a pixel ratio of 2.
  */
-function writing(steps, browser = {}) {
+function writing(steps, browser = {}, content = undefined) {
   const engine = new Engine(new Matrix(data), { date });
-  const setup = unstyledCanvas();
+  const setup = unstyledCanvas(content);
   const clock = frameClock();
   const drawn = { arrays: [], inks: [], opacities: [], labels: [], strips: [], textures: [] };
   const enabled = new Set();
@@ -1124,7 +1125,7 @@ function writing(steps, browser = {}) {
   const methods = {
     enable: (capability) => enabled.add(capability),
     disable: (capability) => enabled.delete(capability),
-    bufferData: (target, bytes) => (uploaded = bytes),
+    bufferData: (target, bytes) => (uploaded = bytes.slice()),
     drawElementsInstanced: () => drawn.arrays.push(['instances']),
     createTexture: () => (drawn.textures.push(1), {}),
     deleteTexture: (texture) => texture && drawn.textures.push(-1),
@@ -1138,11 +1139,12 @@ function writing(steps, browser = {}) {
     getUniformLocation: (program, name) => ({ name }),
     uniform3fv: (location, value) => location?.name === 'ink' && drawn.inks.push([...value]),
     uniform1f: (location, value) => location?.name === 'opacity' && drawn.opacities.push(value),
+    ...(content && { drawingBufferWidth: content[0] * 2, drawingBufferHeight: content[1] * 2 }),
   };
   setup.canvas.getContext = (kind) => fromAnotherRealm(setup.matrices, [], drawn.arrays, methods).getContext(kind);
   inBrowser({ ...setup.browser, ...clock.browser, ...labelling(drawn.labels), ...browser }, () => {
     engine.attach(setup.canvas);
-    steps(engine, clock, drawn);
+    steps(engine, clock, drawn, setup.matrices);
   });
 }
 
@@ -1157,6 +1159,9 @@ const added = (drawn, run) => {
 
 const labelled = (engine) => engine.cube.cells.filter((cell) => cell.label !== undefined);
 
+/** The texts written for the cells, each on a square canvas, and not the names of the rows and columns. */
+const cellLabels = (labels) => labels.filter((label) => label.width === label.height);
+
 for (const axis of ['account', 'product', 'metric']) {
   test(`head on along the ${axis}, each cell with a text has it written with its footnote numbers`, () => {
     writing((engine, clock, drawn) => {
@@ -1166,7 +1171,7 @@ for (const axis of ['account', 'product', 'metric']) {
         label.marks === undefined ? [label.text] : [label.text, label.marks.join(',')],
       );
       assert.ok(expected.length > 0);
-      assert.deepEqual(labels.flatMap(({ written }) => written.map(({ text }) => text)).sort(), expected.sort());
+      assert.deepEqual(cellLabels(labels).flatMap(({ written }) => written.map(({ text }) => text)).sort(), expected.sort());
     });
   });
 
@@ -1177,13 +1182,15 @@ for (const axis of ['account', 'product', 'metric']) {
       const { arrays, inks, opacities } = added(drawn, () => clock.run(3450));
 
       const cells = labelled(engine);
-      assert.equal(arrays.filter(([mode]) => mode === TRIANGLE_STRIP).length, cells.length);
-      assert.deepEqual(opacities, cells.map(() => 1));
+      const names = engine.cube.headers.length;
+      assert.equal(arrays.filter(([mode]) => mode === TRIANGLE_STRIP).length, cells.length + names, 'then the names');
+      assert.deepEqual(opacities.slice(0, cells.length), cells.map(() => 1));
       const theme = [0xe6, 0xed, 0xf3].map((c) => Math.fround(c / 255));
       const empty = cells.filter((cell) => cell.look.shape === 'empty').length;
-      assert.equal(inks.filter((ink) => near(ink, theme)).length, empty, 'the theme ink on an empty cell');
+      const onCells = inks.slice(0, cells.length);
+      assert.equal(onCells.filter((ink) => near(ink, theme)).length, empty, 'the theme ink on an empty cell');
       assert.ok(
-        inks.every((ink) => near(ink, theme) || near(ink, [0, 0, 0]) || near(ink, [1, 1, 1])),
+        onCells.every((ink) => near(ink, theme) || near(ink, [0, 0, 0]) || near(ink, [1, 1, 1])),
         'black or white on a block',
       );
     });
@@ -1194,8 +1201,9 @@ test('head on, each text lies on the face of its cell among the blocks', () => {
   writing((engine, clock, drawn) => {
     engine.setView({ mode: 'front', axis: 'metric', id: engine.cube.sliceable.metric[0] });
     clock.run(3000);
-    const { strips } = added(drawn, () => clock.run(3450));
+    const { strips: all } = added(drawn, () => clock.run(3450));
 
+    const strips = all.slice(0, labelled(engine).length);
     const { toward } = engine.cube.focus;
     const face = (cell) => cell.at.map((c, i) => c / 20 + toward[i] * 0.404);
     const middle = ({ corners }) => [0, 1, 2].map((i) => corners.reduce((sum, corner) => sum + corner[i], 0) / 4);
@@ -1230,15 +1238,17 @@ test('from one face to another, the texts of both faces are drawn half way', () 
   writing((engine, clock, drawn) => {
     faceSlice(engine, clock, [], 'account');
     const before = labelled(engine);
+    const namesBefore = engine.cube.headers.length;
     faceSlice(engine, clock, [], 'product', 5000);
     const after = labelled(engine);
+    const namesAfter = engine.cube.headers.length;
     const shared = after.filter((cell) => before.some((other) => other.account === cell.account && other.product === cell.product && other.metric === cell.metric));
     assert.ok(shared.length > 0, 'the two faces share cells');
     engine.setView({ mode: 'front', axis: 'account', id: engine.cube.sliceable.account[0] });
     clock.run(7000);
     const half = added(drawn, () => clock.run(7225));
 
-    assert.equal(half.strips.length, before.length + after.length, 'each face keeps its own texts');
+    assert.equal(half.strips.length, before.length + after.length + namesBefore + namesAfter, 'each face keeps its own texts and names');
   });
 });
 
@@ -1258,7 +1268,7 @@ test('a cell whose text cannot be written leaves the texts of the other cells', 
       clock.run(3000);
       const { strips } = added(drawn, () => clock.run(3450));
 
-      assert.equal(strips.length, labelled(engine).length - 1);
+      assert.equal(strips.length, labelled(engine).length - 1 + engine.cube.headers.length);
     },
     { document: failing },
   );
@@ -1285,7 +1295,7 @@ test('from one face to another, only the new face has its texts written', () => 
     faceSlice(engine, clock, [], 'account');
     const { labels } = added(drawn, () => faceSlice(engine, clock, [], 'product', 5000));
 
-    assert.equal(labels.length, labelled(engine).length);
+    assert.equal(cellLabels(labels).length, labelled(engine).length);
   });
 });
 
@@ -1301,18 +1311,94 @@ test('once the texts have faded out, what they were drawn from is freed', () => 
   });
 });
 
-test('leaving the head-on view, the texts fade out with the movement', () => {
+test('leaving the head-on view, the texts and the names fade out with the movement', () => {
   writing((engine, clock, drawn) => {
     faceSlice(engine, clock, [], 'metric');
-    const cells = labelled(engine).length;
+    const texts = labelled(engine).length + engine.cube.headers.length;
     engine.back();
     clock.run(5000);
     const half = added(drawn, () => clock.run(5225));
     const over = added(drawn, () => clock.run(5450));
 
     const titles = 3;
-    assert.equal(half.arrays.filter(([mode]) => mode === TRIANGLE_STRIP).length, cells + titles);
-    assert.ok(half.opacities.slice(0, cells).every((opacity) => opacity > 0 && opacity < 1), 'half seen');
+    assert.equal(half.arrays.filter(([mode]) => mode === TRIANGLE_STRIP).length, texts + titles);
+    assert.ok(half.opacities.slice(0, texts).every((opacity) => opacity > 0 && opacity < 1), 'half seen');
     assert.equal(over.arrays.filter(([mode]) => mode === TRIANGLE_STRIP).length, titles, 'gone once over');
   });
 });
+
+/** Where `point` is on the face of `focus`: to the viewer's right, and up. */
+const onFace = (point, { toward, up }) => {
+  const right = [up[1] * toward[2] - up[2] * toward[1], up[2] * toward[0] - up[0] * toward[2], up[0] * toward[1] - up[1] * toward[0]];
+  const dot = (a, b) => a.reduce((sum, c, i) => sum + c * b[i], 0);
+  return [dot(point, right), dot(point, up)];
+};
+
+for (const axis of ['account', 'product', 'metric']) {
+  test(`head on along the ${axis}, each row and column has its name written`, () => {
+    writing((engine, clock, drawn) => {
+      const { labels } = added(drawn, () => faceSlice(engine, clock, [], axis));
+
+      const written = labels.map(({ written }) => written.map(({ text }) => text).join(''));
+      const names = engine.cube.headers.map(({ name }) => name);
+      assert.ok(names.length > 0);
+      assert.deepEqual(names.filter((name) => !written.includes(name)), []);
+    });
+  });
+
+  test(`head on along the ${axis}, each name is drawn in the theme ink on its side of the cells`, () => {
+    writing((engine, clock, drawn) => {
+      engine.setView({ mode: 'front', axis, id: engine.cube.sliceable[axis][0] });
+      clock.run(3000);
+      const { strips, inks } = added(drawn, () => clock.run(3450));
+
+      const { focus, headers } = engine.cube;
+      const cells = labelled(engine).length;
+      assert.equal(strips.length, cells + headers.length);
+      const theme = [0xe6, 0xed, 0xf3].map((c) => Math.fround(c / 255));
+      assert.ok(inks.slice(cells).every((ink) => near(ink, theme)), 'the theme ink');
+      const names = strips.slice(cells);
+      assert.ok(names.every(({ among }) => among), 'among the blocks');
+      const [low, high] = [focus.low, focus.high].map((corner) => onFace(corner.map((c) => c / 20), focus));
+      const [left, right] = [Math.min(low[0], high[0]) - 0.5, Math.max(low[0], high[0]) + 0.5];
+      const [bottom, top] = [Math.min(low[1], high[1]) - 0.5, Math.max(low[1], high[1]) + 0.5];
+      const side = (corners) =>
+        corners.every(([x]) => x < left) ? 'left'
+        : corners.every(([x]) => x > right) ? 'right'
+        : corners.every(([, y]) => y > top) ? 'above'
+        : corners.every(([, y]) => y < bottom) ? 'below'
+        : 'over the cells';
+      const way = ([x, y]) => (x < 0 ? 'left' : x > 0 ? 'right' : y > 0 ? 'above' : 'below');
+      const count = (sides) => sides.reduce((counted, at) => ({ ...counted, [at]: (counted[at] ?? 0) + 1 }), {});
+      assert.deepEqual(
+        count(names.map(({ corners }) => side(corners.map((corner) => onFace(corner, focus))))),
+        count(headers.map(({ away }) => way(onFace(away, focus)))),
+        'as many names on each side as headers grow that way',
+      );
+    });
+  });
+
+  for (const content of [[640, 480], [1200, 400], [400, 900]]) {
+    test(`head on along the ${axis}, every name is in view on a ${content.join(' × ')} canvas`, () => {
+      writing(
+        (engine, clock, drawn, matrices) => {
+          engine.setView({ mode: 'front', axis, id: engine.cube.sliceable[axis][0] });
+          clock.run(3000);
+          const { strips } = added(drawn, () => clock.run(3450));
+          const matrix = matrices.at(-1);
+
+          const cells = labelled(engine).length;
+          const outside = strips.slice(cells).flatMap(({ corners }) =>
+            corners.filter(([x, y, z]) => {
+              const clip = [0, 1, 3].map((row) => matrix[row] * x + matrix[4 + row] * y + matrix[8 + row] * z + matrix[12 + row]);
+              return Math.abs(clip[0] / clip[2]) > 1 || Math.abs(clip[1] / clip[2]) > 1;
+            }),
+          );
+          assert.deepEqual(outside, [], 'every corner on the canvas');
+        },
+        {},
+        content,
+      );
+    });
+  }
+}

@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use matrix_render::camera::{Bounds, Pose};
 use matrix_render::motion::{
-    DURATION, Key, Letter, Movement, Picture, Shown, Spot, duration, ease,
+    DURATION, Heading, Key, Letter, Movement, Picture, Shown, Spot, Tag, duration, ease,
 };
 use matrix_view::Tone;
 
@@ -40,6 +40,7 @@ fn picture(blocks: &[(Key, [f32; 3])], pose: Pose) -> Picture {
         pose,
         frame: None,
         letters: BTreeMap::new(),
+        headings: BTreeMap::new(),
     }
 }
 
@@ -330,4 +331,39 @@ fn from_one_face_to_another_a_cell_text_leaves_with_its_face_and_comes_with_the_
     };
     assert_eq!(opacity(FROM_FRONT), Some(0.5), "the old face's text goes");
     assert_eq!(opacity(FROM_LEFT), Some(0.5), "the new face's text comes");
+}
+
+fn tag(id: &str) -> Tag {
+    Tag {
+        axis: "상품",
+        id: id.to_owned(),
+        toward: FROM_FRONT,
+    }
+}
+
+fn heading(left: f32) -> Heading {
+    Heading {
+        corners: [
+            [left, 0.0, 0.0],
+            [left + 1.0, 0.0, 0.0],
+            [left, 0.3, 0.0],
+            [left + 1.0, 0.3, 0.0],
+        ],
+        opacity: 1.0,
+    }
+}
+
+#[test]
+fn half_way_a_kept_name_is_between_its_places_and_a_new_one_half_seen() {
+    let (mut from, mut to) = (picture(&[], pose(0.0, 10.0)), picture(&[], pose(0.0, 10.0)));
+    from.headings.insert(tag("kept"), heading(-4.0));
+    to.headings.insert(tag("kept"), heading(-2.0));
+    to.headings.insert(tag("new"), heading(-3.0));
+
+    let half = Movement::new(from, to, 0.0, DURATION).at(DURATION / 2.0);
+
+    let kept = half.headings.get(&tag("kept")).copied();
+    assert_eq!(kept.map(|kept| kept.corners[0][0]), Some(-3.0));
+    let new = half.headings.get(&tag("new")).map(|new| new.opacity);
+    assert!(new.is_some_and(|opacity| opacity > 0.0 && opacity < 1.0));
 }
