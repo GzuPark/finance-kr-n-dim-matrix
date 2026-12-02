@@ -115,6 +115,13 @@ fn contrast(a: [f32; 3], b: [f32; 3]) -> f32 {
 }
 
 #[test]
+fn each_theme_has_the_typescript_engines_label_colour() {
+    let bytes = |rgb: [f32; 3]| rgb.map(|channel| (channel * 255.0).round() as u8);
+    assert_eq!(bytes(ink(Theme::Dark)), [0xE8, 0xED, 0xF3]);
+    assert_eq!(bytes(ink(Theme::Light)), [0x1A, 0x22, 0x33]);
+}
+
+#[test]
 fn the_ink_of_each_theme_reads_on_its_backdrop_as_text_must() {
     for theme in [Theme::Dark, Theme::Light] {
         match theme {

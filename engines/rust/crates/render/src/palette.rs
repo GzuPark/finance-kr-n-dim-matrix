@@ -31,8 +31,8 @@ pub fn backdrop(theme: Theme) -> [f32; 3] {
 /// background is transparent.
 pub fn ink(theme: Theme) -> [f32; 3] {
     srgb(match theme {
-        Theme::Dark => [0xE6, 0xED, 0xF3],
-        Theme::Light => [0x1F, 0x23, 0x28],
+        Theme::Dark => [0xE8, 0xED, 0xF3],
+        Theme::Light => [0x1A, 0x22, 0x33],
     })
 }
 

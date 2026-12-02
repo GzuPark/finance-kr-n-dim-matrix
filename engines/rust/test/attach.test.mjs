@@ -1224,7 +1224,7 @@ for (const axis of ['account', 'product', 'metric']) {
       const names = engine.cube.headers.length;
       assert.equal(arrays.filter(([mode]) => mode === TRIANGLE_STRIP).length, cells.length + names, 'then the names');
       assert.deepEqual(opacities.slice(0, cells.length), cells.map(() => 1));
-      const theme = [0xe6, 0xed, 0xf3].map((c) => Math.fround(c / 255));
+      const theme = [0xe8, 0xed, 0xf3].map((c) => Math.fround(c / 255));
       const empty = cells.filter((cell) => cell.look.shape === 'empty').length;
       const onCells = inks.slice(0, cells.length);
       assert.equal(onCells.filter((ink) => near(ink, theme)).length, empty, 'the theme ink on an empty cell');
@@ -1394,7 +1394,7 @@ for (const axis of ['account', 'product', 'metric']) {
       const { focus, headers } = engine.cube;
       const cells = labelled(engine).length;
       assert.equal(strips.length, cells + headers.length);
-      const theme = [0xe6, 0xed, 0xf3].map((c) => Math.fround(c / 255));
+      const theme = [0xe8, 0xed, 0xf3].map((c) => Math.fround(c / 255));
       assert.ok(inks.slice(cells).every((ink) => near(ink, theme)), 'the theme ink');
       const names = strips.slice(cells);
       assert.ok(names.every(({ among }) => among), 'among the blocks');
