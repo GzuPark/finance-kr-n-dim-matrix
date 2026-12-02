@@ -269,9 +269,13 @@ impl Engine {
         Ok(())
     }
 
-    /// Drops the engine and its listeners. Every later call is a
-    /// `QueryError` whose code is `disposed`; disposing again does nothing.
+    /// Tells the hover listeners the hover ended, then drops the engine and
+    /// its listeners. Every later call is a `QueryError` whose code is
+    /// `disposed`; disposing again does nothing.
     pub fn dispose(&self) {
+        if self.inner.borrow().is_some() {
+            self.hovers.ended();
+        }
         self.inner.borrow_mut().take();
         self.listeners.borrow_mut().clear();
         self.untold.borrow_mut().clear();

@@ -1560,6 +1560,7 @@ test('drawing again under a resting pointer that stays on the same block tells n
 for (const [what, end] of [
   ['detaching', (engine) => engine.detach()],
   ['attaching another canvas', (engine) => engine.attach(fromAnotherRealm())],
+  ['disposing', (engine) => engine.dispose()],
 ]) {
   test(`${what} while a block is hovered tells the hover listeners the hover ended`, () => {
     const { heard } = hovering((engine, { listeners }, clock, heard, { point }) => {
