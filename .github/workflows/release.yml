@@ -1,0 +1,49 @@
+name: release
+
+# Only the repository owner's push of a `rust-v<version>` tag releases. RUST_PACKAGE.md "배포하는 때", "릴리스".
+on:
+  push:
+    tags: ['rust-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: node engines/rust/scripts/release.mjs version "$TAG"
+      # A release once made is never replaced: a lockfile holds its tarball's integrity. RUST_PACKAGE.md "릴리스".
+      - run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "$TAG 릴리스가 이미 있음. 버전을 올려 새 태그로 릴리스함" >&2
+            exit 1
+          fi
+      - run: rustup toolchain install
+        working-directory: engines/rust
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engines/rust
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v6
+        with:
+          path: |
+            node_modules/.pnpm/wasm-pack@*/node_modules/wasm-pack/binary
+            ~/.cache/.wasm-pack
+          key: wasm-pack-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'engines/rust/Cargo.lock') }}
+      # Builds `engines/rust/target/package` and installs its tarball in a project outside the repository (#122).
+      - run: pnpm test
+      - id: pack
+        run: echo "tarball=$(node engines/rust/scripts/release.mjs pack "$RUNNER_TEMP")" >> "$GITHUB_OUTPUT"
+      - run: gh release create "$TAG" "${{ steps.pack.outputs.tarball }}" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
