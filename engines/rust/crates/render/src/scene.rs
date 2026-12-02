@@ -133,10 +133,9 @@ struct Drawing {
     /// Absent when the context cannot make what the names of the rows and
     /// columns are drawn with; the head-on view is drawn without them.
     names: Option<gl::Texts<Tag>>,
-    /// The names written in `names`, with what each was written on, and the
-    /// pixel ratio they were written at. A name that could not be written
-    /// is not among them and is not drawn.
-    named: (BTreeMap<Tag, (String, Label)>, f64),
+    /// The names written in `names`, with what each was written on. A name
+    /// that could not be written is not among them and is not drawn.
+    named: BTreeMap<Tag, (String, Label)>,
     /// The names of the rows and columns of the last model applied.
     settled_headings: BTreeMap<Tag, Heading>,
     /// The axis titles written in `titles` and the pixel ratio they were
@@ -187,8 +186,7 @@ struct Drawing {
     /// rows and columns, in that view only.
     face: Option<Face>,
     /// The slice the head-on view looks at, as the model gives it. It
-    /// tells one face from another: the room for the names changes a
-    /// little with the pixel ratio they are written at.
+    /// tells one face from another, whatever room the names take.
     focus: Option<matrix_view::Focus>,
     /// The names of the rows and columns of the last model applied, to
     /// place them again when they are written again.
@@ -286,7 +284,7 @@ pub fn attach(
         lettered: BTreeMap::new(),
         settled_letters: BTreeMap::new(),
         names,
-        named: (BTreeMap::new(), 0.0),
+        named: BTreeMap::new(),
         settled_headings: BTreeMap::new(),
         written: (Vec::new(), 0.0),
         labels: Vec::new(),
@@ -682,19 +680,6 @@ impl Drawing {
         self.write_titles(texts);
         let words = self.lettered.clone();
         self.write_letters(words);
-        let names = self
-            .named
-            .0
-            .iter()
-            .map(|(tag, (name, _))| (tag.clone(), name.clone()))
-            .collect();
-        self.write_names(names);
-        // Names written at a new pixel ratio can be a little wider or
-        // narrower, and the face takes its room from them.
-        self.place_names();
-        if let Some(movement) = &mut self.movement {
-            movement.to.headings = self.settled_headings.clone();
-        }
         // Titles written at a new pixel ratio can measure a little wider or
         // narrower, and the start and a refit take their room from them.
         self.bounds = self.fitted();
@@ -748,7 +733,7 @@ impl Drawing {
             letters.keep(|spot| settled.contains_key(spot));
         }
         let settled = &self.settled_headings;
-        self.named.0.retain(|tag, _| settled.contains_key(tag));
+        self.named.retain(|tag, _| settled.contains_key(tag));
         if let Some(names) = &mut self.names {
             names.keep(|tag| settled.contains_key(tag));
         }
@@ -891,22 +876,18 @@ impl Drawing {
         self.lettered = written;
     }
 
-    /// Writes the names of the rows and columns `names` at the screen's
-    /// pixel ratio, up to the ratio drawn at, and frees the names not among
-    /// them. A name written so already is kept as it is. One that cannot be
+    /// Writes the names of the rows and columns `names`, and frees the names
+    /// not among them. A name written already is kept as it is. One that cannot be
     /// written is left out alone, and tried again next time.
     fn write_names(&mut self, names: BTreeMap<Tag, String>) {
-        let window = web_sys::window();
-        let ratio = pixel_ratio(window.as_ref());
-        let (before, at) = std::mem::take(&mut self.named);
-        let fresh = at == ratio;
-        let document = window.and_then(|window| window.document());
+        let before = std::mem::take(&mut self.named);
+        let document = web_sys::window().and_then(|window| window.document());
         let mut written = BTreeMap::new();
         if let Some(texts) = &mut self.names {
             for (tag, name) in names {
                 let kept = before
                     .get(&tag)
-                    .filter(|(was, _)| fresh && *was == name)
+                    .filter(|(was, _)| *was == name)
                     .map(|(_, label)| *label);
                 let label = kept.or_else(|| {
                     let new = text::write_name(document.as_ref()?, &name)?;
@@ -918,7 +899,7 @@ impl Drawing {
             }
             texts.keep(|tag| written.contains_key(tag));
         }
-        self.named = (written, ratio);
+        self.named = written;
     }
 
     /// Places the names written of the rows and columns of the head-on view
@@ -938,7 +919,7 @@ impl Drawing {
             toward: focus.toward().map(|c| c as f32),
             up: focus.up().map(|c| c as f32),
         };
-        let headings = heading(&face, focus.toward(), &self.headers, &self.named.0);
+        let headings = heading(&face, focus.toward(), &self.headers, &self.named);
         let corners: Vec<[f32; 3]> = headings
             .values()
             .flat_map(|heading| heading.corners)
@@ -1418,7 +1399,6 @@ impl Scene for WebGlScene {
         let toward = input.model.focus().map_or([0; 3], |focus| focus.toward());
         let mut names: BTreeMap<Tag, String> = drawing
             .named
-            .0
             .iter()
             .filter(|(tag, _)| before.headings.contains_key(*tag))
             .map(|(tag, (name, _))| (tag.clone(), name.clone()))
