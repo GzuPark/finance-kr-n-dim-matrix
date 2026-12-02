@@ -799,3 +799,50 @@ fn the_camera_sees_with_the_typescript_engines_fifty_degree_field_of_view() {
 
     assert!((y - 1.0 / 25f32.to_radians().tan()).abs() < 1e-4, "{y}");
 }
+
+fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
+    a.iter().zip(b).map(|(a, b)| a * b).sum()
+}
+
+/// The TypeScript engine's `startView` distance: each corner is on the
+/// screen once the camera is as far as its share toward the camera and its
+/// reach across over the tangent of half the field of view that way, and
+/// then 5% farther, but never nearer than 1.
+fn typescript_fit(camera: &Camera, aspect: f32, bounds: &Bounds) -> f32 {
+    let half = 25f32.to_radians().tan();
+    let middle = middle(bounds);
+    let farthest = corners(bounds)
+        .into_iter()
+        .map(|corner| {
+            let mut from_middle = [0.0; 3];
+            for (out, (c, m)) in from_middle.iter_mut().zip(corner.iter().zip(middle)) {
+                *out = c - m;
+            }
+            let towards = dot(from_middle, camera.toward());
+            let up = dot(from_middle, camera.up()).abs() / half;
+            let right = dot(from_middle, camera.right()).abs() / (half * aspect);
+            towards + up.max(right)
+        })
+        .fold(0.0, f32::max);
+    (farthest * 1.05).max(1.0)
+}
+
+#[test]
+fn the_camera_starts_as_far_as_the_typescript_engine_fits_the_bounds() {
+    let small = Bounds {
+        low: [-0.1; 3],
+        high: [0.1; 3],
+    };
+    for bounds in boxes().into_iter().chain([small]) {
+        for aspect in [WIDE, SQUARE, TALL] {
+            let camera = Camera::start(aspect, &bounds);
+
+            let expected = typescript_fit(&camera, aspect, &bounds);
+            assert!(
+                (camera.pose.distance - expected).abs() < 1e-3,
+                "{bounds:?} at {aspect}: {} against {expected}",
+                camera.pose.distance
+            );
+        }
+    }
+}
