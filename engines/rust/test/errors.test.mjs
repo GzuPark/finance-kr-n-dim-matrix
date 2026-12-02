@@ -29,8 +29,8 @@ test('a DataError lists every problem with its code and message', () => {
   assert.deepEqual(
     error.problems.map(({ code, input }) => ({ code, input })),
     [
-      { code: 'invalid_json', input: 'taxonomy' },
-      { code: 'invalid_json', input: 'sources' },
+      { code: 'malformed_file', input: 'taxonomy' },
+      { code: 'malformed_file', input: 'sources' },
     ],
   );
   assert.ok(error.problems.every((problem) => typeof problem.message === 'string' && problem.message !== ''));

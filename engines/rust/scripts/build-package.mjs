@@ -38,12 +38,12 @@ for (const [from, dir] of [[full, ''], [query, 'query/']]) {
 }
 
 const data = new URL('data/', repository);
-const text = (name) => readFile(new URL(name, data), 'utf8');
+const parsed = async (name) => JSON.parse(await readFile(new URL(name, data), 'utf8'));
 const rules = {};
 for (const name of (await readdir(new URL('rules/', data))).filter((name) => name.endsWith('.json')).sort()) {
-  rules[`rules/${name}`] = await text(`rules/${name}`);
+  rules[`rules/${name}`] = await parsed(`rules/${name}`);
 }
-const dataset = { taxonomy: await text('taxonomy.json'), sources: await text('sources.json'), rules };
+const dataset = { taxonomy: await parsed('taxonomy.json'), sources: await parsed('sources.json'), rules };
 await writeFile(new URL('data/index.js', out), `export default ${JSON.stringify(dataset)};\n`);
 await writeFile(
   new URL('data/index.d.ts', out),

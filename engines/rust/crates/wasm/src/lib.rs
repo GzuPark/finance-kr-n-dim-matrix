@@ -273,9 +273,9 @@ impl Matrix {
 fn read_dataset(value: &JsValue) -> Result<DatasetArgs, Vec<argument::Invalid>> {
     let mut fields = Fields::of(value, "dataset")?;
     let read = DatasetArgs {
-        taxonomy: fields.string("taxonomy"),
-        sources: fields.string("sources"),
-        rules: fields.texts("rules"),
+        taxonomy: fields.json("taxonomy"),
+        sources: fields.json("sources"),
+        rules: fields.jsons("rules"),
     };
     fields.finish(read)
 }

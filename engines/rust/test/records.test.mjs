@@ -5,7 +5,7 @@ import { dataset } from './support.mjs';
 
 const input = await dataset('tests/contract/data');
 const matrix = new Matrix(input);
-const recorded = JSON.parse(input.taxonomy);
+const recorded = input.taxonomy;
 
 test('the taxonomy lists every member in file order by ID and name, and each metric with its scope', () => {
   const member = ({ id, name }) => ({ id, name });
@@ -37,7 +37,7 @@ function thrown(run) {
 }
 
 test('every rule is read as its file records it', () => {
-  const rules = Object.values(input.rules).flatMap((text) => JSON.parse(text).rules);
+  const rules = Object.values(input.rules).flatMap((file) => file.rules);
 
   assert.ok(rules.length > 0);
   for (const rule of rules) {
@@ -46,7 +46,7 @@ test('every rule is read as its file records it', () => {
 });
 
 test('every source is read as its file records it', () => {
-  const { sources } = JSON.parse(input.sources);
+  const { sources } = input.sources;
 
   assert.ok(sources.length > 0);
   for (const source of sources) {

@@ -1,9 +1,17 @@
-export type Dataset = { taxonomy: string, sources: string, 
+export type Dataset = { 
 /**
- * The text of each rule file, by a name the problems use, in the order
- * of the object's keys.
+ * The parsed taxonomy file, as `JSON.parse` gives it.
  */
-rules: { [key in string]: string }, };
+taxonomy: unknown, 
+/**
+ * The parsed sources file.
+ */
+sources: unknown, 
+/**
+ * Each parsed rule file, by a name the problems use, in the order of
+ * the object's keys.
+ */
+rules: { [key in string]: unknown }, };
 
 export type CellQuery = { date: string, account: string, product?: string, metric: string, include_pending?: boolean, include_unverified?: boolean, };
 
