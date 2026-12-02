@@ -142,6 +142,9 @@ struct Drawing {
     ink: [f32; 3],
     /// How opaque the frame and the bars are.
     look: palette::AxesLook,
+    /// The tubes, the bars and the ball last drawn, with the frame and the
+    /// corner they were made for.
+    shapes: RefCell<Option<(Bounds, Corner, axes::Shapes)>>,
     /// How the glow round the ball where the bars meet goes onto the
     /// canvas: added to it on the dark theme, as the TypeScript engine's.
     glow: Blend,
@@ -253,6 +256,7 @@ pub fn attach(
         clear: palette::clear(appearance),
         ink: palette::ink(appearance.theme),
         look: palette::axes(appearance.theme),
+        shapes: RefCell::new(None),
         glow: match appearance.theme {
             Theme::Dark => Blend::Add,
             Theme::Light => Blend::Over,
@@ -960,25 +964,27 @@ impl Drawing {
     }
 
     /// Draws the frame of `frame` as tubes, the bars from `corner` with the
-    /// ball where they meet, and its glow, seen by `camera`.
-    fn axes(&self, view_projection: &[f32; 16], camera: &Camera, frame: &Bounds, corner: Corner) {
-        let tubes = axes::frame(frame, self.ink, self.look.frame);
+    /// ball where they meet, and its glow, seen by `camera`. The tubes, the
+    /// bars and the ball are made again only when the frame or the corner
+    /// changed: only the glow follows the camera.
+    fn axes(&self, view_projection: &[f32; 16], camera: &Camera, frame: Bounds, corner: Corner) {
+        let mut kept = self.shapes.borrow_mut();
+        let shapes = match &mut *kept {
+            Some((f, c, shapes)) if *f == frame && *c == corner => shapes,
+            slot => {
+                let made = axes::shapes(&frame, corner, self.ink, self.look);
+                &mut slot.insert((frame, corner, made)).2
+            }
+        };
         self.strokes
-            .draw(view_projection, &tubes, Sides::Front, Blend::Over);
-        let bars = axes::bars(frame, corner);
-        let rods: Vec<axes::Lit> = bars
-            .into_iter()
-            .flat_map(|line| axes::rod(line, self.ink, self.look))
-            .collect();
-        let [[meet, _], _, _] = bars;
-        let ball = axes::joint(meet, self.ink, self.look.near);
+            .draw(view_projection, &shapes.tubes, Sides::Front, Blend::Over);
         self.blocks.pieces(
             view_projection,
             camera.position(),
             camera.headlight(),
-            &[(Finish::Bar, &rods), (Finish::Joint, &ball)],
+            &[(Finish::Bar, &shapes.rods), (Finish::Joint, &shapes.ball)],
         );
-        let glow = axes::glow(meet, camera.right(), camera.up(), self.ink);
+        let glow = axes::glow(shapes.meet, camera.right(), camera.up(), self.ink);
         self.strokes
             .draw(view_projection, &glow, Sides::Both, self.glow);
     }
@@ -1083,7 +1089,7 @@ impl Drawing {
                 texts.draw(&view_projection, Among::Blocks, &written);
             }
             if let (Some(frame), Some(corner)) = (frame, corner) {
-                self.axes(&view_projection, &camera, &frame, corner);
+                self.axes(&view_projection, &camera, frame, corner);
             }
         };
         self.blocks.draw(

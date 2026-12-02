@@ -21,6 +21,11 @@ pub enum Finish {
     Joint,
 }
 
+impl Finish {
+    /// Every finish.
+    pub(crate) const ALL: [Finish; 4] = [Finish::Glossy, Finish::Matte, Finish::Bar, Finish::Joint];
+}
+
 /// The light of the ambient light, in linear light.
 pub(crate) const AMBIENT: f32 = 0.35;
 
