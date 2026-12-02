@@ -140,7 +140,7 @@ const FACES: [[f32; 3]; 6] = [
 fn the_text_on_every_face_of_every_block_reads_as_text_must() {
     for tone in tones() {
         for face in FACES {
-            let lit = color(tone).map(|c| c * LIGHT.shade(face));
+            let lit = LIGHT.lit(color(tone), face, face);
             let ratio = contrast(lettering(lit), lit);
             assert!(ratio >= 4.5, "{tone:?} facing {face:?}: {ratio:.2}");
         }

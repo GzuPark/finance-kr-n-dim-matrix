@@ -1059,6 +1059,7 @@ impl Drawing {
                 clear: self.clear,
                 view_projection,
                 light: LIGHT,
+                eye: toward,
                 solid: &floats(&layers.solid),
                 faint: &floats(&layers.faint),
                 outlines: &outlines,
@@ -1428,7 +1429,7 @@ fn lettering(
     };
     let toward = focus.toward();
     let up = focus.up().map(|c| c as f32);
-    let shade = LIGHT.shade(toward.map(|c| c as f32));
+    let facing = toward.map(|c| c as f32);
     input
         .model
         .cells()
@@ -1441,7 +1442,7 @@ fn lettering(
             };
             let ink = match cell.look() {
                 matrix_view::Look::Block(tone) => {
-                    palette::lettering(palette::color(tone).map(|c| c * shade))
+                    palette::lettering(LIGHT.lit(palette::color(tone), facing, facing))
                 }
                 matrix_view::Look::Empty => ink,
             };
