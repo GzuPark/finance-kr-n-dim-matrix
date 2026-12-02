@@ -55,8 +55,10 @@ test('slice takes a SliceQuery and gives a Slice', () => {
   assert.match(declarations, /type SliceQuery = \{ date: string, accounts\?: Array<string>, include_pending\?: boolean, axis: Axis, id: string, situation\?: SelectableSituation, \}/);
 });
 
-test('grid takes a GridQuery and gives a GridResult', () => {
-  assert.match(declarations, /grid\(query: GridQuery\): GridResult;/);
+test('grid and diffGrid give a GridResult of what each cell holds, as in the TypeScript engine', () => {
+  assert.match(declarations, /grid\(query: GridQuery\): GridResult<CellResult>;/);
+  assert.match(declarations, /diffGrid\(query: DiffGridQuery\): GridResult<DiffResult>;/);
+  assert.match(declarations, /export type GridResult<R> = /);
   assert.match(declarations, /type GridSlice = \{ axis: "account" \| "product" \| "metric", id: string, \}/);
 });
 

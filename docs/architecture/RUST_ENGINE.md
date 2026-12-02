@@ -492,7 +492,7 @@ let result = matrix.grid(&GridQuery {
 })?;
 ```
 
-- `grid`는 `Result<GridResult, QueryError>`를 돌려줍니다. `GridResult`는 `serde::Serialize`로 `accounts`, `combination`, `account`를 냅니다. 직렬화하지 않고 같은 이름의 메서드로도 읽습니다. 칸은 `CombinationCell`과 `AccountCell`이고, 좌표와 `result`를 메서드로 읽습니다.
+- `grid`는 `Result<GridResult<CellResult>, QueryError>`를, `diff_grid`는 `Result<GridResult<DiffResult>, QueryError>`를 돌려줍니다(#204). `diff_grid`는 TypeScript 엔진의 `diffGrid`처럼 `date` 대신 `from`, `to`를 받고, 계좌를 주지 않으면 두 날짜 가운데 한쪽에라도 걸리는 규칙이 있는 계좌를 넣으며, 칸마다 `diff`의 답을 줍니다. 두 조회는 계좌를 고르고 칸을 늘어놓는 일을 함께 씁니다. `GridResult`는 `serde::Serialize`로 `accounts`, `combination`, `account`를 냅니다. 직렬화하지 않고 같은 이름의 메서드로도 읽습니다. 칸은 `CombinationCell`과 `AccountCell`이고, 좌표와 `result`를 메서드로 읽습니다.
 - 단면은 `GridSlice::Account`, `GridSlice::Product`, `GridSlice::Metric` 가운데 하나이고 ID를 하나 가집니다. 축 없는 ID나 ID 없는 축을 적을 수 없습니다.
 - 칸마다 칸 조회와 같은 `select`와 `resolve`를 부릅니다. 계좌, 상품, 항목은 분류에서 나열하므로 칸마다 다시 검사하지 않습니다. `Target::combination`과 `Target::account`가 분류의 항목으로 `Target`을 만듭니다. 항목의 `scope`가 맞지 않으면 `None`이라, 상품이 있는지와 항목의 단위가 어긋난 `Target`이 생기지 않습니다.
 - 기본 계좌 선택은 조회일에 기간이 맞고 정부안이 아닌 규칙을 가진 계좌입니다. 계좌 ID를 소스에 적지 않습니다.
@@ -721,8 +721,9 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 | `new Matrix(dataset)` | `Dataset`. `taxonomy`, `sources`는 글자, `rules`는 이름을 키로 한 글자 | `Matrix` | `DataError`, 모양이 틀리면 `QueryError` |
 | `matrix.cell(query)` | `CellQuery`. `date`, `account`, `metric`, 그리고 있을 수 있는 `product`, `include_pending`, `include_unverified` | `CellResult`. 계약 사례의 `expected`와 같은 모양 | `QueryError` |
 | `matrix.ruled(query)` | `CellQuery`(#204) | 그 칸의 항목 자체에 그날 걸리는 규칙이 있는지. `cell`처럼 규칙을 고르되 거래 불가로 가려진 규칙도 셈 | `cell`과 같음 |
+| `matrix.diffGrid(query)` | `DiffGridQuery`. `grid`의 `date` 대신 `from`, `to`(#204) | `GridResult<DiffResult>`. 칸마다 `diff`의 답. 계좌를 주지 않으면 두 날짜 가운데 한쪽에라도 걸리는 규칙이 있는 계좌 | `QueryError`. 날짜의 `key`는 `from`, `to` |
 | `matrix.diff(query)` | `DiffQuery`. `cell`의 `date` 대신 `from`, `to`(#120) | `DiffResult`. 계약 사례의 `expected`와 같은 모양 | `QueryError` |
-| `matrix.grid(query)` | `GridQuery`. `date`, 있을 수 있는 `accounts`(`string[]`), `slice`(`{ axis, id }`), `include_pending`, `include_unverified`(#120) | `GridResult`(`accounts`, `combination`, `account`). 칸마다 `cell`의 답 | `QueryError` |
+| `matrix.grid(query)` | `GridQuery`. `date`, 있을 수 있는 `accounts`(`string[]`), `slice`(`{ axis, id }`), `include_pending`, `include_unverified`(#120) | `GridResult<CellResult>`(`accounts`, `combination`, `account`). 칸마다 `cell`의 답 | `QueryError` |
 | `matrix.taxonomy` | 없음. 읽을 때마다 새 객체(#120) | `Taxonomy`. 네 축의 `id`, `name`과 항목의 `scope`, 파일의 순서 | 없음 |
 | `matrix.rule(id)`, `matrix.source(id)` | 문자열 ID(#120) | `Recorded`. 파일에 기록된 그대로 | 없는 ID는 `unknown_id`, 문자열이 아니면 `invalid_argument`(`key`가 `id`) |
 | `view.display(query)` | `DisplayQuery`. `cell`의 질의와 있을 수 있는 `situation`(#121) | `CellDisplay`. 계약 사례 `display`의 `expected`와 같은 모양 | `QueryError`. 고를 수 없는 상황은 `invalid_argument`(`expected`가 `SelectableSituation`) |

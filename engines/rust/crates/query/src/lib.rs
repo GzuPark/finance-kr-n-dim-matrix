@@ -15,5 +15,8 @@ pub use dataset::{DatasetText, Matrix};
 pub use decimal::Decimal;
 pub use diff::{Change, ChangeKind, DiffQuery, DiffResult, DiffStatus, Side};
 pub use error::{DataError, DataProblem, DateKey, IdKind, Origin, Place, QueryError, QueryProblem};
-pub use grid::{AccountCell, CombinationCell, GridQuery, GridResult, GridSlice, RuledMetricsQuery};
+pub use grid::{
+    AccountCell, CombinationCell, DiffGridQuery, GridQuery, GridResult, GridSlice,
+    RuledMetricsQuery,
+};
 pub use taxonomy::{Member, Metric, Scope, Taxonomy};

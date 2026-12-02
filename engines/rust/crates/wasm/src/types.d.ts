@@ -68,11 +68,18 @@ accounts?: Array<string>, slice?: GridSlice, include_pending?: boolean, include_
 
 export type GridSlice = { axis: "account" | "product" | "metric", id: string, };
 
-export type GridResult = { accounts: Array<string>, combination: Array<CombinationCell>, account: Array<AccountCell>, };
+export type GridResult<R> = { accounts: Array<string>, combination: Array<CombinationCell<R>>, account: Array<AccountCell<R>>, };
 
-export type CombinationCell = { account: string, product: string, metric: string, result: CellResult, };
+export type CombinationCell<R> = { account: string, product: string, metric: string, result: R, };
 
-export type AccountCell = { account: string, metric: string, result: CellResult, };
+export type AccountCell<R> = { account: string, metric: string, result: R, };
+
+export type DiffGridQuery = { from: string, to: string, 
+/**
+ * The accounts to put in. Absent selects the accounts with a rule in
+ * effect on either date.
+ */
+accounts?: Array<string>, slice?: GridSlice, include_pending?: boolean, include_unverified?: boolean, };
 
 export type DiffQuery = { from: string, to: string, account: string, product?: string, metric: string, include_pending?: boolean, include_unverified?: boolean, };
 
