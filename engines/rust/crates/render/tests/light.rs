@@ -159,3 +159,94 @@ fn a_matte_face_seen_straight_on_shows_what_the_typescript_engine_draws() {
         ],
     );
 }
+
+/// The labels' colours of the dark and the light theme, as `palette::ink`.
+const INKS: [[f32; 3]; 2] = [
+    [
+        0xE8 as f32 / 255.0,
+        0xED as f32 / 255.0,
+        0xF3 as f32 / 255.0,
+    ],
+    [
+        0x1A as f32 / 255.0,
+        0x22 as f32 / 255.0,
+        0x33 as f32 / 255.0,
+    ],
+];
+
+/// Checks each ink's face of `faces`, seen from `eye_of(face)`, against the
+/// bytes the TypeScript engine draws, by ink and then by face.
+fn check_inks<const N: usize>(
+    finish: Finish,
+    faces: [[f32; 3]; N],
+    eye_of: impl Fn([f32; 3]) -> [f32; 3],
+    expected: &[[[u8; 3]; N]; 2],
+) {
+    let mut wrong = Vec::new();
+    for (ink, bytes_of_faces) in INKS.into_iter().zip(expected) {
+        for (face, &expected) in faces.into_iter().zip(bytes_of_faces) {
+            let eye = eye_of(face);
+            let got = bytes(shade(ink, finish, face, eye, headlight(eye)));
+            if !near(got, expected) {
+                wrong.push(format!("{ink:?} {face:?}: {got:?}, not {expected:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+#[test]
+fn a_bar_shows_what_the_typescript_engine_draws() {
+    let [right, top, front, _] = FACES;
+    check_inks(
+        Finish::Bar,
+        FACES,
+        |face| face,
+        &[
+            [
+                [183, 181, 179],
+                [188, 190, 196],
+                [197, 195, 194],
+                [163, 172, 189],
+            ],
+            [[9, 12, 18], [17, 21, 30], [25, 27, 33], [5, 9, 21]],
+        ],
+    );
+    check_inks(
+        Finish::Bar,
+        [right, top, front],
+        |_| starting_eye(),
+        &[
+            [[164, 160, 156], [211, 219, 232], [182, 179, 177]],
+            [[4, 5, 10], [125, 160, 203], [5, 7, 14]],
+        ],
+    );
+}
+
+#[test]
+fn the_joint_of_the_bars_shows_what_the_typescript_engine_draws() {
+    let [right, top, front, _] = FACES;
+    check_inks(
+        Finish::Joint,
+        FACES,
+        |face| face,
+        &[
+            [
+                [182, 180, 178],
+                [190, 193, 198],
+                [196, 194, 193],
+                [162, 172, 188],
+            ],
+            [[6, 8, 15], [28, 31, 40], [19, 21, 29], [3, 7, 18]],
+        ],
+    );
+    check_inks(
+        Finish::Joint,
+        [right, top, front],
+        |_| starting_eye(),
+        &[
+            [[163, 159, 155], [216, 225, 237], [182, 179, 176]],
+            [[4, 5, 10], [153, 184, 219], [4, 6, 13]],
+        ],
+    );
+}
