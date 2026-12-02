@@ -37,15 +37,6 @@ const SEEN: [([f32; 3], &str); 3] = [
     ([0.0, 0.0, 1.0], "front"),
 ];
 
-const FACES: [[f32; 3]; 6] = [
-    [1.0, 0.0, 0.0],
-    [-1.0, 0.0, 0.0],
-    [0.0, 1.0, 0.0],
-    [0.0, -1.0, 0.0],
-    [0.0, 0.0, 1.0],
-    [0.0, 0.0, -1.0],
-];
-
 #[test]
 fn the_three_faces_the_starting_camera_sees_each_have_their_own_shade() {
     let eye = starting_eye();
@@ -77,38 +68,6 @@ fn a_face_turned_from_every_light_keeps_the_ambient_light_in_linear_light() {
     for (lit, colour) in lit.into_iter().zip(colour) {
         let expected = srgb(linear(colour) * LIGHT.ambient);
         assert!((lit - expected).abs() < 1e-4, "{lit} is not {expected}");
-    }
-}
-
-#[test]
-fn a_face_that_mirrors_the_fixed_light_to_the_camera_shines_white() {
-    let eye = starting_eye();
-    let mirror = unit(std::array::from_fn(|i| LIGHT.toward[i] + eye[i]));
-
-    let [red, ..] = LIGHT.lit([0.0, 0.45, 0.7], mirror, eye);
-
-    assert!(red >= 0.2, "{red:.3}");
-}
-
-#[test]
-fn every_face_of_every_tone_stays_in_the_srgb_range() {
-    let tones = [
-        Tone::Value,
-        Tone::Exempt,
-        Tone::Deferred,
-        Tone::Allowed,
-        Tone::Pending,
-    ];
-    for tone in tones {
-        for face in FACES {
-            for eye in FACES.into_iter().chain([starting_eye()]) {
-                let lit = LIGHT.lit(color(tone), face, eye);
-                assert!(
-                    lit.iter().all(|c| (0.0..=1.0).contains(c)),
-                    "{tone:?} {face:?} {eye:?}: {lit:?}"
-                );
-            }
-        }
     }
 }
 

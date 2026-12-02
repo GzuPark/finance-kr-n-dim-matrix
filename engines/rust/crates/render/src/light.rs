@@ -1,7 +1,6 @@
 /// The light on the blocks: a light fixed in the world, one that comes
-/// from the camera, an ambient floor and a glossy highlight of the fixed
-/// light. It works on linear light, so a face in shade keeps its colour
-/// instead of turning muddy. The fragment shader in `gl.rs` lights with the
+/// from the camera and an ambient floor. It works on linear light, so a
+/// face in shade keeps its colour instead of turning muddy. The fragment shader in `gl.rs` lights with the
 /// same formula as `lit`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Light {
@@ -14,10 +13,6 @@ pub struct Light {
     pub head: f32,
     /// How much of the colour a face turned from every light keeps.
     pub ambient: f32,
-    /// How much white the highlight adds at its brightest.
-    pub shine: f32,
-    /// How tight the highlight is: the larger, the smaller the spot.
-    pub gloss: f32,
 }
 
 /// The fixed light comes from above and a little in front, so from the
@@ -31,8 +26,6 @@ pub const LIGHT: Light = Light {
     key: 0.5,
     head: 0.4,
     ambient: 0.2,
-    shine: 0.3,
-    gloss: 24.0,
 };
 
 impl Light {
@@ -42,27 +35,12 @@ impl Light {
         let fixed = dot(self.toward, normal).max(0.0);
         let head = dot(eye, normal).max(0.0);
         let diffuse = self.ambient + self.key * fixed + self.head * head;
-        // A face the camera or the light cannot see gets no highlight, which
-        // also keeps `half` away from the zero vector.
-        let highlight = if fixed > 0.0 && head > 0.0 {
-            let [x, y, z] = self.toward;
-            let [a, b, c] = eye;
-            let half = unit([x + a, y + b, z + c]);
-            self.shine * dot(half, normal).max(0.0).powf(self.gloss)
-        } else {
-            0.0
-        };
-        color.map(|channel| srgb((linear(channel) * diffuse + highlight).min(1.0)))
+        color.map(|channel| srgb((linear(channel) * diffuse).min(1.0)))
     }
 }
 
 fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
     a.iter().zip(b).map(|(a, b)| a * b).sum()
-}
-
-fn unit(v: [f32; 3]) -> [f32; 3] {
-    let length = dot(v, v).sqrt();
-    v.map(|c| c / length)
 }
 
 /// An sRGB channel in linear light.

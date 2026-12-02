@@ -50,8 +50,6 @@ uniform vec3 eye;
 uniform float key;
 uniform float head;
 uniform float ambient;
-uniform float shine;
-uniform float gloss;
 uniform vec4 flat_color;
 out vec4 out_color;
 vec3 to_linear(vec3 c) {
@@ -69,11 +67,7 @@ void main() {
   float fixed_light = max(dot(light, n), 0.0);
   float head_light = max(dot(eye, n), 0.0);
   float diffuse = ambient + key * fixed_light + head * head_light;
-  float highlight = 0.0;
-  if (fixed_light > 0.0 && head_light > 0.0) {
-    highlight = shine * pow(max(dot(normalize(light + eye), n), 0.0), gloss);
-  }
-  vec3 lit = to_srgb(min(to_linear(v_color.rgb) * diffuse + highlight, 1.0));
+  vec3 lit = to_srgb(min(to_linear(v_color.rgb) * diffuse, 1.0));
   out_color = vec4(lit * v_color.a, v_color.a);
 }
 ";
@@ -168,8 +162,6 @@ pub(crate) struct Instanced {
     key: Option<WebGlUniformLocation>,
     head: Option<WebGlUniformLocation>,
     ambient: Option<WebGlUniformLocation>,
-    shine: Option<WebGlUniformLocation>,
-    gloss: Option<WebGlUniformLocation>,
     grow: Option<WebGlUniformLocation>,
     flat_color: Option<WebGlUniformLocation>,
 }
@@ -207,8 +199,6 @@ impl Instanced {
             key: gl.get_uniform_location(&program, "key"),
             head: gl.get_uniform_location(&program, "head"),
             ambient: gl.get_uniform_location(&program, "ambient"),
-            shine: gl.get_uniform_location(&program, "shine"),
-            gloss: gl.get_uniform_location(&program, "gloss"),
             grow: gl.get_uniform_location(&program, "grow"),
             flat_color: gl.get_uniform_location(&program, "flat_color"),
             index_count,
@@ -278,8 +268,6 @@ impl Instanced {
         gl.uniform1f(self.key.as_ref(), frame.light.key);
         gl.uniform1f(self.head.as_ref(), frame.light.head);
         gl.uniform1f(self.ambient.as_ref(), frame.light.ambient);
-        gl.uniform1f(self.shine.as_ref(), frame.light.shine);
-        gl.uniform1f(self.gloss.as_ref(), frame.light.gloss);
         gl.bind_vertex_array(Some(&self.vertex_array));
         let [_, instances, _] = &self.buffers;
         gl.bind_buffer(Gl::ARRAY_BUFFER, Some(instances));
@@ -310,8 +298,6 @@ impl Instanced {
         gl.enable(Gl::BLEND);
         gl.blend_func(Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA);
         gl.depth_mask(false);
-        // A faint block is matte, as the TypeScript engine's faint material.
-        gl.uniform1f(self.shine.as_ref(), 0.0);
         self.instances(frame.faint);
         gl.depth_mask(true);
         gl.disable(Gl::BLEND);
