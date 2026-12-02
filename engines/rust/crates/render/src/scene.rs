@@ -484,8 +484,13 @@ impl Drawing {
         } else {
             self.taps.cancelled();
         }
-        self.gesture
-            .pressed(event.pointer_id(), client(event), drag);
+        // With a key held the left button would move the cube sideways,
+        // which `OrbitControls` keeps off, so it drags nothing. It still taps.
+        let keyed = event.ctrl_key() || event.meta_key() || event.shift_key();
+        if !(drag == Drag::Turn && keyed) {
+            self.gesture
+                .pressed(event.pointer_id(), client(event), drag);
+        }
     }
 
     /// A pointer goes up: a tap picks what it is on, and a mouse or a pen
