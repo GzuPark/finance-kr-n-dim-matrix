@@ -1087,6 +1087,27 @@ test('with reduced motion a change of accounts shows the new cube at once', () =
   assert.ok(near(shown, startOfOneAccount()));
 });
 
+test('reduced motion asked for after attaching shows the next change at once, and moves again once it is no longer asked', () => {
+  let reduced = false;
+  const drawn = {};
+  const { clock } = moving(
+    (engine, { matrices }, clock) => {
+      const all = engine.state.accounts;
+      reduced = true;
+      engine.setAccounts([all[0]]);
+      drawn.reduced = matrices.at(-1);
+      drawn.reducedFrames = clock.frames.size;
+      reduced = false;
+      engine.setAccounts(all);
+    },
+    { matchMedia: (query) => ({ matches: reduced && query === '(prefers-reduced-motion: reduce)' }) },
+  );
+
+  assert.equal(drawn.reducedFrames, 0, 'asked, it does not move');
+  assert.ok(near(drawn.reduced, startOfOneAccount()), 'asked, it shows the new cube at once');
+  assert.equal(clock.frames.size, 1, 'no longer asked, it moves');
+});
+
 test('a change during a movement goes on from what is shown then', () => {
   const drawn = {};
   moving((engine, { matrices }, clock) => {
