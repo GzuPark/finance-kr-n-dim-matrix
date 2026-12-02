@@ -1,9 +1,7 @@
 use matrix_render::axes::{Corner, bars, choose_corner};
 use matrix_render::camera::{Bounds, Camera, bounds};
 use matrix_render::fit::{Area, Disc, Label, Title, label, place, room, titles};
-use matrix_render::instances::Block;
 use matrix_render::mesh::{BLOCK, BLOCK_ROUNDING};
-use matrix_view::Tone;
 
 const MIDDLE: [f32; 2] = [0.0, 0.0];
 const SIZE: [f32; 2] = [1.0, 0.5];
@@ -230,14 +228,7 @@ fn labels() -> Vec<Label> {
 
 fn fitted(aspect: f32) -> (Camera, Bounds, Vec<[f32; 3]>) {
     let (frame, blocks) = cube();
-    let cells: Vec<Block> = blocks
-        .iter()
-        .map(|&at| Block {
-            at,
-            tone: Tone::Value,
-        })
-        .collect();
-    let bounds = bounds(Some(frame), &cells).including(&room(&frame, &labels()));
+    let bounds = bounds(Some(frame), &blocks).including(&room(&frame, &labels()));
     (Camera::start(aspect, &bounds), frame, blocks)
 }
 

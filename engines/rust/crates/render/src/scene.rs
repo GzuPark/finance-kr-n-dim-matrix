@@ -1297,10 +1297,6 @@ impl Scene for WebGlScene {
                     })
             })
             .collect();
-        let blocks: Vec<Block> = shown
-            .values()
-            .map(|&Shown { at, tone, .. }| Block { at, tone })
-            .collect();
         let frame = input.model.frame().map(|frame| Bounds {
             low: frame.low().map(cells),
             high: frame.high().map(cells),
@@ -1325,7 +1321,13 @@ impl Scene for WebGlScene {
         let reach_before = drawing.reach.unwrap_or(drawing.bounds);
         drawing.write_titles(input.model.axes().iter().map(|axis| axis.title()).collect());
         drawing.outline = frame;
-        drawing.around = camera::bounds(frame, &blocks);
+        let centres: Vec<[f32; 3]> = input
+            .model
+            .cells()
+            .iter()
+            .map(|cell| cell.at().map(cells))
+            .collect();
+        drawing.around = camera::bounds(frame, &centres);
         let (letters, words) = lettering(&input, drawing.ink);
         // Texts still fading out keep what they were written on.
         let mut kept: BTreeMap<Spot, Words> = drawing

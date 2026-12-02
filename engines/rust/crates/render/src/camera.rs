@@ -1,4 +1,3 @@
-use crate::instances::Block;
 use crate::mesh::BLOCK;
 
 /// Half the vertical field of view, in radians: half the TypeScript
@@ -40,18 +39,16 @@ pub struct Bounds {
 }
 
 impl Bounds {
-    /// The box that holds the faces of every block, or `None` without
-    /// blocks: the TypeScript engine's `cellExtent`.
-    pub fn around(blocks: &[Block]) -> Option<Bounds> {
-        let first = blocks.first()?;
+    /// The box that holds the faces a block would have in each of the
+    /// cells at `centres`, with a block or without, or `None` without
+    /// cells: the TypeScript engine's `cellExtent`.
+    pub fn around(centres: &[[f32; 3]]) -> Option<Bounds> {
+        let first = *centres.first()?;
         let start = Bounds {
-            low: first.at,
-            high: first.at,
+            low: first,
+            high: first,
         };
-        let centres = blocks.iter().fold(start, |bounds, block| Bounds {
-            low: std::array::from_fn(|i| at(&bounds.low, i).min(at(&block.at, i))),
-            high: std::array::from_fn(|i| at(&bounds.high, i).max(at(&block.at, i))),
-        });
+        let centres = start.including(centres);
         Some(Bounds {
             low: centres.low.map(|c| c - BLOCK / 2.0),
             high: centres.high.map(|c| c + BLOCK / 2.0),
@@ -92,13 +89,14 @@ pub struct Face {
     pub up: [f32; 3],
 }
 
-/// What the camera fits: the model's frame, grown to hold every block.
-/// Blocks pulled out of a slice, and the row of metrics asked per account,
-/// sit outside the frame, which is taken before they move. Without a frame
-/// it is the box around the blocks, and without blocks one cell at the
-/// origin.
-pub fn bounds(frame: Option<Bounds>, blocks: &[Block]) -> Bounds {
-    let around = Bounds::around(blocks);
+/// What the camera fits: the model's frame, grown to hold every cell at
+/// `centres`, with a block or without, as the TypeScript engine fits every
+/// cell. Cells pulled out of a slice, and the row of metrics asked per
+/// account, sit outside the frame, which is taken before they move.
+/// Without a frame it is the box around the cells, and without cells one
+/// cell at the origin.
+pub fn bounds(frame: Option<Bounds>, centres: &[[f32; 3]]) -> Bounds {
+    let around = Bounds::around(centres);
     match (frame, around) {
         (Some(frame), Some(around)) => Bounds {
             low: std::array::from_fn(|i| at(&frame.low, i).min(at(&around.low, i))),
