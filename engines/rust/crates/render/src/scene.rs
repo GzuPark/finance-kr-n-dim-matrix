@@ -1455,6 +1455,12 @@ impl Scene for WebGlScene {
             .movement
             .as_ref()
             .map_or(&before, |movement| &movement.to);
+        // Only the camera changing faces the same slice again, and the texts
+        // stay as they are.
+        let refacing = Picture {
+            pose: after.pose,
+            ..going.clone()
+        } == after;
         if *going != after {
             // The picture changes under a press, so it taps nothing.
             drawing.taps.cancelled();
@@ -1463,7 +1469,11 @@ impl Scene for WebGlScene {
             if drawing.applied && duration > 0.0 && drawing.tick.is_some() {
                 drawing.reach = Some(reach_before.including(&[bounds.low, bounds.high]));
                 let now = drawing.now;
-                drawing.movement = Some(Movement::new(before, after, now, duration));
+                drawing.movement = Some(if refacing {
+                    Movement::refacing(before, after, now, duration)
+                } else {
+                    Movement::new(before, after, now, duration)
+                });
                 drawing.started = false;
             } else {
                 drawing.settle();
