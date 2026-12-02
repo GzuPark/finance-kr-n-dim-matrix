@@ -441,3 +441,34 @@ fn close_up_all_the_way_round_every_title_shown_is_off_the_outline_of_every_bloc
         }
     }
 }
+
+#[test]
+fn the_start_leaves_room_for_each_title_a_little_bigger_than_it_as_the_typescript_engine_does() {
+    let (frame, _) = cube();
+    let labels = labels();
+    let start = Camera::start(1.0, &frame);
+    let (right, up) = (start.right(), start.up());
+    let dot = |a: [f32; 3], b: [f32; 3]| a.iter().zip(b).map(|(a, b)| a * b).sum::<f32>();
+
+    let corners = room(&frame, &labels);
+
+    assert_eq!(corners.len(), 3 * 4);
+    for (box_, label) in corners.chunks(4).zip(&labels) {
+        let spread = |axis| {
+            let along: Vec<f32> = box_.iter().map(|&corner| dot(corner, axis)).collect();
+            along.iter().copied().fold(f32::MIN, f32::max)
+                - along.iter().copied().fold(f32::MAX, f32::min)
+        };
+        let [width, height] = label.size(1.0);
+        assert!(
+            (spread(right) - width * 1.15).abs() < 1e-4,
+            "{} {width}",
+            spread(right)
+        );
+        assert!(
+            (spread(up) - height * 1.15).abs() < 1e-4,
+            "{} {height}",
+            spread(up)
+        );
+    }
+}

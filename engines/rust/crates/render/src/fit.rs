@@ -163,10 +163,15 @@ pub fn titles(
         .collect()
 }
 
+/// How much bigger than a title the room the start leaves for it is: the
+/// TypeScript engine's `PILL_ROOM`.
+const ROOM: f32 = 1.15;
+
 /// The corners of the titles of `frame` with `labels` as the camera starts
 /// seeing them, for the start to fit them as well as the frame. They are
 /// placed on the plane across the line of sight as though the frame were
-/// not seen in perspective, with a cell one long, and with no blocks.
+/// not seen in perspective, with a cell one long, and with no blocks, each
+/// `ROOM` times as big.
 pub fn room(frame: &Bounds, labels: &[Label]) -> Vec<[f32; 3]> {
     let start = Camera::start(1.0, frame);
     let (toward, right) = (start.toward(), start.right());
@@ -180,7 +185,7 @@ pub fn room(frame: &Bounds, labels: &[Label]) -> Vec<[f32; 3]> {
         .map(|(&[from, to], label)| Title {
             from: flat(from),
             to: flat(to),
-            size: label.size(1.0),
+            size: label.size(1.0).map(|side| side * ROOM),
         })
         .collect();
     place(&titles, flat(frame.middle()), 1.0, &[])
