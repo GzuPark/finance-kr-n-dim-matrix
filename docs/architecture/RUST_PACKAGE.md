@@ -36,10 +36,12 @@ package/
   matrix_wasm.js     3D까지 있는 빌드 (.)
   matrix_wasm.d.ts
   matrix_wasm_bg.wasm
+  snippets/          오류 class (#204)
   query/             조회만 있는 빌드 (./query)
     matrix_wasm.js
     matrix_wasm.d.ts
     matrix_wasm_bg.wasm
+    snippets/
   data/              데이터 모듈 (./data)
     index.js
     index.d.ts
@@ -55,7 +57,7 @@ package/
   "license": "MIT",
   "files": [
     "matrix_wasm.js", "matrix_wasm.d.ts", "matrix_wasm_bg.wasm",
-    "query/", "data/", "README.md", "LICENSE", "THIRD_PARTY.md"
+    "snippets/", "query/", "data/", "README.md", "LICENSE", "THIRD_PARTY.md"
   ],
   "exports": {
     ".": { "types": "./matrix_wasm.d.ts", "default": "./matrix_wasm.js" },
@@ -70,6 +72,7 @@ package/
 
 - wasm 파일을 `exports`에 두는 것은 Node에서 바이트를 읽어 `initSync`에 넘기는 쪽을 위해서입니다. #116의 JS 테스트가 이 길을 씁니다.
 - `files`로 담을 파일을 정합니다. `files`가 없으면 npm은 폴더의 파일을 모두 담으므로 wasm-pack이 만든 `.gitignore`와 `package.json`이 섞입니다. 무엇이 담겼는지는 #122가 묶음의 파일 목록으로 검사합니다.
+- `snippets/`는 wasm-bindgen이 crate의 `js/errors.js`를 옮겨 둔 곳입니다. 폴더 이름에 crate의 해시가 들어갑니다. 빌드 스크립트가 진입점의 끝에 그 안의 `DataError`, `QueryError`를 다시 내보내는 줄을 붙입니다(RUST_ENGINE.md "오류").
 - `version`은 릴리스 워크플로가 태그와 비교하는 값입니다. 버전을 올리는 것은 이 값을 바꾸는 커밋입니다.
 - 빌드 결과물은 저장소에 넣지 않습니다. 릴리스할 때 만듭니다.
 
@@ -99,14 +102,14 @@ package/
 ### 번들러로 쓰기
 
 ```js
-import init, { Matrix } from '@gzupark/matrix-engine-rust/query';
+import init, { createMatrix } from '@gzupark/matrix-engine-rust/query';
 import data from '@gzupark/matrix-engine-rust/data';
 
 await init();
-const matrix = new Matrix(data);
+const matrix = createMatrix(data);
 ```
 
-`Matrix`와 그 인자의 모양은 [RUST_ENGINE.md](RUST_ENGINE.md)의 "wasm 패키지"에 있습니다.
+`createMatrix`와 그 인자의 모양은 [RUST_ENGINE.md](RUST_ENGINE.md)의 "wasm 패키지"에 있습니다.
 
 ### 번들러 없이 쓰기
 
@@ -186,13 +189,13 @@ pnpm add https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/ru
 
 ```js
 import data from '@gzupark/matrix-engine-rust/data';
-// data.taxonomy, data.sources: 파일의 글자
-// data.rules: 파일 이름을 키로 하고 그 파일의 글자를 값으로 하는 객체
+// data.taxonomy, data.sources: 파일을 JSON.parse한 값
+// data.rules: 파일 이름을 키로 하고 그 파일을 JSON.parse한 값을 값으로 하는 객체
 ```
 
-- 릴리스할 때 `data/`의 파일을 글자 그대로 JS 모듈 하나에 담습니다. 값을 바꾸거나 합치지 않습니다.
+- 릴리스할 때 `data/`의 파일을 읽은 값 그대로 JS 모듈 하나에 담습니다. 값을 바꾸거나 합치지 않습니다. #204 전에는 파일의 글자를 담았습니다.
 - 모양은 엔진이 받는 데이터와 같습니다(RUST_ENGINE.md "받는 데이터"). 쓰는 쪽이 파일 목록을 알거나 파일을 하나씩 가져오지 않아도 됩니다.
-- 데이터를 JSON 파일이 아니라 글자를 담은 JS 모듈로 내므로 번들러에 따로 설정이 필요 없습니다. Vite에서 확인했습니다. 번들러 없이도 import map으로 가져옵니다.
+- 데이터를 JSON 파일이 아니라 JS 모듈로 내므로 번들러에 따로 설정이 필요 없습니다. Vite에서 확인했습니다. 번들러 없이도 import map으로 가져옵니다.
 - 조회만 쓰는 쪽도 데이터는 같습니다. 데이터를 쓰지 않는 쪽은 `./data`를 가져오지 않으면 받지 않습니다.
 
 ### 엔진 버전과 데이터의 짝
