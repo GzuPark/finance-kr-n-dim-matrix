@@ -51,6 +51,8 @@ test('the package holds exactly the files a release needs', (t) => {
     .split('\n')
     .filter(Boolean)
     .map((name) => name.replace(/^package\//, ''))
+    // wasm-bindgen names the folder of the error classes after a hash of the crate.
+    .map((name) => name.replace(/\/matrix-wasm-[0-9a-f]+\//, '/matrix-wasm-<hash>/'))
     .sort();
 
   assert.deepEqual(files, [
@@ -66,6 +68,8 @@ test('the package holds exactly the files a release needs', (t) => {
     'query/matrix_wasm.d.ts',
     'query/matrix_wasm.js',
     'query/matrix_wasm_bg.wasm',
+    'query/snippets/matrix-wasm-<hash>/js/errors.js',
+    'snippets/matrix-wasm-<hash>/js/errors.js',
   ]);
 });
 

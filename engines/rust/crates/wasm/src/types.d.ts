@@ -100,12 +100,14 @@ export type CellDisplay = { kind: "blank", text: "" } | { kind: Exclude<DisplayK
 
 export type MarkedCell = { kind: "blank", text: "" } | { kind: Exclude<DisplayKind, "blank">, text: string, pending?: true, marks?: Array<number> };
 
-export interface DataError extends Error {
+export class DataError extends Error {
+  constructor(problems: Array<DataProblem>);
   name: "DataError";
   problems: Array<DataProblem>;
 }
 
-export interface QueryError extends Error {
+export class QueryError extends Error {
+  constructor(problems: Array<QueryProblem>);
   name: "QueryError";
   problems: Array<QueryProblem>;
 }

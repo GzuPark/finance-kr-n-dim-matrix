@@ -186,14 +186,17 @@ export type MarkedCell = { kind: \"blank\", text: \"\" } | { kind: Exclude<Displ
 
 ";
 
-    /// The two errors are real `Error`s told apart by `name`.
+    /// The two errors are classes the entry exports, real `Error`s a
+    /// caller tests with `instanceof`.
     const ERRORS: &str = "\
-export interface DataError extends Error {
+export class DataError extends Error {
+  constructor(problems: Array<DataProblem>);
   name: \"DataError\";
   problems: Array<DataProblem>;
 }
 
-export interface QueryError extends Error {
+export class QueryError extends Error {
+  constructor(problems: Array<QueryProblem>);
   name: \"QueryError\";
   problems: Array<QueryProblem>;
 }

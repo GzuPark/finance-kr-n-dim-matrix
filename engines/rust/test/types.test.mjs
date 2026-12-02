@@ -15,7 +15,7 @@ test('the declarations of the API have no any', () => {
 
 test('createMatrix takes a Dataset and gives a Matrix whose cell takes a CellQuery and gives a CellResult', () => {
   assert.match(declarations, /export function createMatrix\(input: Dataset\): Matrix;/);
-  assert.doesNotMatch(declarations, /^\s*constructor\(/m, 'no public constructor');
+  assert.match(declarations, /export class Matrix \{\n\s*private constructor\(\);/, 'no public constructor');
   assert.match(declarations, /cell\(query: CellQuery\): CellResult;/);
 });
 
@@ -67,8 +67,11 @@ test('diff takes a DiffQuery and gives a DiffResult whose status and change kind
 });
 
 test('the result and the two errors have declared types', () => {
-  for (const name of ['Dataset', 'CellQuery', 'CellResult', 'Entry', 'DataProblem', 'QueryProblem', 'DataError', 'QueryError']) {
+  for (const name of ['Dataset', 'CellQuery', 'CellResult', 'Entry', 'DataProblem', 'QueryProblem']) {
     assert.match(declarations, new RegExp(`(type|interface) ${name}\\b`), name);
+  }
+  for (const name of ['DataError', 'QueryError']) {
+    assert.match(declarations, new RegExp(`export class ${name} extends Error \\{`), name);
   }
 });
 
@@ -90,7 +93,7 @@ test('the declarations of the main entry have no any', () => {
 
 test('the engine declares its options, state, cube, and listener by type', () => {
   assert.match(main, /export function createEngine\(matrix: Matrix, options: EngineOptions\): Engine;/);
-  assert.doesNotMatch(main, /^\s*constructor\(/m, 'no public constructor');
+  assert.match(main, /export class Engine \{\n\s*private constructor\(\);/, 'no public constructor');
   assert.match(main, /readonly state: EngineState;/);
   assert.match(main, /readonly cube: CubeModel;/);
   assert.match(main, /setAccounts\(accounts: string\[\]\): void;/);

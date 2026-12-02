@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMatrix } from '@gzupark/matrix-engine-rust/query';
+import { createMatrix, DataError, QueryError } from '@gzupark/matrix-engine-rust/query';
+import * as full from '@gzupark/matrix-engine-rust';
+import { readFile } from 'node:fs/promises';
 import { dataset } from './support.mjs';
 
 /** What `run` throws. */
@@ -14,6 +16,7 @@ function thrown(run) {
 }
 
 const valid = await dataset('tests/contract/data');
+full.initSync({ module: await readFile(new URL(import.meta.resolve('@gzupark/matrix-engine-rust/matrix_wasm_bg.wasm'))) });
 
 test('data that cannot be merged throws an Error named DataError', () => {
   const error = thrown(() => createMatrix({ ...valid, taxonomy: '{' }));
@@ -54,4 +57,25 @@ test('a QueryError lists every problem with its code and fields', () => {
     { code: 'invalid_date', key: 'date', date: '2026-02-30', message: 'date "2026-02-30" is not a calendar day in YYYY-MM-DD' },
     { code: 'unknown_id', kind: 'account', id: 'nowhere', message: 'account "nowhere" does not exist' },
   ]);
+});
+
+test('data that cannot be merged throws the DataError class the entry exports', () => {
+  const error = thrown(() => createMatrix({ ...valid, taxonomy: '{' }));
+
+  assert.ok(error instanceof DataError);
+  assert.ok(!(error instanceof QueryError));
+});
+
+test('a query the caller can fix throws the QueryError class the entry exports', () => {
+  const error = thrown(() => createMatrix(valid).cell({ date: '2026-01-01', account: 'nowhere', metric: 'sample_limit' }));
+
+  assert.ok(error instanceof QueryError);
+  assert.ok(!(error instanceof DataError));
+});
+
+test('the entry with the cube exports the classes its errors are made from', () => {
+  const error = thrown(() => full.createMatrix({ ...valid, taxonomy: '{' }));
+
+  assert.ok(error instanceof full.DataError);
+  assert.ok(thrown(() => full.createMatrix(valid).cell({ date: 'x', account: 'general', metric: 'sample_limit' })) instanceof full.QueryError);
 });
