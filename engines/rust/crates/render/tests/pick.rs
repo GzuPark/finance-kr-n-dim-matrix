@@ -1,5 +1,5 @@
 use matrix_render::camera::Ray;
-use matrix_render::pick::first;
+use matrix_render::pick::{Hit, first};
 
 const SIDE: f32 = 0.8;
 
@@ -18,7 +18,10 @@ fn the_nearest_of_the_blocks_on_the_ray_is_pointed_at() {
         ("near", [0.0, 0.0, 2.0], false),
     ];
 
-    assert_eq!(first(&down(0.1, -0.2), blocks, SIDE), Some("near"));
+    assert_eq!(
+        first(&down(0.1, -0.2), blocks, SIDE),
+        Some(Hit::Block("near"))
+    );
 }
 
 #[test]
@@ -32,13 +35,13 @@ fn a_ray_between_the_blocks_points_at_nothing() {
 }
 
 #[test]
-fn a_faint_block_in_front_points_at_nothing_not_even_the_block_behind_it() {
+fn a_faint_block_in_front_is_met_first_and_not_the_block_behind_it() {
     let blocks = [
         ("behind", [0.0, 0.0, 0.0], false),
         ("faint", [0.0, 0.0, 2.0], true),
     ];
 
-    assert_eq!(first(&down(0.0, 0.0), blocks, SIDE), None);
+    assert_eq!(first(&down(0.0, 0.0), blocks, SIDE), Some(Hit::Faint));
 }
 
 #[test]
@@ -48,7 +51,10 @@ fn a_faint_block_behind_leaves_the_solid_block_in_front_pointed_at() {
         ("front", [0.0, 0.0, 2.0], false),
     ];
 
-    assert_eq!(first(&down(0.0, 0.0), blocks, SIDE), Some("front"));
+    assert_eq!(
+        first(&down(0.0, 0.0), blocks, SIDE),
+        Some(Hit::Block("front"))
+    );
 }
 
 #[test]
@@ -66,5 +72,5 @@ fn a_ray_along_a_side_of_the_box_still_finds_a_block_it_goes_through() {
     };
     let blocks = [("block", [0.0, 0.0, 0.0], false)];
 
-    assert_eq!(first(&along_x, blocks, SIDE), Some("block"));
+    assert_eq!(first(&along_x, blocks, SIDE), Some(Hit::Block("block")));
 }
