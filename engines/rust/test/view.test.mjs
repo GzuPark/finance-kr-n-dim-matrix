@@ -232,3 +232,12 @@ test('the view of the entry without the cube has no cube', () => {
   assert.deepEqual(view.situations, createView(createMatrix(data)).situations);
 });
 
+
+test('a selection of the wrong shape is selected nowhere and not an error, as in the TypeScript engine', () => {
+  const view = createView(createMatrix(data));
+
+  for (const selection of [5, 'general', null, { account: 1, metric: 'x' }, { account: 'general' }]) {
+    const cube = view.cube({ date, selection });
+    assert.ok(cube.cells.every((cell) => !cell.selected), JSON.stringify(selection));
+  }
+});
