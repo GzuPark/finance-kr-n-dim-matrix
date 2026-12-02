@@ -151,6 +151,9 @@ struct Drawing {
     /// tells one face from another: the room for the names changes a
     /// little with the pixel ratio they are written at.
     focus: Option<matrix_view::Focus>,
+    /// The names of the rows and columns of the last model applied, to
+    /// place them again when they are written again.
+    headers: Vec<matrix_view::Header>,
     /// Whether a drag leaves the head-on view faced.
     locked: bool,
     /// Where the camera was before the head-on view, and what it fitted
@@ -232,6 +235,7 @@ pub fn attach(
         reach: None,
         face: None,
         focus: None,
+        headers: Vec::new(),
         locked: true,
         before_face: None,
         around: bounds,
@@ -476,6 +480,12 @@ impl Drawing {
             .map(|(tag, (name, _))| (tag.clone(), name.clone()))
             .collect();
         self.write_names(names);
+        // Names written at a new pixel ratio can be a little wider or
+        // narrower, and the face takes its room from them.
+        self.place_names();
+        if let Some(movement) = &mut self.movement {
+            movement.to.headings = self.settled_headings.clone();
+        }
         // Titles written at a new pixel ratio can measure a little wider or
         // narrower, and the start and a refit take their room from them.
         self.bounds = self.fitted();
@@ -704,6 +714,35 @@ impl Drawing {
             texts.keep(|tag| written.contains_key(tag));
         }
         self.named = (written, ratio);
+    }
+
+    /// Places the names written of the rows and columns of the head-on view
+    /// beside its face, and gives the face room for them: the view takes
+    /// them in, and its middle moves toward them.
+    fn place_names(&mut self) {
+        let Some(focus) = self.focus else {
+            self.face = None;
+            self.settled_headings = BTreeMap::new();
+            return;
+        };
+        let face = Face {
+            bounds: Bounds {
+                low: focus.low().map(|at| cells(at) - 0.5),
+                high: focus.high().map(|at| cells(at) + 0.5),
+            },
+            toward: focus.toward().map(|c| c as f32),
+            up: focus.up().map(|c| c as f32),
+        };
+        let headings = heading(&face, focus.toward(), &self.headers, &self.named.0);
+        let corners: Vec<[f32; 3]> = headings
+            .values()
+            .flat_map(|heading| heading.corners)
+            .collect();
+        self.face = Some(Face {
+            bounds: face.bounds.including(&corners),
+            ..face
+        });
+        self.settled_headings = headings;
     }
 
     /// What the camera fits: the frame and the blocks, with room for the
@@ -982,14 +1021,6 @@ impl Scene for WebGlScene {
         drawing.write_titles(input.model.axes().iter().map(|axis| axis.title()).collect());
         drawing.outline = frame;
         drawing.around = camera::bounds(frame, &blocks);
-        let face = input.model.focus().map(|focus| Face {
-            bounds: Bounds {
-                low: focus.low().map(|at| cells(at) - 0.5),
-                high: focus.high().map(|at| cells(at) + 0.5),
-            },
-            toward: focus.toward().map(|c| c as f32),
-            up: focus.up().map(|c| c as f32),
-        });
         let (letters, words) = lettering(&input, drawing.ink);
         // Texts still fading out keep what they were written on.
         let mut kept: BTreeMap<Spot, Words> = drawing
@@ -1018,23 +1049,11 @@ impl Scene for WebGlScene {
                 .map(|header| (tag_of(header, toward), header.name().to_owned())),
         );
         drawing.write_names(names);
-        let headings = face.map_or_else(BTreeMap::new, |face| {
-            heading(&face, toward, input.model.headers(), &drawing.named.0)
-        });
-        // The view takes in the names too, and its middle moves toward them.
-        let face = face.map(|face| Face {
-            bounds: face.bounds.including(
-                &headings
-                    .values()
-                    .flat_map(|heading| heading.corners)
-                    .collect::<Vec<_>>(),
-            ),
-            ..face
-        });
-        drawing.settled_headings = headings.clone();
-        drawing.face = face;
         let focus = input.model.focus().copied();
         let faced = std::mem::replace(&mut drawing.focus, focus);
+        drawing.headers = input.model.headers().to_vec();
+        drawing.place_names();
+        let face = drawing.face;
         let bounds = drawing.fitted();
         let aspect = drawing.blocks.aspect();
         drawing.camera = match (faced, face) {
@@ -1068,7 +1087,7 @@ impl Scene for WebGlScene {
             pose: drawing.camera.pose,
             frame,
             letters: letters.clone(),
-            headings,
+            headings: drawing.settled_headings.clone(),
         };
         let going = drawing
             .movement

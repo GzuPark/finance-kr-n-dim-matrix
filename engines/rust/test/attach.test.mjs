@@ -1136,7 +1136,7 @@ test('locking the head-on view again in the middle of a drag stops the drag and 
 /**
  * An engine on a canvas of `unstyledCanvas` in a browser of `frameClock` whose page writes labels; runs `steps` with
  * what the context drew: `arrays`, each frame's `inks` and `opacities` of the texts, and the `labels` written, and
- * the matrices drawn with. `content` sizes the canvas, and its drawing buffer at a pixel ratio of 2.
+ * the matrices drawn with, and how to resize the canvas. `content` sizes the canvas, and its drawing buffer at a pixel ratio of 2.
  */
 function writing(steps, browser = {}, content = undefined) {
   const engine = new Engine(new Matrix(data), { date });
@@ -1167,7 +1167,7 @@ function writing(steps, browser = {}, content = undefined) {
   setup.canvas.getContext = (kind) => fromAnotherRealm(setup.matrices, [], drawn.arrays, methods).getContext(kind);
   inBrowser({ ...setup.browser, ...clock.browser, ...labelling(drawn.labels), ...browser }, () => {
     engine.attach(setup.canvas);
-    steps(engine, clock, drawn, setup.matrices);
+    steps(engine, clock, drawn, setup.matrices, setup.resize);
   });
 }
 
@@ -1425,3 +1425,19 @@ for (const axis of ['account', 'product', 'metric']) {
     });
   }
 }
+
+test('after the pixel ratio changes, each name is drawn in the shape it is written at now', () => {
+  writing((engine, clock, drawn, matrices, resize) => {
+    faceSlice(engine, clock, [], 'product');
+    const cells = labelled(engine).length;
+    globalThis.devicePixelRatio = 1.5;
+    const { labels, strips } = added(drawn, () => resize([640, 480]));
+
+    const length = (a, b) => Math.hypot(...a.map((c, i) => c - b[i]));
+    const shapes = (list) => [...list].sort((a, b) => a - b);
+    const drawnShapes = strips.slice(cells).map(({ corners: [lb, rb, lt] }) => length(lb, rb) / length(lb, lt));
+    const writtenShapes = labels.filter((label) => label.width !== label.height).map(({ width, height }) => width / height);
+    assert.equal(writtenShapes.length, engine.cube.headers.length, 'every name written again');
+    assert.ok(near(shapes(drawnShapes), shapes(writtenShapes)), `${shapes(drawnShapes)} against ${shapes(writtenShapes)}`);
+  });
+});
