@@ -52,11 +52,7 @@ export type SliceMember = { id: string, name: string, };
 
 export type Axis = "account" | "product" | "metric";
 
-export type Taxonomy = { accounts: Array<Member>, products: Array<Member>, metrics: Array<Metric>, components: Array<Member>, };
-
-export type Member = { id: string, name: string, };
-
-export type Metric = { scope: Scope, id: string, name: string, };
+export type Taxonomy = { accounts: Array<Account>, products: Array<Product>, metrics: Array<Metric>, components: Array<Member>, };
 
 export type Scope = "combination" | "account";
 
@@ -98,6 +94,14 @@ export type Origin = { "input": "taxonomy" } | { "input": "sources" } | { "input
 export type DataProblem = { "code": "invalid_json", origin: Origin, message: string, } | { "code": "unsupported_version", origin: Origin, message: string, } | { "code": "malformed_file", origin: Origin, key?: string, index?: number, message: string, } | { "code": "duplicate_id", kind: string, id: string, origins: Array<Origin>, message: string, } | { "code": "unknown_component", origin: Origin, rule: string, component: string, message: string, } | { "code": "unsupported_rate", origin: Origin, rule: string, message: string, } | { "code": "unsupported_number", origin: Origin, rule: string, message: string, } | { "code": "unsupported_rate_sum", account: string, product?: string, metric: string, message: string, };
 
 export type QueryProblem = { "code": "invalid_date", key: string, date: string, message: string, } | { "code": "unknown_id", kind: string, id: string, message: string, } | { "code": "product_not_allowed", metric: string, product: string, message: string, } | { "code": "product_required", metric: string, message: string, } | { "code": "invalid_argument", key: string, expected: string, message: string, } | { "code": "not_in_cube", axis: string, id: string, message: string, } | { "code": "not_selectable", account: string, product?: string, metric: string, message: string, };
+
+export type Member = { id: string, name: string, note?: string };
+
+export type Account = Member;
+
+export type Product = Member & { kind: string, listing: string, exposure?: string };
+
+export type Metric = Member & { scope: Scope };
 
 export type Recorded = { [key in string]?: JsonValue };
 

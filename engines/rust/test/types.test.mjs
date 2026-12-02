@@ -55,6 +55,11 @@ test('slice takes a SliceQuery and gives a Slice', () => {
   assert.match(declarations, /type SliceQuery = \{ date: string, accounts\?: Array<string>, include_pending\?: boolean, axis: Axis, id: string, situation\?: SelectableSituation, \}/);
 });
 
+test('the taxonomy declares its members as the TypeScript engine does', () => {
+  assert.match(declarations, /export type Taxonomy = \{ accounts: Array<Account>, products: Array<Product>, metrics: Array<Metric>, components: Array<Member>, \};/);
+  assert.match(declarations, /export type Product = Member & \{ kind: string, listing: string, exposure\?: string \};/);
+});
+
 test('grid and diffGrid give a GridResult of what each cell holds, as in the TypeScript engine', () => {
   assert.match(declarations, /grid\(query: GridQuery\): GridResult<CellResult>;/);
   assert.match(declarations, /diffGrid\(query: DiffGridQuery\): GridResult<DiffResult>;/);
