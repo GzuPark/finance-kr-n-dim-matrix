@@ -1198,7 +1198,8 @@ fn heading(
     written
         .into_iter()
         .zip(fit::header::place(&names))
-        .map(|((tag, at, _), corners)| {
+        .filter_map(|((tag, at, _), corners)| {
+            let corners = corners?;
             let depth = dot(at, face.toward) + BLOCK / 2.0;
             let corners = corners.map(|[x, y]| {
                 std::array::from_fn(|i| {
@@ -1206,13 +1207,13 @@ fn heading(
                     along(right) * x + along(up) * y + along(face.toward) * depth
                 })
             });
-            (
+            Some((
                 tag,
                 Heading {
                     corners,
                     opacity: 1.0,
                 },
-            )
+            ))
         })
         .collect()
 }
