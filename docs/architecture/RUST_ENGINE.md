@@ -325,7 +325,7 @@ engine.dispose();
 | 종류 | 언제 | JS에서 보이는 모양 |
 |---|---|---|
 | 쓸 수 없는 데이터 | `new Matrix(...)`가 합치거나 순서를 정할 수 없음 | 던지는 `Error`. `name`이 `DataError`, `problems`가 문제의 목록 |
-| 부르는 쪽이 고칠 수 있는 잘못 | 틀린 모양, 날짜, 없는 ID, 고를 수 없는 칸, 큐브에 없는 단면, 없앤 뒤의 호출(`code`가 `disposed`) | 던지는 `Error`. `name`이 `QueryError`, `problems`가 문제의 목록 |
+| 부르는 쪽이 고칠 수 있는 잘못 | 틀린 모양, 날짜, 없는 ID, 고를 수 없는 칸, 큐브에 없는 단면 | 던지는 `Error`. `name`이 `QueryError`, `problems`가 문제의 목록 |
 | 환경 | 3D를 쓸 수 없음 | `attach`가 `{ ok: false, reason }`을 돌려줌. 던지지 않음 |
 | 엔진의 결함 | panic | `WebAssembly.RuntimeError`. 약속에 들지 않음 |
 
@@ -342,11 +342,11 @@ engine.dispose();
 
 ### 만들고 없애기
 
-- 순서는 `init()` → `new Matrix(...)` → `new Engine(matrix, { date })` → `attach(canvas)`(몇 번이든) → `dispose()`입니다. `init()` 말고는 모두 동기입니다.
+- 순서는 `init()` → `createMatrix(...)` → `createEngine(matrix, { date })` → `attach(canvas)`(몇 번이든, `dispose()` 뒤에도) → `dispose()` → `free()`입니다. `init()` 말고는 모두 동기입니다.
 - `Engine`은 `Matrix`를 `Rc`로 함께 가집니다. JS에서 `Matrix`를 먼저 없애도 엔진은 그대로 씁니다.
-- `dispose()`는 여러 번 불러도 같습니다. 엔진과 붙은 `Scene`, 듣는 쪽, 계산해 둔 값을 버리고, 그 뒤의 호출은 `QueryError`(`disposed`)입니다. `Scene`의 `Drop`이 GPU 자원과 canvas의 이벤트 처리를 풉니다.
+- `dispose()`는 TypeScript 엔진처럼 그리기만 뗍니다(#204). 붙은 `Scene`을 버리고, `Scene`의 `Drop`이 GPU 자원과 canvas의 이벤트 처리를 풉니다. 엔진의 상태와 듣는 쪽은 그대로이고 다시 `attach`할 수 있습니다. 여러 번 불러도 같습니다. 엔진 자체는 wasm-bindgen의 `free()`가 풉니다.
 - canvas의 이벤트 처리와 `Scene`이 엔진을 부르는 길은 `Weak`로 엔진을 가리킵니다. 서로를 붙잡아 풀리지 않는 고리를 만들지 않습니다.
-- wasm-bindgen이 만드는 `free()`와 `[Symbol.dispose]()`는 그대로 남습니다. 쓰는 쪽에 알리는 길은 `dispose()` 하나입니다. wasm-bindgen 0.2.130은 `--weak-refs` 없이도 `FinalizationRegistry`를 씁니다([RUST_PACKAGE.md](RUST_PACKAGE.md)). 그래서 닿을 수 없게 된 객체를 JS의 가비지 수집이 풀 수도 있지만, 기대지 않습니다. JS 명세는 `FinalizationRegistry`의 콜백이 불린다고 보장하지 않습니다. 듣는 쪽이 엔진을 붙잡고 있으면 엔진은 닿을 수 있는 채로 남아 풀리지 않습니다. 그래서 쓰는 쪽은 듣는 쪽을 등록했거나 canvas를 붙였는지와 상관없이 다 쓴 엔진에 `dispose()`를 불러야 합니다.
+- wasm-bindgen이 만드는 `free()`와 `[Symbol.dispose]()`는 그대로 남습니다. 다 쓴 엔진은 `dispose()`로 그리기를 떼고 `free()`로 풉니다. wasm-bindgen 0.2.130은 `--weak-refs` 없이도 `FinalizationRegistry`를 씁니다([RUST_PACKAGE.md](RUST_PACKAGE.md)). 그래서 닿을 수 없게 된 객체를 JS의 가비지 수집이 풀 수도 있지만, 기대지 않습니다. JS 명세는 `FinalizationRegistry`의 콜백이 불린다고 보장하지 않습니다. 듣는 쪽이 엔진을 붙잡고 있으면 엔진은 닿을 수 있는 채로 남아 풀리지 않습니다. 그래서 쓰는 쪽은 듣는 쪽을 등록했거나 canvas를 붙였는지와 상관없이 다 쓴 엔진에 `free()`를 불러야 합니다.
 
 ### 조회만 쓰는 빌드
 
@@ -767,7 +767,6 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 | | `invalid_argument` | `key`, `expected` |
 | | `not_in_cube` | `axis`, `id`. 큐브에 없는 단면. 분류에 없는 ID도 포함 |
 | | `not_selectable` | `account`, 있으면 `product`, `metric`. 고를 수 없는 칸 |
-| | `disposed` | 없음. 없앤 엔진을 부름 |
 
 - 문제를 JS의 모양으로 바꾸는 것은 `matrix-wasm`의 `src/error.rs`입니다. `matrix-query`의 오류 타입은 바뀌지 않았습니다.
 - TypeScript 엔진의 `DataError`는 문제가 나온 곳을 `origin`으로 적지만 이 엔진은 `input`으로 적습니다. QUERY.md가 오류의 모양을 엔진마다 정하게 했습니다.
@@ -814,20 +813,20 @@ engine.dispose();
 | 이름 | 하는 일 | 던지는 것 |
 |---|---|---|
 | `new Engine(matrix, { date })` | 기본 계좌로 엔진을 만듦. `Matrix`는 `Rc`로 함께 가지므로 JS에서 `Matrix`를 먼저 없애도 됨 | 날짜가 틀리면 `QueryError` |
-| `engine.state` | `EngineState`(`date`, `accounts`, `view`, 있으면 `selection`, `autoRotate`, `frontLocked`). 읽을 때마다 새 객체. `autoRotate`, `frontLocked`는 TypeScript 엔진과 같은 이름 | 없앤 뒤 `disposed` |
-| `engine.cube` | `CubeModel`. 지금 큐브의 화면 모델. 읽을 때마다 새 객체 | 없앤 뒤 `disposed` |
+| `engine.state` | `EngineState`(`date`, `accounts`, `view`, 있으면 `selection`, `autoRotate`, `frontLocked`). 읽을 때마다 새 객체. `autoRotate`, `frontLocked`는 TypeScript 엔진과 같은 이름 | 없음 |
+| `engine.cube` | `CubeModel`. 지금 큐브의 화면 모델. 읽을 때마다 새 객체 | 없음 |
 | `engine.setAccounts(accounts)` | 넣을 계좌를 바꿈. 분류의 순서로 겹치지 않게. 단면이 더 성립하지 않으면 같은 알림 안에서 전체 보기로 돌아감 | 문자열 목록이 아니거나 없는 계좌면 `QueryError`. 상태는 그대로 |
-| `engine.setView(view)` | 보기를 바꿈(#118). `view`는 `CubeView` | 모양이 틀리면 `invalid_argument`(`expected`가 `CubeView`), 큐브에 없는 단면이면 `not_in_cube`의 `QueryError`. 상태는 그대로. 없앤 뒤 `disposed` |
-| `engine.select(cell)` | 칸을 고름(#119). `cell`은 `CellRef`이고 `null`이나 `undefined`면 선택을 지움. 빈 곳을 누른 처리가 둘 중 하나를 넘기기 때문. 계좌나 보기가 바뀌어 더 고를 수 없게 되면 같은 알림 안에서 지워짐 | 모양이 틀리면 `invalid_argument`(`key`가 `cell`, `expected`가 `CellRef`), 고를 수 없는 칸이면 `not_selectable`(`account`, 있으면 `product`, `metric`)의 `QueryError`. 상태는 그대로. 없앤 뒤 `disposed` |
-| `engine.back()` | 정면은 같은 단면으로, 단면은 전체로 되돌림. 전체에서는 아무 일도 없음 | 없앤 뒤 `disposed` |
-| `engine.slice(options?)` | 지금 단면의 값(`Slice`). 전체 보기에서는 `undefined`. `options.situation`으로 상황을 고름 | `options`가 객체가 아니면 `invalid_argument`(`key`가 `options`, `expected`가 `object`), 고를 수 없는 상황이면 `invalid_argument`(`expected`가 `SelectableSituation`). 없앤 뒤 `disposed` |
+| `engine.setView(view)` | 보기를 바꿈(#118). `view`는 `CubeView` | 모양이 틀리면 `invalid_argument`(`expected`가 `CubeView`), 큐브에 없는 단면이면 `not_in_cube`의 `QueryError`. 상태는 그대로 |
+| `engine.select(cell)` | 칸을 고름(#119). `cell`은 `CellRef`이고 `null`이나 `undefined`면 선택을 지움. 빈 곳을 누른 처리가 둘 중 하나를 넘기기 때문. 계좌나 보기가 바뀌어 더 고를 수 없게 되면 같은 알림 안에서 지워짐 | 모양이 틀리면 `invalid_argument`(`key`가 `cell`, `expected`가 `CellRef`), 고를 수 없는 칸이면 `not_selectable`(`account`, 있으면 `product`, `metric`)의 `QueryError`. 상태는 그대로 |
+| `engine.back()` | 정면은 같은 단면으로, 단면은 전체로 되돌림. 전체에서는 아무 일도 없음 | 없음 |
+| `engine.slice(options?)` | 지금 단면의 값(`Slice`). 전체 보기에서는 `undefined`. `options.situation`으로 상황을 고름 | `options`가 객체가 아니면 `invalid_argument`(`key`가 `options`, `expected`가 `object`), 고를 수 없는 상황이면 `invalid_argument`(`expected`가 `SelectableSituation`) |
 | `engine.subscribe(listener)` | 바뀔 때마다 새 상태로 `listener`를 부름. 멈추는 함수를 돌려줌 | 함수가 아니면 `QueryError` |
-| `engine.subscribeHover(listener)` | 마우스가 멈춘 칸을 `CubeHover`로, 그 칸을 떠나면 `undefined`로 `listener`를 부름(#138). 멈추는 함수를 돌려줌. 아래 "가리킨 칸" | 함수가 아니면 `QueryError`. 없앤 뒤 `disposed` |
-| `engine.attach(canvas, appearance?)` | canvas에 붙여 그림(#125). 앞에 붙인 것을 먼저 뗌. `appearance`는 `{ theme?, background? }`이고 기본은 어두운 테마와 투명 배경(#130). `AttachResult`(`{ ok: true }` 또는 `{ ok: false, reason: 'webgl_unavailable' }`)를 돌려줌 | `getContext` 함수가 없는 값이면 `invalid_argument`(`key`가 `canvas`, `expected`가 `HTMLCanvasElement`). `appearance`가 객체도 `null`도 `undefined`도 아니면 `key`가 `appearance`, `expected`가 `object`. 고를 수 없는 테마나 배경이면 `key`가 `theme`이나 `background`, `expected`가 `Theme`이나 `Background`. 잘못된 입력이면 앞에 붙인 것을 떼지 않음. 없앤 뒤 `disposed`. 3D를 쓸 수 없는 것은 던지지 않음 |
-| `engine.detach()` | 그리기를 떼어 그리기에 쓴 자원을 풂. 엔진은 그대로 쓸 수 있음. 여러 번 불러도 같음(#125) | 없앤 뒤 `disposed` |
-| `engine.setAutoRotate(on)` | 큐브가 스스로 돌게 하거나 멈춤(#129). 바뀌면 듣는 쪽에 알림. 붙이기 전에 정해도 붙일 때 적용됨 | 불리언이 아니면 `invalid_argument`(`key`가 `on`, `expected`가 `boolean`). 없앤 뒤 `disposed` |
+| `engine.subscribeHover(listener)` | 마우스가 멈춘 칸을 `CubeHover`로, 그 칸을 떠나면 `undefined`로 `listener`를 부름(#138). 멈추는 함수를 돌려줌. 아래 "가리킨 칸" | 함수가 아니면 `QueryError` |
+| `engine.attach(canvas, appearance?)` | canvas에 붙여 그림(#125). 앞에 붙인 것을 먼저 뗌. `appearance`는 `{ theme?, background? }`이고 기본은 어두운 테마와 투명 배경(#130). `AttachResult`(`{ ok: true }` 또는 `{ ok: false, reason: 'webgl_unavailable' }`)를 돌려줌 | `getContext` 함수가 없는 값이면 `invalid_argument`(`key`가 `canvas`, `expected`가 `HTMLCanvasElement`). `appearance`가 객체도 `null`도 `undefined`도 아니면 `key`가 `appearance`, `expected`가 `object`. 고를 수 없는 테마나 배경이면 `key`가 `theme`이나 `background`, `expected`가 `Theme`이나 `Background`. 잘못된 입력이면 앞에 붙인 것을 떼지 않음. 3D를 쓸 수 없는 것은 던지지 않음 |
+| `engine.dispose()` | 그리기를 떼어 그리기에 쓴 자원을 풂. 엔진은 그대로 쓸 수 있고 다시 붙일 수 있음. 여러 번 불러도 같음(#125, #204) | 없음 |
+| `engine.setAutoRotate(on)` | 큐브가 스스로 돌게 하거나 멈춤(#129). 바뀌면 듣는 쪽에 알림. 붙이기 전에 정해도 붙일 때 적용됨 | 불리언이 아니면 `invalid_argument`(`key`가 `on`, `expected`가 `boolean`) |
 | `engine.setFrontLocked(on)` | 정면 보기의 회전을 잠그거나 풂(#135). 처음에는 잠금. 바뀌면 듣는 쪽에 알림. 보기를 바꿔도 그대로이고, 붙이기 전에 정해도 붙일 때 적용됨 | `setAutoRotate`와 같음 |
-| `engine.resetCamera()` | 붙인 canvas의 시점을 처음으로 되돌림(#128). 붙이지 않았거나 3D를 쓸 수 없으면 아무 일도 없음. 상태가 바뀌지 않으므로 알리지 않음 | 없앤 뒤 `disposed` |
+| `engine.resetCamera()` | 붙인 canvas의 시점을 처음으로 되돌림(#128). 붙이지 않았거나 3D를 쓸 수 없으면 아무 일도 없음. 상태가 바뀌지 않으므로 알리지 않음 | 없음 |
 | `engine.dispose()` | 엔진과 듣는 쪽을 버림 | 던지지 않음 |
 
 - 메서드의 이름은 JS의 관례대로 `setAccounts`처럼 씁니다. 객체의 키(`include_pending`, `rule_id`)는 계약 사례와 맞추려고 밑줄로 쓰므로 둘이 다릅니다.
@@ -837,17 +836,15 @@ engine.dispose();
 - 알림 함수마다 따로 만든 상태 객체를 받습니다. 한 함수가 받은 객체를 바꿔도 다른 함수에 닿지 않습니다.
 - 상태 알림 함수가 던지면 상태를 바꾼 호출이 그 예외를 던집니다(TypeScript 엔진과 같음). 상태는 이미 바뀌었고, 뒤의 알림 함수는 부르지 않습니다.
 - 누르기와 가리키기처럼 브라우저 이벤트에서 시작한 알림이 던지면 `globalThis.reportError`로 알리고, 없으면(Node) `console.error`로 알립니다.
-- 알림 함수의 목록은 부르기 전에 복사합니다. 알림 안에서 멈추거나 더한 함수는 다음 변경부터 적용됩니다. 알림 안에서 엔진을 없애면 남은 알림 함수는 부르지 않습니다.
+- 알림 함수의 목록은 부르기 전에 복사합니다. 알림 안에서 멈추거나 더한 함수는 다음 변경부터 적용됩니다.
 - 멈추는 함수는 여러 번 불러도 같습니다.
-- `dispose()`는 여러 번 불러도 같습니다. 그 뒤의 호출은 `code`가 `disposed`인 `QueryError`입니다.
-- wasm-bindgen이 만드는 `free()`와 `[Symbol.dispose]()`도 그대로 있습니다. `[Symbol.dispose]()`는 `free()`를 부르므로 `using`으로 만든 엔진도 `free()`로 풀립니다. `free()` 뒤의 호출은 `disposed`가 아니라 wasm-bindgen의 `Error`(`null pointer passed to rust`)이고, `free()` 뒤의 `dispose()`도 그 오류를 던집니다. 그래서 쓰는 쪽은 `dispose()`를 부르고, 필요하면 그 뒤에 `free()`를 부릅니다.
+- wasm-bindgen이 만드는 `free()`와 `[Symbol.dispose]()`도 그대로 있습니다. `[Symbol.dispose]()`는 `free()`를 부르므로 `using`으로 만든 엔진도 `free()`로 풀립니다. `free()` 뒤의 호출은 wasm-bindgen의 `Error`(`null pointer passed to rust`)입니다. 그래서 쓰는 쪽은 `dispose()`를 부른 뒤에 `free()`를 부릅니다.
 - 알림 안에서 `free()`를 부르면 wasm-bindgen이 "attempted to take ownership of Rust value while it was borrowed"를 던지지만 풀기는 이뤄집니다. 바깥의 호출이 끝나면 엔진이 풀리고, 그 뒤의 호출은 위와 같은 wasm-bindgen의 `Error`입니다.
 - 받는 값은 엔진을 빌리기 전에 모두 읽습니다. 읽는 동안 JS가 던지면 빌림이 남지 않게 하려는 것입니다.
-- 없앤 엔진은 인자를 읽기 전에 `disposed`를 던집니다. 인자의 모양이 틀려도 `disposed`가 먼저입니다(#121).
 - `state`와 `cube`는 엔진의 값을 JSON 호환 모드로 바꾼 것입니다. 바인딩에 사본 타입을 두지 않으려고 `EngineState`(`matrix-engine`)와 `CubeModel`(`matrix-view`)이 `Serialize`와 feature `ts`의 `ts_rs::TS`를 가집니다. 화면 모델의 축 목록과 정면의 가로, 세로는 직렬화되도록 만들 때 정해 필드로 둡니다.
 - `CubeModel`의 자리와 길이는 `CELL`(20) 단위의 정수입니다. 칸의 모양(`look`)은 `{ shape: "empty" }` 또는 `{ shape: "block", tone }`입니다.
 - 선언은 `crates/wasm/src/cube.d.ts`에 커밋하고 feature `cube`일 때만 패키지의 `.d.ts`에 넣습니다. `types.d.ts`와 같은 테스트가 어긋남을 잡습니다.
-- 3D에 붙이는 `attach`와 떼는 `detach`는 아래 "렌더러"의 "붙이기와 떼기"에 있습니다(#125).
+- 3D에 붙이는 `attach`와 떼는 `dispose`는 아래 "렌더러"의 "붙이기와 떼기"에 있습니다(#125).
 - `test/selection.test.mjs`가 칸 고르기, 같은 칸, 지우기, 거절, 계좌 변경 때 지워지는 알림을 계약 사례의 고정 데이터로 확인합니다(#119).
 - `test/view.test.mjs`가 보기 바꾸기, 되돌리기, 계좌 변경 때 전체로 돌아가는 알림, 단면의 값과 상황을 확인합니다(#118). 상황은 값이 바뀌는 항목이 있는 계약 사례의 고정 데이터로 확인합니다.
 - `test/engine.test.mjs`가 만들기, 계좌 바꾸기, 알림, 멈추기, 던지는 알림, 알림 안의 호출, 없애기, 화면 모델을, `test/builds.test.mjs`가 두 진입점의 내보내기를, `test/types.test.mjs`가 `.` 진입점의 선언을 확인합니다. 엔진의 테스트는 저장소의 `data/`를 넘깁니다.
@@ -984,7 +981,7 @@ engine.dispose();
 
 ```js
 const result = engine.attach(canvas, appearance); // { ok: true } 또는 { ok: false, reason: 'webgl_unavailable' }. appearance는 #130
-engine.detach();                      // 그리기만 뗌. 엔진은 그대로
+engine.dispose();                     // 그리기만 뗌. 엔진은 그대로(#204 전에는 detach)
 ```
 
 - `matrix-render`는 `attach(&HtmlCanvasElement, Appearance) -> Result<Result<WebGlScene, Unavailable>, JsValue>`를 내보입니다(모습은 #130). 바깥 `Err`는 `getContext`가 던진 것입니다. `WebGlScene`이 `Scene`을 구현하고 그릴 때마다 모습의 배경으로 지운 뒤 블록을 그립니다(아래 "테마와 배경"). WebGL2를 부르는 곳은 `src/gl.rs`뿐입니다.
@@ -995,7 +992,7 @@ engine.detach();                      // 그리기만 뗌. 엔진은 그대로
 - 떼면 엔진이 `Scene`을 버리고, `Drop`이 그리기에 쓴 자원을 풉니다. #126부터는 블록의 버퍼, vertex array, program입니다. 그리기 문맥은 canvas의 것이라 버리지 않습니다. 브라우저는 같은 canvas에 같은 문맥을 돌려주므로 다시 붙여도 문맥이 늘지 않습니다. 확인 페이지와 같은 서버에 띄운 임시 페이지에서 Chrome 158(화면 없음)으로 붙이고 떼기를 500번 되풀이하니, 결과는 모두 `{ ok: true }`였고 문맥은 하나였으며 잃지 않았습니다.
 - 그리는 중에 문맥을 잃는 일(`webglcontextlost`)은 지금 알리지 않고, 다시 얻는 일(`webglcontextrestored`)도 받치지 않습니다. 잃은 뒤 다시 붙이면 `webgl_unavailable`입니다. 붙이기는 그 자리에서 결과를 돌려주므로 나중에 잃는 일을 같은 값으로 알릴 수 없고, 알리려면 엔진에 알림의 길이 하나 더 생깁니다. 그리는 자원이 생기는 #126 뒤에 필요해지면 다시 정합니다. TypeScript 엔진도 문맥을 잃는 일을 다루지 않습니다.
 - 계산만 하는 모듈이 브라우저를 부르지 않는다는 규칙은 #126에서 구조 검사로 옮겼습니다. 아래 "검사"입니다.
-- 테스트: `crates/engine/tests/scene.rs`가 떼면 그리지 않고 `Scene`이 버려지는 것을, `test/attach.test.mjs`가 `getContext`가 `null`인 가짜 canvas로 `webgl_unavailable`, 붙이지 못한 엔진의 나머지, 잘못된 canvas, `detach`를 확인합니다. 성공하는 길은 브라우저에서만 돌므로 확인 페이지로 봅니다.
+- 테스트: `crates/engine/tests/scene.rs`가 떼면 그리지 않고 `Scene`이 버려지는 것을, `test/attach.test.mjs`가 `getContext`가 `null`인 가짜 canvas로 `webgl_unavailable`, 붙이지 못한 엔진의 나머지, 잘못된 canvas, `dispose`를 확인합니다. 성공하는 길은 브라우저에서만 돌므로 확인 페이지로 봅니다.
 
 확인 페이지는 `engines/rust/check/`입니다. 저장소 루트에서 `pnpm run check:rust`가 패키지를 빌드하고 Vite로 띄웁니다. 페이지는 패키지의 공개 이름(`@gzupark/matrix-engine-rust`, `./data`)으로만 가져오고, `vite.config.mjs`가 그 이름을 `target/package`로 잇습니다. 보는 사람의 지역 날짜로 엔진을 만들어 canvas에 붙이고, 결과와 3D를 쓸 수 없는 이유를 글로 보입니다. 시작하지 못하면(데이터, 엔진, canvas의 오류) 오류의 이름과 문제를 글로 보입니다. 조작 UI는 아래 "블록 그리기"의 계좌 체크박스, "시점 맞춤과 canvas 크기"의 canvas 고르기, "돌리기, 확대, 시점 초기화"의 시점 초기화 버튼, "필요할 때만 그리기와 자동 회전"의 자동 회전 체크박스, "테마와 배경"의 테마와 배경 고르기, "단면 분리 그리기"의 단면 고르기와 되돌리기입니다. Chrome 158(화면 없음)에서 `attached`가, `--disable-3d-apis`로 3D를 끄면 `3D 를 쓸 수 없음: webgl_unavailable`이 나오는 것을 확인했습니다.
 

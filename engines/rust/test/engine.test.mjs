@@ -170,7 +170,6 @@ test('a listener that is not a function is an invalid argument', () => {
   });
 });
 
-const disposed = { name: 'QueryError', problems: [{ code: 'disposed' }] };
 
 test('a new engine does not rotate by itself', () => {
   const engine = createEngine(createMatrix(data), { date });
@@ -230,16 +229,17 @@ test('a lock that is not a boolean is an invalid argument', () => {
   }
 });
 
-test('every call on a disposed engine is a QueryError', () => {
+test('a disposed engine keeps its state and keeps working, as in the TypeScript engine', () => {
   const engine = createEngine(createMatrix(data), { date });
+  const told = [];
+  engine.subscribe((state) => told.push(state.accounts));
 
   engine.dispose();
+  engine.setAccounts([taxonomyAccounts[0]]);
 
-  assert.deepEqual(thrown(() => engine.state), disposed);
-  assert.deepEqual(thrown(() => engine.setAccounts([taxonomyAccounts[0]])), disposed);
-  assert.deepEqual(thrown(() => engine.setFrontLocked(false)), disposed);
-  assert.deepEqual(thrown(() => engine.subscribe(() => {})), disposed);
-  assert.deepEqual(thrown(() => engine.setAutoRotate(true)), disposed);
+  assert.deepEqual(engine.state.accounts, [taxonomyAccounts[0]]);
+  assert.deepEqual(engine.cube.accounts, [taxonomyAccounts[0]]);
+  assert.deepEqual(told, [[taxonomyAccounts[0]]]);
 });
 
 test('disposing again does nothing more', () => {
@@ -248,19 +248,6 @@ test('disposing again does nothing more', () => {
   engine.dispose();
 
   assert.doesNotThrow(() => engine.dispose());
-});
-
-test('a listener that disposes the engine leaves the later listeners untold', () => {
-  const engine = createEngine(createMatrix(data), { date });
-  let later = 0;
-  engine.subscribe(() => engine.dispose());
-  engine.subscribe(() => {
-    later += 1;
-  });
-
-  engine.setAccounts([taxonomyAccounts[0]]);
-
-  assert.equal(later, 0);
 });
 
 test('the cube shows the accounts of the state', () => {
@@ -304,14 +291,6 @@ test('the cube follows a change of accounts', () => {
   assert.ok(engine.cube.cells.every((cell) => cell.account === taxonomyAccounts[0]));
 });
 
-test('reading the cube of a disposed engine is a QueryError', () => {
-  const engine = createEngine(createMatrix(data), { date });
-
-  engine.dispose();
-
-  assert.deepEqual(thrown(() => engine.cube), disposed);
-});
-
 test('building the cube runs no inherited setter', (context) => {
   const engine = createEngine(createMatrix(data), { date });
   let called = false;
@@ -353,15 +332,6 @@ test('changes made by a listener are told after the change being told, in order'
   engine.setAccounts([taxonomyAccounts[0]]);
 
   assert.deepEqual(told, [[taxonomyAccounts[0]], taxonomyAccounts.slice(0, 2)]);
-});
-
-test('stopping a listener of a disposed engine does nothing', () => {
-  const engine = createEngine(createMatrix(data), { date });
-  const stop = engine.subscribe(() => {});
-
-  engine.dispose();
-
-  assert.doesNotThrow(stop);
 });
 
 test('a listener added or stopped while listeners are told counts from the next change', () => {
@@ -416,18 +386,6 @@ test('building the error of a failed change runs no inherited setter', (context)
   assert.equal(error.problems[0].code, 'unknown_id');
 });
 
-test('building the error of a call on a disposed engine runs no inherited setter', (context) => {
-  const engine = createEngine(createMatrix(data), { date });
-  engine.dispose();
-  const reading = callOnErrorCode(context, () => engine.setAccounts([taxonomyAccounts[0]]));
-
-  const error = thrown(() => engine.state);
-  delete Object.prototype.code;
-
-  assert.deepEqual(reading(), { read: false, caught: undefined });
-  assert.equal(error.problems[0].code, 'disposed');
-});
-
 test('building a listener\'s state runs no inherited setter', (context) => {
   const engine = createEngine(createMatrix(data), { date });
   const told = [];
@@ -447,16 +405,4 @@ test('building a listener\'s state runs no inherited setter', (context) => {
 
   assert.equal(called, false);
   assert.deepEqual(told, [[taxonomyAccounts[0]]]);
-});
-
-test('a disposed engine says so before it reads the arguments of a call', () => {
-  const engine = createEngine(createMatrix(data), { date });
-
-  engine.dispose();
-
-  assert.deepEqual(thrown(() => engine.setAccounts('general')), disposed);
-  assert.deepEqual(thrown(() => engine.setView({ mode: 'side' })), disposed);
-  assert.deepEqual(thrown(() => engine.select({ account: 1 })), disposed);
-  assert.deepEqual(thrown(() => engine.slice({ situation: 'nope' })), disposed);
-  assert.deepEqual(thrown(() => engine.subscribe('not a function')), disposed);
 });

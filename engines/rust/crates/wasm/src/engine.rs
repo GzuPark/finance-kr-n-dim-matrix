@@ -27,8 +27,8 @@ extern "C" {
 /// The listeners, each with the number its stop function removes.
 type Listeners = Rc<RefCell<Vec<(u32, Function)>>>;
 
-/// The engine, `None` once disposed. Shared with the scene's hover sink.
-type Inner = Rc<RefCell<Option<matrix_engine::Engine>>>;
+/// The engine. Shared with the scene's hover sink.
+type Inner = Rc<RefCell<matrix_engine::Engine>>;
 
 /// The state of a cube, made without a canvas. RUST_ENGINE.md "엔진의 상태".
 ///
@@ -59,7 +59,7 @@ impl Engine {
         let options = read_options(&options).map_err(|invalid| error::invalid(&invalid))?;
         let inner = matrix_engine::Engine::new(matrix.inner.clone(), &options.date)
             .map_err(|error| error::slice_error(&error))?;
-        let inner: Inner = Rc::new(RefCell::new(Some(inner)));
+        let inner: Inner = Rc::new(RefCell::new(inner));
         let states = Rc::new(States::default());
         Ok(Engine {
             pointing: Rc::new(Pointing::new(Rc::downgrade(&inner), Rc::clone(&states))),
@@ -76,7 +76,6 @@ impl Engine {
         &self,
         #[wasm_bindgen(unchecked_param_type = "string[]")] accounts: JsValue,
     ) -> Result<(), JsValue> {
-        self.alive()?;
         let accounts =
             strings(&accounts, "accounts").map_err(|invalid| error::invalid(&invalid))?;
         let accounts: Vec<&str> = accounts.iter().map(String::as_str).collect();
@@ -90,7 +89,6 @@ impl Engine {
         &self,
         #[wasm_bindgen(unchecked_param_type = "CubeView")] view: JsValue,
     ) -> Result<(), JsValue> {
-        self.alive()?;
         let view = read_view(&view).map_err(|invalid| error::invalid(&invalid))?;
         self.change(|engine| engine.set_view(view))
     }
@@ -107,7 +105,6 @@ impl Engine {
         &self,
         #[wasm_bindgen(unchecked_param_type = "CellRef | null | undefined")] cell: JsValue,
     ) -> Result<(), JsValue> {
-        self.alive()?;
         let cell = read_cell(&cell).map_err(|invalid| error::invalid(&invalid))?;
         self.change(|engine| engine.select(cell))
     }
@@ -116,10 +113,9 @@ impl Engine {
     /// read in the chosen `situation`. `undefined` for the whole cube.
     #[wasm_bindgen(unchecked_return_type = "Slice | undefined")]
     pub fn slice(&self, options: Option<SliceOptions>) -> Result<JsValue, JsValue> {
-        self.alive()?;
         let options =
             read_slice_options(options.as_ref()).map_err(|invalid| error::invalid(&invalid))?;
-        let values = self.with_engine(|engine| engine.slice(options.situation))?;
+        let values = self.with_engine(|engine| engine.slice(options.situation));
         match values.map_err(|error| error::slice_error(&error))? {
             Some(values) => to_js(&values),
             None => Ok(JsValue::UNDEFINED),
@@ -129,14 +125,14 @@ impl Engine {
     /// A new object on every read.
     #[wasm_bindgen(getter, unchecked_return_type = "EngineState")]
     pub fn state(&self) -> Result<JsValue, JsValue> {
-        let state = self.with_engine(|engine| engine.state().clone())?;
+        let state = self.with_engine(|engine| engine.state().clone());
         to_js(&state)
     }
 
     /// What the cube shows now. A new object on every read.
     #[wasm_bindgen(getter, unchecked_return_type = "CubeModel")]
     pub fn cube(&self) -> Result<JsValue, JsValue> {
-        let model = self.with_engine(|engine| engine.model().clone())?;
+        let model = self.with_engine(|engine| engine.model().clone());
         to_js(&model)
     }
 
@@ -147,7 +143,6 @@ impl Engine {
         &self,
         #[wasm_bindgen(unchecked_param_type = "(state: EngineState) => void")] listener: JsValue,
     ) -> Result<JsValue, JsValue> {
-        self.alive()?;
         let listener: Function = listener.dyn_into().map_err(|_| {
             error::invalid(&[Invalid {
                 key: "listener",
@@ -174,7 +169,6 @@ impl Engine {
         #[wasm_bindgen(unchecked_param_type = "(hover: CubeHover | undefined) => void")]
         listener: JsValue,
     ) -> Result<JsValue, JsValue> {
-        self.alive()?;
         let listener: Function = listener.dyn_into().map_err(|_| {
             error::invalid(&[Invalid {
                 key: "listener",
@@ -200,17 +194,16 @@ impl Engine {
         #[wasm_bindgen(unchecked_param_type = "HTMLCanvasElement")] canvas: JsValue,
         #[wasm_bindgen(unchecked_optional_param_type = "Appearance | null")] appearance: JsValue,
     ) -> Result<JsValue, JsValue> {
-        self.alive()?;
         let canvas = read_canvas(canvas).map_err(|invalid| error::invalid(&invalid))?;
         let appearance =
             read_appearance(&appearance).map_err(|invalid| error::invalid(&invalid))?;
-        self.detach()?;
+        self.dispose();
         let pointing = Rc::clone(&self.pointing);
         let tell: matrix_render::Tell = Rc::new(move |event| pointing.heard(event));
         let attached = matrix_render::attach(&canvas, appearance, tell)?;
         let outcome = match attached {
             Ok(scene) => {
-                self.with_engine_mut(|engine| engine.attach(Box::new(scene)))?;
+                self.with_engine_mut(|engine| engine.attach(Box::new(scene)));
                 self.pointing.tell();
                 AttachOutcome {
                     ok: true,
@@ -225,14 +218,6 @@ impl Engine {
         to_js(&outcome)
     }
 
-    /// Stops drawing and frees what drawing used. The engine keeps working;
-    /// detaching again does nothing.
-    pub fn detach(&self) -> Result<(), JsValue> {
-        self.with_engine_mut(matrix_engine::Engine::detach)?;
-        self.pointing.ended();
-        Ok(())
-    }
-
     /// Turns the cube by itself, or stops it. A value that is not a boolean
     /// is a `QueryError` and changes nothing. Set before attaching, it
     /// applies once attached.
@@ -241,7 +226,6 @@ impl Engine {
         &self,
         #[wasm_bindgen(unchecked_param_type = "boolean")] on: JsValue,
     ) -> Result<(), JsValue> {
-        self.alive()?;
         let on = switch(&on)?;
         self.change(|engine| Ok(engine.set_auto_rotate(on)))
     }
@@ -254,7 +238,6 @@ impl Engine {
         &self,
         #[wasm_bindgen(unchecked_param_type = "boolean")] on: JsValue,
     ) -> Result<(), JsValue> {
-        self.alive()?;
         let on = switch(&on)?;
         self.change(|engine| Ok(engine.set_front_locked(on)))
     }
@@ -262,50 +245,32 @@ impl Engine {
     /// Puts the camera back where it starts. An engine not attached does
     /// nothing. The state does not change, so no listener is told.
     #[wasm_bindgen(js_name = resetCamera)]
-    pub fn reset_camera(&self) -> Result<(), JsValue> {
-        self.with_engine_mut(matrix_engine::Engine::reset_camera)?;
+    pub fn reset_camera(&self) {
+        self.with_engine_mut(matrix_engine::Engine::reset_camera);
         self.pointing.tell();
-        Ok(())
     }
 
-    /// Tells the hover listeners the hover ended, then drops the engine and
-    /// its listeners. Every later call is a `QueryError` whose code is
-    /// `disposed`; disposing again does nothing.
+    /// Stops drawing, frees what drawing used, and tells the hover
+    /// listeners the hover ended. The engine keeps its state and listeners
+    /// and can attach again, as in the TypeScript engine; disposing again
+    /// does nothing. `free` frees the engine itself.
     pub fn dispose(&self) {
-        if self.inner.borrow().is_some() {
-            self.pointing.ended();
-        }
-        self.inner.borrow_mut().take();
-        self.states.listeners.borrow_mut().clear();
-        self.states.untold.borrow_mut().clear();
-        self.pointing.listeners.borrow_mut().clear();
-        self.pointing.untold.borrow_mut().clear();
+        self.with_engine_mut(matrix_engine::Engine::detach);
+        self.pointing.ended();
     }
 }
 
 impl Engine {
-    /// What `read` gives from the engine, or the `disposed` error. Every JS
-    /// value, errors included, is built after the borrow ends, so a call from
-    /// JS while it is built would find nothing borrowed.
-    fn with_engine<T>(&self, read: impl FnOnce(&matrix_engine::Engine) -> T) -> Result<T, JsValue> {
-        let read = self.inner.borrow().as_ref().map(read);
-        read.ok_or_else(error::disposed)
+    /// What `read` gives from the engine. Every JS value, errors included,
+    /// is built after the borrow ends, so a call from JS while it is built
+    /// would find nothing borrowed.
+    fn with_engine<T>(&self, read: impl FnOnce(&matrix_engine::Engine) -> T) -> T {
+        read(&self.inner.borrow())
     }
 
-    /// What `change` makes of the engine, or the `disposed` error. The borrow
-    /// ends before the error is built.
-    fn with_engine_mut<T>(
-        &self,
-        change: impl FnOnce(&mut matrix_engine::Engine) -> T,
-    ) -> Result<T, JsValue> {
-        let changed = self.inner.borrow_mut().as_mut().map(change);
-        changed.ok_or_else(error::disposed)
-    }
-
-    /// The `disposed` error once the engine is disposed. Every call checks
-    /// it before it reads its arguments, so a disposed engine says so first.
-    fn alive(&self) -> Result<(), JsValue> {
-        self.with_engine(|_| ())
+    /// What `change` makes of the engine, the borrow ended.
+    fn with_engine_mut<T>(&self, change: impl FnOnce(&mut matrix_engine::Engine) -> T) -> T {
+        change(&mut self.inner.borrow_mut())
     }
 
     /// Makes `change` on the engine and then tells the listeners. The error
@@ -314,11 +279,9 @@ impl Engine {
         &self,
         change: impl FnOnce(&mut matrix_engine::Engine) -> Result<Outcome, SliceError>,
     ) -> Result<(), JsValue> {
-        let outcome = self.inner.borrow_mut().as_mut().map(change);
+        let outcome = self.with_engine_mut(change);
         self.pointing.tell();
-        let outcome = outcome
-            .ok_or_else(error::disposed)?
-            .map_err(|error| error::slice_error(&error))?;
+        let outcome = outcome.map_err(|error| error::slice_error(&error))?;
         self.tell(outcome)
     }
 
@@ -328,8 +291,8 @@ impl Engine {
         if outcome == Outcome::Unchanged {
             return Ok(());
         }
-        let changed = self.with_engine(|engine| engine.state().clone())?;
-        self.states.tell(&self.inner, changed)
+        let changed = self.with_engine(|engine| engine.state().clone());
+        self.states.tell(changed)
     }
 }
 
@@ -350,14 +313,15 @@ impl States {
     /// told. What a listener throws, or a state that cannot be built for
     /// it, stops the telling and is thrown to the caller that changed the
     /// state, as in the TypeScript engine; the changes not yet told are
-    /// dropped, so the next change is told on its own. Once a listener
-    /// disposes the engine, no other is told.
-    fn tell(&self, inner: &Inner, changed: matrix_engine::EngineState) -> Result<(), JsValue> {
+    /// dropped, so the next change is told on its own.
+    fn tell(&self, changed: matrix_engine::EngineState) -> Result<(), JsValue> {
         self.untold.borrow_mut().push_back(changed);
         if self.telling.replace(true) {
             return Ok(());
         }
-        'telling: loop {
+        // A `while let` would hold the queue borrowed through the body, where
+        // a listener may add to it.
+        loop {
             let Some(changed) = self.untold.borrow_mut().pop_front() else {
                 break;
             };
@@ -368,9 +332,6 @@ impl States {
                 .map(|(_, listener)| listener.clone())
                 .collect();
             for listener in listeners {
-                if inner.borrow().is_none() {
-                    break 'telling;
-                }
                 let told = to_js(&changed).and_then(|state| listener.call1(&JsValue::NULL, &state));
                 if let Err(thrown) = told {
                     self.untold.borrow_mut().clear();
@@ -391,7 +352,7 @@ impl States {
 struct Pointing {
     /// Weak, since the scene holds this: the engine owns the scene, and a
     /// freed engine drops it and lets go of the canvas.
-    inner: Weak<RefCell<Option<matrix_engine::Engine>>>,
+    inner: Weak<RefCell<matrix_engine::Engine>>,
     states: Rc<States>,
     /// The hover listeners.
     listeners: Listeners,
@@ -402,7 +363,7 @@ struct Pointing {
 }
 
 impl Pointing {
-    fn new(inner: Weak<RefCell<Option<matrix_engine::Engine>>>, states: Rc<States>) -> Pointing {
+    fn new(inner: Weak<RefCell<matrix_engine::Engine>>, states: Rc<States>) -> Pointing {
         Pointing {
             inner,
             states,
@@ -425,9 +386,8 @@ impl Pointing {
     }
 
     /// Tells what is untold, oldest first, unless the engine is borrowed or
-    /// this is already telling. A listener that throws is reported and the
-    /// others are still told; once a listener disposes the engine, no other
-    /// is.
+    /// this is already telling. A listener that throws is reported, since
+    /// no caller is there to throw to, and the others are still told.
     fn tell(&self) {
         let Some(inner) = self.inner.upgrade() else {
             return;
@@ -435,7 +395,9 @@ impl Pointing {
         if inner.try_borrow_mut().is_err() || self.telling.replace(true) {
             return;
         }
-        'telling: loop {
+        // A `while let` would hold the queue borrowed through the body, where
+        // a listener may add to it.
+        loop {
             let Some(event) = self.untold.borrow_mut().pop_front() else {
                 break;
             };
@@ -464,9 +426,6 @@ impl Pointing {
                 None => Ok(JsValue::UNDEFINED),
             };
             for listener in listeners {
-                if inner.borrow().is_none() {
-                    break 'telling;
-                }
                 let told = hover
                     .clone()
                     .and_then(|hover| listener.call1(&JsValue::NULL, &hover));
@@ -485,19 +444,20 @@ impl Pointing {
     /// not take, or a listener that throws, is reported, since no caller
     /// is there to throw to.
     fn select(&self, inner: &Inner, cell: Option<CellRef>) {
-        let selected = inner.borrow_mut().as_mut().map(|engine| {
+        let selected = {
+            let mut engine = inner.borrow_mut();
             engine
                 .select(cell)
                 .map(|outcome| (outcome == Outcome::Changed).then(|| engine.state().clone()))
-        });
+        };
         match selected {
-            Some(Ok(Some(changed))) => {
-                if let Err(thrown) = self.states.tell(inner, changed) {
+            Ok(Some(changed)) => {
+                if let Err(thrown) = self.states.tell(changed) {
                     report(&thrown);
                 }
             }
-            Some(Err(error)) => report(&error::slice_error(&error)),
-            Some(Ok(None)) | None => {}
+            Err(error) => report(&error::slice_error(&error)),
+            Ok(None) => {}
         }
     }
 }
@@ -505,10 +465,8 @@ impl Pointing {
 /// The cell at `point` with its names and value, built after the borrow of
 /// the engine ends.
 fn named(inner: &Inner, point: &HoverPoint) -> Result<JsValue, JsValue> {
-    let named = inner.borrow().as_ref().map(|engine| engine.hover(point));
-    let named = named
-        .ok_or_else(error::disposed)?
-        .map_err(|error| error::slice_error(&error))?;
+    let named = inner.borrow().hover(point);
+    let named = named.map_err(|error| error::slice_error(&error))?;
     to_js(&named)
 }
 

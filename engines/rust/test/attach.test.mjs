@@ -398,13 +398,13 @@ test('an attached canvas takes its touches and its wheel for turning and zooming
   assert.equal(style.get('touch-action'), 'none');
 });
 
-test('detaching gives the canvas back as it was before attaching', () => {
+test('disposing gives the canvas back as it was before attaching', () => {
   const engine = createEngine(createMatrix(data), { date });
   const { canvas, style, listeners, browser } = unstyledCanvas();
 
   inBrowser(browser, () => {
     engine.attach(canvas);
-    engine.detach();
+    engine.dispose();
   });
 
   assert.deepEqual([canvas.width, canvas.height], [640, 480]);
@@ -412,14 +412,14 @@ test('detaching gives the canvas back as it was before attaching', () => {
   assert.deepEqual([...listeners.keys()], []);
 });
 
-test('an attached canvas hears the Control key on its page first without holding the keys up, and detaching stops it', () => {
+test('an attached canvas hears the Control key on its page first without holding the keys up, and disposing stops it', () => {
   const engine = createEngine(createMatrix(data), { date });
   const { canvas, keyListeners, browser } = unstyledCanvas();
 
   const heard = inBrowser(browser, () => {
     engine.attach(canvas);
     const heard = [...keyListeners].map(([name, { options }]) => [name, options.capture, options.passive]);
-    engine.detach();
+    engine.dispose();
     return heard;
   });
 
@@ -585,11 +585,11 @@ test('turning auto rotate off cancels the frame asked for and asks for no more',
   assert.equal(clock.cancelled.length, 1);
 });
 
-test('detaching a turning cube cancels its frame', () => {
+test('disposing a turning cube cancels its frame', () => {
   const { clock } = spinning((engine, { canvas }) => {
     engine.attach(canvas);
     engine.setAutoRotate(true);
-    engine.detach();
+    engine.dispose();
   });
 
   assert.equal(clock.frames.size, 0);
@@ -970,13 +970,13 @@ test('a value that is not a canvas is an invalid argument', () => {
   }
 });
 
-test('detaching an engine never attached, or detaching twice, does nothing', () => {
+test('disposing an engine never attached, or disposing twice, does nothing', () => {
   const engine = createEngine(createMatrix(data), { date });
 
-  engine.detach();
+  engine.dispose();
   engine.attach(withoutWebGl2());
-  engine.detach();
-  engine.detach();
+  engine.dispose();
+  engine.dispose();
 
   assert.ok(engine.state.accounts.length > 0);
 });
@@ -1004,13 +1004,13 @@ test('resetting the camera of an attached engine changes no state', () => {
   assert.deepEqual(told, []);
 });
 
-test('attach, detach and resetting the camera on a disposed engine say so', () => {
+test('a disposed engine attaches again, as in the TypeScript engine', () => {
   const engine = createEngine(createMatrix(data), { date });
+  engine.attach(fromAnotherRealm());
   engine.dispose();
 
-  for (const run of [() => engine.attach(withoutWebGl2()), () => engine.detach(), () => engine.resetCamera()]) {
-    assert.deepEqual(thrown(run), { name: 'QueryError', problems: [{ code: 'disposed' }] });
-  }
+  assert.deepEqual(engine.attach(fromAnotherRealm()), { ok: true });
+  assert.doesNotThrow(() => engine.resetCamera());
 });
 
 test('what getContext throws reaches the caller as it is, not as missing WebGL2', () => {
@@ -1046,7 +1046,7 @@ function startOfOneAccount() {
   let start;
   moving((engine, { canvas, matrices }) => {
     engine.setAccounts([engine.state.accounts[0]]);
-    engine.detach();
+    engine.dispose();
     engine.attach(canvas);
     start = matrices.at(-1);
   });
@@ -2109,7 +2109,6 @@ test('drawing again under a resting pointer that stays on the same block tells n
 });
 
 for (const [what, end] of [
-  ['detaching', (engine) => engine.detach()],
   ['attaching another canvas', (engine) => engine.attach(fromAnotherRealm())],
   ['disposing', (engine) => engine.dispose()],
 ]) {
@@ -2131,7 +2130,7 @@ test('before its size is observed, a padded canvas hovers the block under the po
     (engine, { canvas, listeners, matrices }, clock) => {
       canvas.clientWidth = 840;
       canvas.clientHeight = 480;
-      engine.detach();
+      engine.dispose();
       engine.attach(canvas);
       const faced = overABlock(engine, faceSlice(engine, clock, matrices, 'metric'));
       cell = faced.cell;
@@ -2181,7 +2180,7 @@ test('a hover listener stopped hears nothing more', () => {
   assert.deepEqual(heard, []);
 });
 
-test('a hover listener that disposes the engine leaves the other hover listeners untold', () => {
+test('a hover listener that disposes the engine leaves the other hover listeners told, the hover then ended', () => {
   const others = [];
   hovering((engine, { listeners }, clock, heard, { point }) => {
     engine.subscribeHover(() => engine.dispose());
@@ -2189,7 +2188,9 @@ test('a hover listener that disposes the engine leaves the other hover listeners
     rest(listeners, point);
   });
 
-  assert.deepEqual(others, []);
+  assert.equal(others.length, 2);
+  assert.notEqual(others[0], undefined);
+  assert.equal(others[1], undefined);
 });
 
 test('a hover listener may change the engine while it is told', () => {
