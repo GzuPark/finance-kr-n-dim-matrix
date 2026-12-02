@@ -394,7 +394,7 @@ impl Controls {
         tell: &Tell,
     ) -> Result<Controls, JsValue> {
         type Handler = fn(&mut Drawing, &Event);
-        let handlers: [(&'static str, Handler); 7] = [
+        let handlers: [(&'static str, Handler); 8] = [
             ("pointerdown", |drawing, event| {
                 drawing.pressed(event.unchecked_ref())
             }),
@@ -414,6 +414,9 @@ impl Controls {
                 drawing.wheeled(event.unchecked_ref())
             }),
             ("pointerleave", |drawing, _| drawing.unpointed()),
+            // The right button does nothing, as in `OrbitControls`, and
+            // opens no menu over the cube.
+            ("contextmenu", |_, event| event.prevent_default()),
         ];
         let options = AddEventListenerOptions::new();
         options.set_passive(false);

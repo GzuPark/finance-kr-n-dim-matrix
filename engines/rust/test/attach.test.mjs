@@ -257,6 +257,16 @@ test('the wheel during a drag zooms nothing and leaves the page to scroll, as Or
   assert.equal(event.prevented, false, 'the page may scroll');
 });
 
+test('the canvas keeps the context menu from opening, as OrbitControls', () => {
+  let event;
+  viewAfter((listeners) => {
+    event = { prevented: false, preventDefault: () => (event.prevented = true) };
+    listeners.get('contextmenu')?.listener(event);
+  });
+
+  assert.equal(event.prevented, true);
+});
+
 test('a mouse moving with only another button held after a chord keeps turning, as OrbitControls', () => {
   const engine = new Engine(new Matrix(data), { date });
   const { canvas, listeners, matrices, browser } = unstyledCanvas();
@@ -318,7 +328,7 @@ test('an attached canvas takes its touches and its wheel for turning and zooming
 
   assert.deepEqual(
     [...listeners.keys()].sort(),
-    ['lostpointercapture', 'pointercancel', 'pointerdown', 'pointerleave', 'pointermove', 'pointerup', 'wheel'],
+    ['contextmenu', 'lostpointercapture', 'pointercancel', 'pointerdown', 'pointerleave', 'pointermove', 'pointerup', 'wheel'],
   );
   assert.equal(listeners.get('wheel').options.passive, false, 'the wheel can keep the page from scrolling');
   assert.equal(style.get('touch-action'), 'none');
