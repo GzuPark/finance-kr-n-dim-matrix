@@ -1,6 +1,5 @@
-use js_sys::{Error, Object, Reflect};
 use matrix_query::{DataProblem, Origin, Place, QueryError, QueryProblem};
-use wasm_bindgen::JsCast;
+use wasm_bindgen::prelude::wasm_bindgen;
 
 use crate::argument::Invalid;
 use crate::js::to_js;
@@ -89,19 +88,6 @@ pub(crate) enum DataProblemView<'a> {
 }
 
 impl<'a> DataProblemView<'a> {
-    fn message(&self) -> &str {
-        match self {
-            DataProblemView::InvalidJson { message, .. }
-            | DataProblemView::UnsupportedVersion { message, .. }
-            | DataProblemView::MalformedFile { message, .. }
-            | DataProblemView::DuplicateId { message, .. }
-            | DataProblemView::UnknownComponent { message, .. }
-            | DataProblemView::UnsupportedRate { message, .. }
-            | DataProblemView::UnsupportedNumber { message, .. }
-            | DataProblemView::UnsupportedRateSum { message, .. } => message,
-        }
-    }
-
     fn of(problem: &'a DataProblem) -> DataProblemView<'a> {
         let message = problem.to_string();
         match problem {
@@ -259,28 +245,21 @@ pub(crate) fn data_error(merge: &[DataProblem], numbers: &[UnsupportedNumber]) -
                 ),
             }),
     );
-    let message: Vec<&str> = problems.iter().map(DataProblemView::message).collect();
-    named("DataError", &message.join("\n"), &problems)
+    data(&problems)
 }
 
 /// The JS `Error` named `QueryError` that holds every problem of `error`.
 pub(crate) fn query_error(error: &QueryError) -> JsValue {
     let problems: Vec<QueryProblemView<'_>> =
         error.problems().iter().map(QueryProblemView::of).collect();
-    named("QueryError", &error.to_string(), &problems)
+    query(&problems)
 }
 
 /// The JS `Error` named `QueryError` for a call on a disposed engine.
 #[cfg(feature = "cube")]
 pub(crate) fn disposed() -> JsValue {
     let message = "the engine is disposed".to_owned();
-    named(
-        "QueryError",
-        &message,
-        &[QueryProblemView::Disposed {
-            message: message.clone(),
-        }],
-    )
+    query(&[QueryProblemView::Disposed { message }])
 }
 
 /// The JS `Error` for a slice the cube lacks or a query the caller can fix.
@@ -293,7 +272,7 @@ pub(crate) fn slice_error(error: &matrix_view::SliceError) -> JsValue {
                 id,
                 message: error.to_string(),
             }];
-            named("QueryError", &error.to_string(), &problems)
+            query(&problems)
         }
         matrix_view::SliceError::NotSelectable(cell) => {
             let problems = [QueryProblemView::NotSelectable {
@@ -302,7 +281,7 @@ pub(crate) fn slice_error(error: &matrix_view::SliceError) -> JsValue {
                 metric: &cell.metric,
                 message: error.to_string(),
             }];
-            named("QueryError", &error.to_string(), &problems)
+            query(&problems)
         }
     }
 }
@@ -323,45 +302,33 @@ pub(crate) fn invalid(invalid: &[Invalid]) -> JsValue {
         .collect();
     let problems: Vec<QueryProblemView<'_>> = invalid
         .iter()
-        .zip(&messages)
+        .zip(messages)
         .map(|(one, message)| QueryProblemView::InvalidArgument {
             key: one.key,
             expected: one.expected.name(),
-            message: message.clone(),
+            message,
         })
         .collect();
-    named("QueryError", &messages.join("\n"), &problems)
+    query(&problems)
 }
 
-/// A real `Error`, so `instanceof Error` holds and it has a `stack`, told
-/// apart by `name`. RUST_ENGINE.md "오류".
-fn named(name: &str, message: &str, problems: &impl Serialize) -> JsValue {
-    let error = Error::new(message);
-    error.set_name(name);
-    let problems = to_js(problems).unwrap_or(JsValue::UNDEFINED);
-    // Defined, not assigned, so an inherited `problems` setter is not called.
-    // The descriptor has no prototype for the same reason.
-    let descriptor = Object::create(&JsValue::NULL.unchecked_into());
-    let defined = Reflect::set(&descriptor, &JsValue::from_str("value"), &problems)
-        .and_then(|_| {
-            Reflect::set(
-                &descriptor,
-                &JsValue::from_str("enumerable"),
-                &JsValue::TRUE,
-            )
-        })
-        .and_then(|_| Reflect::set(&descriptor, &JsValue::from_str("writable"), &JsValue::TRUE))
-        .and_then(|_| {
-            Reflect::set(
-                &descriptor,
-                &JsValue::from_str("configurable"),
-                &JsValue::TRUE,
-            )
-        })
-        .and_then(|_| {
-            Reflect::define_property(&error, &JsValue::from_str("problems"), &descriptor)
-        });
-    // Defining a property on a fresh `Error` cannot fail.
-    drop(defined);
-    error.into()
+#[wasm_bindgen(module = "/js/errors.js")]
+extern "C" {
+    type DataErrorClass;
+    #[wasm_bindgen(constructor, js_class = "DataError")]
+    fn new(problems: JsValue) -> DataErrorClass;
+
+    type QueryErrorClass;
+    #[wasm_bindgen(constructor, js_class = "QueryError")]
+    fn new(problems: JsValue) -> QueryErrorClass;
+}
+
+/// A `DataError` of the class the entry exports, so `instanceof` holds.
+fn data(problems: &impl Serialize) -> JsValue {
+    DataErrorClass::new(to_js(problems).unwrap_or(JsValue::UNDEFINED)).into()
+}
+
+/// A `QueryError` of the class the entry exports.
+fn query(problems: &impl Serialize) -> JsValue {
+    QueryErrorClass::new(to_js(problems).unwrap_or(JsValue::UNDEFINED)).into()
 }

@@ -7,6 +7,7 @@
     "matrix_wasm.js",
     "matrix_wasm.d.ts",
     "matrix_wasm_bg.wasm",
+    "snippets/",
     "query/",
     "data/",
     "README.md",
