@@ -1478,7 +1478,7 @@ test('locking the head-on view again in the middle of a drag stops the drag and 
  * what the context drew: `arrays`, each frame's `inks` and `opacities` of the texts, and the `labels` written, and
  * the matrices drawn with, and how to resize the canvas. `content` sizes the canvas, and its drawing buffer at a pixel ratio of 2.
  */
-function writing(steps, browser = {}, content = undefined) {
+function writing(steps, browser = {}, content = undefined, context = {}) {
   const engine = new Engine(new Matrix(data), { date });
   const setup = unstyledCanvas(content);
   const clock = frameClock();
@@ -1520,6 +1520,7 @@ function writing(steps, browser = {}, content = undefined) {
     },
     uniform1f: (location, value) => location?.name === 'opacity' && drawn.opacities.push(value),
     ...(content && { drawingBufferWidth: content[0] * 2, drawingBufferHeight: content[1] * 2 }),
+    ...context,
   };
   setup.canvas.getContext = (kind) => fromAnotherRealm(setup.matrices, [], drawn.arrays, methods).getContext(kind);
   inBrowser({ ...setup.browser, ...clock.browser, ...labelling(drawn.labels), ...browser }, () => {
@@ -1889,6 +1890,27 @@ test('head on, each cell text and name is read through mipmaps at an anisotropy 
     assert.equal(count(['mipmap']), written, 'mipmaps made');
     assert.equal(count([TEXTURE_MAX_ANISOTROPY, 8]), written, 'anisotropy 8');
   });
+});
+
+test('head on, a context without anisotropic filtering is never asked for its most anisotropy and still gets mipmaps', () => {
+  const asked = [];
+  const context = {
+    getExtension: (name) => (name === 'EXT_texture_filter_anisotropic' ? null : {}),
+    getParameter: (name) => (asked.push(name), name === MAX_TEXTURE_MAX_ANISOTROPY ? null : {}),
+  };
+  writing(
+    (engine, clock, drawn) => {
+      const { labels, filters } = added(drawn, () => faceSlice(engine, clock, [], 'account'));
+
+      assert.ok(labels.length > 0);
+      assert.equal(filters.filter(([name]) => name === 'mipmap').length, labels.length, 'mipmaps made');
+      assert.ok(!asked.includes(MAX_TEXTURE_MAX_ANISOTROPY), 'most anisotropy asked');
+      assert.ok(!filters.some(([name]) => name === TEXTURE_MAX_ANISOTROPY), 'anisotropy set');
+    },
+    {},
+    undefined,
+    context,
+  );
 });
 
 test('after the pixel ratio changes, each name is drawn in the shape it is written at now', () => {
