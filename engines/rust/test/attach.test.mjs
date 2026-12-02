@@ -1787,6 +1787,24 @@ test('a finger on a block does not hover', () => {
   assert.deepEqual(heard, []);
 });
 
+test('a pen resting on a block hovers it, as a mouse does', () => {
+  const { heard } = hovering((engine, { listeners }, clock, heard, { point }) => rest(listeners, point, 'pen'));
+
+  assert.equal(heard.length, 1);
+  assert.notEqual(heard[0], undefined);
+});
+
+test('a mouse let go over a block hovers it again', () => {
+  const { heard } = hovering((engine, { listeners }, clock, heard, { point }) => {
+    rest(listeners, point);
+    tap(listeners, point);
+  });
+
+  assert.equal(heard.length, 3, 'hovered, ended by the press, hovered again');
+  assert.equal(heard[1], undefined);
+  assert.deepEqual(heard[2], heard[0]);
+});
+
 test('drawing again under a resting pointer that stays on the same block tells nothing', () => {
   const { heard } = hovering((engine, { listeners, resize }, clock, heard, { point }) => {
     rest(listeners, point);
