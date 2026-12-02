@@ -266,6 +266,8 @@ export interface QueryError extends Error {
             matrix_view::Focus::decl(&config),
             matrix_view::Header::decl(&config),
             matrix_view::Frame::decl(&config),
+            matrix_engine::CubeHover::decl(&config),
+            matrix_engine::Named::decl(&config),
         ];
         let mut text: String = types
             .iter()

@@ -111,3 +111,9 @@ test('the engine declares its options, state, cube, and listener by type', () =>
   assert.match(main, /subscribe\(listener: \(state: EngineState\) => void\): \(\) => void;/);
   assert.match(main, /dispose\(\): void;/);
 });
+
+test('the engine declares the hover listener and what it hears by type', () => {
+  assert.match(main, /subscribeHover\(listener: \(hover: CubeHover \| undefined\) => void\): \(\) => void;/);
+  assert.match(main, /type CubeHover = \{ account: Named,[^}]*product\?: Named, metric: Named,[^}]*text: string,[^}]*x: number, y: number, \};/);
+  assert.match(main, /type Named = \{ id: string, name: string, \};/);
+});

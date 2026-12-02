@@ -3,7 +3,7 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 
 use js_sys::{Function, Reflect};
-use matrix_engine::Outcome;
+use matrix_engine::{HoverPoint, Outcome, SceneEvent};
 use matrix_view::{CellRef, CubeView, SliceError, SliceRef};
 use wasm_bindgen::prelude::*;
 
@@ -27,6 +27,9 @@ extern "C" {
 /// The listeners, each with the number its stop function removes.
 type Listeners = Rc<RefCell<Vec<(u32, Function)>>>;
 
+/// The engine, `None` once disposed. Shared with the scene's hover sink.
+type Inner = Rc<RefCell<Option<matrix_engine::Engine>>>;
+
 /// The state of a cube, made without a canvas. RUST_ENGINE.md "엔진의 상태".
 ///
 /// Every method takes `&self` and borrows the engine only for its own work,
@@ -34,9 +37,9 @@ type Listeners = Rc<RefCell<Vec<(u32, Function)>>>;
 /// RUST_ENGINE.md "알림".
 #[wasm_bindgen]
 pub struct Engine {
-    /// `None` once disposed.
-    inner: RefCell<Option<matrix_engine::Engine>>,
+    inner: Inner,
     listeners: Listeners,
+    hovers: Rc<Hovers>,
     next_listener: Cell<u32>,
     /// The states of changes not yet told, oldest first.
     untold: RefCell<VecDeque<matrix_engine::EngineState>>,
@@ -56,8 +59,10 @@ impl Engine {
         let options = read_options(&options).map_err(|invalid| error::invalid(&invalid))?;
         let inner = matrix_engine::Engine::new(matrix.inner.clone(), &options.date)
             .map_err(|error| error::slice_error(&error))?;
+        let inner: Inner = Rc::new(RefCell::new(Some(inner)));
         Ok(Engine {
-            inner: RefCell::new(Some(inner)),
+            hovers: Rc::new(Hovers::new(Rc::clone(&inner))),
+            inner,
             listeners: Rc::default(),
             next_listener: Cell::new(0),
             untold: RefCell::default(),
@@ -160,6 +165,33 @@ impl Engine {
         Ok(stop.into_js_value())
     }
 
+    /// Calls `listener` with the cell under a resting mouse, its value and
+    /// where the mouse is, and with `undefined` once it leaves the cell, the
+    /// canvas is let go of, or another is attached. Returns the function
+    /// that stops it; calling that again does nothing.
+    #[wasm_bindgen(js_name = subscribeHover, unchecked_return_type = "() => void")]
+    pub fn subscribe_hover(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "(hover: CubeHover | undefined) => void")]
+        listener: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        self.alive()?;
+        let listener: Function = listener.dyn_into().map_err(|_| {
+            error::invalid(&[Invalid {
+                key: "listener",
+                expected: Expected::Function,
+            }])
+        })?;
+        let id = self.next_listener.get();
+        self.next_listener.set(id.wrapping_add(1));
+        self.hovers.listeners.borrow_mut().push((id, listener));
+        let listeners = Rc::clone(&self.hovers.listeners);
+        let stop = Closure::<dyn FnMut()>::new(move || {
+            listeners.borrow_mut().retain(|(each, _)| *each != id);
+        });
+        Ok(stop.into_js_value())
+    }
+
     /// Draws the cube on `canvas` from now on, after letting go of a canvas
     /// attached before. A canvas the browser gives no WebGL2 for is told in
     /// the result, not thrown; the rest of the engine works without it.
@@ -173,11 +205,14 @@ impl Engine {
         let canvas = read_canvas(canvas).map_err(|invalid| error::invalid(&invalid))?;
         let appearance =
             read_appearance(&appearance).map_err(|invalid| error::invalid(&invalid))?;
-        self.with_engine_mut(matrix_engine::Engine::detach)?;
-        let attached = matrix_render::attach(&canvas, appearance)?;
+        self.detach()?;
+        let hovers = Rc::clone(&self.hovers);
+        let tell: matrix_render::Tell = Rc::new(move |event| hovers.heard(event));
+        let attached = matrix_render::attach(&canvas, appearance, tell)?;
         let outcome = match attached {
             Ok(scene) => {
                 self.with_engine_mut(|engine| engine.attach(Box::new(scene)))?;
+                self.hovers.tell();
                 AttachOutcome {
                     ok: true,
                     reason: None,
@@ -194,7 +229,9 @@ impl Engine {
     /// Stops drawing and frees what drawing used. The engine keeps working;
     /// detaching again does nothing.
     pub fn detach(&self) -> Result<(), JsValue> {
-        self.with_engine_mut(matrix_engine::Engine::detach)
+        self.with_engine_mut(matrix_engine::Engine::detach)?;
+        self.hovers.ended();
+        Ok(())
     }
 
     /// Turns the cube by itself, or stops it. A value that is not a boolean
@@ -227,7 +264,9 @@ impl Engine {
     /// nothing. The state does not change, so no listener is told.
     #[wasm_bindgen(js_name = resetCamera)]
     pub fn reset_camera(&self) -> Result<(), JsValue> {
-        self.with_engine_mut(matrix_engine::Engine::reset_camera)
+        self.with_engine_mut(matrix_engine::Engine::reset_camera)?;
+        self.hovers.tell();
+        Ok(())
     }
 
     /// Drops the engine and its listeners. Every later call is a
@@ -236,6 +275,8 @@ impl Engine {
         self.inner.borrow_mut().take();
         self.listeners.borrow_mut().clear();
         self.untold.borrow_mut().clear();
+        self.hovers.listeners.borrow_mut().clear();
+        self.hovers.untold.borrow_mut().clear();
     }
 }
 
@@ -271,6 +312,7 @@ impl Engine {
         change: impl FnOnce(&mut matrix_engine::Engine) -> Result<Outcome, SliceError>,
     ) -> Result<(), JsValue> {
         let outcome = self.inner.borrow_mut().as_mut().map(change);
+        self.hovers.tell();
         let outcome = outcome
             .ok_or_else(error::disposed)?
             .map_err(|error| error::slice_error(&error))?;
@@ -319,6 +361,95 @@ impl Engine {
                 }
             }
         }
+    }
+}
+
+/// The hover listeners, and what the scene told of the pointer that they
+/// have not heard yet. The scene tells while the engine may be borrowed, so
+/// each is named and told once nothing is. RUST_ENGINE.md "가리킨 칸".
+struct Hovers {
+    inner: Inner,
+    listeners: Listeners,
+    untold: RefCell<VecDeque<SceneEvent>>,
+    telling: Cell<bool>,
+    /// Whether the last told was a cell, so an end is told once.
+    over: Cell<bool>,
+}
+
+impl Hovers {
+    fn new(inner: Inner) -> Hovers {
+        Hovers {
+            inner,
+            listeners: Rc::default(),
+            untold: RefCell::default(),
+            telling: Cell::new(false),
+            over: Cell::new(false),
+        }
+    }
+
+    /// What the scene tells, told now unless the engine is borrowed.
+    fn heard(&self, event: SceneEvent) {
+        self.untold.borrow_mut().push_back(event);
+        self.tell();
+    }
+
+    /// The hover ends with the canvas it was on.
+    fn ended(&self) {
+        self.heard(SceneEvent::Hover(None));
+    }
+
+    /// Tells what is untold, oldest first, unless the engine is borrowed or
+    /// this is already telling. A listener that throws is reported and the
+    /// others are still told.
+    fn tell(&self) {
+        if self.inner.try_borrow_mut().is_err() || self.telling.replace(true) {
+            return;
+        }
+        loop {
+            let Some(SceneEvent::Hover(point)) = self.untold.borrow_mut().pop_front() else {
+                break;
+            };
+            if point.is_none() && !self.over.get() {
+                continue;
+            }
+            self.over.set(point.is_some());
+            let listeners: Vec<Function> = self
+                .listeners
+                .borrow()
+                .iter()
+                .map(|(_, listener)| listener.clone())
+                .collect();
+            if listeners.is_empty() {
+                continue;
+            }
+            let hover = match point {
+                Some(point) => self.named(&point),
+                None => Ok(JsValue::UNDEFINED),
+            };
+            for listener in listeners {
+                let told = hover
+                    .clone()
+                    .and_then(|hover| listener.call1(&JsValue::NULL, &hover));
+                if let Err(thrown) = told {
+                    report(&thrown);
+                }
+            }
+        }
+        self.telling.set(false);
+    }
+
+    /// The cell at `point` with its names and value, built after the borrow
+    /// of the engine ends.
+    fn named(&self, point: &HoverPoint) -> Result<JsValue, JsValue> {
+        let named = self
+            .inner
+            .borrow()
+            .as_ref()
+            .map(|engine| engine.hover(point));
+        let named = named
+            .ok_or_else(error::disposed)?
+            .map_err(|error| error::slice_error(&error))?;
+        to_js(&named)
     }
 }
 

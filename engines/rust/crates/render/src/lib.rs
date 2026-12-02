@@ -15,4 +15,4 @@ mod scene;
 pub mod spin;
 mod text;
 
-pub use scene::{Unavailable, WebGlScene, attach};
+pub use scene::{Tell, Unavailable, WebGlScene, attach};
