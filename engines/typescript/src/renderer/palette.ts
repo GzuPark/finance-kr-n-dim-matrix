@@ -23,6 +23,12 @@ export const TONE_INK: Record<CubeTone, string> = {
   pending: '#0d1520',
 };
 
+/**
+ * The light rim drawn round the text on a block. The lit face ranges from near black to light as the view turns, so no
+ * one text colour reads on it from every side; the text reads on its rim instead, whatever the light.
+ */
+export const LETTERING_HALO = '#e8edf3';
+
 /** Which kind of page the cube sits on, and whether the page shows through behind it. */
 export type Appearance = {
   /** Sets the label colour and the colours of a filled background. Default `'dark'`. */
