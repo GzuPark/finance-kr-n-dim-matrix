@@ -173,8 +173,8 @@ const unstyledCanvas = (content = [640, 480]) => {
 };
 
 /** Tells `listeners` that the left button of a mouse did `name` at `x`; gives the event. */
-const mouse = (listeners, name, x, buttons = 1) => {
-  const event = { pointerId: 1, pointerType: 'mouse', button: 0, buttons, clientX: x, clientY: 0, prevented: false };
+const mouse = (listeners, name, x, buttons = 1, keys = {}) => {
+  const event = { pointerId: 1, pointerType: 'mouse', button: 0, buttons, clientX: x, clientY: 0, prevented: false, ...keys };
   event.preventDefault = () => (event.prevented = true);
   listeners.get(name).listener(event);
   return event;
@@ -231,6 +231,18 @@ test('a middle-button drag 100 pixels down zooms out as far as 100 pixels of whe
   assert.ok(!near(dragged, before), 'the drag zooms');
   assert.ok(near(dragged, scrolled), 'as far as the wheel');
 });
+
+for (const key of ['ctrlKey', 'metaKey', 'shiftKey']) {
+  test(`a left drag with ${key} held turns nothing, as OrbitControls with pan off`, () => {
+    const before = viewAfter(() => {});
+    const dragged = viewAfter((listeners) => {
+      mouse(listeners, 'pointerdown', 0, 1, { [key]: true });
+      mouse(listeners, 'pointermove', 120, 1, { [key]: true });
+    });
+
+    assert.ok(near(dragged, before));
+  });
+}
 
 test('a mouse moving with only another button held lets go and turns nothing', () => {
   const engine = new Engine(new Matrix(data), { date });
@@ -2069,8 +2081,9 @@ test('a selected cell with no block is outlined by the same three boxes where it
 });
 
 /** A pointer of `pointerType` goes down at `from` and up at `to`, in CSS pixels from the canvas's top left. */
-const tap = (listeners, from, to = from, pointerType = 'mouse') => {
+const tap = (listeners, from, to = from, pointerType = 'mouse', keys = {}) => {
   const event = ([x, y], buttons) => ({
+    ...keys,
     pointerId: 1,
     pointerType,
     isPrimary: true,
@@ -2106,6 +2119,16 @@ test('a tap on a block selects its cell and tells the listeners', () => {
 
   assert.deepEqual(engine.state.selection, picked);
   assert.deepEqual(told, [picked]);
+});
+
+test('a tap on a block with shift held still selects its cell', () => {
+  let picked;
+  const engine = tapping((engine, { listeners }, { cell, point }) => {
+    picked = refOf(cell);
+    tap(listeners, point, point, 'mouse', { shiftKey: true });
+  });
+
+  assert.deepEqual(engine.state.selection, picked);
 });
 
 test('a finger tapping a block selects its cell', () => {
