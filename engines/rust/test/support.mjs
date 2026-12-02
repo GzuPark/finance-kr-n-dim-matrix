@@ -5,7 +5,7 @@ initSync({ module: await readFile(new URL(import.meta.resolve('@gzupark/matrix-e
 
 const root = new URL('../../../', import.meta.url);
 
-/** The data files under `dir` of the repository, parsed, as `new Matrix` takes them. */
+/** The data files under `dir` of the repository, parsed, as `createMatrix` takes them. */
 export async function dataset(dir) {
   const base = new URL(`${dir}/`, root);
   const text = async (name) => JSON.parse(await readFile(new URL(name, base), 'utf8'));

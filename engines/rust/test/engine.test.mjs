@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { initSync, Engine, Matrix } from '@gzupark/matrix-engine-rust';
+import { initSync, createEngine, createMatrix } from '@gzupark/matrix-engine-rust';
 import { dataset } from './support.mjs';
 
 initSync({ module: await readFile(new URL(import.meta.resolve('@gzupark/matrix-engine-rust/matrix_wasm_bg.wasm'))) });
@@ -10,13 +10,13 @@ const data = await dataset('data');
 const date = '2026-01-01';
 
 test('an engine keeps the date it was made with', () => {
-  assert.equal(new Engine(new Matrix(data), { date }).state.date, date);
+  assert.equal(createEngine(createMatrix(data), { date }).state.date, date);
 });
 
 test('an engine puts in the default accounts of the query', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
-  assert.deepEqual(engine.state.accounts, new Engine(new Matrix(data), { date }).cube.accounts);
+  assert.deepEqual(engine.state.accounts, createEngine(createMatrix(data), { date }).cube.accounts);
   assert.ok(engine.state.accounts.length > 0);
 });
 
@@ -33,7 +33,7 @@ function thrown(run) {
 }
 
 test('putting in accounts keeps them in taxonomy order once each', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const [first, second] = taxonomyAccounts;
 
   engine.setAccounts([second, first, second]);
@@ -42,7 +42,7 @@ test('putting in accounts keeps them in taxonomy order once each', () => {
 });
 
 test('an account the taxonomy lacks is a QueryError and changes nothing', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const before = engine.state;
 
   assert.deepEqual(thrown(() => engine.setAccounts(['nowhere'])), {
@@ -53,7 +53,7 @@ test('an account the taxonomy lacks is a QueryError and changes nothing', () => 
 });
 
 test('accounts that are not a list of strings are an invalid argument', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   for (const given of ['general', [1], undefined, null]) {
     assert.deepEqual(thrown(() => engine.setAccounts(given)), {
@@ -64,15 +64,15 @@ test('accounts that are not a list of strings are an invalid argument', () => {
 });
 
 test('an engine cannot be made for a date that is not a day or options of the wrong shape', () => {
-  const matrix = new Matrix(data);
+  const matrix = createMatrix(data);
 
-  assert.deepEqual(thrown(() => new Engine(matrix, { date: '2026-02-30' })).problems, [{ code: 'invalid_date', key: 'date', date: '2026-02-30' }]);
-  assert.deepEqual(thrown(() => new Engine(matrix, { date: 20260101 })).problems, [{ code: 'invalid_argument', key: 'date', expected: 'string' }]);
-  assert.deepEqual(thrown(() => new Engine(matrix)).problems, [{ code: 'invalid_argument', key: 'options', expected: 'object' }]);
+  assert.deepEqual(thrown(() => createEngine(matrix, { date: '2026-02-30' })).problems, [{ code: 'invalid_date', key: 'date', date: '2026-02-30' }]);
+  assert.deepEqual(thrown(() => createEngine(matrix, { date: 20260101 })).problems, [{ code: 'invalid_argument', key: 'date', expected: 'string' }]);
+  assert.deepEqual(thrown(() => createEngine(matrix)).problems, [{ code: 'invalid_argument', key: 'options', expected: 'object' }]);
 });
 
 test('the state is a new object on every read', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const read = engine.state;
 
   read.accounts.length = 0;
@@ -82,7 +82,7 @@ test('the state is a new object on every read', () => {
 });
 
 test('a listener is told the new state after a change', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const told = [];
   engine.subscribe((state) => told.push(state.accounts));
 
@@ -92,7 +92,7 @@ test('a listener is told the new state after a change', () => {
 });
 
 test('putting in the same accounts or failing tells no listener', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   let told = 0;
   engine.subscribe(() => {
     told += 1;
@@ -105,7 +105,7 @@ test('putting in the same accounts or failing tells no listener', () => {
 });
 
 test('a stopped listener is told nothing, and stopping twice does nothing more', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   let told = 0;
   const stop = engine.subscribe(() => {
     told += 1;
@@ -119,7 +119,7 @@ test('a stopped listener is told nothing, and stopping twice does nothing more',
 });
 
 test('a listener that throws is reported and leaves the state and the other listeners alone', (context) => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const reported = [];
   const before = Object.getOwnPropertyDescriptor(globalThis, 'reportError');
   globalThis.reportError = (error) => reported.push(error.message);
@@ -138,7 +138,7 @@ test('a listener that throws is reported and leaves the state and the other list
 });
 
 test('a listener may change the engine again', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const told = [];
   engine.subscribe((state) => {
     told.push(state.accounts);
@@ -152,7 +152,7 @@ test('a listener may change the engine again', () => {
 });
 
 test('a listener that is not a function is an invalid argument', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   assert.deepEqual(thrown(() => engine.subscribe('later')), {
     name: 'QueryError',
@@ -163,13 +163,13 @@ test('a listener that is not a function is an invalid argument', () => {
 const disposed = { name: 'QueryError', problems: [{ code: 'disposed' }] };
 
 test('a new engine does not rotate by itself', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   assert.equal(engine.state.autoRotate, false);
 });
 
 test('turning auto rotate on keeps it in the state and tells a listener once', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const told = [];
   engine.subscribe((state) => told.push(state.autoRotate));
 
@@ -181,7 +181,7 @@ test('turning auto rotate on keeps it in the state and tells a listener once', (
 });
 
 test('auto rotate that is not a boolean is an invalid argument', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   for (const given of ['yes', 1, undefined, null]) {
     assert.deepEqual(thrown(() => engine.setAutoRotate(given)), {
@@ -192,13 +192,13 @@ test('auto rotate that is not a boolean is an invalid argument', () => {
 });
 
 test('a new engine locks turning the head-on view', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   assert.equal(engine.state.frontLocked, true);
 });
 
 test('unlocking the head-on view keeps it in the state and tells a listener once', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const told = [];
   engine.subscribe((state) => told.push(state.frontLocked));
 
@@ -210,7 +210,7 @@ test('unlocking the head-on view keeps it in the state and tells a listener once
 });
 
 test('a lock that is not a boolean is an invalid argument', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   for (const given of ['yes', 1, undefined, null]) {
     assert.deepEqual(thrown(() => engine.setFrontLocked(given)), {
@@ -221,7 +221,7 @@ test('a lock that is not a boolean is an invalid argument', () => {
 });
 
 test('every call on a disposed engine is a QueryError', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   engine.dispose();
 
@@ -233,7 +233,7 @@ test('every call on a disposed engine is a QueryError', () => {
 });
 
 test('disposing again does nothing more', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   engine.dispose();
 
@@ -241,7 +241,7 @@ test('disposing again does nothing more', () => {
 });
 
 test('a listener that disposes the engine leaves the later listeners untold', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   let later = 0;
   engine.subscribe(() => engine.dispose());
   engine.subscribe(() => {
@@ -254,13 +254,13 @@ test('a listener that disposes the engine leaves the later listeners untold', ()
 });
 
 test('the cube shows the accounts of the state', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   assert.deepEqual(engine.cube.accounts, engine.state.accounts);
 });
 
 test('every cell of the cube has its coordinates, place, and look', () => {
-  const { cube } = new Engine(new Matrix(data), { date });
+  const { cube } = createEngine(createMatrix(data), { date });
 
   assert.ok(cube.cells.length > 0);
   for (const cell of cube.cells) {
@@ -273,20 +273,20 @@ test('every cell of the cube has its coordinates, place, and look', () => {
 });
 
 test('the cube lists what can be sliced, per axis', () => {
-  const { cube } = new Engine(new Matrix(data), { date });
+  const { cube } = createEngine(createMatrix(data), { date });
 
   assert.deepEqual(Object.keys(cube.sliceable), ['account', 'product', 'metric']);
 });
 
 test('a framed cube has the three axes', () => {
-  const { cube } = new Engine(new Matrix(data), { date });
+  const { cube } = createEngine(createMatrix(data), { date });
 
   assert.ok(cube.frame);
   assert.deepEqual(cube.axes, ['account', 'product', 'metric']);
 });
 
 test('the cube follows a change of accounts', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   engine.setAccounts([taxonomyAccounts[0]]);
 
@@ -295,7 +295,7 @@ test('the cube follows a change of accounts', () => {
 });
 
 test('reading the cube of a disposed engine is a QueryError', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   engine.dispose();
 
@@ -303,7 +303,7 @@ test('reading the cube of a disposed engine is a QueryError', () => {
 });
 
 test('building the cube runs no inherited setter', (context) => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   let called = false;
   Object.defineProperty(Object.prototype, 'sliceable', {
     configurable: true,
@@ -322,7 +322,7 @@ test('building the cube runs no inherited setter', (context) => {
 });
 
 test('each listener is told with a state of its own', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const told = [];
   engine.subscribe((state) => state.accounts.push('changed by a listener'));
   engine.subscribe((state) => told.push(state.accounts));
@@ -333,7 +333,7 @@ test('each listener is told with a state of its own', () => {
 });
 
 test('changes made by a listener are told after the change being told, in order', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const told = [];
   engine.subscribe((state) => {
     if (state.accounts.length === 1) engine.setAccounts(taxonomyAccounts.slice(0, 2));
@@ -346,7 +346,7 @@ test('changes made by a listener are told after the change being told, in order'
 });
 
 test('stopping a listener of a disposed engine does nothing', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const stop = engine.subscribe(() => {});
 
   engine.dispose();
@@ -355,7 +355,7 @@ test('stopping a listener of a disposed engine does nothing', () => {
 });
 
 test('a listener added or stopped while listeners are told counts from the next change', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const told = [];
   let stopB;
   engine.subscribe(() => {
@@ -376,7 +376,7 @@ test('a listener added or stopped while listeners are told counts from the next 
 });
 
 test('a listener that throws where there is no reportError goes to console.error', (context) => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   assert.equal(globalThis.reportError, undefined);
   const logged = [];
   context.mock.method(console, 'error', (error) => logged.push(error.message));
@@ -410,7 +410,7 @@ function callOnErrorCode(context, call) {
 }
 
 test('building the error of a failed change runs no inherited setter', (context) => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const reading = callOnErrorCode(context, () => engine.state);
 
   const error = thrown(() => engine.setAccounts(['nowhere']));
@@ -421,7 +421,7 @@ test('building the error of a failed change runs no inherited setter', (context)
 });
 
 test('building the error of a call on a disposed engine runs no inherited setter', (context) => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   engine.dispose();
   const reading = callOnErrorCode(context, () => engine.setAccounts([taxonomyAccounts[0]]));
 
@@ -433,7 +433,7 @@ test('building the error of a call on a disposed engine runs no inherited setter
 });
 
 test('building a listener\'s state runs no inherited setter', (context) => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const told = [];
   engine.subscribe((state) => told.push(state.accounts));
   let called = false;
@@ -454,7 +454,7 @@ test('building a listener\'s state runs no inherited setter', (context) => {
 });
 
 test('a disposed engine says so before it reads the arguments of a call', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   engine.dispose();
 

@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Matrix } from '@gzupark/matrix-engine-rust/query';
+import { createMatrix } from '@gzupark/matrix-engine-rust/query';
 import { dataset } from './support.mjs';
 
 const input = await dataset('tests/contract/data');
-const matrix = new Matrix(input);
+const matrix = createMatrix(input);
 const recorded = input.taxonomy;
 
 test('the taxonomy lists every member in file order by ID and name, and each metric with its scope', () => {

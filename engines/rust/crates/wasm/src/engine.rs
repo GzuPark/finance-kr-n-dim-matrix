@@ -43,14 +43,19 @@ pub struct Engine {
     next_listener: Cell<u32>,
 }
 
+/// The engine of `matrix`. `options` is `{ date }`, the query date the
+/// engine keeps. The TypeScript engine's `createEngine`.
+#[wasm_bindgen(js_name = createEngine)]
+pub fn create_engine(
+    matrix: &Matrix,
+    #[wasm_bindgen(unchecked_param_type = "EngineOptions")] options: JsValue,
+) -> Result<Engine, JsValue> {
+    Engine::new(matrix, options)
+}
+
 #[wasm_bindgen]
 impl Engine {
-    /// `options` is `{ date }`, the query date the engine keeps.
-    #[wasm_bindgen(constructor)]
-    pub fn new(
-        matrix: &Matrix,
-        #[wasm_bindgen(unchecked_param_type = "EngineOptions")] options: JsValue,
-    ) -> Result<Engine, JsValue> {
+    fn new(matrix: &Matrix, options: JsValue) -> Result<Engine, JsValue> {
         let options = read_options(&options).map_err(|invalid| error::invalid(&invalid))?;
         let inner = matrix_engine::Engine::new(matrix.inner.clone(), &options.date)
             .map_err(|error| error::slice_error(&error))?;

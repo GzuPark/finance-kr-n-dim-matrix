@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Matrix } from '@gzupark/matrix-engine-rust/query';
+import { createMatrix } from '@gzupark/matrix-engine-rust/query';
 import { dataset } from './support.mjs';
 
-const matrix = new Matrix(await dataset('tests/contract/data'));
+const matrix = createMatrix(await dataset('tests/contract/data'));
 const date = '2026-01-01';
 
 /** The name and problems of what `run` throws, without the messages. */

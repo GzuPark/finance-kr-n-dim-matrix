@@ -10,10 +10,10 @@ const main = await import('@gzupark/matrix-engine-rust');
 const { default: data } = await import('@gzupark/matrix-engine-rust/data');
 
 await query.default();
-const cell = new query.Matrix(data).cell({ date: '2026-01-01', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' });
+const cell = query.createMatrix(data).cell({ date: '2026-01-01', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' });
 
 await main.default();
-const engine = new main.Engine(new main.Matrix(data), { date: '2026-01-01' });
+const engine = main.createEngine(main.createMatrix(data), { date: '2026-01-01' });
 const { accounts } = engine.state;
 engine.dispose();
 

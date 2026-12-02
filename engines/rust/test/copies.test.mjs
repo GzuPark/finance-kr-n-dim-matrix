@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Matrix } from '@gzupark/matrix-engine-rust/query';
+import { createMatrix } from '@gzupark/matrix-engine-rust/query';
 import { dataset } from './support.mjs';
 
 const query = { date: '2025-12-31', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' };
 
 test('changing a returned result does not change the next answer', async () => {
-  const matrix = new Matrix(await dataset('tests/contract/data'));
+  const matrix = createMatrix(await dataset('tests/contract/data'));
   const first = matrix.cell(query);
   const before = structuredClone(first);
 
@@ -18,7 +18,7 @@ test('changing a returned result does not change the next answer', async () => {
 
 test('changing the dataset or the query after use does not change the answers', async () => {
   const input = await dataset('tests/contract/data');
-  const matrix = new Matrix(input);
+  const matrix = createMatrix(input);
   const asked = { ...query };
   const before = matrix.cell(asked);
 
@@ -31,7 +31,7 @@ test('changing the dataset or the query after use does not change the answers', 
 
 test('changing what diff, grid, taxonomy, rule, and source return does not change the next answer', async () => {
   const input = await dataset('tests/contract/data');
-  const matrix = new Matrix(input);
+  const matrix = createMatrix(input);
   const reads = {
     diff: () => matrix.diff({ from: '2025-12-31', to: '2026-01-01', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' }),
     grid: () => matrix.grid({ date: '2026-01-01', accounts: ['general'] }),

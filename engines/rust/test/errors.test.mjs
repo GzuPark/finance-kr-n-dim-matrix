@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Matrix } from '@gzupark/matrix-engine-rust/query';
+import { createMatrix } from '@gzupark/matrix-engine-rust/query';
 import { dataset } from './support.mjs';
 
 /** What `run` throws. */
@@ -16,7 +16,7 @@ function thrown(run) {
 const valid = await dataset('tests/contract/data');
 
 test('data that cannot be merged throws an Error named DataError', () => {
-  const error = thrown(() => new Matrix({ ...valid, taxonomy: '{' }));
+  const error = thrown(() => createMatrix({ ...valid, taxonomy: '{' }));
 
   assert.ok(error instanceof Error);
   assert.equal(error.name, 'DataError');
@@ -24,7 +24,7 @@ test('data that cannot be merged throws an Error named DataError', () => {
 });
 
 test('a DataError lists every problem with its code and message', () => {
-  const error = thrown(() => new Matrix({ ...valid, taxonomy: '{', sources: '[' }));
+  const error = thrown(() => createMatrix({ ...valid, taxonomy: '{', sources: '[' }));
 
   assert.deepEqual(
     error.problems.map(({ code, input }) => ({ code, input })),
@@ -38,7 +38,7 @@ test('a DataError lists every problem with its code and message', () => {
 });
 
 test('a query the caller can fix throws an Error named QueryError', () => {
-  const matrix = new Matrix(valid);
+  const matrix = createMatrix(valid);
   const error = thrown(() => matrix.cell({ date: '2026-01-01', account: 'nowhere', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' }));
 
   assert.ok(error instanceof Error);
@@ -47,7 +47,7 @@ test('a query the caller can fix throws an Error named QueryError', () => {
 });
 
 test('a QueryError lists every problem with its code and fields', () => {
-  const matrix = new Matrix(valid);
+  const matrix = createMatrix(valid);
   const error = thrown(() => matrix.cell({ date: '2026-02-30', account: 'nowhere', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' }));
 
   assert.deepEqual(error.problems, [

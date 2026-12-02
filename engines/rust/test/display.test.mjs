@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Matrix } from '@gzupark/matrix-engine-rust/query';
+import { createMatrix } from '@gzupark/matrix-engine-rust/query';
 import { contractCases, dataset } from './support.mjs';
 
-const matrix = new Matrix(await dataset('tests/contract/data'));
+const matrix = createMatrix(await dataset('tests/contract/data'));
 
 test('the situations a screen can offer are listed, a new list on every read', () => {
   const read = matrix.situations;

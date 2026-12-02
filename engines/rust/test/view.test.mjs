@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { initSync, Engine, Matrix } from '@gzupark/matrix-engine-rust';
+import { initSync, createEngine, createMatrix } from '@gzupark/matrix-engine-rust';
 import { dataset } from './support.mjs';
 
 initSync({ module: await readFile(new URL(import.meta.resolve('@gzupark/matrix-engine-rust/matrix_wasm_bg.wasm'))) });
@@ -13,7 +13,7 @@ const date = '2026-01-01';
 
 /** An engine of the repository's data and the states it told, in order. */
 function watched() {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const told = [];
   engine.subscribe((state) => told.push(state));
   return { engine, told };
@@ -167,7 +167,7 @@ test('a slice gives the values of its tables', () => {
 });
 
 test('the slice values are read in the chosen situation', () => {
-  const engine = new Engine(new Matrix(contract), { date });
+  const engine = createEngine(createMatrix(contract), { date });
   engine.setView({ mode: 'slice', axis: 'metric', id: 'sample_situation' });
 
   const chosen = engine.slice({ situation: 'pension_over_threshold_separate' });

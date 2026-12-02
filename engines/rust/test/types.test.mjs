@@ -13,8 +13,9 @@ test('the declarations of the API have no any', () => {
   assert.doesNotMatch(api, /\bany\b/);
 });
 
-test('the constructor takes a Dataset and cell takes a CellQuery and gives a CellResult', () => {
-  assert.match(declarations, /constructor\(dataset: Dataset\);/);
+test('createMatrix takes a Dataset and gives a Matrix whose cell takes a CellQuery and gives a CellResult', () => {
+  assert.match(declarations, /export function createMatrix\(input: Dataset\): Matrix;/);
+  assert.doesNotMatch(declarations, /^\s*constructor\(/m, 'no public constructor');
   assert.match(declarations, /cell\(query: CellQuery\): CellResult;/);
 });
 
@@ -71,7 +72,7 @@ test('the result and the two errors have declared types', () => {
   }
 });
 
-test('the data module is declared as the Dataset the constructor takes', async () => {
+test('the data module is declared as the Dataset createMatrix takes', async () => {
   const data = await readFile(new URL(import.meta.resolve('@gzupark/matrix-engine-rust/data').replace(/\.js$/, '.d.ts')), 'utf8');
 
   assert.match(data, /import type \{ Dataset \} from '\.\.\/query\/matrix_wasm\.js';/);
@@ -88,7 +89,8 @@ test('the declarations of the main entry have no any', () => {
 });
 
 test('the engine declares its options, state, cube, and listener by type', () => {
-  assert.match(main, /constructor\(matrix: Matrix, options: EngineOptions\);/);
+  assert.match(main, /export function createEngine\(matrix: Matrix, options: EngineOptions\): Engine;/);
+  assert.doesNotMatch(main, /^\s*constructor\(/m, 'no public constructor');
   assert.match(main, /readonly state: EngineState;/);
   assert.match(main, /readonly cube: CubeModel;/);
   assert.match(main, /setAccounts\(accounts: string\[\]\): void;/);
