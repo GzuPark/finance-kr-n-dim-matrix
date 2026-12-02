@@ -187,16 +187,26 @@ fn turn(from: f32, to: f32) -> f32 {
 }
 
 #[test]
-fn dragging_across_the_canvas_height_turns_the_camera_half_a_turn_around_the_cube() {
+fn dragging_a_quarter_of_the_canvas_height_turns_the_camera_a_quarter_turn_around_the_cube() {
     let (camera, _) = started();
 
-    let dragged = camera.dragged([400.0, 0.0], 400.0);
+    let dragged = camera.dragged([100.0, 0.0], 400.0);
 
     assert!(
-        (turn(camera.pose.azimuth, dragged.pose.azimuth).abs() - std::f32::consts::PI).abs() < 1e-4
+        (turn(camera.pose.azimuth, dragged.pose.azimuth).abs() - std::f32::consts::FRAC_PI_2).abs()
+            < 1e-4
     );
     assert_eq!(dragged.pose.target, camera.pose.target);
     assert_eq!(dragged.pose.distance, camera.pose.distance);
+}
+
+#[test]
+fn dragging_down_an_eighth_of_the_canvas_height_lifts_the_camera_an_eighth_turn() {
+    let (camera, _) = started();
+
+    let dragged = camera.dragged([0.0, 10.0], 80.0);
+
+    assert!((camera.pose.polar - dragged.pose.polar - std::f32::consts::FRAC_PI_4).abs() < 1e-4);
 }
 
 #[test]
@@ -509,7 +519,10 @@ fn after_many_turns_a_one_pixel_drag_still_turns_by_its_share() {
         spun.pose.azimuth
     );
     let step = turn(spun.pose.azimuth, nudged.pose.azimuth).abs();
-    assert!((step - std::f32::consts::PI / 400.0).abs() < 1e-4, "{step}");
+    assert!(
+        (step - std::f32::consts::TAU / 400.0).abs() < 1e-4,
+        "{step}"
+    );
 }
 
 #[test]
