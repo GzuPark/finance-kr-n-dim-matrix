@@ -214,7 +214,7 @@ fn the_camera_turns_the_shorter_way_round() {
 }
 
 #[test]
-fn the_frame_moves_from_the_old_to_the_new() {
+fn the_frame_of_the_new_view_shows_at_once() {
     let mut from = picture(&[], pose(0.0, 10.0));
     let mut to = picture(&[], pose(0.0, 10.0));
     from.frame = Some(Bounds {
@@ -226,15 +226,14 @@ fn the_frame_moves_from_the_old_to_the_new() {
         high: [4.0; 3],
     });
 
-    let half = Movement::new(from, to, 0.0, DURATION).at(DURATION / 2.0);
+    let movement = Movement::new(from, to, 0.0, DURATION);
 
-    assert_eq!(
-        half.frame,
-        Some(Bounds {
-            low: [-1.0; 3],
-            high: [3.0; 3],
-        })
-    );
+    let new = Some(Bounds {
+        low: [-2.0; 3],
+        high: [4.0; 3],
+    });
+    assert_eq!(movement.at(0.0).frame, new);
+    assert_eq!(movement.at(DURATION / 2.0).frame, new);
 }
 
 #[test]
