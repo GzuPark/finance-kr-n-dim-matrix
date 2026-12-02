@@ -43,18 +43,18 @@ test('a file of another schema version or of a bad shape names the file and the 
   };
 
   assert.deepEqual(problems(input), [
-    { code: 'unsupported_version', input: 'taxonomy' },
-    { code: 'malformed_file', input: 'sources' },
-    { code: 'malformed_file', input: 'a.json', key: 'rules', index: 0 },
-    { code: 'malformed_file', input: 'b.json', key: 'rules' },
+    { code: 'unsupported_version', origin: { input: 'taxonomy' } },
+    { code: 'malformed_file', origin: { input: 'sources' } },
+    { code: 'malformed_file', origin: { input: 'rules', label: 'a.json' }, key: 'rules', index: 0 },
+    { code: 'malformed_file', origin: { input: 'rules', label: 'b.json' }, key: 'rules' },
   ]);
 });
 
-test('an ID used twice names its kind and every input that holds it', () => {
+test('an ID used twice names its kind and every origin that holds it', () => {
   const file = rulesFile([rule('twice')]);
 
   assert.deepEqual(problems({ ...valid, rules: { 'a.json': file, 'b.json': file } }), [
-    { code: 'duplicate_id', kind: 'rule', id: 'twice', inputs: ['a.json', 'b.json'] },
+    { code: 'duplicate_id', kind: 'rule', id: 'twice', origins: [{ input: 'rules', label: 'a.json' }, { input: 'rules', label: 'b.json' }] },
   ]);
 });
 
@@ -62,7 +62,7 @@ test('a component the taxonomy lacks names the rule and the component', () => {
   const file = rulesFile([rule('lost', { component: 'nowhere' })]);
 
   assert.deepEqual(problems({ ...valid, rules: { 'a.json': file } }), [
-    { code: 'unknown_component', input: 'a.json', rule: 'lost', component: 'nowhere' },
+    { code: 'unknown_component', origin: { input: 'rules', label: 'a.json' }, rule: 'lost', component: 'nowhere' },
   ]);
 });
 
@@ -70,7 +70,7 @@ test('a rate the engine cannot compute exactly names the rule', () => {
   const file = rulesFile([rate('sixteen_places', '0.0000000000000001')]);
 
   assert.deepEqual(problems({ ...valid, rules: { 'a.json': file } }), [
-    { code: 'unsupported_rate', input: 'a.json', rule: 'sixteen_places' },
+    { code: 'unsupported_rate', origin: { input: 'rules', label: 'a.json' }, rule: 'sixteen_places' },
   ]);
 });
 
@@ -85,7 +85,7 @@ test('rates of one cell adding up too far name the cell, without a product for a
 });
 
 test('a file given as its text instead of its parsed value is a malformed file', () => {
-  assert.deepEqual(problems({ ...valid, rules: { 'a.json': '{"schema_version":1,"rules":[]}' } }), [{ code: 'malformed_file', input: 'a.json' }]);
+  assert.deepEqual(problems({ ...valid, rules: { 'a.json': '{"schema_version":1,"rules":[]}' } }), [{ code: 'malformed_file', origin: { input: 'rules', label: 'a.json' } }]);
 });
 
 /** The problems of the `cell` query with `query` on top of a date and an account, each without its message. */
@@ -116,7 +116,7 @@ const amountFile = (amount) =>
 
 test('a number in a rule value that JS cannot hold exactly names the rule', () => {
   for (const amount of ['9007199254740992', '18446744073709551616']) {
-    assert.deepEqual(problems({ ...valid, rules: { 'a.json': amountFile(amount) } }), [{ code: 'unsupported_number', input: 'a.json', rule: 'big' }], amount);
+    assert.deepEqual(problems({ ...valid, rules: { 'a.json': amountFile(amount) } }), [{ code: 'unsupported_number', origin: { input: 'rules', label: 'a.json' }, rule: 'big' }], amount);
   }
 });
 
@@ -126,7 +126,7 @@ test('the largest number JS holds exactly is merged', () => {
 
 test('a number JS cannot hold is reported with the other problems of the data', () => {
   assert.deepEqual(problems({ ...valid, sources: '[', rules: { 'a.json': amountFile('9007199254740992') } }), [
-    { code: 'malformed_file', input: 'sources' },
-    { code: 'unsupported_number', input: 'a.json', rule: 'big' },
+    { code: 'malformed_file', origin: { input: 'sources' } },
+    { code: 'unsupported_number', origin: { input: 'rules', label: 'a.json' }, rule: 'big' },
   ]);
 });

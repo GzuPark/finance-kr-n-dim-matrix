@@ -1,5 +1,5 @@
 use js_sys::{Error, Object, Reflect};
-use matrix_query::{DataProblem, Place, QueryError, QueryProblem};
+use matrix_query::{DataProblem, Origin, Place, QueryError, QueryProblem};
 use wasm_bindgen::JsCast;
 
 use crate::argument::Invalid;
@@ -9,6 +9,27 @@ use serde::Serialize;
 use ts_rs::TS;
 use wasm_bindgen::JsValue;
 
+/// Where a problem of the data is, as the TypeScript engine names it: the
+/// taxonomy, the sources, or a rule file by the label the caller gave it.
+#[derive(Serialize, TS)]
+#[serde(tag = "input", rename_all = "snake_case")]
+#[ts(rename = "Origin")]
+pub(crate) enum OriginView<'a> {
+    Taxonomy,
+    Sources,
+    Rules { label: &'a str },
+}
+
+impl<'a> OriginView<'a> {
+    fn of(origin: &'a Origin) -> OriginView<'a> {
+        match origin {
+            Origin::Taxonomy => OriginView::Taxonomy,
+            Origin::Sources => OriginView::Sources,
+            Origin::Rules { label } => OriginView::Rules { label },
+        }
+    }
+}
+
 /// A problem of a `DataError` as JS sees it: a `code`, the fields of that
 /// code, and the `message` of the problem.
 #[derive(Serialize, TS)]
@@ -16,15 +37,15 @@ use wasm_bindgen::JsValue;
 #[ts(rename = "DataProblem")]
 pub(crate) enum DataProblemView<'a> {
     InvalidJson {
-        input: &'a str,
+        origin: OriginView<'a>,
         message: String,
     },
     UnsupportedVersion {
-        input: &'a str,
+        origin: OriginView<'a>,
         message: String,
     },
     MalformedFile {
-        input: &'a str,
+        origin: OriginView<'a>,
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         key: Option<&'a str>,
@@ -36,24 +57,24 @@ pub(crate) enum DataProblemView<'a> {
     DuplicateId {
         kind: String,
         id: &'a str,
-        inputs: &'a [String],
+        origins: Vec<OriginView<'a>>,
         message: String,
     },
     UnknownComponent {
-        input: &'a str,
+        origin: OriginView<'a>,
         rule: &'a str,
         component: &'a str,
         message: String,
     },
     UnsupportedRate {
-        input: &'a str,
+        origin: OriginView<'a>,
         rule: &'a str,
         message: String,
     },
     /// Found by `matrix-wasm`: a number in a rule value that JS cannot hold
     /// exactly.
     UnsupportedNumber {
-        input: &'a str,
+        origin: OriginView<'a>,
         rule: &'a str,
         message: String,
     },
@@ -84,43 +105,45 @@ impl<'a> DataProblemView<'a> {
     fn of(problem: &'a DataProblem) -> DataProblemView<'a> {
         let message = problem.to_string();
         match problem {
-            DataProblem::InvalidJson { input, .. } => {
-                DataProblemView::InvalidJson { input, message }
-            }
-            DataProblem::UnsupportedVersion { input } => {
-                DataProblemView::UnsupportedVersion { input, message }
-            }
-            DataProblem::MalformedFile { input, place } => {
+            DataProblem::InvalidJson { origin, .. } => DataProblemView::InvalidJson {
+                origin: OriginView::of(origin),
+                message,
+            },
+            DataProblem::UnsupportedVersion { origin } => DataProblemView::UnsupportedVersion {
+                origin: OriginView::of(origin),
+                message,
+            },
+            DataProblem::MalformedFile { origin, place } => {
                 let (key, index) = match place {
                     Place::File => (None, None),
                     Place::List { key } => (Some(key.as_str()), None),
                     Place::Item { key, index } => (Some(key.as_str()), Some(*index)),
                 };
                 DataProblemView::MalformedFile {
-                    input,
+                    origin: OriginView::of(origin),
                     key,
                     index,
                     message,
                 }
             }
-            DataProblem::DuplicateId { kind, id, inputs } => DataProblemView::DuplicateId {
+            DataProblem::DuplicateId { kind, id, origins } => DataProblemView::DuplicateId {
                 kind: kind.to_string(),
                 id,
-                inputs,
+                origins: origins.iter().map(OriginView::of).collect(),
                 message,
             },
             DataProblem::UnknownComponent {
-                input,
+                origin,
                 rule,
                 component,
             } => DataProblemView::UnknownComponent {
-                input,
+                origin: OriginView::of(origin),
                 rule,
                 component,
                 message,
             },
-            DataProblem::UnsupportedRate { input, rule } => DataProblemView::UnsupportedRate {
-                input,
+            DataProblem::UnsupportedRate { origin, rule } => DataProblemView::UnsupportedRate {
+                origin: OriginView::of(origin),
                 rule,
                 message,
             },
@@ -226,11 +249,13 @@ pub(crate) fn data_error(merge: &[DataProblem], numbers: &[UnsupportedNumber]) -
         numbers
             .iter()
             .map(|number| DataProblemView::UnsupportedNumber {
-                input: &number.input,
+                origin: OriginView::Rules {
+                    label: &number.label,
+                },
                 rule: &number.rule,
                 message: format!(
                     "{}: rule {} has a number JS cannot hold exactly",
-                    number.input, number.rule
+                    number.label, number.rule
                 ),
             }),
     );
