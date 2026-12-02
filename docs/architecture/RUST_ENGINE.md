@@ -528,7 +528,6 @@ let result = matrix.grid(&GridQuery {
 - 칸마다 칸 조회와 같은 `select`와 `resolve`를 부릅니다. 계좌, 상품, 항목은 분류에서 나열하므로 칸마다 다시 검사하지 않습니다. `Target::combination`과 `Target::account`가 분류의 항목으로 `Target`을 만듭니다. 항목의 `scope`가 맞지 않으면 `None`이라, 상품이 있는지와 항목의 단위가 어긋난 `Target`이 생기지 않습니다.
 - 기본 계좌 선택은 조회일에 기간이 맞고 정부안이 아닌 규칙을 가진 계좌입니다. 계좌 ID를 소스에 적지 않습니다.
 - 잘못된 입력은 `QueryError`입니다. 문제의 순서는 날짜, 단면, 계좌입니다. 없는 단면 ID는 그 축의 `UnknownId`이고, 넣을 계좌에서 같은 ID는 한 번만 알립니다. TypeScript 엔진과 같습니다.
-- 두 날짜 비교의 격자(TypeScript 엔진의 `diffGrid`)는 만들지 않았습니다. 쓰는 곳이 없습니다(#4).
 - `tests/grid.rs`가 고정된 데이터와 실제 데이터에서 전체와 세 가지 단면의 모든 칸을 칸 조회의 결과와 견줍니다. 기본 계좌 선택의 기대값은 규칙 파일에서 구합니다.
 
 ## 항목 자신의 규칙
@@ -741,15 +740,15 @@ model.axes();                          // 틀이 있을 때 계좌, 상품, 항�
 이슈 [#116](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/116)에서 `matrix-wasm` crate를 만들었습니다. 데이터를 받아 합치고 칸 조회를 부르는 데까지입니다. 묶음의 모양은 [RUST_PACKAGE.md](RUST_PACKAGE.md)를 따릅니다.
 
 ```js
-import init, { Matrix } from '@gzupark/matrix-engine-rust/query';
+import init, { createMatrix } from '@gzupark/matrix-engine-rust/query';
 await init();
-const matrix = new Matrix({ taxonomy, sources, rules: { 'rules/isa.json': isaText } });
+const matrix = createMatrix({ taxonomy, sources, rules: { 'rules/isa.json': isa } }); // 파일을 JSON.parse한 값
 const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' });
 ```
 
 | 이름 | 받는 것 | 돌려주는 것 | 던지는 것 |
 |---|---|---|---|
-| `new Matrix(dataset)` | `Dataset`. `taxonomy`, `sources`는 글자, `rules`는 이름을 키로 한 글자 | `Matrix` | `DataError`, 모양이 틀리면 `QueryError` |
+| `createMatrix(dataset)` | `Dataset`. `taxonomy`, `sources`는 파일을 `JSON.parse`한 값, `rules`는 이름을 키로 한 그 값(#204) | `Matrix` | `DataError`, 모양이 틀리면 `QueryError` |
 | `matrix.cell(query)` | `CellQuery`. `date`, `account`, `metric`, 그리고 있을 수 있는 `product`, `include_pending`, `include_unverified` | `CellResult`. 계약 사례의 `expected`와 같은 모양 | `QueryError` |
 | `matrix.ruled(query)` | `CellQuery`(#204) | 그 칸의 항목 자체에 그날 걸리는 규칙이 있는지. `cell`처럼 규칙을 고르되 거래 불가로 가려진 규칙도 셈 | `cell`과 같음 |
 | `matrix.diffGrid(query)` | `DiffGridQuery`. `grid`의 `date` 대신 `from`, `to`(#204) | `GridResult<DiffResult>`. 칸마다 `diff`의 답. 계좌를 주지 않으면 두 날짜 가운데 한쪽에라도 걸리는 규칙이 있는 계좌 | `QueryError`. 날짜의 `key`는 `from`, `to` |
@@ -822,7 +821,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 
 - 금액은 JS의 숫자로 나갑니다. #116에서 쓴 `serde-wasm-bindgen`의 JSON 호환 모드는 `2^53 - 1`보다 큰 정수를 JS 숫자로 바꾸지 못해 오류를 냈고, `u64`보다 큰 수는 `serde_json`이 부동소수로 읽어 값이 바뀌었습니다. 지금의 `JSON.parse`는 큰 정수를 알리지 않고 가까운 부동소수로 바꿉니다. 아래 검사가 그런 수를 합칠 때 막습니다.
 - 그래서 규칙 스키마(`schemas/rules.schema.json`)의 금액에 `maximum`을 `Number.MAX_SAFE_INTEGER`로 두었습니다. 저장소의 데이터와 패키지의 `./data`는 이 범위 안입니다. 패키지 밖의 데이터는 받치지 않습니다([RUST_PACKAGE.md](RUST_PACKAGE.md) "엔진 버전과 데이터의 짝").
-- 엔진은 스키마 검사를 하지 않습니다. 그래서 `new Matrix`가 합치기 전에 `matrix-wasm`의 `src/number.rs`가 규칙의 `value` 안의 숫자를 봅니다. JS의 숫자가 정확히 담지 못하는 수(절댓값이 `Number.MAX_SAFE_INTEGER`보다 큰 정수, `u64`를 넘어 부동소수로 읽힌 수)가 있으면 그 규칙을 `unsupported_number` 문제로 알립니다. 합치기의 문제와 함께 `DataError` 하나에 담고, 합치기의 문제 뒤에 둡니다.
+- 엔진은 스키마 검사를 하지 않습니다. 그래서 `createMatrix`가 합치기 전에 `matrix-wasm`의 `src/number.rs`가 규칙의 `value` 안의 숫자를 봅니다. JS의 숫자가 정확히 담지 못하는 수(절댓값이 `Number.MAX_SAFE_INTEGER`보다 큰 정수, `u64`를 넘어 부동소수로 읽힌 수)가 있으면 그 규칙을 `unsupported_number` 문제로 알립니다. 합치기의 문제와 함께 `DataError` 하나에 담고, 합치기의 문제 뒤에 둡니다.
 - 이 검사는 JS로 내보낼 때만 생기는 제약이라 `matrix-wasm`에 둡니다. `matrix-query`는 바뀌지 않았습니다. 그래서 조회가 `cell`에서 이름 없는 `Error`를 던지는 길이 없습니다.
 
 ### 테스트
@@ -837,18 +836,19 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 이슈 [#117](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/117)에서 `matrix-engine`(#114)의 API를 JS에 내보였습니다. 코드는 `matrix-wasm`의 `src/engine.rs`이고 feature `cube`에서만 있습니다.
 
 ```js
-import init, { Engine, Matrix } from '@gzupark/matrix-engine-rust';
+import init, { createEngine, createMatrix } from '@gzupark/matrix-engine-rust';
 await init();
-const engine = new Engine(new Matrix(data), { date: '2026-01-01' });
+const engine = createEngine(createMatrix(data), { date: '2026-01-01' });
 const stop = engine.subscribe((state) => render(state, engine.cube));
 engine.setAccounts(['general', 'isa_brokerage']);
 stop();
-engine.dispose();
+engine.dispose(); // 그리기만 뗌
+engine.free();
 ```
 
 | 이름 | 하는 일 | 던지는 것 |
 |---|---|---|
-| `new Engine(matrix, { date })` | 기본 계좌로 엔진을 만듦. `Matrix`는 `Rc`로 함께 가지므로 JS에서 `Matrix`를 먼저 없애도 됨 | 날짜가 틀리면 `QueryError` |
+| `createEngine(matrix, { date })` | 기본 계좌로 엔진을 만듦(#204 전에는 `new Engine`). `Matrix`는 `Rc`로 함께 가지므로 JS에서 `Matrix`를 먼저 없애도 됨 | 날짜가 틀리면 `QueryError` |
 | `engine.state` | `EngineState`(`date`, `accounts`, `view`, 있으면 `selection`, `autoRotate`, `frontLocked`). 읽을 때마다 새 객체. `autoRotate`, `frontLocked`는 TypeScript 엔진과 같은 이름 | 없음 |
 | `engine.cube` | `CubeModel`. 지금 큐브의 화면 모델. 읽을 때마다 새 객체 | 없음 |
 | `engine.setAccounts(accounts)` | 넣을 계좌를 바꿈. 분류의 순서로 겹치지 않게. 단면이 더 성립하지 않으면 같은 알림 안에서 전체 보기로 돌아감 | 문자열 목록이 아니거나 없는 계좌면 `QueryError`. 상태는 그대로 |
@@ -863,7 +863,6 @@ engine.dispose();
 | `engine.setAutoRotate(on)` | 큐브가 스스로 돌게 하거나 멈춤(#129). 바뀌면 듣는 쪽에 알림. 붙이기 전에 정해도 붙일 때 적용됨 | 불리언이 아니면 `invalid_argument`(`key`가 `on`, `expected`가 `boolean`) |
 | `engine.setFrontLocked(on)` | 정면 보기의 회전을 잠그거나 풂(#135). 처음에는 잠금. 바뀌면 듣는 쪽에 알림. 보기를 바꿔도 그대로이고, 붙이기 전에 정해도 붙일 때 적용됨 | `setAutoRotate`와 같음 |
 | `engine.resetCamera()` | 붙인 canvas의 시점을 처음으로 되돌림(#128). 붙이지 않았거나 3D를 쓸 수 없으면 아무 일도 없음. 상태가 바뀌지 않으므로 알리지 않음 | 없음 |
-| `engine.dispose()` | 엔진과 듣는 쪽을 버림 | 던지지 않음 |
 
 - 메서드의 이름은 JS의 관례대로 `setAccounts`처럼 씁니다. 객체의 키(`include_pending`, `rule_id`)는 계약 사례와 맞추려고 밑줄로 쓰므로 둘이 다릅니다.
 - 같은 값으로 바꾸거나 바꾸기에 실패하면 알리지 않습니다. 엔진의 `Outcome`이 `Changed`일 때만 알립니다(#114).
