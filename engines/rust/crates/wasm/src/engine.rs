@@ -406,7 +406,8 @@ impl Hovers {
 
     /// Tells what is untold, oldest first, unless the engine is borrowed or
     /// this is already telling. A listener that throws is reported and the
-    /// others are still told.
+    /// others are still told; once a listener disposes the engine, no other
+    /// is.
     fn tell(&self) {
         let Some(inner) = self.inner.upgrade() else {
             return;
@@ -414,7 +415,7 @@ impl Hovers {
         if inner.try_borrow_mut().is_err() || self.telling.replace(true) {
             return;
         }
-        loop {
+        'telling: loop {
             let Some(SceneEvent::Hover(point)) = self.untold.borrow_mut().pop_front() else {
                 break;
             };
@@ -436,6 +437,9 @@ impl Hovers {
                 None => Ok(JsValue::UNDEFINED),
             };
             for listener in listeners {
+                if inner.borrow().is_none() {
+                    break 'telling;
+                }
                 let told = hover
                     .clone()
                     .and_then(|hover| listener.call1(&JsValue::NULL, &hover));
