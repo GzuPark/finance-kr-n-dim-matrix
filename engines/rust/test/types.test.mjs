@@ -15,6 +15,7 @@ test('the declarations of the API have no any', () => {
 
 test('createMatrix takes a Dataset and gives a Matrix whose cell takes a CellQuery and gives a CellResult', () => {
   assert.match(declarations, /export function createMatrix\(input: Dataset\): Matrix;/);
+  assert.match(declarations, /ruled\(query: CellQuery\): boolean;/);
   assert.match(declarations, /export class Matrix \{\n\s*private constructor\(\);/, 'no public constructor');
   assert.match(declarations, /cell\(query: CellQuery\): CellResult;/);
 });

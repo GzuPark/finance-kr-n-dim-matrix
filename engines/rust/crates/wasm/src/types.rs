@@ -32,6 +32,20 @@ pub(crate) struct CellArgs {
     pub(crate) include_unverified: Option<bool>,
 }
 
+impl CellArgs {
+    /// The query of the core, borrowing from these arguments.
+    pub(crate) fn as_query(&self) -> matrix_query::CellQuery<'_> {
+        matrix_query::CellQuery {
+            date: &self.date,
+            account: &self.account,
+            product: self.product.as_deref(),
+            metric: &self.metric,
+            include_pending: self.include_pending.unwrap_or(false),
+            include_unverified: self.include_unverified.unwrap_or(false),
+        }
+    }
+}
+
 /// What `display` takes: a cell query and the situation to read it in.
 /// CELL_VALUE.md "입력".
 #[derive(TS)]
