@@ -37,82 +37,72 @@ pub(crate) const ENVIRONMENT: f32 = 0.12;
 pub(crate) const EXPOSURE: f32 = 0.8;
 
 /// The room around the blocks: Three.js's `RoomEnvironment` as its PMREM
-/// gives it at the blur each surface reads, on a 64 × 32 grid of
-/// directions. Each point is three half floats: what a glossy surface
-/// reflects, what its clear coat reflects and what reaches a face from all
-/// around. The first row looks straight down; a row's first point looks
-/// along +x and the points turn towards +z. The room is grey, so one
-/// channel is enough. RUST_ENGINE.md "블록 그리기" says how it was made.
-pub(crate) const ROOM: &[u8; ROOM_WIDTH * ROOM_HEIGHT * 3 * 2] =
+/// gives it, on a 64 × 32 grid of directions. Each point is four half
+/// floats, the room blurred to PMREM levels 2, 3, 4 and 5. Above 5 every
+/// level is the same. The first row looks straight down; a row's first
+/// point looks along +x and the points turn towards +z. The room is grey,
+/// so one channel is enough. RUST_ENGINE.md "블록 그리기" says how it was
+/// made.
+pub(crate) const ROOM: &[u8; ROOM_WIDTH * ROOM_HEIGHT * 4 * 2] =
     include_bytes!("light/environment.bin");
 pub(crate) const ROOM_WIDTH: usize = 64;
 pub(crate) const ROOM_HEIGHT: usize = 32;
 
-/// The channels of `ROOM`.
-const GLOSS: usize = 0;
-pub(crate) const COAT: usize = 1;
-pub(crate) const AROUND: usize = 2;
+/// The level of `ROOM`'s first channel, and of its last.
+const SHARPEST: f32 = 2.0;
+const BLURRIEST: f32 = 5.0;
 
-/// Three.js's DFG table (`DFGLUTData.js`, MIT) at the roughness of a
-/// glossy surface, of its clear coat and of a matte one: for each of 16
-/// even steps of the cosine between the normal and the view, the scale
-/// and the bias of the reflectance.
-pub(crate) const DFG: [[[f32; 2]; 16]; 3] = [
-    [
-        [0.649_629, 0.284_360],
-        [0.648_770, 0.237_676],
-        [0.680_479, 0.194_551],
-        [0.728_223, 0.153_799],
-        [0.778_877, 0.116_343],
-        [0.824_580, 0.083_979],
-        [0.863_789, 0.057_712],
-        [0.894_961, 0.037_668],
-        [0.918_193, 0.023_195],
-        [0.935_566, 0.013_382],
-        [0.947_930, 0.007_163],
-        [0.956_670, 0.003_493],
-        [0.962_480, 0.001_524],
-        [0.966_543, 0.000_573],
-        [0.969_834, 0.000_178],
-        [0.972_148, 0.000_040],
-    ],
-    [
-        [0.610_254, 0.319_165],
-        [0.614_551, 0.267_676],
-        [0.659_619, 0.219_629],
-        [0.721_191, 0.172_900],
-        [0.782_861, 0.129_468],
-        [0.835_596, 0.092_065],
-        [0.878_320, 0.062_180],
-        [0.909_961, 0.039_807],
-        [0.932_959, 0.023_964],
-        [0.950_098, 0.013_496],
-        [0.961_523, 0.007_009],
-        [0.969_092, 0.003_292],
-        [0.973_730, 0.001_377],
-        [0.976_855, 0.000_488],
-        [0.979_443, 0.000_144],
-        [0.981_055, 0.000_030],
-    ],
-    [
-        [0.859_863, 0.039_032],
-        [0.754_883, 0.026_978],
-        [0.683_594, 0.019_440],
-        [0.628_418, 0.014_198],
-        [0.583_984, 0.010_414],
-        [0.546_387, 0.007_633],
-        [0.514_160, 0.005_566],
-        [0.486_084, 0.004_021],
-        [0.461_426, 0.002_863],
-        [0.439_453, 0.002_005],
-        [0.419_678, 0.001_366],
-        [0.402_100, 0.000_899],
-        [0.385_986, 0.000_565],
-        [0.371_094, 0.000_331],
-        [0.357_666, 0.000_172],
-        [0.345_215, 0.000_071],
-    ],
-];
+/// Three.js's DFG table (`DFGLUTData.js`, MIT): 16 × 16 pairs of half
+/// floats, the scale and the bias of the reflectance. Rows step the
+/// cosine between the normal and the view, columns the roughness.
+const DFG: &[u8; 16 * 16 * 2 * 2] = include_bytes!("light/dfg.bin");
+
+/// How much each of `ROOM`'s four levels counts for a surface of
+/// `roughness`, as Three.js's `roughnessToMip` with five levels picks a
+/// level and mixes the two around it.
+pub(crate) fn levels(roughness: f32) -> [f32; 4] {
+    let r = roughness.clamp(0.0, 1.0);
+    let level = (BLURRIEST * r * (2.0 - r)).clamp(SHARPEST, BLURRIEST);
+    let low = level.floor().min(BLURRIEST - 1.0);
+    let t = level - low;
+    std::array::from_fn(|i| {
+        let at = SHARPEST + i as f32;
+        if at == low {
+            1.0 - t
+        } else if at == low + 1.0 {
+            t
+        } else {
+            0.0
+        }
+    })
+}
+
+/// The column of `DFG` at `roughness`, read as WebGL reads the table:
+/// linearly between the middles of its texels, held at the ends.
+pub(crate) fn curve(roughness: f32) -> [[f32; 2]; 16] {
+    let (x0, x1, t) = between(roughness);
+    std::array::from_fn(|row| {
+        let at = |column: usize| {
+            [0, 1].map(|k| {
+                let i = ((row * 16 + column) * 2 + k) * 2;
+                match DFG.get(i..i + 2) {
+                    Some(&[low, high]) => half(u16::from_le_bytes([low, high])),
+                    _ => 0.0,
+                }
+            })
+        };
+        let [a, b] = [at(x0), at(x1)];
+        [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+    })
+}
+
+/// The two texels of a 16-texel row that WebGL mixes at `u`, and how much
+/// of the second.
+fn between(u: f32) -> (usize, usize, f32) {
+    let x = u * 16.0 - 0.5;
+    let low = x.floor().clamp(0.0, 14.0);
+    (low as usize, low as usize + 1, (x - low).clamp(0.0, 1.0))
+}
 
 /// What a finish is made of, as Three.js derives it from the material.
 pub(crate) struct Surface {
@@ -123,9 +113,6 @@ pub(crate) struct Surface {
     pub f90: f32,
     pub clearcoat: f32,
     pub clearcoat_roughness: f32,
-    /// The curve of `DFG` and the channel of `ROOM` the surface reads.
-    pub dfg: &'static [[f32; 2]; 16],
-    pub room: usize,
 }
 
 impl Finish {
@@ -140,8 +127,6 @@ impl Finish {
                 f90: 1.0,
                 clearcoat: 0.5,
                 clearcoat_roughness: 0.35,
-                dfg: &DFG[0],
-                room: GLOSS,
             },
             // MeshPhysicalMaterial({ roughness: 1, metalness: 0,
             // clearcoat: 0, specularIntensity: 0 }).
@@ -152,8 +137,6 @@ impl Finish {
                 f90: 0.0,
                 clearcoat: 0.0,
                 clearcoat_roughness: 0.0,
-                dfg: &DFG[2],
-                room: AROUND,
             },
         }
     }
@@ -191,7 +174,7 @@ pub fn shade(
 ) -> [f32; 3] {
     let s = finish.surface();
     let nv = dot(normal, view).max(0.0);
-    let dfg = dfg(s.dfg, nv);
+    let dfg = dfg(&curve(s.roughness), nv);
     let [key, rim] = fixed_lights();
     let rays = [key, rim, (head, [HEAD; 3])].map(|(toward, color)| {
         let nl = dot(normal, toward).max(0.0);
@@ -210,11 +193,13 @@ pub fn shade(
             coat: schlick(0.04, 1.0, vh) * lobe(s.clearcoat_roughness),
         }
     });
-    let around = PI * room(AROUND, normal) * ENVIRONMENT;
-    let radiance = room(s.room, reflected(normal, view, s.roughness)) * ENVIRONMENT;
-    let coat_dfg = self::dfg(&DFG[1], nv);
-    let coat_radiance = room(COAT, reflected(normal, view, s.clearcoat_roughness))
-        * ENVIRONMENT
+    let around = PI * room(levels(1.0), normal) * ENVIRONMENT;
+    let radiance = room(levels(s.roughness), reflected(normal, view, s.roughness)) * ENVIRONMENT;
+    let coat_dfg = self::dfg(&curve(s.clearcoat_roughness), nv);
+    let coat_radiance = room(
+        levels(s.clearcoat_roughness),
+        reflected(normal, view, s.clearcoat_roughness),
+    ) * ENVIRONMENT
         * (0.04 * coat_dfg[0] + coat_dfg[1]);
     let coat_fresnel = schlick(0.04, 1.0, nv);
     let (single, multiple) = scattering(dfg, s.f0, s.f90);
@@ -282,16 +267,13 @@ fn scattering(dfg: [f32; 2], f0: f32, f90: f32) -> (f32, f32) {
     (single, multiple * missed)
 }
 
-/// `curve` of `DFG` at the cosine `nv`, read as WebGL reads the
-/// table: linearly between the middles of its texels, held at the ends.
+/// A `curve` of `DFG` at the cosine `nv`, read as WebGL reads the table.
 fn dfg(curve: &[[f32; 2]; 16], nv: f32) -> [f32; 2] {
-    let y = nv * 16.0 - 0.5;
-    let low = y.floor().clamp(0.0, 14.0);
-    let t = (y - low).clamp(0.0, 1.0);
-    let Some(&[[a0, a1], [b0, b1]]) = curve.get(low as usize..low as usize + 2) else {
+    let (y0, y1, t) = between(nv);
+    let (Some(a), Some(b)) = (curve.get(y0), curve.get(y1)) else {
         return [0.0; 2];
     };
-    [a0 + (b0 - a0) * t, a1 + (b1 - a1) * t]
+    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
 }
 
 /// The direction a surface of `roughness` reflects the room from, as
@@ -302,10 +284,10 @@ fn reflected(normal: [f32; 3], view: [f32; 3], roughness: f32) -> [f32; 3] {
     unit(add(scale(mirror, 1.0 - bend), scale(normal, bend)))
 }
 
-/// The light of the room from the direction `along` in `channel` of
-/// `ROOM`, read as WebGL reads a texture that repeats across and is held
-/// at the top and the bottom.
-fn room(channel: usize, along: [f32; 3]) -> f32 {
+/// The light of the room from the direction `along`, mixed from `ROOM`'s
+/// levels by `levels`, read as WebGL reads a texture that repeats
+/// across and is held at the top and the bottom.
+fn room(levels: [f32; 4], along: [f32; 3]) -> f32 {
     let along = unit(along);
     let polar = along[1].clamp(-1.0, 1.0).acos();
     let turn = along[2].atan2(along[0]).rem_euclid(2.0 * PI);
@@ -318,11 +300,17 @@ fn room(channel: usize, along: [f32; 3]) -> f32 {
     let column = |x: f32| (x as i64).rem_euclid(ROOM_WIDTH as i64) as usize;
     let (x0, x1, y0) = (column(x), column(x + 1.0), y as usize);
     let at = |x: usize, y: usize| {
-        let i = ((y * ROOM_WIDTH + x) * 3 + channel) * 2;
-        match ROOM.get(i..i + 2) {
-            Some(&[low, high]) => half(u16::from_le_bytes([low, high])),
-            _ => 0.0,
-        }
+        let texel = (0..4).map(|channel| {
+            let i = ((y * ROOM_WIDTH + x) * 4 + channel) * 2;
+            match ROOM.get(i..i + 2) {
+                Some(&[low, high]) => half(u16::from_le_bytes([low, high])),
+                _ => 0.0,
+            }
+        });
+        texel
+            .zip(levels)
+            .map(|(value, weight)| value * weight)
+            .sum::<f32>()
     };
     let row = |y: usize| at(x0, y) * (1.0 - tx) + at(x1, y) * tx;
     row(y0) * (1.0 - ty) + row(y0 + 1) * ty
