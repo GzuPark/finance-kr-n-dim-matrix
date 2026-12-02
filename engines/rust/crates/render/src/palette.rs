@@ -84,6 +84,19 @@ pub fn backdrop_at(theme: Theme, [x, y]: [f32; 2]) -> [f32; 3] {
     out
 }
 
+/// `backdrop_at` painted on a square of `side` pixels each way, sampled at
+/// each pixel's middle: RGBA bytes, row by row from the top, opaque.
+pub fn backdrop_image(theme: Theme, side: usize) -> Vec<u8> {
+    let middle = |index: usize| (index as f32 + 0.5) / side as f32;
+    (0..side)
+        .flat_map(|row| (0..side).map(move |column| [middle(column), middle(row)]))
+        .flat_map(|at| {
+            let [r, g, b] = backdrop_at(theme, at).map(|c| (c * 255.0).round() as u8);
+            [r, g, b, u8::MAX]
+        })
+        .collect()
+}
+
 /// The colour of the lines, and later of the text, in `theme`. It reads
 /// on the theme's backdrop, and on a page of the same lightness when the
 /// background is transparent.
