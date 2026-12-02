@@ -7,7 +7,7 @@ use web_sys::{
 };
 
 use crate::axes::{Strokes as Drawn, Vertex};
-use crate::light::Light;
+use crate::light::{self, Finish};
 use crate::mesh::Mesh;
 
 /// The WebGL2 context of `canvas`, or `None` when the browser gives none or
@@ -30,35 +30,101 @@ layout(location = 2) in vec3 offset;
 layout(location = 3) in vec4 color;
 uniform mat4 view_projection;
 uniform float grow;
+out vec3 v_position;
 out vec3 v_normal;
 out vec4 v_color;
 void main() {
+  v_position = position * grow + offset;
   v_normal = normal;
   v_color = color;
-  gl_Position = view_projection * vec4(position * grow + offset, 1.0);
+  gl_Position = view_projection * vec4(v_position, 1.0);
 }
 ";
 
-/// Lights as `Light::lit` does, with the same sRGB conversions split at the
-/// same points and in full precision, so the colour the CPU picks a text's
-/// ink against is the one drawn; or fills with `flat_color` when its alpha
-/// is not 0. The canvas's alpha is premultiplied.
+/// Lights as `light::shade` does, step by step and in full precision, with
+/// the view from the camera to each point; or fills with `flat_color` when
+/// its alpha is not 0. The canvas's alpha is premultiplied.
 const FRAGMENT: &str = r"#version 300 es
 precision highp float;
+in vec3 v_position;
 in vec3 v_normal;
 in vec4 v_color;
-uniform vec3 light;
-uniform vec3 eye;
-uniform float key;
-uniform float head;
+uniform vec3 camera;
+uniform vec3 light_toward[3];
+uniform vec3 light_color[3];
 uniform float ambient;
+uniform float environment;
+uniform float exposure;
+uniform float roughness;
+uniform float metalness;
+uniform float f0;
+uniform float f90;
+uniform float clearcoat;
+uniform float clearcoat_roughness;
+uniform vec2 dfg[16];
+uniform vec2 coat_dfg[16];
+uniform vec3 room_channel;
+uniform sampler2D room;
 uniform vec4 flat_color;
 out vec4 out_color;
+const float PI = 3.141592653589793;
 vec3 to_linear(vec3 c) {
   return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, step(c, vec3(0.04045)));
 }
 vec3 to_srgb(vec3 c) {
   return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, step(c, vec3(0.0031308)));
+}
+float schlick(float r0, float r90, float vh) {
+  float fresnel = exp2((-5.55473 * vh - 6.98316) * vh);
+  return r0 * (1.0 - fresnel) + r90 * fresnel;
+}
+vec3 schlick(vec3 r0, float r90, float vh) {
+  float fresnel = exp2((-5.55473 * vh - 6.98316) * vh);
+  return r0 * (1.0 - fresnel) + r90 * fresnel;
+}
+float visibility(float alpha, float nl, float nv) {
+  float a2 = alpha * alpha;
+  float gv = nl * sqrt(a2 + (1.0 - a2) * nv * nv);
+  float gl = nv * sqrt(a2 + (1.0 - a2) * nl * nl);
+  return 0.5 / max(gv + gl, 1e-6);
+}
+float distribution(float alpha, float nh) {
+  float a2 = alpha * alpha;
+  float d = nh * nh * (a2 - 1.0) + 1.0;
+  return a2 / (PI * d * d);
+}
+vec2 scattering(vec2 fab, float r0, float r90) {
+  float single = r0 * fab.x + r90 * fab.y;
+  float missed = 1.0 - fab.x - fab.y;
+  float average = r0 + (1.0 - r0) * 0.047619;
+  return vec2(single, single * average / (1.0 - missed * average) * missed);
+}
+vec2 curve(vec2 table[16], float nv) {
+  float y = nv * 16.0 - 0.5;
+  float low = clamp(floor(y), 0.0, 14.0);
+  int i = int(low);
+  return mix(table[i], table[i + 1], clamp(y - low, 0.0, 1.0));
+}
+vec3 reflected(vec3 n, vec3 v, float r) {
+  float bend = pow(r, 4.0);
+  return normalize(mix(reflect(-v, n), n, bend));
+}
+vec3 room_at(vec3 d) {
+  d = normalize(d);
+  float polar = acos(clamp(d.y, -1.0, 1.0));
+  float turn = atan(d.z, d.x);
+  if (turn < 0.0) turn += 2.0 * PI;
+  return texture(room, vec2(turn / (2.0 * PI), 1.0 - polar / PI)).rgb;
+}
+vec3 aces(vec3 color) {
+  const mat3 input_matrix = mat3(
+    vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
+  const mat3 output_matrix = mat3(
+    vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
+  color = input_matrix * (color * exposure / 0.6);
+  vec3 a = color * (color + 0.0245786) - 0.000090537;
+  vec3 b = color * (0.983729 * color + 0.4329510) + 0.238081;
+  return clamp(output_matrix * (a / b), 0.0, 1.0);
 }
 void main() {
   if (flat_color.a > 0.0) {
@@ -66,11 +132,46 @@ void main() {
     return;
   }
   vec3 n = normalize(v_normal);
-  float fixed_light = max(dot(light, n), 0.0);
-  float head_light = max(dot(eye, n), 0.0);
-  float diffuse = min(ambient + key * fixed_light + head * head_light, 1.0);
-  vec3 lit = to_srgb(to_linear(v_color.rgb) * diffuse);
-  out_color = vec4(lit * v_color.a, v_color.a);
+  vec3 v = normalize(camera - v_position);
+  float nv = max(dot(n, v), 0.0);
+  vec2 fab = curve(dfg, nv);
+  vec3 albedo = to_linear(v_color.rgb);
+  vec3 diffuse = albedo * (1.0 - metalness);
+  vec3 specular = f0 * (1.0 - metalness) + albedo * metalness;
+  vec3 compensation = 1.0 + specular * (1.0 / (fab.x + fab.y) - 1.0);
+  float a = pow(max(roughness, 0.045), 2.0);
+  float coat_a = pow(max(clearcoat_roughness, 0.045), 2.0);
+  vec3 lit = vec3(0.0);
+  vec3 coat = vec3(0.0);
+  for (int i = 0; i < 3; i++) {
+    vec3 l = light_toward[i];
+    float nl = max(dot(n, l), 0.0);
+    vec3 h = normalize(l + v);
+    float nh = max(dot(n, h), 0.0);
+    float vh = max(dot(v, h), 0.0);
+    vec3 irradiance = light_color[i] * nl;
+    float lobe = visibility(a, nl, nv) * distribution(a, nh);
+    lit += irradiance * (schlick(specular, f90, vh) * lobe * compensation
+      + diffuse / PI * (1.0 - schlick(f0, f90, vh)));
+    coat += irradiance * schlick(0.04, 1.0, vh)
+      * visibility(coat_a, nl, nv) * distribution(coat_a, nh);
+  }
+  float around = PI * room_at(n).b * environment;
+  float radiance = dot(room_at(reflected(n, v, roughness)), room_channel) * environment;
+  vec2 dielectric = scattering(fab, f0, f90);
+  vec2 red = scattering(fab, albedo.r, f90);
+  vec2 green = scattering(fab, albedo.g, f90);
+  vec2 blue = scattering(fab, albedo.b, f90);
+  vec3 total_single = dielectric.x * (1.0 - metalness) + vec3(red.x, green.x, blue.x) * metalness;
+  vec3 total_multiple = dielectric.y * (1.0 - metalness) + vec3(red.y, green.y, blue.y) * metalness;
+  vec3 unreflected = diffuse / PI * (1.0 - dielectric.x - dielectric.y);
+  lit += (ambient + around) * unreflected + radiance * total_single + total_multiple * around / PI;
+  vec2 coat_fab = curve(coat_dfg, nv);
+  float coat_radiance = room_at(reflected(n, v, clearcoat_roughness)).g * environment
+    * (0.04 * coat_fab.x + coat_fab.y);
+  float fresnel = schlick(0.04, 1.0, nv);
+  lit = lit * (1.0 - clearcoat * fresnel) + (coat + coat_radiance) * clearcoat;
+  out_color = vec4(to_srgb(aces(lit)) * v_color.a, v_color.a);
 }
 ";
 
@@ -128,9 +229,10 @@ pub(crate) struct Frame<'a> {
     /// What the canvas is cleared to, alpha last.
     pub clear: [f32; 4],
     pub view_projection: [f32; 16],
-    pub light: Light,
-    /// The unit direction towards the camera.
-    pub eye: [f32; 3],
+    /// Where the camera is.
+    pub camera: [f32; 3],
+    /// The unit direction towards the headlight.
+    pub head: [f32; 3],
     /// Per solid block, its centre, its colour and its alpha: seven floats.
     pub solid: &'a [f32],
     /// The same for each faint block, from the farthest to the nearest.
@@ -157,16 +259,32 @@ pub(crate) struct Instanced {
     program: WebGlProgram,
     vertex_array: WebGlVertexArrayObject,
     buffers: [WebGlBuffer; 3],
+    /// The room the blocks reflect, as `light::ROOM`. Without it, as when
+    /// the context makes no texture, the blocks reflect a black room.
+    room: Option<WebGlTexture>,
     index_count: i32,
     view_projection: Option<WebGlUniformLocation>,
-    light: Option<WebGlUniformLocation>,
-    eye: Option<WebGlUniformLocation>,
-    key: Option<WebGlUniformLocation>,
-    head: Option<WebGlUniformLocation>,
-    ambient: Option<WebGlUniformLocation>,
+    camera: Option<WebGlUniformLocation>,
+    light_toward: Option<WebGlUniformLocation>,
     grow: Option<WebGlUniformLocation>,
     flat_color: Option<WebGlUniformLocation>,
+    finish: FinishUniforms,
 }
+
+/// Where the program takes what `light::Finish::surface` gives.
+struct FinishUniforms {
+    roughness: Option<WebGlUniformLocation>,
+    metalness: Option<WebGlUniformLocation>,
+    f0: Option<WebGlUniformLocation>,
+    f90: Option<WebGlUniformLocation>,
+    clearcoat: Option<WebGlUniformLocation>,
+    clearcoat_roughness: Option<WebGlUniformLocation>,
+    dfg: Option<WebGlUniformLocation>,
+    room_channel: Option<WebGlUniformLocation>,
+}
+
+/// The texture unit of the room, apart from the one the texts use.
+const ROOM_UNIT: u32 = 1;
 
 impl Instanced {
     /// The program and buffers to draw `mesh`, or `None` when the context
@@ -194,23 +312,94 @@ impl Instanced {
             gl.delete_program(program.as_ref());
             return None;
         };
+        let at = |name: &str| gl.get_uniform_location(&program, name);
         let instanced = Instanced {
-            view_projection: gl.get_uniform_location(&program, "view_projection"),
-            light: gl.get_uniform_location(&program, "light"),
-            eye: gl.get_uniform_location(&program, "eye"),
-            key: gl.get_uniform_location(&program, "key"),
-            head: gl.get_uniform_location(&program, "head"),
-            ambient: gl.get_uniform_location(&program, "ambient"),
-            grow: gl.get_uniform_location(&program, "grow"),
-            flat_color: gl.get_uniform_location(&program, "flat_color"),
+            view_projection: at("view_projection"),
+            camera: at("camera"),
+            light_toward: at("light_toward"),
+            grow: at("grow"),
+            flat_color: at("flat_color"),
+            finish: FinishUniforms {
+                roughness: at("roughness"),
+                metalness: at("metalness"),
+                f0: at("f0"),
+                f90: at("f90"),
+                clearcoat: at("clearcoat"),
+                clearcoat_roughness: at("clearcoat_roughness"),
+                dfg: at("dfg"),
+                room_channel: at("room_channel"),
+            },
             index_count,
+            room: gl.create_texture(),
             buffers: [vertices, instances, indices],
             vertex_array,
             program,
             gl,
         };
         instanced.upload(mesh);
+        instanced.light();
         Some(instanced)
+    }
+
+    /// Gives the program the lights, the room and the clear coat's table,
+    /// which stay. A program keeps its uniforms.
+    fn light(&self) {
+        let gl = &self.gl;
+        let at = |name: &str| gl.get_uniform_location(&self.program, name);
+        gl.use_program(Some(&self.program));
+        let [key, rim] = light::fixed_lights();
+        let colors: Vec<f32> = [key.1, rim.1, [light::HEAD; 3]].concat();
+        gl.uniform3fv_with_f32_array(at("light_color").as_ref(), &colors);
+        gl.uniform1f(at("ambient").as_ref(), light::AMBIENT);
+        gl.uniform1f(at("environment").as_ref(), light::ENVIRONMENT);
+        gl.uniform1f(at("exposure").as_ref(), light::EXPOSURE);
+        gl.uniform2fv_with_f32_array(at("coat_dfg").as_ref(), &light::DFG[1].concat());
+        gl.uniform1i(at("room").as_ref(), ROOM_UNIT as i32);
+        let Some(room) = &self.room else {
+            return;
+        };
+        gl.active_texture(Gl::TEXTURE0 + ROOM_UNIT);
+        gl.bind_texture(Gl::TEXTURE_2D, Some(room));
+        for (name, value) in [
+            (Gl::TEXTURE_MIN_FILTER, Gl::LINEAR),
+            (Gl::TEXTURE_MAG_FILTER, Gl::LINEAR),
+            (Gl::TEXTURE_WRAP_S, Gl::REPEAT),
+            (Gl::TEXTURE_WRAP_T, Gl::CLAMP_TO_EDGE),
+        ] {
+            gl.tex_parameteri(Gl::TEXTURE_2D, name, value as i32);
+        }
+        // WebGL takes half floats only as a Uint16Array.
+        let (pairs, _) = light::ROOM.as_chunks::<2>();
+        let halves: Vec<u16> = pairs.iter().map(|&pair| u16::from_le_bytes(pair)).collect();
+        let _ = gl
+            .tex_image_2d_with_i32_and_i32_and_i32_and_format_and_type_and_opt_array_buffer_view(
+                Gl::TEXTURE_2D,
+                0,
+                Gl::RGB16F as i32,
+                light::ROOM_WIDTH as i32,
+                light::ROOM_HEIGHT as i32,
+                0,
+                Gl::RGB,
+                Gl::HALF_FLOAT,
+                Some(&js_sys::Uint16Array::from(halves.as_slice())),
+            );
+        gl.active_texture(Gl::TEXTURE0);
+    }
+
+    /// Gives the program what `finish` is made of.
+    fn finish(&self, finish: Finish) {
+        let gl = &self.gl;
+        let u = &self.finish;
+        let s = finish.surface();
+        gl.uniform1f(u.roughness.as_ref(), s.roughness);
+        gl.uniform1f(u.metalness.as_ref(), s.metalness);
+        gl.uniform1f(u.f0.as_ref(), s.f0);
+        gl.uniform1f(u.f90.as_ref(), s.f90);
+        gl.uniform1f(u.clearcoat.as_ref(), s.clearcoat);
+        gl.uniform1f(u.clearcoat_roughness.as_ref(), s.clearcoat_roughness);
+        gl.uniform2fv_with_f32_array(u.dfg.as_ref(), &s.dfg.concat());
+        let channel: [f32; 3] = std::array::from_fn(|i| if i == s.room { 1.0 } else { 0.0 });
+        gl.uniform3fv_with_f32_array(u.room_channel.as_ref(), &channel);
     }
 
     /// Puts `mesh` in the buffers and tells the vertex array how to read
@@ -265,11 +454,14 @@ impl Instanced {
             false,
             &frame.view_projection,
         );
-        gl.uniform3fv_with_f32_array(self.light.as_ref(), &frame.light.toward);
-        gl.uniform3fv_with_f32_array(self.eye.as_ref(), &frame.eye);
-        gl.uniform1f(self.key.as_ref(), frame.light.key);
-        gl.uniform1f(self.head.as_ref(), frame.light.head);
-        gl.uniform1f(self.ambient.as_ref(), frame.light.ambient);
+        gl.uniform3fv_with_f32_array(self.camera.as_ref(), &frame.camera);
+        let [key, rim] = light::fixed_lights();
+        let toward: Vec<f32> = [key.0, rim.0, frame.head].concat();
+        gl.uniform3fv_with_f32_array(self.light_toward.as_ref(), &toward);
+        gl.active_texture(Gl::TEXTURE0 + ROOM_UNIT);
+        gl.bind_texture(Gl::TEXTURE_2D, self.room.as_ref());
+        gl.active_texture(Gl::TEXTURE0);
+        self.finish(Finish::Glossy);
         gl.bind_vertex_array(Some(&self.vertex_array));
         let [_, instances, _] = &self.buffers;
         gl.bind_buffer(Gl::ARRAY_BUFFER, Some(instances));
@@ -300,6 +492,7 @@ impl Instanced {
         gl.enable(Gl::BLEND);
         gl.blend_func(Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA);
         gl.depth_mask(false);
+        self.finish(Finish::Matte);
         self.instances(frame.faint);
         gl.depth_mask(true);
         gl.disable(Gl::BLEND);
@@ -331,6 +524,7 @@ impl Drop for Instanced {
         for buffer in &self.buffers {
             self.gl.delete_buffer(Some(buffer));
         }
+        self.gl.delete_texture(self.room.as_ref());
         self.gl.delete_vertex_array(Some(&self.vertex_array));
         self.gl.delete_program(Some(&self.program));
     }

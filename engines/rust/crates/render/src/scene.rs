@@ -17,7 +17,6 @@ use crate::fit::{self, Label};
 use crate::gesture::{Change, Gesture, Press, Taps, WheelUnit, can_turn};
 use crate::gl::{self, Among, Frame, Instanced, Outline, Text};
 use crate::instances::Block;
-use crate::light::LIGHT;
 use crate::mesh::BLOCK;
 use crate::motion::{self, Heading, Key, Letter, Movement, Picture, Shown, Spot, Tag};
 use crate::spin::Spin;
@@ -1051,8 +1050,8 @@ impl Drawing {
             &Frame {
                 clear: self.clear,
                 view_projection,
-                light: LIGHT,
-                eye: toward,
+                camera: camera.position(),
+                head: camera.headlight(),
                 solid: &floats(&layers.solid),
                 faint: &floats(&layers.faint),
                 outlines: &outlines,

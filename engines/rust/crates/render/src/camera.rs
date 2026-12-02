@@ -347,7 +347,7 @@ impl Camera {
         } = self.pose;
         let [back, right, up] = basis(self.pose.polar, self.pose.azimuth);
         let radius = reach(bounds, target);
-        let eye = std::array::from_fn(|i| at(&target, i) + at(&back, i) * distance);
+        let eye = self.position();
         // The frame's corners are the corners of `bounds`, and the bars are
         // wider than its edges: a cell of room keeps them off the planes.
         let radius = radius + DEPTH_ROOM;
