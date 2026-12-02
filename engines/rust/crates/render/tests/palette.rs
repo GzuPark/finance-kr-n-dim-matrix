@@ -102,3 +102,24 @@ fn the_text_on_a_block_of_every_tone_reads_and_reads_better_than_white() {
 fn the_text_on_a_block_is_the_typescript_engines_dark_ink() {
     assert_eq!(bytes(lettering()), [0x0D, 0x15, 0x20]);
 }
+
+#[test]
+fn the_frame_and_the_bars_fade_as_the_typescript_engine_s_do_in_each_theme() {
+    use matrix_render::palette::{AxesLook, axes};
+    assert_eq!(
+        axes(Theme::Dark),
+        AxesLook {
+            frame: 0.08,
+            near: 0.7,
+            far: 0.35
+        }
+    );
+    assert_eq!(
+        axes(Theme::Light),
+        AxesLook {
+            frame: 0.1,
+            near: 0.55,
+            far: 0.28
+        }
+    );
+}
