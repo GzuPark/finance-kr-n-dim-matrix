@@ -85,7 +85,8 @@ pub struct WebGlScene {
 /// canvas its `touch-action` back.
 struct Controls {
     canvas: HtmlCanvasElement,
-    /// Each listener, where it listens, and whether in the capture phase.
+    /// Each listener, where it listens, and whether it is a key listener on
+    /// the page, which listens in the capture phase.
     listeners: Vec<(EventTarget, &'static str, bool, Listener)>,
     /// The canvas's inline `touch-action` before.
     touch_action: String,
@@ -451,22 +452,28 @@ impl Controls {
                 .get_property_value("touch-action")
                 .unwrap_or_default(),
         };
-        for (target, name, capture, handle) in on_canvas.chain(on_page) {
+        // A key on the page only notes Control: it holds no key up, tells
+        // no listener, and leaves the drawing alone while it is busy.
+        for (target, name, page, handle) in on_canvas.chain(on_page) {
             let drawing = Rc::clone(drawing);
             let tell = Rc::clone(tell);
             let listener = Listener::new(move |event: Event| {
-                handle(&mut drawing.borrow_mut(), &event);
-                tell_all(&drawing, &tell);
+                if !page {
+                    handle(&mut drawing.borrow_mut(), &event);
+                    tell_all(&drawing, &tell);
+                } else if let Ok(mut drawing) = drawing.try_borrow_mut() {
+                    handle(&mut drawing, &event);
+                }
             });
             let options = AddEventListenerOptions::new();
-            options.set_passive(false);
-            options.set_capture(capture);
+            options.set_passive(page);
+            options.set_capture(page);
             target.add_event_listener_with_callback_and_add_event_listener_options(
                 name,
                 listener.as_ref().unchecked_ref(),
                 &options,
             )?;
-            controls.listeners.push((target, name, capture, listener));
+            controls.listeners.push((target, name, page, listener));
         }
         canvas.style().set_property("touch-action", "none")?;
         Ok(controls)
@@ -475,11 +482,11 @@ impl Controls {
 
 impl Drop for Controls {
     fn drop(&mut self) {
-        for (target, name, capture, listener) in &self.listeners {
+        for (target, name, page, listener) in &self.listeners {
             let _ = target.remove_event_listener_with_callback_and_bool(
                 name,
                 listener.as_ref().unchecked_ref(),
-                *capture,
+                *page,
             );
         }
         let style = self.canvas.style();
