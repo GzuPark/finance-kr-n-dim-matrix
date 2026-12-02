@@ -4,7 +4,6 @@ import type { PerspectiveCamera } from 'three';
 import type { CubeAxis, CubeFrame, Point } from '../view/index.ts';
 import { bracketBars, buildBracket } from './bracket.ts';
 import { START_DIRECTION } from './camera.ts';
-import { CELL_EDGE } from './cells.ts';
 import { chooseCorner } from './corner.ts';
 import type { Corner } from './corner.ts';
 import { buildFrame } from './frame.ts';
@@ -23,8 +22,11 @@ const PILL_PUSH = 1.4;
 const PILL_CLEARANCE = 0.1;
 /** A bar shorter than this on the screen, in world units, is seen end on. */
 const END_ON = 0.25;
-/** How far a block reaches from its centre on the screen, a little beyond the half diagonal of one face. */
-const BLOCK_REACH = CELL_EDGE * 0.75;
+/**
+ * How far a block reaches from its centre on the screen, in cells: a little beyond its outline seen along a diagonal,
+ * 0.33 × √3 + 0.07 ≈ 0.64 for a box 0.8 on a side rounded by 0.07. The Rust engine keeps the same reach.
+ */
+const BLOCK_REACH = 0.65;
 
 export type Axes = {
   readonly group: Group;
