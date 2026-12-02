@@ -124,7 +124,7 @@ fn a_canvas_without_width_or_height_still_gets_a_finite_view() {
 }
 
 #[test]
-fn the_bounds_around_blocks_hold_the_whole_cell_of_each() {
+fn the_bounds_around_blocks_hold_the_faces_of_each_block_as_the_typescript_engine_fits() {
     let block = |at| Block {
         at,
         tone: Tone::Value,
@@ -133,8 +133,8 @@ fn the_bounds_around_blocks_hold_the_whole_cell_of_each() {
     assert_eq!(
         Bounds::around(&[block([1.0, -2.0, 0.0]), block([-1.0, 0.0, 3.0])]),
         Some(Bounds {
-            low: [-1.5, -2.5, -0.5],
-            high: [1.5, 0.5, 3.5],
+            low: [-1.4, -2.4, -0.4],
+            high: [1.4, 0.4, 3.4],
         })
     );
 }
@@ -159,7 +159,7 @@ fn the_fitted_bounds_hold_the_frame_and_blocks_pulled_out_of_it() {
             &[value([-4.0, 0.0, 0.0]), value([0.0, -3.0, 1.0])]
         ),
         Bounds {
-            low: [-4.5, -3.5, -2.0],
+            low: [-4.4, -3.4, -2.0],
             high: [2.0, 2.0, 2.0],
         }
     );
@@ -170,8 +170,8 @@ fn the_fitted_bounds_without_a_frame_are_around_the_blocks() {
     assert_eq!(
         bounds(None, &[value([1.0, 0.0, 0.0])]),
         Bounds {
-            low: [0.5, -0.5, -0.5],
-            high: [1.5, 0.5, 0.5],
+            low: [0.6, -0.4, -0.4],
+            high: [1.4, 0.4, 0.4],
         }
     );
 }

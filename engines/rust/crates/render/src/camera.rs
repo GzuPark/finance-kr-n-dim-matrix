@@ -1,4 +1,5 @@
 use crate::instances::Block;
+use crate::mesh::BLOCK;
 
 /// Half the vertical field of view, in radians: half the TypeScript
 /// engine's 50° `FOV`.
@@ -37,8 +38,8 @@ pub struct Bounds {
 }
 
 impl Bounds {
-    /// The box that holds the whole cell of every block, or `None` without
-    /// blocks.
+    /// The box that holds the faces of every block, or `None` without
+    /// blocks: the TypeScript engine's `cellExtent`.
     pub fn around(blocks: &[Block]) -> Option<Bounds> {
         let first = blocks.first()?;
         let start = Bounds {
@@ -50,8 +51,8 @@ impl Bounds {
             high: std::array::from_fn(|i| at(&bounds.high, i).max(at(&block.at, i))),
         });
         Some(Bounds {
-            low: centres.low.map(|c| c - 0.5),
-            high: centres.high.map(|c| c + 0.5),
+            low: centres.low.map(|c| c - BLOCK / 2.0),
+            high: centres.high.map(|c| c + BLOCK / 2.0),
         })
     }
 
