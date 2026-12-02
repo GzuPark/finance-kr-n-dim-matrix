@@ -203,9 +203,10 @@ impl Instanced {
     }
 
     /// Clears the canvas to `frame.clear`, draws the solid blocks of
-    /// `frame`, then blends the faint ones over them. A faint block is hidden
-    /// behind a solid one and hides nothing itself. Each kind is one call.
-    pub(crate) fn draw(&self, frame: &Frame<'_>) {
+    /// `frame`, runs `between`, then blends the faint ones over both. A faint
+    /// block is hidden behind a solid one and hides nothing itself. Each
+    /// kind is one call.
+    pub(crate) fn draw(&self, frame: &Frame<'_>, between: impl FnOnce()) {
         let gl = &self.gl;
         gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
         let [r, g, b, a] = frame.clear;
@@ -225,6 +226,14 @@ impl Instanced {
         let [_, instances, _] = &self.buffers;
         gl.bind_buffer(Gl::ARRAY_BUFFER, Some(instances));
         self.instances(frame.solid);
+        gl.bind_vertex_array(None);
+        between();
+        gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
+        gl.enable(Gl::DEPTH_TEST);
+        gl.enable(Gl::CULL_FACE);
+        gl.use_program(Some(&self.program));
+        gl.bind_vertex_array(Some(&self.vertex_array));
+        gl.bind_buffer(Gl::ARRAY_BUFFER, Some(instances));
         gl.enable(Gl::BLEND);
         gl.blend_func(Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA);
         gl.depth_mask(false);
