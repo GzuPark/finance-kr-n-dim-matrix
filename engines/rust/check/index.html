@@ -13,6 +13,8 @@
       nav a { color: #9cc8ff; margin-right: 12px; }
       p, nav, fieldset { margin: 8px; }
       label { margin-right: 12px; }
+      #stage { position: relative; }
+      #hover { position: absolute; pointer-events: none; padding: 4px 8px; border-radius: 4px; background: #000c; color: #fff; white-space: nowrap; }
     </style>
   </head>
   <body>
@@ -50,7 +52,10 @@
       <label><input id="lock" type="checkbox" /> 정면 회전 잠금</label>
       <span id="viewing"></span>
     </p>
-    <canvas id="cube" width="640" height="480"></canvas>
+    <div id="stage">
+      <canvas id="cube" width="640" height="480"></canvas>
+      <div id="hover" hidden></div>
+    </div>
     <script type="module" src="./main.js"></script>
   </body>
 </html>
