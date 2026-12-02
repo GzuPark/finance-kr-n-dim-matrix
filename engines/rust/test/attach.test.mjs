@@ -1343,8 +1343,9 @@ test('once the texts have faded out, what they were drawn from is freed', () => 
     clock.run(5000);
     clock.run(5450);
 
-    const titles = 3;
-    assert.equal(drawn.textures.reduce((sum, change) => sum + change, 0), titles);
+    // The room the blocks reflect stays as long as the blocks.
+    const [titles, room] = [3, 1];
+    assert.equal(drawn.textures.reduce((sum, change) => sum + change, 0), titles + room);
   });
 });
 

@@ -18,23 +18,23 @@ pub enum Finish {
 }
 
 /// The light of the ambient light, in linear light.
-pub const AMBIENT: f32 = 0.35;
+pub(crate) const AMBIENT: f32 = 0.35;
 
 /// The two lights fixed in the world: the direction towards each, its sRGB
 /// colour and its intensity.
-pub const FIXED: [([f32; 3], [u8; 3], f32); 2] = [
+pub(crate) const FIXED: [([f32; 3], [u8; 3], f32); 2] = [
     ([5.0, 3.0, 6.0], [0xFF, 0xE3, 0xC4], 1.2),
     ([-4.0, 2.0, -5.0], [0x8A, 0xB8, 0xFF], 1.4),
 ];
 
 /// The intensity of the white headlight.
-pub const HEAD: f32 = 0.9;
+pub(crate) const HEAD: f32 = 0.9;
 
 /// How much of the room's light reaches the blocks.
-pub const ENVIRONMENT: f32 = 0.12;
+pub(crate) const ENVIRONMENT: f32 = 0.12;
 
 /// How bright the light is before it is tone mapped.
-pub const EXPOSURE: f32 = 0.8;
+pub(crate) const EXPOSURE: f32 = 0.8;
 
 /// The room around the blocks: Three.js's `RoomEnvironment` as its PMREM
 /// gives it at the blur each surface reads, on a 64 × 32 grid of
@@ -43,9 +43,10 @@ pub const EXPOSURE: f32 = 0.8;
 /// around. The first row looks straight down; a row's first point looks
 /// along +x and the points turn towards +z. The room is grey, so one
 /// channel is enough. RUST_ENGINE.md "블록 그리기" says how it was made.
-pub const ROOM: &[u8; ROOM_WIDTH * ROOM_HEIGHT * 3 * 2] = include_bytes!("light/environment.bin");
-pub const ROOM_WIDTH: usize = 64;
-pub const ROOM_HEIGHT: usize = 32;
+pub(crate) const ROOM: &[u8; ROOM_WIDTH * ROOM_HEIGHT * 3 * 2] =
+    include_bytes!("light/environment.bin");
+pub(crate) const ROOM_WIDTH: usize = 64;
+pub(crate) const ROOM_HEIGHT: usize = 32;
 
 /// The channels of `ROOM`.
 const GLOSS: usize = 0;
@@ -56,7 +57,7 @@ const AROUND: usize = 2;
 /// glossy surface, of its clear coat and of a matte one: for each of 16
 /// even steps of the cosine between the normal and the view, the scale
 /// and the bias of the reflectance.
-pub const DFG: [[[f32; 2]; 16]; 3] = [
+pub(crate) const DFG: [[[f32; 2]; 16]; 3] = [
     [
         [0.649_629, 0.284_360],
         [0.648_770, 0.237_676],
@@ -114,21 +115,21 @@ pub const DFG: [[[f32; 2]; 16]; 3] = [
 ];
 
 /// What a finish is made of, as Three.js derives it from the material.
-struct Surface {
-    roughness: f32,
-    metalness: f32,
+pub(crate) struct Surface {
+    pub roughness: f32,
+    pub metalness: f32,
     /// The reflectance of the part that is not metal, head on and grazing.
-    f0: f32,
-    f90: f32,
-    clearcoat: f32,
-    clearcoat_roughness: f32,
+    pub f0: f32,
+    pub f90: f32,
+    pub clearcoat: f32,
+    pub clearcoat_roughness: f32,
     /// The curve of `DFG` and the channel of `ROOM` the surface reads.
-    dfg: &'static [[f32; 2]; 16],
-    room: usize,
+    pub dfg: &'static [[f32; 2]; 16],
+    pub room: usize,
 }
 
 impl Finish {
-    fn surface(self) -> Surface {
+    pub(crate) fn surface(self) -> Surface {
         match self {
             // MeshPhysicalMaterial({ roughness: 0.38, metalness: 0.1,
             // clearcoat: 0.5, clearcoatRoughness: 0.35 }), ior 1.5.
@@ -160,7 +161,7 @@ impl Finish {
 
 /// The colour and intensity of the ambient light and the fixed lights in
 /// linear light, with the unit direction towards each fixed light.
-fn fixed_lights() -> [([f32; 3], [f32; 3]); 2] {
+pub(crate) fn fixed_lights() -> [([f32; 3], [f32; 3]); 2] {
     FIXED.map(|(toward, srgb, intensity)| {
         let color = srgb.map(|c| linear(f32::from(c) / 255.0) * intensity);
         (unit(toward), color)
@@ -393,49 +394,5 @@ fn srgb(channel: f32) -> f32 {
         channel * 12.92
     } else {
         1.055 * channel.powf(1.0 / 2.4) - 0.055
-    }
-}
-
-/// The light the shader in `gl.rs` draws the blocks with until it follows
-/// `shade`:  a light fixed in the world, one that comes
-/// from the camera and an ambient floor. It works on linear light, so a
-/// face in shade keeps its colour instead of turning muddy. The fragment shader in `gl.rs` lights with the
-/// same formula as `lit`.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Light {
-    /// The unit direction towards the light fixed in the world.
-    pub toward: [f32; 3],
-    /// How much of the colour the fixed light adds to a face facing it.
-    pub key: f32,
-    /// How much of the colour the light from the camera adds to a face
-    /// facing the camera.
-    pub head: f32,
-    /// How much of the colour a face turned from every light keeps.
-    pub ambient: f32,
-}
-
-/// The fixed light comes from above and a little in front, so from the
-/// starting camera the top of a block is the brightest, its front next and
-/// its right the darkest, as in the TypeScript engine. The light from the
-/// camera lights whatever face the camera turns to, as that engine's
-/// headlight does.
-pub const LIGHT: Light = Light {
-    // [0.0, 0.9, 0.2], made unit.
-    toward: [0.0, 0.976_187, 0.216_930],
-    key: 0.5,
-    head: 0.4,
-    ambient: 0.2,
-};
-
-impl Light {
-    /// The sRGB colour a face of sRGB `color` with the unit `normal` shows
-    /// to a camera in the unit direction `eye`, never brighter than `color`.
-    pub fn lit(&self, color: [f32; 3], normal: [f32; 3], eye: [f32; 3]) -> [f32; 3] {
-        let fixed = dot(self.toward, normal).max(0.0);
-        let head = dot(eye, normal).max(0.0);
-        // A face that both lights reach would get more than all of its
-        // colour, and its brightest channel would clip and shift its hue.
-        let diffuse = (self.ambient + self.key * fixed + self.head * head).min(1.0);
-        color.map(|channel| srgb(linear(channel) * diffuse))
     }
 }
