@@ -1675,3 +1675,37 @@ test('a hovered block is drawn lighter with an outline, and as before once the p
     assert.deepEqual(after.map(([, count]) => count), before.map(([, count]) => count), 'no outline once it leaves');
   });
 });
+
+/** The cell of `cell` as `select` takes it. */
+const refOf = ({ account, product, metric }) => ({ account, ...(product !== undefined && { product }), metric });
+
+test('a selected block is outlined in a colour of its own, apart from the hover outline around the same block', () => {
+  writing((engine, clock, drawn, matrices, resize, listeners) => {
+    const faced = faceSlice(engine, clock, matrices, 'metric');
+    const { cell, point } = overABlock(engine, faced);
+    const instanced = (arrays) => arrays.filter(([mode]) => mode === 'instances');
+    const before = instanced(added(drawn, () => resize([640, 480])).arrays);
+    const selected = instanced(added(drawn, () => engine.select(refOf(cell))).arrays);
+    const both = instanced(added(drawn, () => rest(listeners, point)).arrays);
+
+    assert.equal(selected.length, before.length + 1, 'one more draw, the outline');
+    const [ring] = selected;
+    assert.equal(ring[1], 1, 'around one block');
+    assert.ok(near(ring[2].slice(0, 3), cell.at.map((c) => c / 20)), 'around the selected block');
+    assert.equal(both.length, before.length + 2, 'the hover outline as well');
+    assert.ok(!near(both[0][2].slice(3, 6), both[1][2].slice(3, 6)), 'in another colour than the hover outline');
+  });
+});
+
+test('a selected cell with no block is outlined where it is', () => {
+  writing((engine, clock, drawn, matrices, resize) => {
+    faceSlice(engine, clock, matrices, 'metric');
+    const cell = engine.cube.cells.find((each) => each.look.shape === 'empty' && !each.dimmed);
+    const triangles = (arrays) => arrays.filter(([mode]) => mode === 4).reduce((sum, [, count]) => sum + count, 0);
+    const before = added(drawn, () => resize([640, 480])).arrays;
+    const selected = added(drawn, () => engine.select(refOf(cell))).arrays;
+
+    assert.equal(triangles(selected), triangles(before) + 12 * 6, 'a band along each of its twelve edges');
+    assert.equal(selected.filter(([mode]) => mode === 'instances').length, before.filter(([mode]) => mode === 'instances').length);
+  });
+});

@@ -119,14 +119,17 @@ pub(crate) struct Frame<'a> {
     pub solid: &'a [f32],
     /// The same for each faint block, from the farthest to the nearest.
     pub faint: &'a [f32],
-    /// The centre of the block to draw an outline around, and the
-    /// outline's colour.
-    pub outline: Option<([f32; 3], [f32; 3])>,
+    /// The outlines to draw, the outermost first.
+    pub outlines: &'a [Outline],
 }
 
-/// How much bigger than its block an outline is drawn: its back faces
-/// show past the block's edges as a thin line.
-const OUTLINE_GROW: f32 = 1.06;
+/// An outline around a block: the block's back faces drawn `grow` times
+/// as big in one colour, so they show past its edges as a rim.
+pub(crate) struct Outline {
+    pub at: [f32; 3],
+    pub grow: f32,
+    pub color: [f32; 3],
+}
 
 /// The floats of one instance: its centre, its colour and its alpha.
 pub(crate) const INSTANCE: usize = 7;
@@ -222,11 +225,10 @@ impl Instanced {
         self.gl.drawing_buffer_width() as f32 / self.gl.drawing_buffer_height() as f32
     }
 
-    /// Clears the canvas to `frame.clear`, draws the outline of `frame`,
+    /// Clears the canvas to `frame.clear`, draws the outlines of `frame`,
     /// the solid blocks, runs `between`, then blends the faint ones over
     /// all. A faint block is hidden behind a solid one and hides nothing
-    /// itself. Each kind is one call. The outline is the back faces of a
-    /// bigger block in one colour, so only its rim past the block shows.
+    /// itself. Each kind is one call, and each outline one more.
     pub(crate) fn draw(&self, frame: &Frame<'_>, between: impl FnOnce()) {
         let gl = &self.gl;
         gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
@@ -246,18 +248,21 @@ impl Instanced {
         gl.bind_vertex_array(Some(&self.vertex_array));
         let [_, instances, _] = &self.buffers;
         gl.bind_buffer(Gl::ARRAY_BUFFER, Some(instances));
-        gl.uniform1f(self.grow.as_ref(), 1.0);
-        gl.uniform4f(self.flat_color.as_ref(), 0.0, 0.0, 0.0, 0.0);
-        if let Some((at, [r, g, b])) = frame.outline {
-            gl.uniform1f(self.grow.as_ref(), OUTLINE_GROW);
+        gl.cull_face(Gl::FRONT);
+        for &Outline {
+            at,
+            grow,
+            color: [r, g, b],
+        } in frame.outlines
+        {
+            gl.uniform1f(self.grow.as_ref(), grow);
             gl.uniform4f(self.flat_color.as_ref(), r, g, b, 1.0);
-            gl.cull_face(Gl::FRONT);
             let instance: Vec<f32> = at.into_iter().chain([r, g, b, 1.0]).collect();
             self.instances(&instance);
-            gl.cull_face(Gl::BACK);
-            gl.uniform1f(self.grow.as_ref(), 1.0);
-            gl.uniform4f(self.flat_color.as_ref(), 0.0, 0.0, 0.0, 0.0);
         }
+        gl.cull_face(Gl::BACK);
+        gl.uniform1f(self.grow.as_ref(), 1.0);
+        gl.uniform4f(self.flat_color.as_ref(), 0.0, 0.0, 0.0, 0.0);
         self.instances(frame.solid);
         gl.bind_vertex_array(None);
         between();
