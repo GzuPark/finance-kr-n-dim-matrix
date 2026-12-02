@@ -86,6 +86,14 @@ pub fn lettering() -> [f32; 3] {
     srgb([0x0D, 0x15, 0x20])
 }
 
+/// The light rim drawn round the text on a block: the TypeScript engine's
+/// `LETTERING_HALO`. The lit face ranges from near black to light as the
+/// view turns, so no one ink reads on it from every side; the text reads on
+/// its rim instead, whatever the light. RUST_ENGINE.md "정면의 칸 글자".
+pub fn halo() -> [f32; 3] {
+    srgb([0xE8, 0xED, 0xF3])
+}
+
 /// The colour the canvas is cleared to before the blocks, with its alpha:
 /// see-through for a transparent background, the theme's backdrop for a
 /// filled one.

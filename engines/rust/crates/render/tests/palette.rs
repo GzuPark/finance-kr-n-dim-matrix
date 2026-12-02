@@ -123,3 +123,15 @@ fn the_frame_and_the_bars_fade_as_the_typescript_engine_s_do_in_each_theme() {
         }
     );
 }
+
+#[test]
+fn the_text_on_a_block_reads_on_its_rim_as_text_must_whatever_the_light() {
+    use matrix_render::palette::halo;
+    assert_eq!(
+        bytes(halo()),
+        [0xE8, 0xED, 0xF3],
+        "the TypeScript engine's LETTERING_HALO"
+    );
+    let ratio = contrast(lettering(), halo());
+    assert!(ratio >= 4.5, "{ratio:.2}");
+}

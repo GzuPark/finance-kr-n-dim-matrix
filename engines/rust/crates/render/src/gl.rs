@@ -9,6 +9,7 @@ use web_sys::{
 use crate::axes::{Lit, Vertex};
 use crate::light::{self, Finish};
 use crate::mesh::Mesh;
+use crate::palette;
 
 /// The WebGL2 context of `canvas`, or `None` when the browser gives none or
 /// gives one already lost. What `getContext` throws comes back as `Err`, for
@@ -230,19 +231,25 @@ void main() {
 }
 ";
 
-/// The letters are white on a clear canvas, so the texture's alpha is how
-/// much of a pixel they cover; they take their colour from `ink` and fade
-/// by `opacity`. The canvas's alpha is premultiplied.
+/// The letters are white on a clear canvas, ringed in black where they
+/// have a rim, so the texture's alpha is how much of a pixel they cover and
+/// its whiteness, once the premultiplied alpha is taken out, how much of
+/// that is letter rather than rim. The letters take their colour from
+/// `ink`, the rim from `halo`, and both fade by `opacity`. The canvas's
+/// alpha is premultiplied.
 const TEXT_FRAGMENT: &str = r"#version 300 es
 precision mediump float;
 in vec2 v_texel;
 uniform sampler2D letters;
 uniform vec3 ink;
+uniform vec3 halo;
 uniform float opacity;
 out vec4 out_color;
 void main() {
-  float cover = texture(letters, v_texel).a * opacity;
-  out_color = vec4(ink * cover, cover);
+  vec4 texel = texture(letters, v_texel);
+  float letter = texel.a > 0.0 ? texel.r / texel.a : 1.0;
+  float cover = texel.a * opacity;
+  out_color = vec4(mix(halo, ink, letter) * cover, cover);
 }
 ";
 
@@ -900,6 +907,8 @@ impl<K: Ord> Texts<K> {
         // this one from now on, and texts among the blocks set theirs.
         gl.use_program(Some(&program));
         gl.uniform_matrix4fv_with_f32_array(view_projection.as_ref(), false, &SCREEN);
+        let halo = gl.get_uniform_location(&program, "halo");
+        gl.uniform3fv_with_f32_array(halo.as_ref(), &palette::halo());
         gl.use_program(None);
         Some(Texts {
             view_projection,

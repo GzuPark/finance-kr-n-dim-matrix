@@ -21,6 +21,7 @@ use crate::light::Finish;
 use crate::mesh::BLOCK;
 use crate::motion::{self, Heading, Key, Letter, Movement, Picture, Shown, Spot, Tag};
 use crate::spin::Spin;
+use crate::text::Words;
 use crate::{camera, canvas, gesture, instances, mesh, palette, pick, text};
 
 /// How high an axis title is written, in CSS pixels before the pixel
@@ -54,9 +55,6 @@ struct Pointer {
     at: [f32; 2],
     content: [f32; 2],
 }
-
-/// A cell's text and its footnote numbers, joined by commas.
-type Words = (String, String);
 
 /// Why a canvas cannot be drawn on. RUST_ENGINE.md "렌더러" "3D를 쓸 수
 /// 없음".
@@ -793,11 +791,10 @@ impl Drawing {
         if let Some(letters) = &mut self.letters {
             for (spot, said) in words {
                 let kept = fresh && before.get(&spot) == Some(&said);
-                let (text, marks) = &said;
                 let put = kept
                     || document
                         .as_ref()
-                        .and_then(|document| text::write_cell(document, text, marks, side))
+                        .and_then(|document| text::write_cell(document, &said, side))
                         .is_some_and(|canvas| letters.put(spot.clone(), &canvas));
                 if put {
                     written.insert(spot, said);
@@ -1468,9 +1465,9 @@ fn lettering(
                 cell: key_of(cell),
                 toward,
             };
-            let ink = match cell.look() {
-                matrix_view::Look::Block(_) => palette::lettering(),
-                matrix_view::Look::Empty => ink,
+            let (ink, ringed) = match cell.look() {
+                matrix_view::Look::Block(_) => (palette::lettering(), true),
+                matrix_view::Look::Empty => (ink, false),
             };
             let letter = Letter {
                 at: cell.at().map(cells),
@@ -1479,7 +1476,11 @@ fn lettering(
                 opacity: 1.0,
             };
             let marks: Vec<String> = label.marks().iter().map(usize::to_string).collect();
-            let words = (label.value().text().to_owned(), marks.join(","));
+            let words = Words {
+                text: label.value().text().to_owned(),
+                marks: marks.join(","),
+                ringed,
+            };
             Some(((spot.clone(), letter), (spot, words)))
         })
         .unzip()
