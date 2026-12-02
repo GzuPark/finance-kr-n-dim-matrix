@@ -1,13 +1,19 @@
-use serde::Serialize;
+use serde::{Serialize, Serializer};
 use serde_json::Value;
 
 /// The axes of the matrix, each in the order the taxonomy file lists them.
+/// Each member serializes as its file records it, every key kept, as the
+/// TypeScript engine gives it; `matrix-wasm` declares those shapes.
 #[derive(Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Taxonomy {
+    #[cfg_attr(feature = "ts", ts(type = "Array<Account>"))]
     accounts: Vec<Member>,
+    #[cfg_attr(feature = "ts", ts(type = "Array<Product>"))]
     products: Vec<Member>,
+    #[cfg_attr(feature = "ts", ts(type = "Array<Metric>"))]
     metrics: Vec<Metric>,
+    #[cfg_attr(feature = "ts", ts(type = "Array<Member>"))]
     components: Vec<Member>,
 }
 
@@ -43,11 +49,18 @@ impl Taxonomy {
     }
 }
 
-#[derive(Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+/// A member of an axis: what the engine reads of it, and the record as
+/// the file has it, which is what it serializes to.
 pub struct Member {
     id: String,
     name: String,
+    record: Value,
+}
+
+impl Serialize for Member {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.record.serialize(serializer)
+    }
 }
 
 impl Member {
@@ -56,6 +69,7 @@ impl Member {
         Some(Member {
             id: value.get("id")?.as_str()?.to_owned(),
             name: value.get("name")?.as_str()?.to_owned(),
+            record: value,
         })
     }
 
@@ -69,13 +83,16 @@ impl Member {
 }
 
 /// A metric, which is asked either per account or per account and product.
-#[derive(Serialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+/// It serializes as its file records it, `scope` among the keys.
 pub struct Metric {
-    #[serde(flatten)]
-    #[cfg_attr(feature = "ts", ts(flatten))]
     member: Member,
     scope: Scope,
+}
+
+impl Serialize for Metric {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.member.serialize(serializer)
+    }
 }
 
 impl Metric {

@@ -724,7 +724,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 | `matrix.diffGrid(query)` | `DiffGridQuery`. `grid`의 `date` 대신 `from`, `to`(#204) | `GridResult<DiffResult>`. 칸마다 `diff`의 답. 계좌를 주지 않으면 두 날짜 가운데 한쪽에라도 걸리는 규칙이 있는 계좌 | `QueryError`. 날짜의 `key`는 `from`, `to` |
 | `matrix.diff(query)` | `DiffQuery`. `cell`의 `date` 대신 `from`, `to`(#120) | `DiffResult`. 계약 사례의 `expected`와 같은 모양 | `QueryError` |
 | `matrix.grid(query)` | `GridQuery`. `date`, 있을 수 있는 `accounts`(`string[]`), `slice`(`{ axis, id }`), `include_pending`, `include_unverified`(#120) | `GridResult<CellResult>`(`accounts`, `combination`, `account`). 칸마다 `cell`의 답 | `QueryError` |
-| `matrix.taxonomy` | 없음. 읽을 때마다 새 객체(#120) | `Taxonomy`. 네 축의 `id`, `name`과 항목의 `scope`, 파일의 순서 | 없음 |
+| `matrix.taxonomy` | 없음. 읽을 때마다 새 객체(#120) | `Taxonomy`. 네 축의 항목을 파일에 기록된 그대로, 파일의 순서로 | 없음 |
 | `matrix.rule(id)`, `matrix.source(id)` | 문자열 ID(#120) | `Recorded`. 파일에 기록된 그대로 | 없는 ID는 `unknown_id`, 문자열이 아니면 `invalid_argument`(`key`가 `id`) |
 | `view.display(query)` | `DisplayQuery`. `cell`의 질의와 있을 수 있는 `situation`(#121) | `CellDisplay`. 계약 사례 `display`의 `expected`와 같은 모양 | `QueryError`. 고를 수 없는 상황은 `invalid_argument`(`expected`가 `SelectableSituation`) |
 | `view.displayTable(query)` | `TableQuery`. `date`, `cells`(`{ account, product?, metric }`의 목록), 있을 수 있는 `situation`, `include_pending`, `include_unverified`(#121) | `DisplayTable`. 계약 사례 `display_table`의 `expected`와 같은 모양 | `QueryError`. 키의 타입을 `date`, `cells`, 두 플래그, `situation`의 차례로 먼저 모두 보고(칸은 모양이 틀린 첫 칸의 `account`, `metric`, `product`, 목록이 아니면 `expected`가 `TableCell[]`), 타입이 맞으면 잘못된 첫 칸의 문제 |
@@ -736,7 +736,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 
 - 키의 이름은 계약 사례의 `query`와 같습니다. `include_pending`처럼 밑줄로 씁니다. 결과의 키(`rule_id`)와 맞춥니다.
 - `rules`는 평범한 객체(`{}`나 `Object.create(null)`)여야 합니다. 프로토타입이 `null`이거나 프로토타입의 프로토타입이 `null`인 객체로 보므로, iframe이나 Node의 `vm`처럼 다른 realm에서 만든 객체도 받습니다. `Map`이나 배열은 타입이 틀린 값입니다. 규칙 파일을 넘기는 순서는 결과와 문제의 순서를 바꾸지 않습니다(아래 "데이터를 합치는 방법"). 이름은 문제를 알릴 때만 씁니다.
-- `taxonomy`는 엔진이 읽는 키만 줍니다. TypeScript 엔진은 분류 파일의 다른 키(`note`, 상품의 `kind`, `listing`, `exposure`)도 주지만, 이 엔진의 `matrix-query`는 그 키를 읽지 않습니다. 필요해지면 그때 더합니다.
+- `taxonomy`는 TypeScript 엔진처럼 분류 파일의 항목을 기록된 그대로, 모든 키(`note`, 상품의 `kind`, `listing`, `exposure` 등)와 함께 줍니다(#204). `matrix-query`의 `Member`는 읽는 `id`, `name` 곁에 기록을 그대로 두고 직렬화할 때 그 기록을 냅니다. 선언(`Member`, `Account`, `Product`, `Metric`)은 TypeScript 엔진의 것과 같은 모양을 손으로 씁니다.
 - `grid`의 `slice`가 `{ axis, id }`가 아니거나 `axis`가 셋 가운데 하나가 아니면 `key`가 `slice`, `expected`가 `GridSlice`인 `invalid_argument`입니다. `expected`는 원시 타입이 아니면 선언의 타입 이름(`GridSlice`, `CubeView`, `CellRef`, `SelectableSituation`, `Axis`, `TableCell[]`)을 씁니다. 쓰는 쪽이 선언에서 그 이름을 찾을 수 있기 때문입니다. 두 엔진의 선언이 같은 이름을 쓰므로 TypeScript 엔진도 같은 값을 씁니다(#121).
 - `.`은 feature `cube`를 켠 빌드(`Engine`과 조회), `./query`는 끈 빌드(조회만)입니다. 빌드 스크립트가 두 번 빌드합니다.
 

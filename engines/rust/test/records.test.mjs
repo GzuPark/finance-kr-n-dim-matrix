@@ -7,15 +7,14 @@ const input = await dataset('tests/contract/data');
 const matrix = createMatrix(input);
 const recorded = input.taxonomy;
 
-test('the taxonomy lists every member in file order by ID and name, and each metric with its scope', () => {
-  const member = ({ id, name }) => ({ id, name });
-
+test('the taxonomy lists every member in file order with every key the file records, as in the TypeScript engine', () => {
   assert.deepEqual(matrix.taxonomy, {
-    accounts: recorded.accounts.map(member),
-    products: recorded.products.map(member),
-    metrics: recorded.metrics.map(({ id, name, scope }) => ({ id, name, scope })),
-    components: recorded.components.map(member),
+    accounts: recorded.accounts,
+    products: recorded.products,
+    metrics: recorded.metrics,
+    components: recorded.components,
   });
+  assert.ok(recorded.products.some((product) => 'kind' in product && 'listing' in product));
 });
 
 test('the taxonomy is a new object on every read', () => {

@@ -225,7 +225,7 @@ pub(crate) struct SliceArgs {
 mod tests {
     use matrix_query::{
         AccountCell, CellResult, Change, CombinationCell, DiffResult, DiffStatus, Entry,
-        GridResult, Member, Metric, Scope, Side, Taxonomy,
+        GridResult, Scope, Side, Taxonomy,
     };
     use ts_rs::{Config, TS};
 
@@ -244,6 +244,20 @@ export type DisplayKind = \"blank\" | \"ineligible\" | \"not_applicable\" | \"ex
 export type CellDisplay = { kind: \"blank\", text: \"\" } | { kind: Exclude<DisplayKind, \"blank\">, text: string, footnotes?: Array<string>, pending?: true };
 
 export type MarkedCell = { kind: \"blank\", text: \"\" } | { kind: Exclude<DisplayKind, \"blank\">, text: string, pending?: true, marks?: Array<number> };
+
+";
+
+    /// The members of the taxonomy, each as its file records it, as the
+    /// TypeScript engine declares them. The Rust types serialize the record
+    /// by hand, so they cannot declare it.
+    const MEMBERS: &str = "\
+export type Member = { id: string, name: string, note?: string };
+
+export type Account = Member;
+
+export type Product = Member & { kind: string, listing: string, exposure?: string };
+
+export type Metric = Member & { scope: Scope };
 
 ";
 
@@ -282,8 +296,6 @@ export class QueryError extends Error {
             matrix_view::SliceMember::decl(&config),
             matrix_view::Axis::decl(&config),
             Taxonomy::decl(&config),
-            Member::decl(&config),
-            Metric::decl(&config),
             Scope::decl(&config),
             GridArgs::decl(&config),
             GridSliceArgs::decl(&config),
@@ -305,6 +317,7 @@ export class QueryError extends Error {
             .iter()
             .map(|decl| format!("export {decl}\n\n"))
             .collect();
+        text.push_str(MEMBERS);
         text.push_str(RECORDED);
         text.push_str(DISPLAY);
         text.push_str(ERRORS);
