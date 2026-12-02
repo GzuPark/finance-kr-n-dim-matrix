@@ -29,10 +29,10 @@ use crate::{camera, canvas, gesture, instances, mesh, palette, pick, text};
 /// ratio, so it stays sharp when it is seen larger than at the start.
 const LABEL_HEIGHT: f64 = 64.0;
 
-/// How wide the square a cell's text is written on is, in CSS pixels
-/// before the pixel ratio: about as many as the face of a block takes when
-/// a slice is looked at head on.
-const LETTERING_SIDE: f64 = 128.0;
+/// How wide the square a cell's text is written on is, in pixels at any
+/// pixel ratio: the TypeScript engine's 280 pixels a cell over a block 0.8
+/// wide.
+const LETTERING_SIDE: u32 = 224;
 
 /// How much bigger than its block the box the hover outlines is: the
 /// TypeScript engine's `highlight.ts`.
@@ -120,10 +120,10 @@ struct Drawing {
     /// Absent when the context cannot make what the cells' texts are drawn
     /// with; the head-on view is drawn without them.
     letters: Option<gl::Texts<Spot>>,
-    /// The cells' texts written in `letters` and the pixel ratio they were
-    /// written at. A text the page could not write, or the context could
-    /// not put in a texture, is not among them and is not drawn.
-    lettered: (BTreeMap<Spot, Words>, f64),
+    /// The cells' texts written in `letters`. A text the page could not
+    /// write, or the context could not put in a texture, is not among them
+    /// and is not drawn.
+    lettered: BTreeMap<Spot, Words>,
     /// The texts of the last model applied, by their cell and face.
     settled_letters: BTreeMap<Spot, Letter>,
     /// Absent when the context cannot make what the names of the rows and
@@ -279,7 +279,7 @@ pub fn attach(
         strokes,
         titles,
         letters,
-        lettered: (BTreeMap::new(), 0.0),
+        lettered: BTreeMap::new(),
         settled_letters: BTreeMap::new(),
         names,
         named: (BTreeMap::new(), 0.0),
@@ -676,7 +676,7 @@ impl Drawing {
         }
         let texts = self.written.0.clone();
         self.write_titles(texts);
-        let words = self.lettered.0.clone();
+        let words = self.lettered.clone();
         self.write_letters(words);
         let names = self
             .named
@@ -739,7 +739,7 @@ impl Drawing {
         self.movement = None;
         self.reach = None;
         let settled = &self.settled_letters;
-        self.lettered.0.retain(|spot, _| settled.contains_key(spot));
+        self.lettered.retain(|spot, _| settled.contains_key(spot));
         if let Some(letters) = &mut self.letters {
             letters.keep(|spot| settled.contains_key(spot));
         }
@@ -859,29 +859,24 @@ impl Drawing {
         self.written = (texts, ratio);
     }
 
-    /// Writes the cells' texts `words` at the screen's pixel ratio, up to
-    /// the ratio drawn at, and frees the texts not among them. A text
-    /// written so already is kept as it is. One that cannot be written is
-    /// left out alone, and tried again next time.
+    /// Writes the cells' texts `words`, and frees the texts not among them.
+    /// A text written already is kept as it is. One that cannot be written
+    /// is left out alone, and tried again next time.
     fn write_letters(&mut self, words: BTreeMap<Spot, Words>) {
-        let window = web_sys::window();
-        let ratio = pixel_ratio(window.as_ref());
-        let (before, at) = std::mem::take(&mut self.lettered);
-        let fresh = at == ratio;
-        if fresh && before == words {
-            self.lettered = (before, at);
+        let before = std::mem::take(&mut self.lettered);
+        if before == words {
+            self.lettered = before;
             return;
         }
-        let side = (LETTERING_SIDE * ratio) as u32;
-        let document = window.and_then(|window| window.document());
+        let document = web_sys::window().and_then(|window| window.document());
         let mut written = BTreeMap::new();
         if let Some(letters) = &mut self.letters {
             for (spot, said) in words {
-                let kept = fresh && before.get(&spot) == Some(&said);
+                let kept = before.get(&spot) == Some(&said);
                 let put = kept
                     || document
                         .as_ref()
-                        .and_then(|document| text::write_cell(document, &said, side))
+                        .and_then(|document| text::write_cell(document, &said, LETTERING_SIDE))
                         .is_some_and(|canvas| letters.put(spot.clone(), &canvas));
                 if put {
                     written.insert(spot, said);
@@ -889,7 +884,7 @@ impl Drawing {
             }
             letters.keep(|spot| written.contains_key(spot));
         }
-        self.lettered = (written, ratio);
+        self.lettered = written;
     }
 
     /// Writes the names of the rows and columns `names` at the screen's
@@ -1410,7 +1405,6 @@ impl Scene for WebGlScene {
         // Texts still fading out keep what they were written on.
         let mut kept: BTreeMap<Spot, Words> = drawing
             .lettered
-            .0
             .iter()
             .filter(|(key, _)| before.letters.contains_key(*key))
             .map(|(key, written)| (key.clone(), written.clone()))

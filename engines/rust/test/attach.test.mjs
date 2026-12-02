@@ -1538,6 +1538,15 @@ const labelled = (engine) => engine.cube.cells.filter((cell) => cell.label !== u
 /** The texts written for the cells, each on a square canvas, and not the names of the rows and columns. */
 const cellLabels = (labels) => labels.filter((label) => label.width === label.height);
 
+test('head on, each cell text is written on 224 pixels a side whatever the pixel ratio, as the TypeScript engine writes 0.8 cells at 280 a cell', () => {
+  writing((engine, clock, drawn) => {
+    const { labels } = added(drawn, () => faceSlice(engine, clock, [], 'account'));
+
+    const sides = new Set(cellLabels(labels).map(({ width }) => width));
+    assert.deepEqual([...sides], [224]);
+  });
+});
+
 for (const axis of ['account', 'product', 'metric']) {
   test(`head on along the ${axis}, each cell with a text has it written with its footnote numbers`, () => {
     writing((engine, clock, drawn) => {
