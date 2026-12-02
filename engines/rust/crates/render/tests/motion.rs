@@ -161,6 +161,17 @@ fn near(got: [f32; 3], wanted: [f32; 3]) -> bool {
 }
 
 #[test]
+fn a_kept_block_is_where_the_typescript_engines_eased_movement_puts_it() {
+    let movement = movement();
+    let kept = key("isa", "a");
+
+    let x = [0.25, 0.5, 0.75].map(|share| {
+        block(&movement.at(100.0 + DURATION * share), &kept).map_or(f32::NAN, |shown| shown.at[0])
+    });
+    assert!(near(x, [0.125, 1.0, 1.875]), "{x:?}");
+}
+
+#[test]
 fn a_block_fades_along_the_typescript_engines_bent_curve_through_faint() {
     let coming = fading(None, Some(1.0));
     assert!(near(coming, [0.015, 0.12, 0.89]), "coming {coming:?}");
