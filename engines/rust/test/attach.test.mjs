@@ -1573,6 +1573,51 @@ for (const [what, end] of [
   });
 }
 
+test('before its size is observed, a padded canvas hovers the block under the pointer, the padding left out', () => {
+  let heard;
+  let cell;
+  moving(
+    (engine, { canvas, listeners, matrices }, clock) => {
+      canvas.clientWidth = 840;
+      canvas.clientHeight = 480;
+      engine.detach();
+      engine.attach(canvas);
+      const faced = overABlock(engine, faceSlice(engine, clock, matrices, 'metric'));
+      cell = faced.cell;
+      engine.subscribeHover((hover) => (heard = hover));
+      rest(listeners, [faced.point[0] + 100, faced.point[1]]);
+    },
+    {
+      ResizeObserver: undefined,
+      getComputedStyle: () => ({ getPropertyValue: (name) => (name.startsWith('padding-') && /left|right/.test(name) ? '100px' : '0px') }),
+    },
+  );
+
+  assert.deepEqual([heard?.account.id, heard?.product?.id, heard?.metric.id], [cell.account, cell.product, cell.metric]);
+});
+
+test('a mouse moving over the canvas computes no style', () => {
+  let computed = 0;
+  let during;
+  moving(
+    (engine, { listeners, matrices }, clock) => {
+      const { point } = overABlock(engine, faceSlice(engine, clock, matrices, 'metric'));
+      const before = computed;
+      rest(listeners, point);
+      rest(listeners, [point[0] + 1, point[1]]);
+      during = computed - before;
+    },
+    {
+      getComputedStyle: () => {
+        computed += 1;
+        return { getPropertyValue: () => '' };
+      },
+    },
+  );
+
+  assert.equal(during, 0);
+});
+
 test('a hover listener stopped hears nothing more', () => {
   const heard = [];
   moving((engine, { listeners, matrices }, clock) => {
