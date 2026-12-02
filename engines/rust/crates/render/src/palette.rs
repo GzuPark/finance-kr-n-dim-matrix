@@ -35,6 +35,32 @@ pub fn ink(theme: Theme) -> [f32; 3] {
     })
 }
 
+/// The colour of text on `behind`: black or white, whichever stands out
+/// more against it by WCAG 2's contrast. One of the two is always at least
+/// 4.58 to 1, above the 4.5 text needs. RUST_ENGINE.md "정면의 칸 글자".
+pub fn lettering(behind: [f32; 3]) -> [f32; 3] {
+    let light = luminance(behind);
+    let on_white = 1.05 / (light + 0.05);
+    let on_black = (light + 0.05) / 0.05;
+    if on_white >= on_black {
+        [1.0; 3]
+    } else {
+        [0.0; 3]
+    }
+}
+
+/// The relative luminance of an sRGB colour, as WCAG 2 defines it.
+fn luminance(rgb: [f32; 3]) -> f32 {
+    let [r, g, b] = rgb.map(|channel| {
+        if channel <= 0.04045 {
+            channel / 12.92
+        } else {
+            ((channel + 0.055) / 1.055).powf(2.4)
+        }
+    });
+    0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
 /// The colour the canvas is cleared to before the blocks, with its alpha:
 /// see-through for a transparent background, the theme's backdrop for a
 /// filled one.

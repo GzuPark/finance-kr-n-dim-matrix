@@ -1,5 +1,6 @@
 use matrix_render::appearance::Theme;
-use matrix_render::palette::{backdrop, color, ink};
+use matrix_render::light::LIGHT;
+use matrix_render::palette::{backdrop, color, ink, lettering};
 use matrix_view::Tone;
 
 /// Every tone. The match fails to compile when a tone is added, so this
@@ -121,5 +122,27 @@ fn the_ink_of_each_theme_reads_on_its_backdrop_as_text_must() {
         }
         let ratio = contrast(ink(theme), backdrop(theme));
         assert!(ratio >= 4.5, "{theme:?}: {ratio:.2}");
+    }
+}
+
+/// The faces of a block the viewer can look straight at: one along each
+/// way of each axis.
+const FACES: [[f32; 3]; 6] = [
+    [1.0, 0.0, 0.0],
+    [-1.0, 0.0, 0.0],
+    [0.0, 1.0, 0.0],
+    [0.0, -1.0, 0.0],
+    [0.0, 0.0, 1.0],
+    [0.0, 0.0, -1.0],
+];
+
+#[test]
+fn the_text_on_every_face_of_every_block_reads_as_text_must() {
+    for tone in tones() {
+        for face in FACES {
+            let lit = color(tone).map(|c| c * LIGHT.shade(face));
+            let ratio = contrast(lettering(lit), lit);
+            assert!(ratio >= 4.5, "{tone:?} facing {face:?}: {ratio:.2}");
+        }
     }
 }
