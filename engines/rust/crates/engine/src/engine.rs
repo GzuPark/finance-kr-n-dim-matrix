@@ -104,6 +104,10 @@ impl Engine {
         &self.state
     }
 
+    pub(crate) fn matrix(&self) -> &Matrix {
+        &self.matrix
+    }
+
     /// What the cube shows now.
     pub fn model(&self) -> &CubeModel {
         &self.model
