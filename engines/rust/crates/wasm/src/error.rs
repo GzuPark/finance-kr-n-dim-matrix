@@ -176,11 +176,6 @@ pub(crate) enum QueryProblemView<'a> {
         expected: &'a str,
         message: String,
     },
-    /// A call on an engine already disposed.
-    #[cfg_attr(not(feature = "cube"), allow(dead_code))]
-    Disposed {
-        message: String,
-    },
     /// A slice the cube has no cells for.
     NotInCube {
         axis: &'a str,
@@ -253,13 +248,6 @@ pub(crate) fn query_error(error: &QueryError) -> JsValue {
     let problems: Vec<QueryProblemView<'_>> =
         error.problems().iter().map(QueryProblemView::of).collect();
     query(&problems)
-}
-
-/// The JS `Error` named `QueryError` for a call on a disposed engine.
-#[cfg(feature = "cube")]
-pub(crate) fn disposed() -> JsValue {
-    let message = "the engine is disposed".to_owned();
-    query(&[QueryProblemView::Disposed { message }])
 }
 
 /// The JS `Error` for a slice the cube lacks or a query the caller can fix.
