@@ -74,9 +74,9 @@ impl Gesture {
 
     /// Pointer `id` moves to `at`: one pointer turns or zooms, as it was
     /// pressed to `Drag`, and two zoom by how much the gap between them
-    /// shrinks. Spreading them apart comes closer. A
-    /// pointer no longer `held` down, as a mouse whose button went up where
-    /// its going up was missed, is let go and changes nothing.
+    /// shrinks. Spreading them apart comes closer. A pointer no longer
+    /// `held` down, as a mouse whose button went up where its going up was
+    /// missed, is let go and changes nothing.
     pub fn moved(&mut self, id: i32, at: [f32; 2], held: bool) -> Option<Change> {
         if !held {
             self.released(id);
