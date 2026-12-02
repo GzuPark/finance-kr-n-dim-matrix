@@ -177,11 +177,10 @@ impl Camera {
                 target: face.bounds.middle(),
                 polar,
                 azimuth,
-                distance: 1.0,
+                distance: faced(aspect, &face.bounds, polar, azimuth),
             },
             moved: false,
         }
-        .fitted_to(aspect, &face.bounds)
     }
 
     /// The camera after a drag of `by` (right, down) on a canvas `height`
@@ -447,6 +446,26 @@ fn fitted(aspect: f32, bounds: &Bounds, polar: f32, azimuth: f32) -> f32 {
         })
         .fold(0.0, f32::max);
     (fit * MARGIN).max(1.0)
+}
+
+/// How far from the middle of a face's `bounds`, looking head on along
+/// the direction of `polar` and `azimuth`, the camera is when the face is
+/// on a canvas of `aspect` with room around: `MARGIN` past just fitting
+/// the face's width and height at its front, never nearer than 1, then
+/// half a block more to its middle. The TypeScript engine's `frontView`.
+fn faced(aspect: f32, bounds: &Bounds, polar: f32, azimuth: f32) -> f32 {
+    let [_, right, up] = basis(polar, azimuth);
+    let middle = bounds.middle();
+    let half = |axis| {
+        bounds
+            .corners()
+            .map(|corner| dot(sub(corner, middle), axis).abs())
+            .fold(0.0, f32::max)
+    };
+    let tan = HALF_FOV.tan();
+    let across = half(right) / (tan * usable(aspect));
+    let high = half(up) / tan;
+    (across.max(high) * MARGIN).max(1.0) + BLOCK / 2.0
 }
 
 fn perspective(aspect: f32, near: f32, far: f32) -> [f32; 16] {

@@ -846,3 +846,22 @@ fn the_camera_starts_as_far_as_the_typescript_engine_fits_the_bounds() {
         }
     }
 }
+
+#[test]
+fn a_head_on_view_stands_where_the_typescript_engine_faces_the_slice() {
+    // The metric face is 6 across and 8 high, centred on (0, 0, 9). The
+    // TypeScript engine's `frontView` stands 5% past fitting the wider of
+    // its height over tan 25° and its width over tan 25° times the aspect,
+    // and then half a block more, from the face's front to its middle.
+    let [.., face] = faces();
+    for (aspect, distance) in [(WIDE, 9.406_929), (SQUARE, 9.406_929), (TALL, 13.910_394)] {
+        let camera = Camera::facing(aspect, &face);
+
+        assert!(
+            (camera.pose.distance - distance).abs() < 1e-3,
+            "at {aspect}: {}",
+            camera.pose.distance
+        );
+        assert!(near3(camera.pose.target, [0.0, 0.0, 9.0], 1e-5));
+    }
+}
