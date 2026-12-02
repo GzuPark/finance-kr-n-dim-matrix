@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-import { PerspectiveCamera, Sprite, Vector3 } from 'three';
+import { PerspectiveCamera, Spherical, Sprite, Vector3 } from 'three';
 
 import { buildAxes } from '../src/renderer/axes.ts';
 import { startView } from '../src/renderer/camera.ts';
@@ -152,27 +152,41 @@ const CUBES: readonly (readonly [string, readonly Centre[]])[] = [
   ['항목 단면을 꺼낸', pulled(2)],
 ];
 
-for (const [name, blocks] of CUBES) {
-  test(`${name} 큐브를 시작 시점과 그 반 거리에서 한 바퀴 도는 동안 보이는 제목 배지는 블록의 윤곽에 닿지 않는다`, () => {
-    const axes = buildAxes(AXES, CUBE, blocks, 'dark');
-    const start = startView(axes.extent, 1, FOV);
-    const offset = start.position.clone().sub(start.target);
-    const camera = new PerspectiveCamera(FOV, 1, 0.1, 1000);
-    for (let view = 0; view < 64; view += 1) {
-      const [step, near] = [view % 32, view < 32 ? 1 : 0.5];
-      camera.position.copy(start.target).add(offset.clone().multiplyScalar(near).applyAxisAngle(new Vector3(0, 1, 0), (step * Math.PI * 2) / 32));
-      camera.lookAt(start.target);
-      camera.updateMatrixWorld();
-      camera.updateProjectionMatrix();
-      axes.face(camera);
+/** Where the camera looks from: the start view's height, and from high above and below the cube. */
+const HEIGHTS: readonly (readonly [string, number | undefined])[] = [
+  ['시작 높이', undefined],
+  ['위', 0.25],
+  ['아래', 2.4],
+];
 
-      const pills = axes.group.children.filter((child): child is Sprite => child instanceof Sprite && child.material.depthTest === false && child.visible);
-      assert.ok(pills.length >= 2, `거리 ${near}배의 ${step}번째 방향에서 배지가 ${pills.length}개만 보인다`);
-      for (const pill of pills) {
-        const box = hull(screenCorners(pill, camera).map((corner) => [corner.x * camera.aspect, corner.y] as const));
-        for (const block of blocks) {
-          const outline = hull(outlinePoints(block).map((point) => flat(point, camera)));
-          assert.ok(!overlaps(box, outline), `거리 ${near}배의 ${step}번째 방향에서 배지가 ${block.join(',')} 의 블록에 닿는다`);
+for (const [name, blocks] of CUBES) {
+  test(`${name} 큐브를 두 화면 비와 세 높이와 두 거리에서 한 바퀴 도는 동안 보이는 제목 배지는 블록의 윤곽에 닿지 않는다`, () => {
+    for (const aspect of [1, 2.4]) {
+      const axes = buildAxes(AXES, CUBE, blocks, 'dark');
+      const start = startView(axes.extent, aspect, FOV);
+      const camera = new PerspectiveCamera(FOV, aspect, 0.1, 1000);
+      for (const [height, polar] of HEIGHTS) {
+        const around = new Spherical().setFromVector3(start.position.clone().sub(start.target));
+        if (polar !== undefined) around.phi = polar;
+        for (let view = 0; view < 64; view += 1) {
+          const [step, near] = [view % 32, view < 32 ? 1 : 0.5];
+          const where = `화면 비 ${aspect}, ${height}, 거리 ${near}배의 ${step}번째 방향에서`;
+          const offset = new Vector3().setFromSpherical(new Spherical(around.radius * near, around.phi, around.theta + (step * Math.PI * 2) / 32));
+          camera.position.copy(start.target).add(offset);
+          camera.lookAt(start.target);
+          camera.updateMatrixWorld();
+          camera.updateProjectionMatrix();
+          axes.face(camera);
+
+          const pills = axes.group.children.filter((child): child is Sprite => child instanceof Sprite && child.material.depthTest === false && child.visible);
+          if (near === 1) assert.ok(pills.length >= 2, `${where} 배지가 ${pills.length}개만 보인다`);
+          for (const pill of pills) {
+            const box = hull(screenCorners(pill, camera).map((corner) => [corner.x * camera.aspect, corner.y] as const));
+            for (const block of blocks) {
+              const outline = hull(outlinePoints(block).map((point) => flat(point, camera)));
+              assert.ok(!overlaps(box, outline), `${where} 배지가 ${block.join(',')} 의 블록에 닿는다`);
+            }
+          }
         }
       }
     }
