@@ -285,18 +285,29 @@ test('a pinch on a trackpad, a wheel with ctrlKey, zooms as ten times its scroll
 
 test('a wheel with the Control key really held zooms as its scroll, as OrbitControls', () => {
   const held = viewAfter((listeners, keys) => {
-    keys.get('keydown').listener({ key: 'Control' });
+    keys.get('keydown').listener({ key: 'Control', ctrlKey: true });
     wheelWith(listeners, 100, { ctrlKey: true });
   });
   const released = viewAfter((listeners, keys) => {
-    keys.get('keydown').listener({ key: 'Control' });
-    keys.get('keyup').listener({ key: 'Control' });
+    keys.get('keydown').listener({ key: 'Control', ctrlKey: true });
+    keys.get('keyup').listener({ key: 'Control', ctrlKey: false });
     wheelWith(listeners, 10, { ctrlKey: true });
   });
   const scrolled = viewAfter((listeners) => wheel(listeners, 100));
 
   assert.ok(near(held, scrolled), 'held, as its scroll');
   assert.ok(near(released, scrolled), 'let go, as a pinch again');
+});
+
+test('a mouse moving without ctrlKey after a missed keyup of Control makes a pinch count ten times again', () => {
+  const missed = viewAfter((listeners, keys) => {
+    keys.get('keydown').listener({ key: 'Control', ctrlKey: true });
+    mouse(listeners, 'pointermove', 10, 0);
+    wheelWith(listeners, 10, { ctrlKey: true });
+  });
+  const scrolled = viewAfter((listeners) => wheel(listeners, 100));
+
+  assert.ok(near(missed, scrolled));
 });
 
 test('the canvas keeps the context menu from opening, as OrbitControls', () => {
