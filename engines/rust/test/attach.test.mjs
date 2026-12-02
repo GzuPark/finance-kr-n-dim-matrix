@@ -244,6 +244,19 @@ for (const key of ['ctrlKey', 'metaKey', 'shiftKey']) {
   });
 }
 
+test('the wheel during a drag zooms nothing and leaves the page to scroll, as OrbitControls', () => {
+  let event;
+  const pressed = viewAfter((listeners) => mouse(listeners, 'pointerdown', 0));
+  const wheeled = viewAfter((listeners) => {
+    mouse(listeners, 'pointerdown', 0);
+    event = { deltaY: 100, deltaMode: 0, prevented: false, preventDefault: () => (event.prevented = true) };
+    listeners.get('wheel').listener(event);
+  });
+
+  assert.ok(near(wheeled, pressed), 'the wheel zooms nothing');
+  assert.equal(event.prevented, false, 'the page may scroll');
+});
+
 test('a mouse moving with only another button held after a chord keeps turning, as OrbitControls', () => {
   const engine = new Engine(new Matrix(data), { date });
   const { canvas, listeners, matrices, browser } = unstyledCanvas();
@@ -2204,7 +2217,8 @@ test('a press the wheel zooms during is not a tap', () => {
   const engine = tapping((engine, { listeners }, { cell, point: [x, y] }) => {
     picked = refOf(cell);
     engine.select(picked);
-    const event = (buttons) => ({ pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons, clientX: x, clientY: y, offsetX: x, offsetY: y, preventDefault: () => {} });
+    // With shift held the press drags nothing, so the wheel still zooms.
+    const event = (buttons) => ({ pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons, shiftKey: true, clientX: x, clientY: y, offsetX: x, offsetY: y, preventDefault: () => {} });
     listeners.get('pointerdown').listener(event(1));
     wheel(listeners, 600);
     listeners.get('pointerup').listener(event(0));

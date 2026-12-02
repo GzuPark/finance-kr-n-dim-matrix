@@ -563,8 +563,12 @@ impl Drawing {
     }
 
     /// The wheel zooms, and the page does not scroll under it. A wheel
-    /// turned only sideways is left to the page.
+    /// turned only sideways is left to the page, and so is any wheel while
+    /// a pointer drags, as `OrbitControls` leaves it.
     fn wheeled(&mut self, event: &WheelEvent) {
+        if self.gesture.holding() {
+            return;
+        }
         let unit = match event.delta_mode() {
             WheelEvent::DOM_DELTA_LINE => WheelUnit::Line,
             WheelEvent::DOM_DELTA_PAGE => WheelUnit::Page,
