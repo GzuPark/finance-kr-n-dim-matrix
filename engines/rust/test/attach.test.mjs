@@ -1223,6 +1223,22 @@ test('head on, the footnote numbers of a cell are written after its text', () =>
   });
 });
 
+test('from one face to another, the texts of both faces are drawn half way', () => {
+  writing((engine, clock, drawn) => {
+    faceSlice(engine, clock, [], 'account');
+    const before = labelled(engine);
+    faceSlice(engine, clock, [], 'product', 5000);
+    const after = labelled(engine);
+    const shared = after.filter((cell) => before.some((other) => other.account === cell.account && other.product === cell.product && other.metric === cell.metric));
+    assert.ok(shared.length > 0, 'the two faces share cells');
+    engine.setView({ mode: 'front', axis: 'account', id: engine.cube.sliceable.account[0] });
+    clock.run(7000);
+    const half = added(drawn, () => clock.run(7225));
+
+    assert.equal(half.strips.length, before.length + after.length, 'each face keeps its own texts');
+  });
+});
+
 test('leaving the head-on view, the texts fade out with the movement', () => {
   writing((engine, clock, drawn) => {
     faceSlice(engine, clock, [], 'metric');

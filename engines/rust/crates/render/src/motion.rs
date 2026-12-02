@@ -35,13 +35,21 @@ pub struct Shown {
     pub opacity: f32,
 }
 
+/// A cell's text on one face of its block, by the cell and the unit
+/// direction the face looks. The same cell on another face is another
+/// text: it faces another way and can have other footnote numbers.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Spot {
+    pub cell: Key,
+    pub toward: [i32; 3],
+}
+
 /// The text of a cell as it is drawn on the face of its block: the cell's
-/// centre in cells, the unit direction the face looks and the screen's up
-/// on it, the colour of the letters, and how opaque they are.
+/// centre in cells, the screen's up on the face, the colour of the
+/// letters, and how opaque they are.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Letter {
     pub at: [f32; 3],
-    pub toward: [f32; 3],
     pub up: [f32; 3],
     pub ink: [f32; 3],
     pub opacity: f32,
@@ -54,7 +62,7 @@ pub struct Picture {
     pub blocks: BTreeMap<Key, Shown>,
     pub pose: Pose,
     pub frame: Option<Bounds>,
-    pub letters: BTreeMap<Key, Letter>,
+    pub letters: BTreeMap<Spot, Letter>,
 }
 
 /// A movement from one picture to another, from `start` for `duration`.
@@ -106,9 +114,9 @@ impl Movement {
         // a slice while the text fades.
         let letters = crossing(&self.from.letters, &self.to.letters, t)
             .into_iter()
-            .map(|(key, letter)| {
-                let at = blocks.get(&key).map_or(letter.at, |block| block.at);
-                (key, Letter { at, ..letter })
+            .map(|(spot, letter)| {
+                let at = blocks.get(&spot.cell).map_or(letter.at, |block| block.at);
+                (spot, Letter { at, ..letter })
             })
             .collect();
         Picture {
@@ -177,10 +185,14 @@ impl Fading for Letter {
     }
 }
 
-/// Each of `from` and `to` by its cell, `t` of the way: moving where in
+/// Each of `from` and `to` by its key, `t` of the way: moving where in
 /// both, fading in where only in `to` and out where only in `from`.
-fn crossing<T: Fading>(from: &BTreeMap<Key, T>, to: &BTreeMap<Key, T>, t: f32) -> BTreeMap<Key, T> {
-    let mut crossed: BTreeMap<Key, T> = to
+fn crossing<K: Ord + Clone, T: Fading>(
+    from: &BTreeMap<K, T>,
+    to: &BTreeMap<K, T>,
+    t: f32,
+) -> BTreeMap<K, T> {
+    let mut crossed: BTreeMap<K, T> = to
         .iter()
         .map(|(key, to)| {
             let from = from.get(key).copied().unwrap_or(to.with_opacity(0.0));
