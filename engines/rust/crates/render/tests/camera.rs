@@ -768,3 +768,21 @@ fn the_headlight_comes_from_halfway_between_the_cameras_up_and_its_back() {
         }
     }
 }
+
+fn unit(a: [f32; 3]) -> [f32; 3] {
+    let length = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt();
+    a.map(|c| c / length)
+}
+
+fn near3(a: [f32; 3], b: [f32; 3], within: f32) -> bool {
+    a.iter().zip(b).all(|(a, b)| (a - b).abs() < within)
+}
+
+#[test]
+fn the_camera_starts_looking_from_the_typescript_engines_direction() {
+    let (camera, _) = started();
+
+    let toward = camera.toward();
+
+    assert!(near3(toward, unit([1.0, 1.45, 1.3]), 1e-5), "{toward:?}");
+}
