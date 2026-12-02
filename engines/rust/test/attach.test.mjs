@@ -1585,6 +1585,17 @@ test('a hover listener stopped hears nothing more', () => {
   assert.deepEqual(heard, []);
 });
 
+test('a hover listener that disposes the engine leaves the other hover listeners untold', () => {
+  const others = [];
+  hovering((engine, { listeners }, clock, heard, { point }) => {
+    engine.subscribeHover(() => engine.dispose());
+    engine.subscribeHover((hover) => others.push(hover));
+    rest(listeners, point);
+  });
+
+  assert.deepEqual(others, []);
+});
+
 test('a hover listener may change the engine while it is told', () => {
   const { engine } = hovering((engine, { listeners }, clock, heard, { point }) => {
     engine.subscribeHover(() => engine.setAutoRotate(true));
