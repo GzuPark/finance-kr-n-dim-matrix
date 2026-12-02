@@ -1092,6 +1092,29 @@ test('resetting the camera in the head-on view faces the slice again', () => {
   assert.ok(near(drawn.reset, drawn.faced));
 });
 
+test('a head-on view zoomed in stays zoomed in after the pixel ratio changes and the model is applied again', () => {
+  const drawn = {};
+  const labels = [];
+  moving(
+    (engine, { listeners, matrices, resize }, clock) => {
+      drawn.faced = faceSlice(engine, clock, matrices, 'product');
+      wheel(listeners, -300);
+      globalThis.devicePixelRatio = 1.5;
+      resize([640, 480]);
+      drawn.zoomed = matrices.at(-1);
+      engine.setAutoRotate(true);
+      clock.run(6000);
+      clock.run(6450);
+      drawn.after = matrices.at(-1);
+    },
+    labelling(labels),
+  );
+
+  assert.ok(labels.length > 0, 'the names were written');
+  assert.ok(!near(drawn.zoomed, drawn.faced), 'zoomed in');
+  assert.ok(near(drawn.after, drawn.zoomed));
+});
+
 test('locking the head-on view again in the middle of a drag stops the drag and faces the slice again', () => {
   const drawn = {};
   moving((engine, { listeners, matrices }, clock) => {

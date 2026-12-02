@@ -144,8 +144,13 @@ struct Drawing {
     /// While a movement runs, `bounds` with the bounds before it, for the
     /// depth the camera sees.
     reach: Option<Bounds>,
-    /// The face a head-on view looks at, in that view only.
+    /// The face a head-on view looks at, with room for the names of its
+    /// rows and columns, in that view only.
     face: Option<Face>,
+    /// The slice the head-on view looks at, as the model gives it. It
+    /// tells one face from another: the room for the names changes a
+    /// little with the pixel ratio they are written at.
+    focus: Option<matrix_view::Focus>,
     /// Whether a drag leaves the head-on view faced.
     locked: bool,
     /// Where the camera was before the head-on view, and what it fitted
@@ -226,6 +231,7 @@ pub fn attach(
         bounds,
         reach: None,
         face: None,
+        focus: None,
         locked: true,
         before_face: None,
         around: bounds,
@@ -1026,16 +1032,20 @@ impl Scene for WebGlScene {
             ..face
         });
         drawing.settled_headings = headings.clone();
-        let faced = std::mem::replace(&mut drawing.face, face);
+        drawing.face = face;
+        let focus = input.model.focus().copied();
+        let faced = std::mem::replace(&mut drawing.focus, focus);
         let bounds = drawing.fitted();
         let aspect = drawing.blocks.aspect();
         drawing.camera = match (faced, face) {
-            // A new face, or the lock put back on, faces it again.
+            // A new face, or the lock put back on, faces it again, and so
+            // does a camera the viewer has not moved, to the names of now.
             (before, Some(face)) => {
                 if before.is_none() {
                     drawing.before_face = Some((drawing.camera, drawing.bounds));
                 }
-                if before != Some(face) || (input.front_locked && !drawing.locked) {
+                let refaced = before != focus || (input.front_locked && !drawing.locked);
+                if refaced || !drawing.camera.moved {
                     Camera::facing(aspect, &face)
                 } else {
                     drawing.camera
