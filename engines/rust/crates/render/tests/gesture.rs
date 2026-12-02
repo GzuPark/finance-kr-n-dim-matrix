@@ -1,4 +1,4 @@
-use matrix_render::gesture::{Change, Gesture, WheelUnit, can_turn, wheel_zoom};
+use matrix_render::gesture::{Change, Gesture, Press, Taps, WheelUnit, can_turn, wheel_zoom};
 
 /// The factor of a zoom, or NaN for anything else, which no assertion on
 /// a number passes.
@@ -149,4 +149,76 @@ fn a_drag_turns_the_cube_unless_the_head_on_view_is_locked() {
     );
     assert!(!can_turn(true, true), "head on, locked");
     assert!(can_turn(true, false), "head on, unlocked");
+}
+
+fn mouse(at: [f32; 2]) -> Press {
+    Press {
+        pointer: 1,
+        finger: false,
+        at,
+    }
+}
+
+fn finger(pointer: i32, at: [f32; 2]) -> Press {
+    Press {
+        pointer,
+        finger: true,
+        at,
+    }
+}
+
+#[test]
+fn a_mouse_let_go_where_it_was_pressed_taps_there() {
+    let mut taps = Taps::default();
+    taps.pressed(mouse([10.0, 10.0]), true);
+    taps.moved(mouse([13.0, 12.0]));
+
+    assert_eq!(taps.released(mouse([13.0, 13.0])), Some([13.0, 13.0]));
+}
+
+#[test]
+fn a_mouse_dragged_past_its_slop_does_not_tap_even_when_let_go_where_it_was_pressed() {
+    let mut taps = Taps::default();
+    taps.pressed(mouse([10.0, 10.0]), true);
+    taps.moved(mouse([15.0, 10.0]));
+
+    assert_eq!(taps.released(mouse([10.0, 10.0])), None);
+}
+
+#[test]
+fn a_finger_may_move_further_than_a_mouse_and_still_tap() {
+    let mut taps = Taps::default();
+    taps.pressed(finger(1, [10.0, 10.0]), true);
+
+    assert_eq!(taps.released(finger(1, [18.0, 10.0])), Some([18.0, 10.0]));
+
+    taps.pressed(finger(1, [10.0, 10.0]), true);
+    assert_eq!(taps.released(finger(1, [20.0, 10.0])), None);
+}
+
+#[test]
+fn a_second_finger_makes_the_press_a_pinch_and_not_a_tap() {
+    let mut taps = Taps::default();
+    taps.pressed(finger(1, [10.0, 10.0]), true);
+    taps.pressed(finger(2, [50.0, 10.0]), false);
+
+    assert_eq!(taps.released(finger(2, [50.0, 10.0])), None);
+    assert_eq!(taps.released(finger(1, [10.0, 10.0])), None);
+}
+
+#[test]
+fn a_press_that_was_not_the_first_pointer_down_does_not_tap() {
+    let mut taps = Taps::default();
+    taps.pressed(mouse([10.0, 10.0]), false);
+
+    assert_eq!(taps.released(mouse([10.0, 10.0])), None);
+}
+
+#[test]
+fn a_cancelled_press_does_not_tap() {
+    let mut taps = Taps::default();
+    taps.pressed(mouse([10.0, 10.0]), true);
+    taps.cancelled();
+
+    assert_eq!(taps.released(mouse([10.0, 10.0])), None);
 }
