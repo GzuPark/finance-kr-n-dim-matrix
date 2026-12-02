@@ -248,6 +248,19 @@ test('detaching gives the canvas back as it was before attaching', () => {
   assert.deepEqual([...listeners.keys()], []);
 });
 
+test('freeing an attached engine that has a hover listener gives the canvas back', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const { canvas, listeners, browser } = unstyledCanvas();
+
+  inBrowser(browser, () => {
+    engine.attach(canvas);
+    engine.subscribeHover(() => {});
+    engine.free();
+  });
+
+  assert.deepEqual([...listeners.keys()], []);
+});
+
 /**
  * A browser whose frames come only when the test runs them: `frames` holds each asked-for callback by its id, and
  * `run(now)` runs the ones asked for so far at `now` milliseconds.
