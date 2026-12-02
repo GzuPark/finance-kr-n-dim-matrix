@@ -786,3 +786,16 @@ fn the_camera_starts_looking_from_the_typescript_engines_direction() {
 
     assert!(near3(toward, unit([1.0, 1.45, 1.3]), 1e-5), "{toward:?}");
 }
+
+#[test]
+fn the_camera_sees_with_the_typescript_engines_fifty_degree_field_of_view() {
+    let (camera, _) = started();
+    let above = plus(
+        camera.pose.target,
+        camera.up().map(|c| c * camera.pose.distance),
+    );
+
+    let ([_, y], _) = camera.seen(above).unwrap();
+
+    assert!((y - 1.0 / 25f32.to_radians().tan()).abs() < 1e-4, "{y}");
+}

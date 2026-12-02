@@ -1,7 +1,8 @@
 use crate::instances::Block;
 
-/// Half the vertical field of view, in radians.
-const HALF_FOV: f32 = std::f32::consts::PI / 8.0;
+/// Half the vertical field of view, in radians: half the TypeScript
+/// engine's 50° `FOV`.
+const HALF_FOV: f32 = 25.0 * std::f32::consts::PI / 180.0;
 
 /// Where the camera looks from, before scaling to the cube: right of,
 /// above and in front of the middle. The TypeScript engine's
