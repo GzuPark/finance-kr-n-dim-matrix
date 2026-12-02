@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use matrix_engine::{Scene, SceneInput};
+use matrix_engine::{HoverPoint, Scene, SceneEvent, SceneInput};
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
@@ -20,7 +20,7 @@ use crate::instances::Block;
 use crate::light::LIGHT;
 use crate::motion::{self, Heading, Key, Letter, Movement, Picture, Shown, Spot, Tag};
 use crate::spin::Spin;
-use crate::{camera, canvas, gesture, instances, mesh, palette, text};
+use crate::{camera, canvas, gesture, instances, mesh, palette, pick, text};
 
 /// The side of a block, in cells, and the radius of its rounded edges.
 const BLOCK: f32 = 0.8;
@@ -35,6 +35,21 @@ const LABEL_HEIGHT: f64 = 64.0;
 /// before the pixel ratio: about as many as the face of a block takes when
 /// a slice is looked at head on.
 const LETTERING_SIDE: f64 = 128.0;
+
+/// How far a hovered block's colour goes toward white.
+const LIT: f32 = 0.3;
+
+/// What a scene tells of the pointer is told through. It is called once
+/// nothing of the scene is borrowed, so it may call the engine again.
+pub type Tell = Rc<dyn Fn(SceneEvent)>;
+
+/// Where a mouse rests on the canvas: in CSS pixels from the canvas's top
+/// left, as it is told, and from its content box's, as the camera sees it.
+#[derive(Debug, Clone, Copy)]
+struct Pointer {
+    at: [f32; 2],
+    content: [f32; 2],
+}
 
 /// A cell's text and its footnote numbers, joined by commas.
 type Words = (String, String);
@@ -53,6 +68,7 @@ pub enum Unavailable {
 /// the canvas, which the page owns.
 pub struct WebGlScene {
     drawing: Rc<RefCell<Drawing>>,
+    tell: Tell,
     /// Absent without a browser window, as in Node, or without
     /// `ResizeObserver`.
     _size: Option<SizeWatch>,
@@ -185,6 +201,12 @@ struct Drawing {
     /// The sides held in CSS, each with its inline value before; `None`
     /// until the first size is known.
     pinned: Option<Vec<(&'static str, String)>>,
+    /// Where a mouse with no button held rests on the canvas.
+    pointer: Option<Pointer>,
+    /// The block the pointer rests on, lit and outlined.
+    hovered: Option<Key>,
+    /// What is to be told once nothing is borrowed, oldest first.
+    told: Vec<SceneEvent>,
 }
 
 /// The scene of `canvas`, or why there is none. The outer `Err` is what the
@@ -194,6 +216,7 @@ struct Drawing {
 pub fn attach(
     canvas: &HtmlCanvasElement,
     appearance: Appearance,
+    tell: Tell,
 ) -> Result<Result<WebGlScene, Unavailable>, JsValue> {
     let mesh = mesh::rounded_box(BLOCK, ROUNDING, ROUNDING_STEPS);
     let made = gl::context(canvas)?.and_then(|gl| {
@@ -248,23 +271,31 @@ pub fn attach(
         tick: None,
         attributes: [canvas.width(), canvas.height()],
         pinned: None,
+        pointer: None,
+        hovered: None,
+        told: Vec::new(),
     }));
     let window = web_sys::window();
     let size = window
         .as_ref()
-        .and_then(|_| SizeWatch::new(canvas, &drawing).ok());
+        .and_then(|_| SizeWatch::new(canvas, &drawing, &tell).ok());
     let controls = window
         .as_ref()
-        .and_then(|_| Controls::new(canvas, &drawing).ok());
+        .and_then(|_| Controls::new(canvas, &drawing, &tell).ok());
     let ticker = window.map(|_| {
         let ticked = Rc::clone(&drawing);
-        Closure::<dyn FnMut(f64)>::new(move |now: f64| ticked.borrow_mut().ticked(now))
+        let tell = Rc::clone(&tell);
+        Closure::<dyn FnMut(f64)>::new(move |now: f64| {
+            ticked.borrow_mut().ticked(now);
+            tell_all(&ticked, &tell);
+        })
     });
     drawing.borrow_mut().tick = ticker
         .as_ref()
         .map(|ticker| ticker.as_ref().unchecked_ref::<js_sys::Function>().clone());
     Ok(Ok(WebGlScene {
         drawing,
+        tell,
         _size: size,
         _controls: controls,
         _ticker: ticker,
@@ -280,12 +311,15 @@ impl SizeWatch {
     fn new(
         canvas: &HtmlCanvasElement,
         drawing: &Rc<RefCell<Drawing>>,
+        tell: &Tell,
     ) -> Result<SizeWatch, JsValue> {
         let watched = Rc::clone(drawing);
         let drawing = Rc::clone(drawing);
+        let tell = Rc::clone(tell);
         let resized = Closure::<dyn FnMut(js_sys::Array)>::new(move |entries: js_sys::Array| {
             if let Some(entry) = entries.iter().last() {
                 drawing.borrow_mut().resize(entry.unchecked_ref());
+                tell_all(&drawing, &tell);
             }
         });
         let observer = ResizeObserver::new(resized.as_ref().unchecked_ref())?;
@@ -319,9 +353,10 @@ impl Controls {
     fn new(
         canvas: &HtmlCanvasElement,
         drawing: &Rc<RefCell<Drawing>>,
+        tell: &Tell,
     ) -> Result<Controls, JsValue> {
         type Handler = fn(&mut Drawing, &Event);
-        let handlers: [(&'static str, Handler); 6] = [
+        let handlers: [(&'static str, Handler); 7] = [
             ("pointerdown", |drawing, event| {
                 drawing.pressed(event.unchecked_ref())
             }),
@@ -340,6 +375,7 @@ impl Controls {
             ("wheel", |drawing, event| {
                 drawing.wheeled(event.unchecked_ref())
             }),
+            ("pointerleave", |drawing, _| drawing.unpointed()),
         ];
         let options = AddEventListenerOptions::new();
         options.set_passive(false);
@@ -353,8 +389,10 @@ impl Controls {
         };
         for (name, handle) in handlers {
             let drawing = Rc::clone(drawing);
+            let tell = Rc::clone(tell);
             let listener = Listener::new(move |event: Event| {
                 handle(&mut drawing.borrow_mut(), &event);
+                tell_all(&drawing, &tell);
             });
             canvas.add_event_listener_with_callback_and_add_event_listener_options(
                 name,
@@ -389,6 +427,7 @@ impl Drawing {
     /// finger. The canvas keeps its moves even off the canvas, and the page
     /// does not start a selection or move the focus.
     fn pressed(&mut self, event: &PointerEvent) {
+        self.unpointed();
         if event.button() != 0 {
             return;
         }
@@ -402,6 +441,14 @@ impl Drawing {
     }
 
     fn pointer_moved(&mut self, event: &PointerEvent) {
+        if event.pointer_type() == "mouse" && event.buttons() == 0 {
+            self.pointer = Some(self.pointer_of(event));
+            if self.hover(true) {
+                self.draw();
+            }
+        } else {
+            self.unpointed();
+        }
         // A mouse moves with its button up after a release the canvas missed,
         // or with only another button held after a chord.
         let held = event.pointer_type() != "mouse" || event.buttons() & 1 != 0;
@@ -763,7 +810,92 @@ impl Drawing {
     /// from the corner nearest the camera, chosen again from the corner
     /// before, then a title past each bar. While a movement runs it is the
     /// movement's at the time of the frame.
+    /// The pointer is off the canvas, held down, or not a mouse: no block
+    /// is hovered.
+    fn unpointed(&mut self) {
+        self.pointer = None;
+        if self.hover(false) {
+            self.draw();
+        }
+    }
+
+    /// Where `event` is, as a mouse resting on the canvas.
+    fn pointer_of(&self, event: &PointerEvent) -> Pointer {
+        let [x, y] = [event.offset_x(), event.offset_y()].map(|c| c as f32);
+        let style = web_sys::window()
+            .and_then(|window| window.get_computed_style(&self.canvas).ok().flatten());
+        let padding = |side: &str| {
+            style
+                .as_ref()
+                .and_then(|style| style.get_property_value(side).ok())
+                .and_then(|value| value.trim_end_matches("px").parse::<f32>().ok())
+                .filter(|value| value.is_finite())
+                .unwrap_or(0.0)
+        };
+        Pointer {
+            at: [
+                x + self.canvas.client_left() as f32,
+                y + self.canvas.client_top() as f32,
+            ],
+            content: [x - padding("padding-left"), y - padding("padding-top")],
+        }
+    }
+
+    /// Finds the block under the pointer again, and keeps what to tell: a
+    /// block under the pointer when it `moved` or the block changed, and
+    /// none once it left a block. No block is hovered while the cubes
+    /// move. Gives whether the block changed, for the caller to draw.
+    fn hover(&mut self, moved: bool) -> bool {
+        let next = match (self.pointer, &self.movement) {
+            (Some(pointer), None) => self.pointed(pointer.content),
+            _ => None,
+        };
+        let before = std::mem::replace(&mut self.hovered, next.clone());
+        let event = match (&next, self.pointer) {
+            (None, _) => before.is_some().then_some(SceneEvent::Hover(None)),
+            (Some(key), Some(pointer)) => (moved || before.as_ref() != Some(key)).then(|| {
+                let [x, y] = pointer.at;
+                SceneEvent::Hover(Some(HoverPoint {
+                    cell: matrix_view::CellRef {
+                        account: key.account.clone(),
+                        product: key.product.clone(),
+                        metric: key.metric.clone(),
+                    },
+                    x,
+                    y,
+                }))
+            }),
+            (Some(_), None) => None,
+        };
+        self.told.extend(event);
+        before != next
+    }
+
+    /// The solid block seen at `content`, in CSS pixels from the content
+    /// box's top left.
+    fn pointed(&self, [x, y]: [f32; 2]) -> Option<Key> {
+        let [width, height] = self.content.unwrap_or([
+            self.canvas.client_width() as f32,
+            self.canvas.client_height() as f32,
+        ]);
+        if width <= 0.0 || height <= 0.0 {
+            return None;
+        }
+        let aspect = Some(self.blocks.aspect())
+            .filter(|aspect| aspect.is_finite() && *aspect > 0.0)
+            .unwrap_or(width / height);
+        let ray = self
+            .camera
+            .ray([(2.0 * x / width - 1.0) * aspect, 1.0 - 2.0 * y / height]);
+        let blocks = self
+            .settled
+            .iter()
+            .map(|(key, shown)| (key, shown.at, shown.opacity < 1.0));
+        pick::first(&ray, blocks, BLOCK).cloned()
+    }
+
     fn draw(&mut self) {
+        self.hover(false);
         let moving = self.movement.as_ref().map(|movement| movement.at(self.now));
         let (pose, shown, frame, letters, headings) = match &moving {
             Some(picture) => (
@@ -789,15 +921,22 @@ impl Drawing {
         let view_projection = camera.matrix(aspect, &self.reach.unwrap_or(self.bounds));
         let toward = camera.toward();
         let layers = instances::layers(shown.values(), toward);
+        let lit = self
+            .hovered
+            .as_ref()
+            .and_then(|key| self.settled.get(key))
+            .map(|shown| shown.at);
         let floats = |blocks: &[Shown]| -> Vec<f32> {
             blocks
                 .iter()
                 .flat_map(|block| {
-                    block
-                        .at
-                        .into_iter()
-                        .chain(palette::color(block.tone))
-                        .chain([block.opacity])
+                    let color = palette::color(block.tone);
+                    let color = if Some(block.at) == lit {
+                        color.map(|c| c + (1.0 - c) * LIT)
+                    } else {
+                        color
+                    };
+                    block.at.into_iter().chain(color).chain([block.opacity])
                 })
                 .collect()
         };
@@ -832,6 +971,7 @@ impl Drawing {
                 light: LIGHT,
                 solid: &floats(&layers.solid),
                 faint: &floats(&layers.faint),
+                outline: lit.map(|at| (at, self.ink)),
             },
             between,
         );
@@ -1111,6 +1251,8 @@ impl Scene for WebGlScene {
         // A slice looked at head on stays faced: only that view has a focus.
         drawing.set_spinning(input.auto_rotate && input.model.focus().is_none());
         drawing.ask_for_frame();
+        drop(drawing);
+        tell_all(&self.drawing, &self.tell);
     }
 
     fn reset_camera(&mut self) {
@@ -1122,6 +1264,16 @@ impl Scene for WebGlScene {
             None => Camera::start(aspect, &drawing.bounds),
         };
         drawing.draw();
+        drop(drawing);
+        tell_all(&self.drawing, &self.tell);
+    }
+}
+
+/// Tells what `drawing` keeps to tell, after its borrow ends.
+fn tell_all(drawing: &RefCell<Drawing>, tell: &Tell) {
+    let told = std::mem::take(&mut drawing.borrow_mut().told);
+    for event in told {
+        tell(event);
     }
 }
 

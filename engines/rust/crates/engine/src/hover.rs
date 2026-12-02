@@ -15,6 +15,13 @@ pub struct HoverPoint {
     pub y: f32,
 }
 
+/// What a scene tells of the pointer. RUST_ENGINE.md "포트와 DI".
+#[derive(Debug, Clone, PartialEq)]
+pub enum SceneEvent {
+    /// The block the pointer rests on, or `None` once it rests on none.
+    Hover(Option<HoverPoint>),
+}
+
 /// A member of an axis, by its id and its taxonomy name.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

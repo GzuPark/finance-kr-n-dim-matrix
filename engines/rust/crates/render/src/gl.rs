@@ -29,24 +29,31 @@ layout(location = 1) in vec3 normal;
 layout(location = 2) in vec3 offset;
 layout(location = 3) in vec4 color;
 uniform mat4 view_projection;
+uniform float grow;
 out vec3 v_normal;
 out vec4 v_color;
 void main() {
   v_normal = normal;
   v_color = color;
-  gl_Position = view_projection * vec4(position + offset, 1.0);
+  gl_Position = view_projection * vec4(position * grow + offset, 1.0);
 }
 ";
 
-/// Shades as `Light::shade` does. The canvas's alpha is premultiplied.
+/// Shades as `Light::shade` does, or fills with `flat_color` when its
+/// alpha is not 0. The canvas's alpha is premultiplied.
 const FRAGMENT: &str = r"#version 300 es
 precision mediump float;
 in vec3 v_normal;
 in vec4 v_color;
 uniform vec3 light;
 uniform float ambient;
+uniform vec4 flat_color;
 out vec4 out_color;
 void main() {
+  if (flat_color.a > 0.0) {
+    out_color = vec4(flat_color.rgb * flat_color.a, flat_color.a);
+    return;
+  }
   float diffuse = max(dot(normalize(v_normal), light), 0.0);
   vec3 shaded = v_color.rgb * (ambient + (1.0 - ambient) * diffuse);
   out_color = vec4(shaded * v_color.a, v_color.a);
@@ -112,7 +119,14 @@ pub(crate) struct Frame<'a> {
     pub solid: &'a [f32],
     /// The same for each faint block, from the farthest to the nearest.
     pub faint: &'a [f32],
+    /// The centre of the block to draw an outline around, and the
+    /// outline's colour.
+    pub outline: Option<([f32; 3], [f32; 3])>,
 }
+
+/// How much bigger than its block an outline is drawn: its back faces
+/// show past the block's edges as a thin line.
+const OUTLINE_GROW: f32 = 1.06;
 
 /// The floats of one instance: its centre, its colour and its alpha.
 pub(crate) const INSTANCE: usize = 7;
@@ -128,6 +142,8 @@ pub(crate) struct Instanced {
     view_projection: Option<WebGlUniformLocation>,
     light: Option<WebGlUniformLocation>,
     ambient: Option<WebGlUniformLocation>,
+    grow: Option<WebGlUniformLocation>,
+    flat_color: Option<WebGlUniformLocation>,
 }
 
 impl Instanced {
@@ -160,6 +176,8 @@ impl Instanced {
             view_projection: gl.get_uniform_location(&program, "view_projection"),
             light: gl.get_uniform_location(&program, "light"),
             ambient: gl.get_uniform_location(&program, "ambient"),
+            grow: gl.get_uniform_location(&program, "grow"),
+            flat_color: gl.get_uniform_location(&program, "flat_color"),
             index_count,
             buffers: [vertices, instances, indices],
             vertex_array,
@@ -204,10 +222,11 @@ impl Instanced {
         self.gl.drawing_buffer_width() as f32 / self.gl.drawing_buffer_height() as f32
     }
 
-    /// Clears the canvas to `frame.clear`, draws the solid blocks of
-    /// `frame`, runs `between`, then blends the faint ones over both. A faint
-    /// block is hidden behind a solid one and hides nothing itself. Each
-    /// kind is one call.
+    /// Clears the canvas to `frame.clear`, draws the outline of `frame`,
+    /// the solid blocks, runs `between`, then blends the faint ones over
+    /// all. A faint block is hidden behind a solid one and hides nothing
+    /// itself. Each kind is one call. The outline is the back faces of a
+    /// bigger block in one colour, so only its rim past the block shows.
     pub(crate) fn draw(&self, frame: &Frame<'_>, between: impl FnOnce()) {
         let gl = &self.gl;
         gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
@@ -227,6 +246,18 @@ impl Instanced {
         gl.bind_vertex_array(Some(&self.vertex_array));
         let [_, instances, _] = &self.buffers;
         gl.bind_buffer(Gl::ARRAY_BUFFER, Some(instances));
+        gl.uniform1f(self.grow.as_ref(), 1.0);
+        gl.uniform4f(self.flat_color.as_ref(), 0.0, 0.0, 0.0, 0.0);
+        if let Some((at, [r, g, b])) = frame.outline {
+            gl.uniform1f(self.grow.as_ref(), OUTLINE_GROW);
+            gl.uniform4f(self.flat_color.as_ref(), r, g, b, 1.0);
+            gl.cull_face(Gl::FRONT);
+            let instance: Vec<f32> = at.into_iter().chain([r, g, b, 1.0]).collect();
+            self.instances(&instance);
+            gl.cull_face(Gl::BACK);
+            gl.uniform1f(self.grow.as_ref(), 1.0);
+            gl.uniform4f(self.flat_color.as_ref(), 0.0, 0.0, 0.0, 0.0);
+        }
         self.instances(frame.solid);
         gl.bind_vertex_array(None);
         between();

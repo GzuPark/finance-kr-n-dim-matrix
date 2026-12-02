@@ -228,7 +228,7 @@ test('an attached canvas takes its touches and its wheel for turning and zooming
 
   assert.deepEqual(
     [...listeners.keys()].sort(),
-    ['lostpointercapture', 'pointercancel', 'pointerdown', 'pointermove', 'pointerup', 'wheel'],
+    ['lostpointercapture', 'pointercancel', 'pointerdown', 'pointerleave', 'pointermove', 'pointerup', 'wheel'],
   );
   assert.equal(listeners.get('wheel').options.passive, false, 'the wheel can keep the page from scrolling');
   assert.equal(style.get('touch-action'), 'none');
@@ -1149,7 +1149,10 @@ function writing(steps, browser = {}, content = undefined) {
     enable: (capability) => enabled.add(capability),
     disable: (capability) => enabled.delete(capability),
     bufferData: (target, bytes) => (uploaded = bytes.slice()),
-    drawElementsInstanced: () => drawn.arrays.push(['instances']),
+    drawElementsInstanced: (mode, count, type, offset, instances) => {
+      const floats = new Float32Array(uploaded.buffer, uploaded.byteOffset, uploaded.byteLength / 4);
+      drawn.arrays.push(['instances', instances, [...floats]]);
+    },
     createTexture: () => (drawn.textures.push(1), {}),
     deleteTexture: (texture) => texture && drawn.textures.push(-1),
     drawArrays: (mode, first, count) => {
@@ -1167,7 +1170,7 @@ function writing(steps, browser = {}, content = undefined) {
   setup.canvas.getContext = (kind) => fromAnotherRealm(setup.matrices, [], drawn.arrays, methods).getContext(kind);
   inBrowser({ ...setup.browser, ...clock.browser, ...labelling(drawn.labels), ...browser }, () => {
     engine.attach(setup.canvas);
-    steps(engine, clock, drawn, setup.matrices, setup.resize);
+    steps(engine, clock, drawn, setup.matrices, setup.resize, setup.listeners);
   });
 }
 
@@ -1439,5 +1442,166 @@ test('after the pixel ratio changes, each name is drawn in the shape it is writt
     const writtenShapes = labels.filter((label) => label.width !== label.height).map(({ width, height }) => width / height);
     assert.equal(writtenShapes.length, engine.cube.headers.length, 'every name written again');
     assert.ok(near(shapes(drawnShapes), shapes(writtenShapes)), `${shapes(drawnShapes)} against ${shapes(writtenShapes)}`);
+  });
+});
+
+/** A mouse at `x`, `y` CSS pixels from the canvas's top-left with no button held, or another kind of pointer. */
+const rest = (listeners, [x, y], pointerType = 'mouse') =>
+  listeners.get('pointermove').listener({
+    pointerId: 1,
+    pointerType,
+    button: -1,
+    buttons: 0,
+    clientX: x,
+    clientY: y,
+    offsetX: x,
+    offsetY: y,
+    preventDefault: () => {},
+  });
+
+/** The first solid block of the cube, and where its centre is on a 640 × 480 canvas seen through `matrix`. */
+function overABlock(engine, matrix) {
+  const cell = engine.cube.cells.find((each) => each.look.shape === 'block' && !each.dimmed);
+  const [x, y, z] = cell.at.map((c) => c / 20);
+  const [cx, cy, , cw] = [0, 1, 2, 3].map((row) => matrix[row] * x + matrix[4 + row] * y + matrix[8 + row] * z + matrix[12 + row]);
+  return { cell, point: [Math.round(((cx / cw + 1) / 2) * 640), Math.round(((1 - cy / cw) / 2) * 480)] };
+}
+
+/** Looks at the metric slice head on and hears the hover listener; runs `steps` with what it heard. */
+function hovering(steps) {
+  const heard = [];
+  const { engine } = moving((engine, setup, clock) => {
+    const faced = faceSlice(engine, clock, setup.matrices, 'metric');
+    engine.subscribeHover((hover) => heard.push(hover));
+    steps(engine, setup, clock, heard, overABlock(engine, faced));
+  });
+  return { engine, heard };
+}
+
+test('head on, a mouse resting on a block tells the hover listeners its cell, its value and where the pointer is', () => {
+  const matrix = new Matrix(data);
+  let expected;
+  const { heard } = hovering((engine, { listeners }, clock, heard, { cell, point }) => {
+    rest(listeners, point);
+    const name = (items, id) => ({ id, name: items.find((item) => item.id === id).name });
+    const { accounts, products, metrics } = matrix.taxonomy;
+    const { text } = matrix.display({ date, account: cell.account, product: cell.product, metric: cell.metric });
+    expected = {
+      account: name(accounts, cell.account),
+      product: name(products, cell.product),
+      metric: name(metrics, cell.metric),
+      text,
+      x: point[0],
+      y: point[1],
+    };
+  });
+
+  assert.deepEqual(heard, [expected]);
+});
+
+test('moving off the blocks tells the hover listeners once that the pointer rests on none', () => {
+  const { heard } = hovering((engine, { listeners }, clock, heard, { point }) => {
+    rest(listeners, point);
+    rest(listeners, [1, 1]);
+    rest(listeners, [2, 2]);
+  });
+
+  assert.equal(heard.length, 2);
+  assert.equal(heard[1], undefined);
+});
+
+test('every move over the block tells where the pointer is now', () => {
+  const { heard } = hovering((engine, { listeners }, clock, heard, { point: [x, y] }) => {
+    rest(listeners, [x, y]);
+    rest(listeners, [x + 1, y]);
+  });
+
+  assert.deepEqual(heard.map(({ x }) => x), [heard[0].x, heard[0].x + 1]);
+});
+
+test('the pointer leaving the canvas ends the hover', () => {
+  const { heard } = hovering((engine, { listeners }, clock, heard, { point }) => {
+    rest(listeners, point);
+    listeners.get('pointerleave').listener({ pointerId: 1, pointerType: 'mouse' });
+  });
+
+  assert.equal(heard.length, 2);
+  assert.equal(heard[1], undefined);
+});
+
+test('a finger on a block does not hover', () => {
+  const { heard } = hovering((engine, { listeners }, clock, heard, { point }) => rest(listeners, point, 'touch'));
+
+  assert.deepEqual(heard, []);
+});
+
+test('drawing again under a resting pointer that stays on the same block tells nothing', () => {
+  const { heard } = hovering((engine, { listeners, resize }, clock, heard, { point }) => {
+    rest(listeners, point);
+    resize([640, 480]);
+  });
+
+  assert.equal(heard.length, 1);
+});
+
+for (const [what, end] of [
+  ['detaching', (engine) => engine.detach()],
+  ['attaching another canvas', (engine) => engine.attach(fromAnotherRealm())],
+]) {
+  test(`${what} while a block is hovered tells the hover listeners the hover ended`, () => {
+    const { heard } = hovering((engine, { listeners }, clock, heard, { point }) => {
+      rest(listeners, point);
+      end(engine);
+    });
+
+    assert.equal(heard.length, 2);
+    assert.equal(heard[1], undefined);
+  });
+}
+
+test('a hover listener stopped hears nothing more', () => {
+  const heard = [];
+  moving((engine, { listeners, matrices }, clock) => {
+    const { point } = overABlock(engine, faceSlice(engine, clock, matrices, 'metric'));
+    const stop = engine.subscribeHover((hover) => heard.push(hover));
+    stop();
+    rest(listeners, point);
+  });
+
+  assert.deepEqual(heard, []);
+});
+
+test('a hover listener may change the engine while it is told', () => {
+  const { engine } = hovering((engine, { listeners }, clock, heard, { point }) => {
+    engine.subscribeHover(() => engine.setAutoRotate(true));
+    rest(listeners, point);
+  });
+
+  assert.equal(engine.state.autoRotate, true);
+});
+
+test('a hovered block is drawn lighter with an outline, and as before once the pointer leaves it', () => {
+  writing((engine, clock, drawn, matrices, resize, listeners) => {
+    const faced = faceSlice(engine, clock, matrices, 'metric');
+    const { point } = overABlock(engine, faced);
+    const instanced = (arrays) => arrays.filter(([mode]) => mode === 'instances');
+    const before = instanced(added(drawn, () => resize([640, 480])).arrays);
+    const lit = instanced(added(drawn, () => rest(listeners, point)).arrays);
+    const after = instanced(added(drawn, () => rest(listeners, [1, 1])).arrays);
+
+    assert.equal(lit.length, before.length + 1, 'one more draw, the outline');
+    const [outline, solid] = lit;
+    assert.equal(outline[1], 1, 'around one block');
+    const [, , was] = before[0];
+    const [, , now] = solid;
+    const changed = [];
+    for (let i = 0; i < was.length; i += 7) {
+      if (!near(was.slice(i, i + 7), now.slice(i, i + 7))) changed.push([was.slice(i, i + 7), now.slice(i, i + 7)]);
+    }
+    assert.equal(changed.length, 1, 'one block changed');
+    const [[wasX, wasY, wasZ, ...wasColour], [, , , ...nowColour]] = changed[0];
+    assert.ok([0, 1, 2].every((c) => nowColour[c] > wasColour[c]), 'lighter');
+    assert.ok(near(outline[2].slice(0, 3), [wasX, wasY, wasZ]), 'the outline is around the lit block');
+    assert.deepEqual(after.map(([, count]) => count), before.map(([, count]) => count), 'no outline once it leaves');
   });
 });

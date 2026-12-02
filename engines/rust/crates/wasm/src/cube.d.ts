@@ -54,5 +54,22 @@ export type Header = { axis: Axis, id: string, name: string, at: [number, number
 
 export type Frame = { low: [number, number, number], high: [number, number, number], };
 
+export type CubeHover = { account: Named, 
+/**
+ * Absent on a cell of an account metric.
+ */
+product?: Named, metric: Named, 
+/**
+ * The cell's one value as the 2D table writes it. Empty for a blank
+ * cell.
+ */
+text: string, 
+/**
+ * Where the pointer is, in CSS pixels from the canvas's top left.
+ */
+x: number, y: number, };
+
+export type Named = { id: string, name: string, };
+
 export type AttachResult = { ok: true } | { ok: false, reason: AttachReason };
 
