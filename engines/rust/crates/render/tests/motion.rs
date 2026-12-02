@@ -1,7 +1,9 @@
 use std::collections::BTreeMap;
 
 use matrix_render::camera::{Bounds, Pose};
-use matrix_render::motion::{DURATION, Key, Letter, Movement, Picture, Shown, duration, ease};
+use matrix_render::motion::{
+    DURATION, Key, Letter, Movement, Picture, Shown, Spot, duration, ease,
+};
 use matrix_view::Tone;
 
 fn key(account: &str, metric: &str) -> Key {
@@ -232,14 +234,24 @@ fn a_movement_that_takes_no_time_shows_the_new_model_even_before_its_start() {
     assert_eq!(at_once.at(99.0), movement.to);
 }
 
-/// A cell's text on the front of the metric's face, fully seen.
+/// A cell's text, fully seen.
 fn letter(at: [f32; 3]) -> Letter {
     Letter {
         at,
-        toward: [0.0, 0.0, 1.0],
         up: [0.0, 1.0, 0.0],
         ink: [0.0; 3],
         opacity: 1.0,
+    }
+}
+
+const FROM_FRONT: [i32; 3] = [0, 0, 1];
+const FROM_LEFT: [i32; 3] = [-1, 0, 0];
+
+/// The text of `cell` on the face that looks `toward` the viewer.
+fn spot(cell: &Key, toward: [i32; 3]) -> Spot {
+    Spot {
+        cell: cell.clone(),
+        toward,
     }
 }
 
@@ -249,12 +261,17 @@ fn slice_and_front() -> (Picture, Picture, Key) {
     let cell = key("isa", "a");
     let slice = picture(&[(cell.clone(), [0.0, 0.0, 2.0])], pose(0.5, 10.0));
     let mut front = picture(&[(cell.clone(), [0.0, 0.0, 2.0])], pose(0.0, 6.0));
-    front.letters.insert(cell.clone(), letter([0.0, 0.0, 2.0]));
+    front
+        .letters
+        .insert(spot(&cell, FROM_FRONT), letter([0.0, 0.0, 2.0]));
     (slice, front, cell)
 }
 
-fn opacity_of(picture: &Picture, key: &Key) -> Option<f32> {
-    picture.letters.get(key).map(|letter| letter.opacity)
+fn opacity_of(picture: &Picture, cell: &Key) -> Option<f32> {
+    picture
+        .letters
+        .get(&spot(cell, FROM_FRONT))
+        .map(|letter| letter.opacity)
 }
 
 #[test]
@@ -282,10 +299,35 @@ fn a_cell_text_coming_in_with_its_moving_block_stays_on_the_block() {
     let cell = key("isa", "a");
     let whole = picture(&[(cell.clone(), [0.0, 0.0, 0.0])], pose(0.5, 10.0));
     let mut front = picture(&[(cell.clone(), [0.0, 0.0, 4.0])], pose(0.0, 6.0));
-    front.letters.insert(cell.clone(), letter([0.0, 0.0, 4.0]));
+    front
+        .letters
+        .insert(spot(&cell, FROM_FRONT), letter([0.0, 0.0, 4.0]));
     let movement = Movement::new(whole, front, 0.0, DURATION);
 
     let half = movement.at(DURATION / 2.0);
     let block = block(&half, &cell).expect("drawn").at;
-    assert_eq!(half.letters.get(&cell).map(|letter| letter.at), Some(block));
+    let text = half.letters.get(&spot(&cell, FROM_FRONT));
+    assert_eq!(text.map(|letter| letter.at), Some(block));
+}
+
+#[test]
+fn from_one_face_to_another_a_cell_text_leaves_with_its_face_and_comes_with_the_new() {
+    let cell = key("isa", "a");
+    let mut front = picture(&[(cell.clone(), [0.0, 0.0, 2.0])], pose(0.0, 6.0));
+    front
+        .letters
+        .insert(spot(&cell, FROM_FRONT), letter([0.0, 0.0, 2.0]));
+    let mut left = picture(&[(cell.clone(), [-2.0, 0.0, 0.0])], pose(1.5, 6.0));
+    left.letters
+        .insert(spot(&cell, FROM_LEFT), letter([-2.0, 0.0, 0.0]));
+    let movement = Movement::new(front, left, 0.0, DURATION);
+
+    let half = movement.at(DURATION / 2.0);
+    let opacity = |toward| {
+        half.letters
+            .get(&spot(&cell, toward))
+            .map(|letter| letter.opacity)
+    };
+    assert_eq!(opacity(FROM_FRONT), Some(0.5), "the old face's text goes");
+    assert_eq!(opacity(FROM_LEFT), Some(0.5), "the new face's text comes");
 }

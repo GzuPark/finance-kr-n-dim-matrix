@@ -18,7 +18,7 @@ use crate::gesture::{Change, Gesture, WheelUnit, can_turn};
 use crate::gl::{self, Among, Frame, Instanced, Text};
 use crate::instances::Block;
 use crate::light::LIGHT;
-use crate::motion::{self, Key, Letter, Movement, Picture, Shown};
+use crate::motion::{self, Key, Letter, Movement, Picture, Shown, Spot};
 use crate::spin::Spin;
 use crate::{camera, canvas, gesture, instances, mesh, palette, text};
 
@@ -99,12 +99,12 @@ struct Drawing {
     letters: Option<gl::Texts>,
     /// The cells' texts written in `letters` and the pixel ratio they were
     /// written at.
-    lettered: (BTreeMap<Key, Words>, f64),
+    lettered: (BTreeMap<Spot, Words>, f64),
     /// Which texture of `letters` each cell's text is in. A text the
     /// context could not put in a texture has none and is not drawn.
-    textures: BTreeMap<Key, usize>,
-    /// The texts of the last model applied, by their cell.
-    settled_letters: BTreeMap<Key, Letter>,
+    textures: BTreeMap<Spot, usize>,
+    /// The texts of the last model applied, by their cell and face.
+    settled_letters: BTreeMap<Spot, Letter>,
     /// The axis titles written in `titles` and the pixel ratio they were
     /// written at.
     written: (Vec<&'static str>, f64),
@@ -605,14 +605,14 @@ impl Drawing {
 
     /// Writes the cells' texts `words` at the screen's pixel ratio, up to
     /// the ratio drawn at, unless they are written so already.
-    fn write_letters(&mut self, words: BTreeMap<Key, Words>) {
+    fn write_letters(&mut self, words: BTreeMap<Spot, Words>) {
         let window = web_sys::window();
         let ratio = pixel_ratio(window.as_ref());
         if self.lettered == (words.clone(), ratio) {
             return;
         }
         let side = (LETTERING_SIDE * ratio) as u32;
-        let written: Vec<(Key, web_sys::HtmlCanvasElement)> = window
+        let written: Vec<(Spot, web_sys::HtmlCanvasElement)> = window
             .filter(|_| self.letters.is_some())
             .and_then(|window| window.document())
             .and_then(|document| {
@@ -705,10 +705,11 @@ impl Drawing {
             let written: Vec<Text> = letters
                 .iter()
                 .filter(|(_, letter)| letter.opacity > 0.0)
-                .filter_map(|(key, letter)| {
+                .filter_map(|(spot, letter)| {
+                    let toward = spot.toward.map(|c| c as f32);
                     Some(Text {
-                        texture: *self.textures.get(key)?,
-                        corners: fit::cell::quad(letter.at, letter.toward, letter.up, BLOCK),
+                        texture: *self.textures.get(spot)?,
+                        corners: fit::cell::quad(letter.at, toward, letter.up, BLOCK),
                         ink: letter.ink,
                         opacity: letter.opacity,
                     })
@@ -896,7 +897,7 @@ impl Scene for WebGlScene {
         });
         let (letters, words) = lettering(&input, drawing.ink);
         // Texts still fading out keep what they were written on.
-        let mut kept: BTreeMap<Key, Words> = drawing
+        let mut kept: BTreeMap<Spot, Words> = drawing
             .lettered
             .0
             .iter()
@@ -982,36 +983,38 @@ impl Scene for WebGlScene {
 fn lettering(
     input: &SceneInput<'_>,
     ink: [f32; 3],
-) -> (BTreeMap<Key, Letter>, BTreeMap<Key, Words>) {
+) -> (BTreeMap<Spot, Letter>, BTreeMap<Spot, Words>) {
     let Some(focus) = input.model.focus() else {
         return (BTreeMap::new(), BTreeMap::new());
     };
-    let toward = focus.toward().map(|c| c as f32);
+    let toward = focus.toward();
     let up = focus.up().map(|c| c as f32);
+    let shade = LIGHT.shade(toward.map(|c| c as f32));
     input
         .model
         .cells()
         .iter()
         .filter_map(|cell| {
             let label = cell.label()?;
-            let key = key_of(cell);
+            let spot = Spot {
+                cell: key_of(cell),
+                toward,
+            };
             let ink = match cell.look() {
                 matrix_view::Look::Block(tone) => {
-                    let shade = LIGHT.shade(toward);
                     palette::lettering(palette::color(tone).map(|c| c * shade))
                 }
                 matrix_view::Look::Empty => ink,
             };
             let letter = Letter {
                 at: cell.at().map(cells),
-                toward,
                 up,
                 ink,
                 opacity: 1.0,
             };
             let marks: Vec<String> = label.marks().iter().map(usize::to_string).collect();
             let words = (label.value().text().to_owned(), marks.join(","));
-            Some(((key.clone(), letter), (key, words)))
+            Some(((spot.clone(), letter), (spot, words)))
         })
         .unzip()
 }
