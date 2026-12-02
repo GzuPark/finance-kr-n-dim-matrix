@@ -268,7 +268,7 @@ test('the wheel during a drag zooms nothing and leaves the page to scroll, as Or
   const pressed = viewAfter((listeners) => mouse(listeners, 'pointerdown', 0));
   const wheeled = viewAfter((listeners) => {
     mouse(listeners, 'pointerdown', 0);
-    event = { deltaY: 100, deltaMode: 0, prevented: false, preventDefault: () => (event.prevented = true) };
+    event = { deltaY: 100, deltaMode: 0, buttons: 1, prevented: false, preventDefault: () => (event.prevented = true) };
     listeners.get('wheel').listener(event);
   });
 
@@ -318,6 +318,16 @@ test('the canvas keeps the context menu from opening, as OrbitControls', () => {
   });
 
   assert.equal(event.prevented, true);
+});
+
+test('a finger whose going up was missed does not keep the wheel from zooming', () => {
+  const zoomed = viewAfter((listeners) => {
+    listeners.get('pointerdown').listener({ pointerId: 7, pointerType: 'touch', button: 0, buttons: 1, clientX: 0, clientY: 0, preventDefault: () => {} });
+    wheel(listeners, 100);
+  });
+  const scrolled = viewAfter((listeners) => wheel(listeners, 100));
+
+  assert.ok(near(zoomed, scrolled));
 });
 
 test('a mouse moving with only another button held after a chord keeps turning, as OrbitControls', () => {
