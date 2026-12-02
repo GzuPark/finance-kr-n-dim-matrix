@@ -117,23 +117,61 @@ fn a_new_cell_fades_in_at_its_place_and_a_gone_one_fades_out_at_its_own() {
         block(&movement.at(100.0), &new).expect("drawn").opacity,
         0.0
     );
-    assert_eq!(
+    let (new_half, gone_half) = (
         block(&half, &new).expect("drawn"),
-        Shown {
-            opacity: 0.5,
-            ..shown([0.0, 3.0, 0.0])
-        }
-    );
-    assert_eq!(
         block(&half, &gone).expect("drawn"),
-        Shown {
-            opacity: 0.5,
-            ..shown([1.0, 0.0, 0.0])
-        }
     );
+    assert_eq!(new_half.at, [0.0, 3.0, 0.0]);
+    assert!((new_half.opacity - 0.12).abs() < 1e-6, "{new_half:?}");
+    assert_eq!(gone_half.at, [1.0, 0.0, 0.0]);
+    assert!((gone_half.opacity - 0.12).abs() < 1e-6, "{gone_half:?}");
     assert_eq!(
         block(&movement.at(100.0), &gone).expect("drawn").opacity,
         1.0
+    );
+}
+
+/// How opaque a block is at a quarter, half and three quarters of a
+/// movement from `from` to `to` opaque; not a number where it is not drawn.
+fn fading(from: Option<f32>, to: Option<f32>) -> [f32; 3] {
+    let cell = key("isa", "a");
+    let picture = |opacity: Option<f32>| {
+        let mut picture = picture(&[], pose(0.0, 10.0));
+        if let Some(opacity) = opacity {
+            picture.blocks.insert(
+                cell.clone(),
+                Shown {
+                    opacity,
+                    ..shown([0.0; 3])
+                },
+            );
+        }
+        picture
+    };
+    let movement = Movement::new(picture(from), picture(to), 0.0, DURATION);
+    [0.25, 0.5, 0.75].map(|share| {
+        block(&movement.at(DURATION * share), &cell).map_or(f32::NAN, |shown| shown.opacity)
+    })
+}
+
+fn near(got: [f32; 3], wanted: [f32; 3]) -> bool {
+    got.iter()
+        .zip(wanted)
+        .all(|(got, wanted)| (got - wanted).abs() < 1e-5)
+}
+
+#[test]
+fn a_block_fades_along_the_typescript_engines_bent_curve_through_faint() {
+    let coming = fading(None, Some(1.0));
+    assert!(near(coming, [0.015, 0.12, 0.89]), "coming {coming:?}");
+    let going = fading(Some(1.0), None);
+    assert!(near(going, [0.89, 0.12, 0.015]), "going {going:?}");
+    let dimming = fading(Some(1.0), Some(0.12));
+    assert!(near(dimming, [0.945, 0.56, 0.175]), "dimming {dimming:?}");
+    let faint_going = fading(Some(0.12), None);
+    assert!(
+        near(faint_going, [0.1125, 0.06, 0.0075]),
+        "faint going {faint_going:?}"
     );
 }
 
