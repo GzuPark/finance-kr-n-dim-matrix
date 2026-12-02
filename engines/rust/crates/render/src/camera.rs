@@ -25,9 +25,9 @@ const FARTHEST: f32 = 3.0;
 /// near and far planes.
 const DEPTH_ROOM: f32 = 1.0;
 
-/// How far out on the screen the bounds may reach, as a share of the half
-/// screen, so the cube does not touch the canvas's edge.
-const FILL: f32 = 0.9;
+/// How much farther than just fitting the camera stands, so the cube does
+/// not touch the canvas's edge: the TypeScript engine's `MARGIN`.
+const MARGIN: f32 = 1.05;
 
 /// A box, in cells.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -426,24 +426,26 @@ fn basis(polar: f32, azimuth: f32) -> [[f32; 3]; 3] {
 }
 
 /// How far from the middle of `bounds`, along the direction of `polar` and
-/// `azimuth`, the camera is when every corner of `bounds` is just on a
-/// canvas of `aspect`.
+/// `azimuth`, the camera is when every corner of `bounds` is on a canvas of
+/// `aspect` with room around: `MARGIN` past just fitting, and never nearer
+/// than 1. The TypeScript engine's `startView`.
 fn fitted(aspect: f32, bounds: &Bounds, polar: f32, azimuth: f32) -> f32 {
     let [back, right, up] = basis(polar, azimuth);
     let middle = bounds.middle();
-    let reach_y = HALF_FOV.tan() * FILL;
+    let reach_y = HALF_FOV.tan();
     let reach_x = reach_y * usable(aspect);
     // A corner `x` across, `y` up and `z` towards the camera from the
     // middle is on screen once the camera is `z + |x| / reach_x` and
     // `z + |y| / reach_y` away.
-    bounds
+    let fit = bounds
         .corners()
         .map(|corner| {
             let from_middle = sub(corner, middle);
             let [x, y, z] = [right, up, back].map(|axis| dot(from_middle, axis));
             z + (x.abs() / reach_x).max(y.abs() / reach_y)
         })
-        .fold(f32::MIN_POSITIVE, f32::max)
+        .fold(0.0, f32::max);
+    (fit * MARGIN).max(1.0)
 }
 
 fn perspective(aspect: f32, near: f32, far: f32) -> [f32; 16] {
