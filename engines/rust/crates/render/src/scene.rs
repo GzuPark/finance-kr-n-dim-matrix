@@ -806,10 +806,6 @@ impl Drawing {
         self.around.including(&room).including(&face)
     }
 
-    /// Draws the picture of now: the blocks, then the frame and the bars
-    /// from the corner nearest the camera, chosen again from the corner
-    /// before, then a title past each bar. While a movement runs it is the
-    /// movement's at the time of the frame.
     /// The pointer is off the canvas, held down, or not a mouse: no block
     /// is hovered.
     fn unpointed(&mut self) {
@@ -894,6 +890,10 @@ impl Drawing {
         pick::first(&ray, blocks, BLOCK).cloned()
     }
 
+    /// Draws the picture of now: the blocks, then the frame and the bars
+    /// from the corner nearest the camera, chosen again from the corner
+    /// before, then a title past each bar. While a movement runs it is the
+    /// movement's at the time of the frame.
     fn draw(&mut self) {
         self.hover(false);
         let moving = self.movement.as_ref().map(|movement| movement.at(self.now));
