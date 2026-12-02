@@ -18,7 +18,7 @@ use crate::gesture::{Change, Gesture, WheelUnit, can_turn};
 use crate::gl::{self, Among, Frame, Instanced, Text};
 use crate::instances::Block;
 use crate::light::LIGHT;
-use crate::motion::{self, Key, Letter, Movement, Picture, Shown, Spot};
+use crate::motion::{self, Heading, Key, Letter, Movement, Picture, Shown, Spot, Tag};
 use crate::spin::Spin;
 use crate::{camera, canvas, gesture, instances, mesh, palette, text};
 
@@ -103,6 +103,15 @@ struct Drawing {
     lettered: (BTreeMap<Spot, Words>, f64),
     /// The texts of the last model applied, by their cell and face.
     settled_letters: BTreeMap<Spot, Letter>,
+    /// Absent when the context cannot make what the names of the rows and
+    /// columns are drawn with; the head-on view is drawn without them.
+    names: Option<gl::Texts<Tag>>,
+    /// The names written in `names`, with what each was written on, and the
+    /// pixel ratio they were written at. A name that could not be written
+    /// is not among them and is not drawn.
+    named: (BTreeMap<Tag, (String, Label)>, f64),
+    /// The names of the rows and columns of the last model applied.
+    settled_headings: BTreeMap<Tag, Heading>,
     /// The axis titles written in `titles` and the pixel ratio they were
     /// written at.
     written: (Vec<&'static str>, f64),
@@ -183,9 +192,10 @@ pub fn attach(
         let blocks = Instanced::new(gl.clone(), &mesh)?;
         let strokes = gl::Strokes::new(gl.clone())?;
         let titles = gl::Texts::new(gl.clone());
-        Some((blocks, strokes, titles, gl::Texts::new(gl)))
+        let letters = gl::Texts::new(gl.clone());
+        Some((blocks, strokes, titles, letters, gl::Texts::new(gl)))
     });
-    let Some((blocks, strokes, titles, letters)) = made else {
+    let Some((blocks, strokes, titles, letters, names)) = made else {
         return Ok(Err(Unavailable::WebGl2));
     };
     let bounds = camera::bounds(None, &[]);
@@ -198,6 +208,9 @@ pub fn attach(
         letters,
         lettered: (BTreeMap::new(), 0.0),
         settled_letters: BTreeMap::new(),
+        names,
+        named: (BTreeMap::new(), 0.0),
+        settled_headings: BTreeMap::new(),
         written: (Vec::new(), 0.0),
         labels: Vec::new(),
         corner: None,
@@ -450,6 +463,13 @@ impl Drawing {
         self.write_titles(texts);
         let words = self.lettered.0.clone();
         self.write_letters(words);
+        let names = self
+            .named
+            .0
+            .iter()
+            .map(|(tag, (name, _))| (tag.clone(), name.clone()))
+            .collect();
+        self.write_names(names);
         // Titles written at a new pixel ratio can measure a little wider or
         // narrower, and the start and a refit take their room from them.
         self.bounds = self.fitted();
@@ -501,6 +521,11 @@ impl Drawing {
         self.lettered.0.retain(|spot, _| settled.contains_key(spot));
         if let Some(letters) = &mut self.letters {
             letters.keep(|spot| settled.contains_key(spot));
+        }
+        let settled = &self.settled_headings;
+        self.named.0.retain(|tag, _| settled.contains_key(tag));
+        if let Some(names) = &mut self.names {
+            names.keep(|tag| settled.contains_key(tag));
         }
     }
 
@@ -644,6 +669,37 @@ impl Drawing {
         self.lettered = (written, ratio);
     }
 
+    /// Writes the names of the rows and columns `names` at the screen's
+    /// pixel ratio, up to the ratio drawn at, and frees the names not among
+    /// them. A name written so already is kept as it is. One that cannot be
+    /// written is left out alone, and tried again next time.
+    fn write_names(&mut self, names: BTreeMap<Tag, String>) {
+        let window = web_sys::window();
+        let ratio = pixel_ratio(window.as_ref());
+        let (before, at) = std::mem::take(&mut self.named);
+        let fresh = at == ratio;
+        let document = window.and_then(|window| window.document());
+        let mut written = BTreeMap::new();
+        if let Some(texts) = &mut self.names {
+            for (tag, name) in names {
+                let kept = before
+                    .get(&tag)
+                    .filter(|(was, _)| fresh && *was == name)
+                    .map(|(_, label)| *label);
+                let label = kept.or_else(|| {
+                    let new =
+                        text::write(document.as_ref()?, &name, (LABEL_HEIGHT * ratio) as f32)?;
+                    texts.put(tag.clone(), &new.canvas).then_some(new.label)
+                });
+                if let Some(label) = label {
+                    written.insert(tag, (name, label));
+                }
+            }
+            texts.keep(|tag| written.contains_key(tag));
+        }
+        self.named = (written, ratio);
+    }
+
     /// What the camera fits: the frame and the blocks, with room for the
     /// titles as the start sees them. In a head-on view, the whole face: it
     /// reaches past its blocks where its cells are empty, and the camera is
@@ -664,18 +720,20 @@ impl Drawing {
     /// movement's at the time of the frame.
     fn draw(&mut self) {
         let moving = self.movement.as_ref().map(|movement| movement.at(self.now));
-        let (pose, shown, frame, letters) = match &moving {
+        let (pose, shown, frame, letters, headings) = match &moving {
             Some(picture) => (
                 picture.pose,
                 &picture.blocks,
                 picture.frame,
                 &picture.letters,
+                &picture.headings,
             ),
             None => (
                 self.camera.pose,
                 &self.settled,
                 self.outline,
                 &self.settled_letters,
+                &self.settled_headings,
             ),
         };
         let camera = Camera {
@@ -732,6 +790,21 @@ impl Drawing {
             },
             between,
         );
+        let named: Vec<Text<Tag>> = headings
+            .iter()
+            .filter(|(_, heading)| heading.opacity > 0.0)
+            .map(|(tag, heading)| Text {
+                texture: tag.clone(),
+                corners: heading.corners,
+                ink: self.ink,
+                opacity: heading.opacity,
+            })
+            .collect();
+        if let Some(names) = &self.names
+            && !named.is_empty()
+        {
+            names.draw(&view_projection, Among::Blocks, &named);
+        }
         let Some(frame) = frame else {
             return;
         };
@@ -895,6 +968,7 @@ impl Scene for WebGlScene {
                 pose: drawing.camera.pose,
                 frame: drawing.outline,
                 letters: drawing.settled_letters.clone(),
+                headings: drawing.settled_headings.clone(),
             },
             |movement| movement.at(drawing.now),
         );
@@ -922,6 +996,36 @@ impl Scene for WebGlScene {
         kept.extend(words);
         drawing.write_letters(kept);
         drawing.settled_letters = letters.clone();
+        let toward = input.model.focus().map_or([0; 3], |focus| focus.toward());
+        let mut names: BTreeMap<Tag, String> = drawing
+            .named
+            .0
+            .iter()
+            .filter(|(tag, _)| before.headings.contains_key(*tag))
+            .map(|(tag, (name, _))| (tag.clone(), name.clone()))
+            .collect();
+        names.extend(
+            input
+                .model
+                .headers()
+                .iter()
+                .map(|header| (tag_of(header, toward), header.name().to_owned())),
+        );
+        drawing.write_names(names);
+        let headings = face.map_or_else(BTreeMap::new, |face| {
+            heading(&face, toward, input.model.headers(), &drawing.named.0)
+        });
+        // The view takes in the names too, and its middle moves toward them.
+        let face = face.map(|face| Face {
+            bounds: face.bounds.including(
+                &headings
+                    .values()
+                    .flat_map(|heading| heading.corners)
+                    .collect::<Vec<_>>(),
+            ),
+            ..face
+        });
+        drawing.settled_headings = headings.clone();
         let faced = std::mem::replace(&mut drawing.face, face);
         let bounds = drawing.fitted();
         let aspect = drawing.blocks.aspect();
@@ -954,6 +1058,7 @@ impl Scene for WebGlScene {
             pose: drawing.camera.pose,
             frame,
             letters: letters.clone(),
+            headings,
         };
         let going = drawing
             .movement
@@ -1032,6 +1137,72 @@ fn lettering(
             Some(((spot.clone(), letter), (spot, words)))
         })
         .unzip()
+}
+
+/// Where each name of `headers` written in `named` goes beside `face`, in
+/// cells, on the plane of the blocks' fronts. RUST_ENGINE.md "정면의 행과
+/// 열 이름".
+fn heading(
+    face: &Face,
+    toward: [i32; 3],
+    headers: &[matrix_view::Header],
+    named: &BTreeMap<Tag, (String, Label)>,
+) -> BTreeMap<Tag, Heading> {
+    let up = face.up;
+    let right = cross(up, face.toward);
+    let written: Vec<(Tag, [f32; 3], fit::header::Name)> = headers
+        .iter()
+        .filter_map(|header| {
+            let tag = tag_of(header, toward);
+            let (_, label) = named.get(&tag)?;
+            let at = header.at().map(cells);
+            let away = header.away().map(|c| c as f32);
+            let name = fit::header::Name {
+                at: [dot(at, right), dot(at, up)],
+                away: [dot(away, right), dot(away, up)],
+                size: fit::header::size(label),
+            };
+            Some((tag, at, name))
+        })
+        .collect();
+    let names: Vec<fit::header::Name> = written.iter().map(|(_, _, name)| *name).collect();
+    written
+        .into_iter()
+        .zip(fit::header::place(&names))
+        .map(|((tag, at, _), corners)| {
+            let depth = dot(at, face.toward) + BLOCK / 2.0;
+            let corners = corners.map(|[x, y]| {
+                std::array::from_fn(|i| {
+                    let along = |axis: [f32; 3]| axis.get(i).copied().unwrap_or(0.0);
+                    along(right) * x + along(up) * y + along(face.toward) * depth
+                })
+            });
+            (
+                tag,
+                Heading {
+                    corners,
+                    opacity: 1.0,
+                },
+            )
+        })
+        .collect()
+}
+
+/// The name of `header` beside the face that looks `toward`.
+fn tag_of(header: &matrix_view::Header, toward: [i32; 3]) -> Tag {
+    Tag {
+        axis: header.axis().title(),
+        id: header.id().to_owned(),
+        toward,
+    }
+}
+
+fn dot([ax, ay, az]: [f32; 3], [bx, by, bz]: [f32; 3]) -> f32 {
+    ax * bx + ay * by + az * bz
+}
+
+fn cross([ax, ay, az]: [f32; 3], [bx, by, bz]: [f32; 3]) -> [f32; 3] {
+    [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx]
 }
 
 /// The coordinates of `cell`, the same in one model and the next.
