@@ -179,7 +179,27 @@ fn a_very_long_name_is_made_no_smaller_than_0_15_cells_and_may_be_wider() {
 }
 
 #[test]
-fn leaning_names_keep_clear_of_the_edge_of_the_cells() {
+fn leaning_names_turn_about_the_middle_of_their_left_side_as_the_typescript_engine_turns_them() {
+    let placed: Vec<_> = place(&[name([0.0, 2.0], UP, 3.0), name([0.0, -3.0], DOWN, 3.0)])
+        .into_iter()
+        .flatten()
+        .collect();
+
+    for (corners, origin) in placed.iter().zip([[0.0, 1.55], [0.0, -2.55]]) {
+        let [left_bottom, _, left_top, _] = *corners;
+        let middle = [
+            (left_bottom[0] + left_top[0]) / 2.0,
+            (left_bottom[1] + left_top[1]) / 2.0,
+        ];
+        assert!(
+            (middle[0] - origin[0]).abs() < 1e-4 && (middle[1] - origin[1]).abs() < 1e-4,
+            "{middle:?} on {origin:?}"
+        );
+    }
+}
+
+#[test]
+fn leaning_names_keep_clear_of_the_faces_of_the_blocks() {
     let placed: Vec<_> = place(&[name([0.0, 2.0], UP, 3.0), name([0.0, -3.0], DOWN, 3.0)])
         .into_iter()
         .flatten()
@@ -187,8 +207,8 @@ fn leaning_names_keep_clear_of_the_edge_of_the_cells() {
 
     let [above, below] =
         [placed.first(), placed.get(1)].map(|corners| ys(corners.expect("placed")));
-    assert!(above[0] > 1.5, "above the top edge: {}", above[0]);
-    assert!(below[1] < -2.5, "below the bottom edge: {}", below[1]);
+    assert!(above[0] > 1.4, "above the top blocks: {}", above[0]);
+    assert!(below[1] < -2.4, "below the bottom blocks: {}", below[1]);
 }
 
 #[test]

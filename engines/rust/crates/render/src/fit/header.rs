@@ -93,8 +93,9 @@ impl Way {
 /// ends by the cells, level with its row, and grows away. A column's name,
 /// going up or down, is centred on its column; when any column's name is
 /// wider than a column, every one starts at its column and leans 45
-/// degrees away from the cells, so they keep one look. A name whose
-/// `away` has no part on the face has no place.
+/// degrees away from the cells about the middle of its left side, as the
+/// TypeScript engine's `layoutHeaders` leans it, so they keep one look. A
+/// name whose `away` has no part on the face has no place.
 pub fn place(names: &[Name]) -> Vec<Option<[[f32; 2]; 4]>> {
     let lean = names.iter().any(|name| {
         matches!(Way::of(name.away), Some(Way::Up | Way::Down)) && name.size[0] > COLUMN_ROOM
@@ -107,8 +108,8 @@ pub fn place(names: &[Name]) -> Vec<Option<[[f32; 2]; 4]>> {
             let origin = [name.at[0] - ax * INSET, name.at[1] - ay * INSET];
             let (anchor, angle) = match Way::of(name.away)? {
                 Way::Sideways => ([if ax < 0.0 { 1.0 } else { 0.0 }, 0.5], 0.0),
-                Way::Up if lean => ([0.0, 0.0], slant),
-                Way::Down if lean => ([0.0, 1.0], -slant),
+                Way::Up if lean => ([0.0, 0.5], slant),
+                Way::Down if lean => ([0.0, 0.5], -slant),
                 Way::Up => ([0.5, 0.0], 0.0),
                 Way::Down => ([0.5, 1.0], 0.0),
             };

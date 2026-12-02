@@ -1814,8 +1814,10 @@ for (const axis of ['account', 'product', 'metric']) {
       const names = strips.slice(cells);
       assert.ok(names.every(({ among }) => among), 'among the blocks');
       const [low, high] = [focus.low, focus.high].map((corner) => onFace(corner.map((c) => c / 20), focus));
-      const [left, right] = [Math.min(low[0], high[0]) - 0.5, Math.max(low[0], high[0]) + 0.5];
-      const [bottom, top] = [Math.min(low[1], high[1]) - 0.5, Math.max(low[1], high[1]) + 0.5];
+      // Beside the faces of the outer blocks, 0.4 cells from their centres. A leaning name, turned about the middle of
+      // its left side as the TypeScript engine turns it, reaches a little past the cells' edge but not onto a block.
+      const [left, right] = [Math.min(low[0], high[0]) - 0.4, Math.max(low[0], high[0]) + 0.4];
+      const [bottom, top] = [Math.min(low[1], high[1]) - 0.4, Math.max(low[1], high[1]) + 0.4];
       const side = (corners) =>
         corners.every(([x]) => x < left) ? 'left'
         : corners.every(([x]) => x > right) ? 'right'
