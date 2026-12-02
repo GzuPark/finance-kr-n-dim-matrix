@@ -3,6 +3,7 @@
 //! seen at the middle of the frame. RUST_ENGINE.md "축의 제목".
 
 pub mod cell;
+pub mod header;
 
 use crate::axes::{self, Corner};
 use crate::camera::{Bounds, Camera};
