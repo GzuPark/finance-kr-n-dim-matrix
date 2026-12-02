@@ -10,7 +10,7 @@ use web_sys::{
     ResizeObserverBoxOptions, ResizeObserverEntry, ResizeObserverOptions, WheelEvent, Window,
 };
 
-use crate::appearance::{Appearance, Theme};
+use crate::appearance::{Appearance, Background, Theme};
 use crate::axes::{self, Corner};
 use crate::camera::{Bounds, Camera, Face};
 use crate::fit::{self, Label};
@@ -107,6 +107,10 @@ struct Drawing {
     canvas: HtmlCanvasElement,
     /// What every frame is cleared to: the look's background.
     clear: [f32; 4],
+    /// The fade and glow of a filled background. Absent for a transparent
+    /// one, and where the context cannot make what it is drawn with, which
+    /// leaves `clear`'s one colour.
+    backdrop: Option<gl::Backdrop>,
     blocks: Instanced,
     strokes: gl::Strokes,
     /// Absent when the context cannot make what titles are drawn with; the
@@ -243,15 +247,21 @@ pub fn attach(
         let strokes = gl::Strokes::new(gl.clone())?;
         let titles = gl::Texts::new(gl.clone());
         let letters = gl::Texts::new(gl.clone());
-        Some((blocks, strokes, titles, letters, gl::Texts::new(gl)))
+        let names = gl::Texts::new(gl.clone());
+        let backdrop = match appearance.background {
+            Background::Filled => gl::Backdrop::new(gl, appearance.theme),
+            Background::Transparent => None,
+        };
+        Some((blocks, strokes, titles, letters, names, backdrop))
     });
-    let Some((blocks, strokes, titles, letters, names)) = made else {
+    let Some((blocks, strokes, titles, letters, names, backdrop)) = made else {
         return Ok(Err(Unavailable::WebGl2));
     };
     let bounds = camera::bounds(None, &[]);
     let drawing = Rc::new(RefCell::new(Drawing {
         canvas: canvas.clone(),
         clear: palette::clear(appearance),
+        backdrop,
         ink: palette::ink(appearance.theme),
         look: palette::axes(appearance.theme),
         shapes: RefCell::new(None),
@@ -1098,6 +1108,7 @@ impl Drawing {
                 solid: &floats(&layers.solid),
                 faint: &floats(&layers.faint),
                 outlines: &outlines,
+                backdrop: self.backdrop.as_ref(),
             },
             between,
         );

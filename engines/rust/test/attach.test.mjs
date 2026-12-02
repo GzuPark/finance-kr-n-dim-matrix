@@ -477,6 +477,85 @@ test('a filled background clears to the opaque backdrop of its theme, darker in 
   assert.ok(lightness(dark) < lightness(light));
 });
 
+/**
+ * A canvas of another realm that writes down, in order, what it is cleared to, each draw, and each image it is given as
+ * bytes, not floats: `{ width, height, pixels }` with the first row at the top of the image. It copies the bytes when
+ * given them, as WebGL does, for the engine's memory under them is used again.
+ */
+const painting = (methods = {}) => {
+  const calls = [];
+  const canvas = fromAnotherRealm([], [], [], {
+    clearColor: (...color) => calls.push({ clear: color }),
+    drawArrays: (mode, first, count) => calls.push({ arrays: [mode, count] }),
+    drawElementsInstanced: () => calls.push({ blocks: true }),
+    texImage2D: (...args) => {
+      const UNSIGNED_BYTE = 0x1401;
+      if (args.length === 9 && args[7] === UNSIGNED_BYTE) calls.push({ image: { width: args[3], height: args[4], pixels: Uint8Array.from(args[8]) } });
+    },
+    ...methods,
+  });
+  return { canvas, calls };
+};
+
+/** The bytes of the pixel of `image` at `[x, y]`, across and down from its top left corner as shares of its size. */
+const pixelAt = ({ width, height, pixels }, [x, y]) => {
+  const at = (Math.floor(y * height) * width + Math.floor(x * width)) * 4;
+  return [...pixels.slice(at, at + 3)];
+};
+
+// The bytes the TypeScript engine shows at these points of a filled canvas with no blocks, read in Chromium (ego lite)
+// with #198, as `tests/palette.rs` holds them.
+const TYPESCRIPT_BACKDROP = {
+  dark: [[[0.5, 0.02], [23, 34, 60]], [[0.02, 0.5], [15, 23, 40]], [[0.5, 0.5], [28, 41, 76]], [[0.5, 0.98], [8, 12, 21]]],
+  light: [[[0.5, 0.02], [254, 254, 254]], [[0.02, 0.5], [244, 246, 249]], [[0.5, 0.5], [253, 254, 254]], [[0.5, 0.98], [234, 238, 245]]],
+};
+
+for (const theme of ['dark', 'light']) {
+  test(`a filled background in the ${theme} theme paints the TypeScript engine's fade and glow over the canvas behind the blocks`, () => {
+    const engine = new Engine(new Matrix(data), { date });
+    const { canvas, calls } = painting();
+
+    engine.attach(canvas, { theme, background: 'filled' });
+
+    const images = calls.filter((call) => call.image).map(({ image }) => image);
+    assert.equal(images.length, 1);
+    for (const [point, expected] of TYPESCRIPT_BACKDROP[theme]) {
+      const got = pixelAt(images[0], point);
+      assert.ok(got.every((byte, index) => Math.abs(byte - expected[index]) <= 1), `${point}: ${got}, not ${expected}`);
+    }
+    const frame = calls.slice(calls.findLastIndex((call) => call.clear));
+    const firstDraw = frame.find((call) => call.arrays || call.blocks);
+    assert.deepEqual(firstDraw, { arrays: [5, 4] }, 'the fade is drawn before anything else');
+    assert.ok(frame.some((call) => call.blocks));
+  });
+}
+
+test('a transparent background paints no fade', () => {
+  const engine = new Engine(new Matrix(data), { date });
+  const { canvas, calls } = painting();
+
+  engine.attach(canvas, { theme: 'dark', background: 'transparent' });
+
+  assert.equal(calls.filter((call) => call.image).length, 0);
+});
+
+test("a context that cannot make the fade's program fills the canvas with the TypeScript engine's flat colour", () => {
+  for (const [theme, flat] of [['dark', [0x11, 0x15, 0x1c]], ['light', [0xf3, 0xf6, 0xfa]]]) {
+    const engine = new Engine(new Matrix(data), { date });
+    let programs = 0;
+    // The fade's program is the last the engine makes, after the blocks', the lit axes', the strokes' and the three
+    // texts'.
+    const { canvas, calls } = painting({ createProgram: () => (++programs === 7 ? null : {}) });
+
+    assert.deepEqual(engine.attach(canvas, { theme, background: 'filled' }), { ok: true });
+
+    const clear = calls.findLast((call) => call.clear).clear;
+    assert.deepEqual(clear.slice(0, 3).map((channel) => Math.round(channel * 255)), flat, theme);
+    assert.equal(clear[3], 1);
+    assert.ok(!calls.some((call) => call.arrays?.[0] === 5 && calls.indexOf(call) < calls.findIndex((c) => c.blocks)));
+  }
+});
+
 test('a theme or background given as null is the default, as the TypeScript engine takes it', () => {
   const engine = new Engine(new Matrix(data), { date });
   const { canvas, clears } = clearing();
