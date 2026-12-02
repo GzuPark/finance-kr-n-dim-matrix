@@ -516,9 +516,13 @@ impl Drawing {
             self.taps.cancelled();
         }
         // With a key held the left button would move the cube sideways,
-        // which `OrbitControls` keeps off, so it drags nothing. It still taps.
+        // which `OrbitControls` keeps off, so it drags nothing, not even
+        // from where a press of it whose going up was missed was. It still
+        // taps.
         let keyed = event.ctrl_key() || event.meta_key() || event.shift_key();
-        if !(drag == Drag::Turn && keyed) {
+        if drag == Drag::Turn && keyed {
+            self.gesture.released(event.pointer_id());
+        } else {
             self.gesture
                 .pressed(event.pointer_id(), client(event), drag);
         }

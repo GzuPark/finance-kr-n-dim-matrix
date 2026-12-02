@@ -252,6 +252,17 @@ for (const key of ['ctrlKey', 'metaKey', 'shiftKey']) {
   });
 }
 
+test('a left press with shift held after a missed release turns nothing from where the old press was', () => {
+  const before = viewAfter(() => {});
+  const dragged = viewAfter((listeners) => {
+    mouse(listeners, 'pointerdown', 300);
+    mouse(listeners, 'pointerdown', 10, 1, { shiftKey: true });
+    mouse(listeners, 'pointermove', 120, 1, { shiftKey: true });
+  });
+
+  assert.ok(near(dragged, before));
+});
+
 test('the wheel during a drag zooms nothing and leaves the page to scroll, as OrbitControls', () => {
   let event;
   const pressed = viewAfter((listeners) => mouse(listeners, 'pointerdown', 0));
