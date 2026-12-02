@@ -174,9 +174,6 @@ struct Drawing {
     /// Whether `movement` has had its first frame. It takes its start from
     /// that frame's time, so it runs on the frames' clock from its first.
     started: bool,
-    /// Whether the viewer's system asks for reduced motion, as it did on
-    /// attaching.
-    reduced: bool,
     /// What the camera fits: `around` with room for the titles.
     bounds: Bounds,
     /// While a movement runs, `bounds` with the bounds before it, for the
@@ -296,7 +293,6 @@ pub fn attach(
         movement: None,
         now: 0.0,
         started: false,
-        reduced: reduced_motion(),
         blocks,
         bounds,
         reach: None,
@@ -1243,8 +1239,9 @@ fn pixel_ratio(window: Option<&Window>) -> f64 {
         .clamp(1.0, canvas::MAX_PIXEL_RATIO)
 }
 
-/// Whether the viewer's system asks for reduced motion. Read once, on
-/// attaching; false without a window that can tell.
+/// Whether the viewer's system asks for reduced motion now, read on each
+/// change, as the TypeScript engine reads it; false without a window that
+/// can tell.
 fn reduced_motion() -> bool {
     web_sys::window()
         .and_then(|window| window.match_media("(prefers-reduced-motion: reduce)").ok())
@@ -1464,7 +1461,7 @@ impl Scene for WebGlScene {
         if *going != after {
             // The picture changes under a press, so it taps nothing.
             drawing.taps.cancelled();
-            let duration = motion::duration(drawing.reduced);
+            let duration = motion::duration(reduced_motion());
             // Without frames, as in Node, nothing could move it on.
             if drawing.applied && duration > 0.0 && drawing.tick.is_some() {
                 drawing.reach = Some(reach_before.including(&[bounds.low, bounds.high]));
