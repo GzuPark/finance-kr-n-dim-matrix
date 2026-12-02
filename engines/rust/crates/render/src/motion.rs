@@ -183,13 +183,11 @@ impl Movement {
         }
     }
 
-    /// A movement to `to` from `now` that starts from what this one shows
-    /// then, so nothing jumps.
+    /// A change of model to `to` from `now` that starts from what this one
+    /// shows then, so nothing jumps. Its texts arrive late, whatever this
+    /// one's did.
     pub fn toward(&self, to: Picture, now: f64, duration: f64) -> Movement {
-        Movement {
-            texts: self.texts,
-            ..Movement::new(self.at(now), to, now, duration)
-        }
+        Movement::new(self.at(now), to, now, duration)
     }
 }
 
