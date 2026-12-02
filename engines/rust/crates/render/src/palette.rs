@@ -3,17 +3,15 @@ use matrix_view::Tone;
 use crate::appearance::{Appearance, Background, Theme};
 use crate::light::Light;
 
-/// The sRGB colour of a tone, each channel in `0.0..=1.0`. Five of the
-/// Okabe-Ito colours, the five that stay furthest apart under protanopia,
-/// deuteranopia and tritanopia.
-/// RUST_ENGINE.md "렌더러" "색의 값".
+/// The sRGB colour of a tone, each channel in `0.0..=1.0`. The TypeScript
+/// engine's `TONE_COLOR`. RUST_ENGINE.md "렌더러" "색의 값".
 pub fn color(tone: Tone) -> [f32; 3] {
     let [r, g, b] = match tone {
         Tone::Value => [0x56, 0xB4, 0xE9],
-        Tone::Exempt => [0xF0, 0xE4, 0x42],
+        Tone::Exempt => [0x00, 0x9E, 0x73],
         Tone::Deferred => [0xE6, 0x9F, 0x00],
-        Tone::Allowed => [0x00, 0x72, 0xB2],
-        Tone::Pending => [0xD5, 0x5E, 0x00],
+        Tone::Allowed => [0x9A, 0xA5, 0xB1],
+        Tone::Pending => [0xCC, 0x79, 0xA7],
     };
     srgb([r, g, b])
 }
