@@ -9,7 +9,7 @@ function hold(error, problems) {
   Object.defineProperty(error, 'problems', { __proto__: null, value: problems, enumerable: true, writable: true, configurable: true });
 }
 
-const messageOf = (problems) => problems.map((problem) => problem.message).join('\n');
+const messageOf = (problems) => (problems ?? []).map((problem) => problem.message).join('\n');
 
 export class DataError extends Error {
   constructor(problems) {
