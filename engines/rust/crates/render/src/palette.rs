@@ -157,10 +157,29 @@ pub fn selected(theme: Theme) -> [f32; 3] {
     })
 }
 
-/// The colour a hovered block of `color` is drawn in: 30% of the way
-/// toward white.
+/// The colour a hovered block of `color` is drawn in: halfway toward white
+/// in linear light, as the TypeScript engine's `highlight.ts` lerps it.
 pub fn hovered(color: [f32; 3]) -> [f32; 3] {
-    color.map(|c| c + (1.0 - c) * 0.3)
+    color.map(|c| {
+        let light = to_linear(c);
+        to_srgb(light + (1.0 - light) * 0.5)
+    })
+}
+
+fn to_linear(channel: f32) -> f32 {
+    if channel <= 0.04045 {
+        channel / 12.92
+    } else {
+        ((channel + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+fn to_srgb(light: f32) -> f32 {
+    if light <= 0.003_130_8 {
+        light * 12.92
+    } else {
+        1.055 * light.powf(1.0 / 2.4) - 0.055
+    }
 }
 
 /// The colour of the text on a block of any tone: the TypeScript engine's
