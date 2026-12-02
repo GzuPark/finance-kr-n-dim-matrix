@@ -497,10 +497,19 @@ const painting = (methods = {}) => {
   return { canvas, calls };
 };
 
-/** The bytes of the pixel of `image` at `[x, y]`, across and down from its top left corner as shares of its size. */
-const pixelAt = ({ width, height, pixels }, [x, y]) => {
-  const at = (Math.floor(y * height) * width + Math.floor(x * width)) * 4;
-  return [...pixels.slice(at, at + 3)];
+/**
+ * The colour of `image` at `[x, y]`, across and down from its top left corner as shares of its size: the mean of the
+ * 4 × 4 tile of pixels there, over which the image's dither keeps its colour.
+ */
+const colourAt = ({ width, height, pixels }, [x, y]) => {
+  const [left, top] = [Math.floor((x * width) / 4) * 4, Math.floor((y * height) / 4) * 4];
+  const sum = [0, 0, 0];
+  for (let row = top; row < top + 4; row += 1) {
+    for (let column = left; column < left + 4; column += 1) {
+      for (let channel = 0; channel < 3; channel += 1) sum[channel] += pixels[(row * width + column) * 4 + channel];
+    }
+  }
+  return sum.map((total) => total / 16);
 };
 
 // The bytes the TypeScript engine shows at these points of a filled canvas with no blocks, read in Chromium (ego lite)
@@ -520,8 +529,10 @@ for (const theme of ['dark', 'light']) {
     const images = calls.filter((call) => call.image).map(({ image }) => image);
     assert.equal(images.length, 1);
     for (const [point, expected] of TYPESCRIPT_BACKDROP[theme]) {
-      const got = pixelAt(images[0], point);
-      assert.ok(got.every((byte, index) => Math.abs(byte - expected[index]) <= 1), `${point}: ${got}, not ${expected}`);
+      // A byte of rounding apart from what Chromium read, as `tests/palette.rs` holds, and a quarter of one either way
+      // for the dither.
+      const got = colourAt(images[0], point);
+      assert.ok(got.every((byte, index) => Math.abs(byte - expected[index]) <= 1.5), `${point}: ${got}, not ${expected}`);
     }
     const frame = calls.slice(calls.findLastIndex((call) => call.clear));
     const firstDraw = frame.find((call) => call.arrays || call.blocks);
