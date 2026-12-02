@@ -1830,3 +1830,18 @@ test('a press the cubes start moving under before it is let go is not a tap', ()
 
   assert.deepEqual(engine.state.selection, picked);
 });
+
+test('a tap in the padding, outside the drawn content, leaves the selection as it was', () => {
+  let picked;
+  const { engine } = moving(
+    (engine, { listeners, matrices }, clock) => {
+      const { cell, point } = overABlock(engine, faceSlice(engine, clock, matrices, 'metric'));
+      picked = refOf(cell);
+      engine.select(picked);
+      tap(listeners, [50, point[1]]);
+    },
+    { getComputedStyle: () => ({ getPropertyValue: (name) => (/padding-(left|right)/.test(name) ? '100px' : '0px') }) },
+  );
+
+  assert.deepEqual(engine.state.selection, picked);
+});
