@@ -171,6 +171,32 @@ pub fn joint(centre: [f32; 3], ink: [f32; 3], opacity: f32) -> Vec<Lit> {
         .collect()
 }
 
+/// The parts of the axes that stay while the frame and the corner do: the
+/// frame's tubes, the three bars, the ball, and where the bars meet.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Shapes {
+    pub tubes: Vec<Vertex>,
+    pub rods: Vec<Lit>,
+    pub ball: Vec<Lit>,
+    pub meet: [f32; 3],
+}
+
+/// The frame of `bounds` as tubes, and the bars from `corner` with the ball
+/// where they meet, in `ink` as `look` says.
+pub fn shapes(bounds: &Bounds, corner: Corner, ink: [f32; 3], look: AxesLook) -> Shapes {
+    let lines = bars(bounds, corner);
+    let [[meet, _], _, _] = lines;
+    Shapes {
+        tubes: frame(bounds, ink, look.frame),
+        rods: lines
+            .into_iter()
+            .flat_map(|line| rod(line, ink, look))
+            .collect(),
+        ball: joint(meet, ink, look.near),
+        meet,
+    }
+}
+
 /// The glow round the ball at `centre`: a disc across the screen's `right`
 /// and `up`, as triangles. Its colour is `ink` taken as linear, as the
 /// TypeScript engine's canvas gradient takes it, and it fades to nothing at

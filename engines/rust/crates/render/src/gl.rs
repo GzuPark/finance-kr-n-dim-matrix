@@ -319,6 +319,32 @@ struct FinishUniforms {
     room_levels: Option<WebGlUniformLocation>,
     coat_dfg: Option<WebGlUniformLocation>,
     coat_levels: Option<WebGlUniformLocation>,
+    /// What each finish gives these, worked out once.
+    prepared: [(Finish, Prepared); 4],
+}
+
+/// What a finish gives the program: its surface, and its DFG curves and
+/// room levels as the uniforms take them.
+struct Prepared {
+    surface: light::Surface,
+    dfg: Vec<f32>,
+    levels: [f32; 4],
+    coat_dfg: Vec<f32>,
+    coat_levels: [f32; 4],
+}
+
+impl Prepared {
+    fn of(finish: Finish) -> Prepared {
+        let surface = finish.surface();
+        let coat = surface.clearcoat_roughness;
+        Prepared {
+            dfg: light::curve(surface.roughness).concat(),
+            levels: light::levels(surface.roughness),
+            coat_dfg: light::curve(coat).concat(),
+            coat_levels: light::levels(coat),
+            surface,
+        }
+    }
 }
 
 impl FinishUniforms {
@@ -335,23 +361,26 @@ impl FinishUniforms {
             room_levels: at("room_levels"),
             coat_dfg: at("coat_dfg"),
             coat_levels: at("coat_levels"),
+            prepared: Finish::ALL.map(|finish| (finish, Prepared::of(finish))),
         }
     }
 
     /// Gives the program in use what `finish` is made of.
     fn apply(&self, gl: &Gl, finish: Finish) {
-        let s = finish.surface();
+        let Some((_, p)) = self.prepared.iter().find(|(each, _)| *each == finish) else {
+            return;
+        };
+        let s = &p.surface;
         gl.uniform1f(self.roughness.as_ref(), s.roughness);
         gl.uniform1f(self.metalness.as_ref(), s.metalness);
         gl.uniform1f(self.f0.as_ref(), s.f0);
         gl.uniform1f(self.f90.as_ref(), s.f90);
         gl.uniform1f(self.clearcoat.as_ref(), s.clearcoat);
         gl.uniform1f(self.clearcoat_roughness.as_ref(), s.clearcoat_roughness);
-        gl.uniform2fv_with_f32_array(self.dfg.as_ref(), &light::curve(s.roughness).concat());
-        gl.uniform4fv_with_f32_array(self.room_levels.as_ref(), &light::levels(s.roughness));
-        let coat = s.clearcoat_roughness;
-        gl.uniform2fv_with_f32_array(self.coat_dfg.as_ref(), &light::curve(coat).concat());
-        gl.uniform4fv_with_f32_array(self.coat_levels.as_ref(), &light::levels(coat));
+        gl.uniform2fv_with_f32_array(self.dfg.as_ref(), &p.dfg);
+        gl.uniform4fv_with_f32_array(self.room_levels.as_ref(), &p.levels);
+        gl.uniform2fv_with_f32_array(self.coat_dfg.as_ref(), &p.coat_dfg);
+        gl.uniform4fv_with_f32_array(self.coat_levels.as_ref(), &p.coat_levels);
     }
 }
 

@@ -200,7 +200,9 @@ fn where_the_camera_starts_the_corner_is_the_same_whatever_corner_came_before() 
 }
 
 mod shapes {
-    use matrix_render::axes::{Corner, Lit, Vertex, bars, edges, frame, glow, joint, rod};
+    use matrix_render::axes::{
+        Corner, Lit, Shapes, Vertex, bars, edges, frame, glow, joint, rod, shapes,
+    };
     use matrix_render::camera::Bounds;
     use matrix_render::palette::AxesLook;
 
@@ -430,5 +432,28 @@ mod shapes {
 
     fn glow_of(at: [f32; 3]) -> Vec<Vertex> {
         glow(at, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], INK)
+    }
+
+    #[test]
+    fn the_kept_shapes_are_the_tubes_the_three_bars_and_the_ball_at_the_corner() {
+        let bounds = bounds();
+        let corner = Corner {
+            high: [false, true, true],
+        };
+        let lines = bars(&bounds, corner);
+        let meet = lines[0][0];
+
+        assert_eq!(
+            shapes(&bounds, corner, INK, LOOK),
+            Shapes {
+                tubes: frame(&bounds, INK, LOOK.frame),
+                rods: lines
+                    .into_iter()
+                    .flat_map(|line| rod(line, INK, LOOK))
+                    .collect(),
+                ball: joint(meet, INK, LOOK.near),
+                meet,
+            }
+        );
     }
 }
