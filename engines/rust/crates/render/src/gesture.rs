@@ -10,26 +10,45 @@ const PAGE_PIXELS: f32 = 100.0;
 /// by this, as `OrbitControls` does at its `zoomSpeed` of 1.
 const ZOOM_PER_100_PIXELS: f32 = 0.95;
 
+/// What one pointer dragged alone does, as the TypeScript engine's
+/// `OrbitControls` gives the left and the middle mouse button.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Drag {
+    /// Turns the camera around the cube: the left button, a pen, a finger.
+    #[default]
+    Turn,
+    /// Zooms by how far it moves up or down: the middle button.
+    Zoom,
+}
+
 /// The pointers on a canvas, up to two, in the order they were pressed,
-/// each where it was last seen in CSS pixels.
+/// each where it was last seen in CSS pixels, and what the first one
+/// drags.
 #[derive(Debug, Clone, Default)]
 pub struct Gesture {
     pointers: Vec<(i32, [f32; 2])>,
+    drag: Drag,
 }
 
 /// What a pointer's movement does to the camera.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Change {
-    /// One pointer dragged by (right, down) CSS pixels.
+    /// One pointer dragged to turn by (right, down) CSS pixels.
     Turn([f32; 2]),
-    /// Two pointers pinched: the distance to the cube scales by this.
+    /// Two pointers pinched, or one dragged to zoom: the distance to the
+    /// cube scales by this.
     Zoom(f32),
 }
 
 impl Gesture {
-    /// Pointer `id` comes down at `at`. A pointer already down, whose going
-    /// up was missed, starts again from `at`. A third pointer is left out.
-    pub fn pressed(&mut self, id: i32, at: [f32; 2]) {
+    /// Pointer `id` comes down at `at` to `drag`. A pointer already down,
+    /// whose going up was missed, starts again from `at`. A third pointer
+    /// is left out. What a second pointer drags is left out too: two
+    /// pointers always zoom by their gap.
+    pub fn pressed(&mut self, id: i32, at: [f32; 2], drag: Drag) {
+        if self.pointers.is_empty() {
+            self.drag = drag;
+        }
         if let Some((_, last)) = self.pointers.iter_mut().find(|(each, _)| *each == id) {
             *last = at;
         } else if self.pointers.len() < 2 {
@@ -48,8 +67,9 @@ impl Gesture {
         self.pointers.retain(|(each, _)| *each != id);
     }
 
-    /// Pointer `id` moves to `at`: one pointer turns, two zoom by how much
-    /// the gap between them shrinks. Spreading them apart comes closer. A
+    /// Pointer `id` moves to `at`: one pointer turns or zooms, as it was
+    /// pressed to `Drag`, and two zoom by how much the gap between them
+    /// shrinks. Spreading them apart comes closer. A
     /// pointer no longer `held` down, as a mouse whose button went up where
     /// its going up was missed, is let go and changes nothing.
     pub fn moved(&mut self, id: i32, at: [f32; 2], held: bool) -> Option<Change> {
@@ -61,9 +81,10 @@ impl Gesture {
         let (_, last) = self.pointers.iter_mut().find(|(each, _)| *each == id)?;
         let [x, y] = *last;
         *last = at;
-        match gap_before {
-            None => Some(Change::Turn([at[0] - x, at[1] - y])),
-            Some(before) => {
+        match (gap_before, self.drag) {
+            (None, Drag::Turn) => Some(Change::Turn([at[0] - x, at[1] - y])),
+            (None, Drag::Zoom) => zoom_of(at[1] - y).map(Change::Zoom),
+            (Some(before), _) => {
                 let after = self.gap()?;
                 (before > 0.0 && after > 0.0).then(|| Change::Zoom(before / after))
             }
@@ -148,15 +169,18 @@ pub enum WheelUnit {
 /// `None` when the wheel turned only sideways, which the page keeps for
 /// scrolling.
 pub fn wheel_zoom(delta: f32, unit: WheelUnit) -> Option<f32> {
-    if delta == 0.0 {
-        return None;
-    }
-    let pixels = match unit {
+    zoom_of(match unit {
         WheelUnit::Pixel => delta,
         WheelUnit::Line => delta * LINE_PIXELS,
         WheelUnit::Page => delta * PAGE_PIXELS,
-    };
-    Some(ZOOM_PER_100_PIXELS.powf(-pixels / 100.0))
+    })
+}
+
+/// The zoom of `pixels` of wheel scroll or of a middle-button drag down,
+/// as `OrbitControls` reckons both. Down, a positive count, zooms out.
+/// `None` for no movement.
+fn zoom_of(pixels: f32) -> Option<f32> {
+    (pixels != 0.0).then(|| ZOOM_PER_100_PIXELS.powf(-pixels / 100.0))
 }
 
 /// Whether a drag turns the cube: always, but in a head-on view (`facing`)
