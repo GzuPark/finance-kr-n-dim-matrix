@@ -198,8 +198,8 @@ struct Drawing {
     around: Bounds,
     camera: Camera,
     gesture: Gesture,
-    /// Whether the Control key is down, so a wheel with `ctrlKey` is not a
-    /// pinch.
+    /// Whether the Control key is down, as the last key or pointer event
+    /// told, so a wheel with `ctrlKey` is not a pinch.
     control: bool,
     /// The canvas's content box in CSS pixels, padding left out, once the
     /// browser tells it.
@@ -429,10 +429,10 @@ impl Controls {
         // `OrbitControls` hears it.
         let keys: [(&'static str, Handler); 2] = [
             ("keydown", |drawing, event| {
-                drawing.keyed(event.unchecked_ref(), true)
+                drawing.keyed(event.unchecked_ref())
             }),
             ("keyup", |drawing, event| {
-                drawing.keyed(event.unchecked_ref(), false)
+                drawing.keyed(event.unchecked_ref())
             }),
         ];
         let page = canvas.owner_document().map(EventTarget::from);
@@ -572,6 +572,9 @@ impl Drawing {
     }
 
     fn pointer_moved(&mut self, event: &PointerEvent) {
+        // A `keyup` of Control the page missed, as when it went to another
+        // window, would keep a pinch counted as a wheel.
+        self.control = event.ctrl_key();
         self.taps.moved(self.press_of(event));
         self.rested(event);
         // A mouse moves with no button down after a release the canvas
@@ -597,11 +600,9 @@ impl Drawing {
         self.draw();
     }
 
-    /// The Control key goes `down` or up.
-    fn keyed(&mut self, event: &KeyboardEvent, down: bool) {
-        if event.key() == "Control" {
-            self.control = down;
-        }
+    /// A key goes down or up: whether Control is down now.
+    fn keyed(&mut self, event: &KeyboardEvent) {
+        self.control = event.ctrl_key();
     }
 
     /// The wheel zooms, and the page does not scroll under it. A wheel
