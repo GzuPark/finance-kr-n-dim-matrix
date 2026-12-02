@@ -197,8 +197,22 @@ fn the_ink_of_each_theme_reads_on_its_backdrop_as_text_must() {
         match theme {
             Theme::Dark | Theme::Light => {}
         }
-        let ratio = contrast(ink(theme), backdrop(theme));
-        assert!(ratio >= 4.5, "{theme:?}: {ratio:.2}");
+        // The flat colour, and the painted fade at its corners, its middle
+        // and the middle of its glow.
+        let painted = [
+            [0.0, 0.0],
+            [1.0, 0.0],
+            [0.0, 1.0],
+            [1.0, 1.0],
+            [0.5, 0.0],
+            [0.5, 1.0],
+            [0.5, 0.52],
+        ]
+        .map(|at| backdrop_at(theme, at));
+        for colour in std::iter::once(backdrop(theme)).chain(painted) {
+            let ratio = contrast(ink(theme), colour);
+            assert!(ratio >= 4.5, "{theme:?} on {colour:?}: {ratio:.2}");
+        }
     }
 }
 
