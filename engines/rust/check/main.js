@@ -103,6 +103,40 @@ function showViews(engine, matrix) {
   show(engine.state);
 }
 
+/**
+ * The selected cell by its names, whether a tap or the API chose it, and buttons that select through the API: the
+ * first cell with no block that the cube can select, and none.
+ */
+function showSelection(engine, matrix) {
+  const selection = document.querySelector('#selection');
+  const { accounts, products, metrics } = matrix.taxonomy;
+  const nameOf = (items, id) => items.find((item) => item.id === id)?.name ?? id;
+  const show = ({ selection: cell }) => {
+    selection.textContent =
+      cell === undefined
+        ? '없음'
+        : [nameOf(accounts, cell.account), cell.product && nameOf(products, cell.product), nameOf(metrics, cell.metric)].filter(Boolean).join(' · ');
+  };
+  const tried = (change) => () => {
+    try {
+      change();
+    } catch (error) {
+      selection.textContent = `고르지 못함: ${describe(error)}`;
+    }
+  };
+  document.querySelector('#select-empty').addEventListener(
+    'click',
+    tried(() => {
+      const cell = engine.cube.cells.find((each) => each.look.shape === 'empty' && !each.dimmed);
+      if (cell === undefined) throw new Error('블록 없는 칸이 없음');
+      engine.select({ account: cell.account, ...(cell.product !== undefined && { product: cell.product }), metric: cell.metric });
+    }),
+  );
+  document.querySelector('#unselect').addEventListener('click', tried(() => engine.select(null)));
+  engine.subscribe(show);
+  show(engine.state);
+}
+
 /** The names and value of the cell under the mouse, next to the mouse. */
 function showHover(engine) {
   const tip = document.querySelector('#hover');
@@ -137,6 +171,7 @@ try {
   theme.addEventListener('change', attach);
   background.addEventListener('change', attach);
   showHover(engine);
+  showSelection(engine, matrix);
   showAccounts(engine, matrix);
   showViews(engine, matrix);
   document.querySelector('#reset').addEventListener('click', () => engine.resetCamera());
