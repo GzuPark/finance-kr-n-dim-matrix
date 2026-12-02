@@ -412,18 +412,18 @@ test('detaching gives the canvas back as it was before attaching', () => {
   assert.deepEqual([...listeners.keys()], []);
 });
 
-test('an attached canvas hears the Control key on its page first, and detaching stops it', () => {
+test('an attached canvas hears the Control key on its page first without holding the keys up, and detaching stops it', () => {
   const engine = new Engine(new Matrix(data), { date });
   const { canvas, keyListeners, browser } = unstyledCanvas();
 
   const heard = inBrowser(browser, () => {
     engine.attach(canvas);
-    const heard = [...keyListeners].map(([name, { options }]) => [name, options.capture]);
+    const heard = [...keyListeners].map(([name, { options }]) => [name, options.capture, options.passive]);
     engine.detach();
     return heard;
   });
 
-  assert.deepEqual(heard.sort(), [['keydown', true], ['keyup', true]]);
+  assert.deepEqual(heard.sort(), [['keydown', true, true], ['keyup', true, true]]);
   assert.deepEqual([...keyListeners.keys()], []);
 });
 
