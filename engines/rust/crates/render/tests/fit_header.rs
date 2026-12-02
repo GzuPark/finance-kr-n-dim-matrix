@@ -34,6 +34,7 @@ fn a_row_name_ends_by_the_face_and_grows_away_from_it_level_with_its_row() {
     let placed = place(&[name([-2.0, 1.0], LEFT, 2.5)])
         .first()
         .copied()
+        .flatten()
         .expect("one name");
 
     let [left, right] = xs(&placed);
@@ -53,7 +54,10 @@ fn a_row_name_ends_by_the_face_and_grows_away_from_it_level_with_its_row() {
 
 #[test]
 fn short_column_names_stand_upright_centred_over_their_columns() {
-    let placed = place(&[name([0.0, 2.0], UP, 0.8), name([1.0, 2.0], UP, 0.5)]);
+    let placed: Vec<_> = place(&[name([0.0, 2.0], UP, 0.8), name([1.0, 2.0], UP, 0.5)])
+        .into_iter()
+        .flatten()
+        .collect();
 
     for (corners, column) in placed.iter().zip([0.0, 1.0]) {
         let [left, right] = xs(corners);
@@ -70,7 +74,10 @@ fn short_column_names_stand_upright_centred_over_their_columns() {
 
 #[test]
 fn when_one_column_name_is_wider_than_a_cell_every_column_name_leans_away() {
-    let placed = place(&[name([0.0, 2.0], UP, 0.5), name([1.0, 2.0], UP, 3.0)]);
+    let placed: Vec<_> = place(&[name([0.0, 2.0], UP, 0.5), name([1.0, 2.0], UP, 3.0)])
+        .into_iter()
+        .flatten()
+        .collect();
 
     for (corners, column) in placed.iter().zip([0.0, 1.0]) {
         let [left_bottom, right_bottom, ..] = *corners;
@@ -90,7 +97,10 @@ fn when_one_column_name_is_wider_than_a_cell_every_column_name_leans_away() {
 
 #[test]
 fn names_under_the_face_lean_down_away_from_it() {
-    let placed = place(&[name([0.0, -3.0], DOWN, 3.0)]);
+    let placed: Vec<_> = place(&[name([0.0, -3.0], DOWN, 3.0)])
+        .into_iter()
+        .flatten()
+        .collect();
 
     let [left_bottom, right_bottom, ..] = placed[0];
     assert!(right_bottom[1] < left_bottom[1], "leans down");
@@ -100,7 +110,10 @@ fn names_under_the_face_lean_down_away_from_it() {
 
 #[test]
 fn leaning_names_of_next_columns_do_not_overlap() {
-    let placed = place(&[name([0.0, 2.0], UP, 3.0), name([1.0, 2.0], UP, 3.0)]);
+    let placed: Vec<_> = place(&[name([0.0, 2.0], UP, 3.0), name([1.0, 2.0], UP, 3.0)])
+        .into_iter()
+        .flatten()
+        .collect();
 
     let across = |corners: &[[f32; 2]; 4]| corners.map(|[x, y]| (x - y) / 2f32.sqrt());
     let [a, b] = [across(&placed[0]), across(&placed[1])];
@@ -143,10 +156,21 @@ fn a_very_long_name_is_made_smaller_to_a_most_width() {
 
 #[test]
 fn leaning_names_keep_clear_of_the_edge_of_the_cells() {
-    let placed = place(&[name([0.0, 2.0], UP, 3.0), name([0.0, -3.0], DOWN, 3.0)]);
+    let placed: Vec<_> = place(&[name([0.0, 2.0], UP, 3.0), name([0.0, -3.0], DOWN, 3.0)])
+        .into_iter()
+        .flatten()
+        .collect();
 
     let [above, below] =
         [placed.first(), placed.get(1)].map(|corners| ys(corners.expect("placed")));
     assert!(above[0] > 1.5, "above the top edge: {}", above[0]);
     assert!(below[1] < -2.5, "below the bottom edge: {}", below[1]);
+}
+
+#[test]
+fn a_name_growing_neither_sideways_nor_up_nor_down_has_no_place() {
+    let placed = place(&[name([0.0, 2.0], [0.0, 0.0], 1.0), name([1.0, 2.0], UP, 0.5)]);
+
+    assert!(placed.first().is_some_and(Option::is_none));
+    assert!(placed.get(1).is_some_and(Option::is_some));
 }
