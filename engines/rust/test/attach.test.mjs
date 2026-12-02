@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { initSync, createEngine, createMatrix } from '@gzupark/matrix-engine-rust';
+import { initSync, createEngine, createMatrix, createView } from '@gzupark/matrix-engine-rust';
 import { dataset } from './support.mjs';
 
 initSync({ module: await readFile(new URL(import.meta.resolve('@gzupark/matrix-engine-rust/matrix_wasm_bg.wasm'))) });
@@ -2011,7 +2011,7 @@ test('head on, a mouse resting on a block tells the hover listeners its cell, it
     rest(listeners, point);
     const name = (items, id) => ({ id, name: items.find((item) => item.id === id).name });
     const { accounts, products, metrics } = matrix.taxonomy;
-    const { text } = matrix.display({ date, account: cell.account, product: cell.product, metric: cell.metric });
+    const { text } = createView(matrix).display({ date, account: cell.account, product: cell.product, metric: cell.metric });
     expected = {
       account: name(accounts, cell.account),
       product: name(products, cell.product),
