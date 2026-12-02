@@ -240,7 +240,7 @@ fn letter(at: [f32; 3]) -> Letter {
     Letter {
         at,
         up: [0.0, 1.0, 0.0],
-        ink: matrix_render::palette::Ink::Fixed([0.0; 3]),
+        ink: [0.0; 3],
         opacity: 1.0,
     }
 }

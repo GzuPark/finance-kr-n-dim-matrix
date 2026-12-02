@@ -51,7 +51,7 @@ pub struct Spot {
 pub struct Letter {
     pub at: [f32; 3],
     pub up: [f32; 3],
-    pub ink: crate::palette::Ink,
+    pub ink: [f32; 3],
     pub opacity: f32,
 }
 
