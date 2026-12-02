@@ -66,8 +66,8 @@ void main() {
   vec3 n = normalize(v_normal);
   float fixed_light = max(dot(light, n), 0.0);
   float head_light = max(dot(eye, n), 0.0);
-  float diffuse = ambient + key * fixed_light + head * head_light;
-  vec3 lit = to_srgb(min(to_linear(v_color.rgb) * diffuse, 1.0));
+  float diffuse = min(ambient + key * fixed_light + head * head_light, 1.0);
+  vec3 lit = to_srgb(to_linear(v_color.rgb) * diffuse);
   out_color = vec4(lit * v_color.a, v_color.a);
 }
 ";
