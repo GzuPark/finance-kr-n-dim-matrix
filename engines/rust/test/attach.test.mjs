@@ -1802,3 +1802,17 @@ test('a tap on a faint block leaves the selection as it was', () => {
 
   assert.deepEqual(engine.state.selection, picked);
 });
+
+test('a press the wheel zooms during is not a tap', () => {
+  let picked;
+  const engine = tapping((engine, { listeners }, { cell, point: [x, y] }) => {
+    picked = refOf(cell);
+    engine.select(picked);
+    const event = (buttons) => ({ pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons, clientX: x, clientY: y, offsetX: x, offsetY: y, preventDefault: () => {} });
+    listeners.get('pointerdown').listener(event(1));
+    wheel(listeners, 600);
+    listeners.get('pointerup').listener(event(0));
+  });
+
+  assert.deepEqual(engine.state.selection, picked);
+});
