@@ -47,60 +47,63 @@ function showAccounts(engine, matrix) {
 }
 
 /**
- * A choice of slice for each one the cube can pull out on the chosen axis, named from the taxonomy, a button to
- * pull it out and one to go back. The choices follow the cube as accounts change.
+ * A choice of slice for each one the cube can pull out on the chosen axis, named from the taxonomy, after one for
+ * the full cube, and a box for the front of the chosen slice. A choice goes to its view at once, and the choices
+ * follow the engine's view: after going back, after accounts change, and after a view the engine refused.
  */
 function showViews(engine, matrix) {
   const axis = document.querySelector('#axis');
   const slice = document.querySelector('#slice');
+  const front = document.querySelector('#front');
+  const back = document.querySelector('#back');
   const viewing = document.querySelector('#viewing');
-  const pull = document.querySelector('#pull');
-  const face = document.querySelector('#face');
   const lock = document.querySelector('#lock');
   const names = { account: matrix.taxonomy.accounts, product: matrix.taxonomy.products, metric: matrix.taxonomy.metrics };
   const nameOf = (on, id) => names[on].find((member) => member.id === id)?.name ?? id;
   const modes = { full: '전체', slice: '단면', front: '정면' };
-  const fill = () => {
-    const chosen = slice.value;
-    slice.replaceChildren(
-      ...engine.cube.sliceable[axis.value].map((id) => Object.assign(document.createElement('option'), { value: id, textContent: nameOf(axis.value, id) })),
-    );
-    if ([...slice.options].some((option) => option.value === chosen)) slice.value = chosen;
-    pull.disabled = slice.options.length === 0;
-    face.disabled = pull.disabled;
-  };
+  const option = (value, text) => Object.assign(document.createElement('option'), { value, textContent: text });
+  const fill = () =>
+    slice.replaceChildren(option('', modes.full), ...engine.cube.sliceable[axis.value].map((id) => option(id, nameOf(axis.value, id))));
+  /** The view the choices ask for. */
+  const chosen = () => (slice.value === '' ? { mode: 'full' } : { mode: front.checked ? 'front' : 'slice', axis: axis.value, id: slice.value });
   /** The view shown last, so a change that keeps the view leaves the label, and an error in it, alone. */
   let shown;
-  const show = ({ view }) => {
+  const sync = ({ view, frontLocked }) => {
+    if (view.mode !== 'full') axis.value = view.axis;
+    fill();
+    slice.value = view.mode === 'full' ? '' : view.id;
+    front.checked = view.mode === 'front';
+    front.disabled = view.mode === 'full';
+    back.disabled = view.mode === 'full';
+    lock.checked = frontLocked;
     const key = JSON.stringify(view);
     if (key === shown) return;
     shown = key;
     viewing.textContent = view.mode === 'full' ? modes.full : `${modes[view.mode]}: ${nameOf(view.axis, view.id)}`;
   };
+  /** Makes the change, shows why the engine refused it, and puts the choices back to the engine's view. */
   const tried = (change) => () => {
     try {
       change();
     } catch (error) {
       viewing.textContent = `보기를 바꾸지 못함: ${describe(error)}`;
     }
+    sync(engine.state);
   };
-  axis.addEventListener('change', fill);
-  pull.addEventListener('click', tried(() => engine.setView({ mode: 'slice', axis: axis.value, id: slice.value })));
-  face.addEventListener('click', tried(() => engine.setView({ mode: 'front', axis: axis.value, id: slice.value })));
-  document.querySelector('#back').addEventListener('click', tried(() => engine.back()));
-  lock.checked = engine.state.frontLocked;
-  lock.addEventListener('change', () => {
-    tried(() => engine.setFrontLocked(lock.checked))();
-    // A lock the engine did not take is unticked back to what it holds.
-    lock.checked = engine.state.frontLocked;
-  });
-  engine.subscribe((state) => {
+  const go = tried(() => engine.setView(chosen()));
+  axis.addEventListener('change', () => {
     fill();
-    show(state);
-    lock.checked = state.frontLocked;
+    // On a new axis, the full cube stays, and a slice view goes to the axis's first slice.
+    if (engine.state.view.mode === 'full') return;
+    slice.value = slice.options[1]?.value ?? '';
+    go();
   });
-  fill();
-  show(engine.state);
+  slice.addEventListener('change', go);
+  front.addEventListener('change', go);
+  back.addEventListener('click', tried(() => engine.back()));
+  lock.addEventListener('change', tried(() => engine.setFrontLocked(lock.checked)));
+  engine.subscribe(sync);
+  sync(engine.state);
 }
 
 /**
