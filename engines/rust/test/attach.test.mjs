@@ -556,6 +556,41 @@ test("a context that cannot make the fade's program fills the canvas with the Ty
   }
 });
 
+/**
+ * Checks that the last frame of `calls` was cleared to `flat`, opaque, and drew the blocks with no fade before them.
+ */
+const paintedFlat = (calls, flat, theme) => {
+  const frame = calls.slice(calls.findLastIndex((call) => call.clear));
+  const { clear } = frame[0];
+  assert.deepEqual(clear.slice(0, 3).map((channel) => Math.round(channel * 255)), flat, theme);
+  assert.equal(clear[3], 1, theme);
+  const blocks = frame.findIndex((call) => call.blocks);
+  assert.ok(blocks > 0, `${theme}: the blocks are drawn`);
+  assert.ok(!frame.slice(0, blocks).some((call) => call.arrays?.[0] === 5 && call.arrays[1] === 4), `${theme}: no fade`);
+};
+
+test("a context that cannot take the fade's image fills the canvas with the TypeScript engine's flat colour", () => {
+  for (const [theme, flat] of [['dark', [0x11, 0x15, 0x1c]], ['light', [0xf3, 0xf6, 0xfa]]]) {
+    const engine = new Engine(new Matrix(data), { date });
+    const OUT_OF_MEMORY = 0x0505;
+    let error = 0;
+    const { canvas, calls } = painting({
+      texImage2D: (...args) => {
+        if (args.length === 9 && args[7] === 0x1401) error = OUT_OF_MEMORY;
+      },
+      getError: () => {
+        const last = error;
+        error = 0;
+        return last;
+      },
+    });
+
+    assert.deepEqual(engine.attach(canvas, { theme, background: 'filled' }), { ok: true });
+
+    paintedFlat(calls, flat, theme);
+  }
+});
+
 test('a theme or background given as null is the default, as the TypeScript engine takes it', () => {
   const engine = new Engine(new Matrix(data), { date });
   const { canvas, clears } = clearing();
