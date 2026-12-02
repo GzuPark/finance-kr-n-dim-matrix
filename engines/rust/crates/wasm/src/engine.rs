@@ -329,8 +329,7 @@ impl Engine {
             return Ok(());
         }
         let changed = self.with_engine(|engine| engine.state().clone())?;
-        self.states.tell(&self.inner, changed);
-        Ok(())
+        self.states.tell(&self.inner, changed)
     }
 }
 
@@ -348,15 +347,15 @@ struct States {
 impl States {
     /// Tells every listener of `changed`. Changes are told in the order
     /// they were made: one a listener makes is told after the change being
-    /// told. A listener that throws is reported and the others are still
-    /// told; the caller that changed the state does not see it. A state
-    /// that cannot be built for a listener is reported the same way, so no
-    /// change is left untold behind the next one. Once a listener disposes
-    /// the engine, no other is told.
-    fn tell(&self, inner: &Inner, changed: matrix_engine::EngineState) {
+    /// told. What a listener throws, or a state that cannot be built for
+    /// it, stops the telling and is thrown to the caller that changed the
+    /// state, as in the TypeScript engine; the changes not yet told are
+    /// dropped, so the next change is told on its own. Once a listener
+    /// disposes the engine, no other is told.
+    fn tell(&self, inner: &Inner, changed: matrix_engine::EngineState) -> Result<(), JsValue> {
         self.untold.borrow_mut().push_back(changed);
         if self.telling.replace(true) {
-            return;
+            return Ok(());
         }
         'telling: loop {
             let Some(changed) = self.untold.borrow_mut().pop_front() else {
@@ -374,11 +373,14 @@ impl States {
                 }
                 let told = to_js(&changed).and_then(|state| listener.call1(&JsValue::NULL, &state));
                 if let Err(thrown) = told {
-                    report(&thrown);
+                    self.untold.borrow_mut().clear();
+                    self.telling.set(false);
+                    return Err(thrown);
                 }
             }
         }
         self.telling.set(false);
+        Ok(())
     }
 }
 
@@ -480,7 +482,8 @@ impl Pointing {
 impl Pointing {
     /// Selects the tapped `cell`, or clears the selection for `None`, and
     /// tells the state listeners as `select` does. A cell the engine does
-    /// not take is reported.
+    /// not take, or a listener that throws, is reported, since no caller
+    /// is there to throw to.
     fn select(&self, inner: &Inner, cell: Option<CellRef>) {
         let selected = inner.borrow_mut().as_mut().map(|engine| {
             engine
@@ -488,7 +491,11 @@ impl Pointing {
                 .map(|outcome| (outcome == Outcome::Changed).then(|| engine.state().clone()))
         });
         match selected {
-            Some(Ok(Some(changed))) => self.states.tell(inner, changed),
+            Some(Ok(Some(changed))) => {
+                if let Err(thrown) = self.states.tell(inner, changed) {
+                    report(&thrown);
+                }
+            }
             Some(Err(error)) => report(&error::slice_error(&error)),
             Some(Ok(None)) | None => {}
         }
