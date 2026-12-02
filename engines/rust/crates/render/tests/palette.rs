@@ -1,6 +1,6 @@
 use matrix_render::appearance::Theme;
 use matrix_render::light::LIGHT;
-use matrix_render::palette::{Ink, backdrop, color, ink};
+use matrix_render::palette::{Ink, backdrop, color, ink, lettering};
 use matrix_view::Tone;
 
 /// Every tone. The match fails to compile when a tone is added, so this
@@ -161,7 +161,7 @@ fn the_text_on_every_face_of_every_block_reads_from_every_angle() {
         for face in FACES {
             for eye in eyes_on(face) {
                 let lit = LIGHT.lit(color(tone), face, eye);
-                let ratio = contrast(Ink::On(color(tone)).seen(face, eye), lit);
+                let ratio = contrast(Ink::On(color(tone)).seen(&LIGHT, face, eye, None), lit);
                 assert!(
                     ratio >= 4.5,
                     "{tone:?} facing {face:?} seen from {eye:?}: {ratio:.2}"
@@ -176,7 +176,39 @@ fn the_text_on_an_empty_cell_keeps_its_ink_from_every_angle() {
     let theme = ink(Theme::Dark);
     for face in FACES {
         for eye in eyes_on(face) {
-            assert_eq!(Ink::Fixed(theme).seen(face, eye), theme);
+            assert_eq!(Ink::Fixed(theme).seen(&LIGHT, face, eye, None), theme);
         }
     }
+}
+
+/// A grey whose relative luminance is `luminance`.
+fn grey(luminance: f32) -> [f32; 3] {
+    let channel = if luminance <= 0.003_130_8 {
+        luminance * 12.92
+    } else {
+        1.055 * luminance.powf(1.0 / 2.4) - 0.055
+    };
+    [channel; 3]
+}
+
+const WHITE: [f32; 3] = [1.0; 3];
+const BLACK: [f32; 3] = [0.0; 3];
+
+#[test]
+fn text_keeps_its_ink_while_it_still_reads() {
+    // White reads at 4.55 to 1 here and black at 4.62, so black is
+    // better, but white is kept.
+    let behind = grey(0.181);
+    assert!(contrast(WHITE, behind) >= 4.5);
+    assert_eq!(lettering(behind, None), BLACK);
+
+    assert_eq!(lettering(behind, Some(WHITE)), WHITE);
+}
+
+#[test]
+fn text_changes_its_ink_once_it_no_longer_reads() {
+    let behind = grey(0.25);
+    assert!(contrast(WHITE, behind) < 4.5);
+
+    assert_eq!(lettering(behind, Some(WHITE)), BLACK);
 }

@@ -1,6 +1,7 @@
 use matrix_view::Tone;
 
 use crate::appearance::{Appearance, Background, Theme};
+use crate::light::Light;
 
 /// The sRGB colour of a tone, each channel in `0.0..=1.0`. Five of the
 /// Okabe-Ito colours, the five that stay furthest apart under protanopia,
@@ -46,17 +47,29 @@ pub fn selected(theme: Theme) -> [f32; 3] {
 }
 
 /// The colour of text on `behind`: black or white, whichever stands out
-/// more against it by WCAG 2's contrast. One of the two is always at least
-/// 4.58 to 1, above the 4.5 text needs. RUST_ENGINE.md "정면의 칸 글자".
-pub fn lettering(behind: [f32; 3]) -> [f32; 3] {
-    let light = luminance(behind);
-    let on_white = 1.05 / (light + 0.05);
-    let on_black = (light + 0.05) / 0.05;
-    if on_white >= on_black {
+/// more against it by WCAG 2's contrast, or `kept`, the colour the text
+/// already has, while it still reads at 4.5 to 1. The two contrasts
+/// multiply to 21, so when one falls below 4.5 the other is above 4.67:
+/// the text always reads, and it changes colour only when it must, not
+/// back and forth as a turning camera brings the two near each other.
+/// RUST_ENGINE.md "정면의 칸 글자".
+pub fn lettering(behind: [f32; 3], kept: Option<[f32; 3]>) -> [f32; 3] {
+    if let Some(kept) = kept
+        && contrast(kept, behind) >= 4.5
+    {
+        return kept;
+    }
+    if contrast([1.0; 3], behind) >= contrast([0.0; 3], behind) {
         [1.0; 3]
     } else {
         [0.0; 3]
     }
+}
+
+/// The WCAG 2 contrast of two sRGB colours.
+fn contrast(a: [f32; 3], b: [f32; 3]) -> f32 {
+    let (a, b) = (luminance(a), luminance(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
 
 /// The relative luminance of an sRGB colour, as WCAG 2 defines it.
@@ -99,11 +112,18 @@ pub enum Ink {
 
 impl Ink {
     /// The colour of the text on the face with the unit `normal`, seen
-    /// from the unit direction `eye`.
-    pub fn seen(&self, normal: [f32; 3], eye: [f32; 3]) -> [f32; 3] {
+    /// from the unit direction `eye` in `light`, where it had the colour
+    /// `kept` when last drawn.
+    pub fn seen(
+        &self,
+        light: &Light,
+        normal: [f32; 3],
+        eye: [f32; 3],
+        kept: Option<[f32; 3]>,
+    ) -> [f32; 3] {
         match *self {
             Ink::Fixed(ink) => ink,
-            Ink::On(block) => lettering(crate::light::LIGHT.lit(block, normal, eye)),
+            Ink::On(block) => lettering(light.lit(block, normal, eye), kept),
         }
     }
 }
