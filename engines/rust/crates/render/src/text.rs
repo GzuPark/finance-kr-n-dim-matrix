@@ -89,7 +89,7 @@ pub(crate) fn write_cell(
     if *ringed {
         context.set_stroke_style_str("#000000");
         context.set_line_join("round");
-        write(&|line, x, y| context.stroke_text(line, x, y))?;
+        let _ = write(&|line, x, y| context.stroke_text(line, x, y));
     }
     write(&|line, x, y| context.fill_text(line, x, y))?;
     Some(canvas)

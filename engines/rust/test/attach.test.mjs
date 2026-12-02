@@ -1401,6 +1401,23 @@ test('a cell whose text cannot be written leaves the texts of the other cells', 
   );
 });
 
+test('a page whose canvas cannot ring a text still writes the text on each block', () => {
+  const labels = [];
+  writing(
+    (engine, clock) => {
+      faceSlice(engine, clock, [], 'metric');
+
+      const expected = labelled(engine).flatMap(({ label }) =>
+        label.marks === undefined ? [label.text] : [label.text, label.marks.join(',')],
+      );
+      assert.deepEqual(cellLabels(labels).flatMap(({ written }) => written.map(({ text }) => text)).sort(), expected.sort());
+    },
+    labelling(labels, undefined, () => {
+      throw new Error('no strokeText');
+    }),
+  );
+});
+
 test('leaving the head-on view, the faint blocks coming in veil the texts going out', () => {
   writing((engine, clock, drawn) => {
     engine.setView({ mode: 'slice', axis: 'metric', id: engine.cube.sliceable.metric[0] });
