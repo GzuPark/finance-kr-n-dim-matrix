@@ -1,5 +1,5 @@
 use matrix_render::appearance::Theme;
-use matrix_render::palette::{backdrop, backdrop_at, color, ink, lettering};
+use matrix_render::palette::{backdrop, backdrop_at, backdrop_image, color, ink, lettering};
 use matrix_view::Tone;
 
 /// Every tone. The match fails to compile when a tone is added, so this
@@ -139,6 +139,44 @@ fn a_filled_backdrop_shows_what_the_typescript_engine_draws() {
             }
         }
         assert!(wrong.is_empty(), "{theme:?} {wrong:#?}");
+    }
+}
+
+#[test]
+fn a_backdrop_image_keeps_its_fade_finer_than_a_byte_over_a_few_pixels() {
+    // Rounding each pixel alone leaves steps a byte apart, which show as
+    // bands across the fade. Over a tile of 4 × 4 pixels the image keeps
+    // the colour within a quarter of a byte, as Chromium dithers the
+    // TypeScript engine's gradient.
+    const SIDE: usize = 512;
+    const TILE: usize = 4;
+    for theme in [Theme::Dark, Theme::Light] {
+        let image = backdrop_image(theme, SIDE);
+        let mut worst: f32 = 0.0;
+        for top in (0..SIDE).step_by(TILE * 8) {
+            for left in (0..SIDE).step_by(TILE * 8) {
+                let mut sum = [0.0_f32; 3];
+                let mut exact = [0.0_f32; 3];
+                for row in top..top + TILE {
+                    for column in left..left + TILE {
+                        let at = (row * SIDE + column) * 4;
+                        let pixel = image.get(at..at + 3).expect("in the image");
+                        let middle = |index: usize| (index as f32 + 0.5) / SIDE as f32;
+                        let colour = backdrop_at(theme, [middle(column), middle(row)]);
+                        for ((sum, exact), (&byte, channel)) in
+                            sum.iter_mut().zip(&mut exact).zip(pixel.iter().zip(colour))
+                        {
+                            *sum += f32::from(byte);
+                            *exact += channel * 255.0;
+                        }
+                    }
+                }
+                for (sum, exact) in sum.into_iter().zip(exact) {
+                    worst = worst.max((sum - exact).abs() / (TILE * TILE) as f32);
+                }
+            }
+        }
+        assert!(worst <= 0.25, "{theme:?}: {worst} of a byte");
     }
 }
 

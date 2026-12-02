@@ -84,17 +84,27 @@ pub fn backdrop_at(theme: Theme, [x, y]: [f32; 2]) -> [f32; 3] {
     out
 }
 
+/// The 4 × 4 ordered dither: how far up each pixel of a tile rounds, in
+/// sixteenths of a byte.
+const BAYER: [[u8; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+
 /// `backdrop_at` painted on a square of `side` pixels each way, sampled at
-/// each pixel's middle: RGBA bytes, row by row from the top, opaque.
+/// each pixel's middle: RGBA bytes, row by row from the top, opaque. Each
+/// pixel rounds up or down by the ordered dither, so a few pixels together
+/// keep the fade finer than a byte and it shows no bands, as Chromium
+/// dithers the TypeScript engine's gradient.
 pub fn backdrop_image(theme: Theme, side: usize) -> Vec<u8> {
     let middle = |index: usize| (index as f32 + 0.5) / side as f32;
-    (0..side)
-        .flat_map(|row| (0..side).map(move |column| [middle(column), middle(row)]))
-        .flat_map(|at| {
-            let [r, g, b] = backdrop_at(theme, at).map(|c| (c * 255.0).round() as u8);
-            [r, g, b, u8::MAX]
-        })
-        .collect()
+    let mut image = Vec::with_capacity(side * side * 4);
+    for (row, bayer) in (0..side).zip(BAYER.iter().cycle()) {
+        for (column, &step) in (0..side).zip(bayer.iter().cycle()) {
+            let up = (f32::from(step) + 0.5) / 16.0;
+            let colour = backdrop_at(theme, [middle(column), middle(row)]);
+            image.extend(colour.map(|c| (c * 255.0 + up).floor().min(255.0) as u8));
+            image.push(u8::MAX);
+        }
+    }
+    image
 }
 
 /// The colour of the lines, and later of the text, in `theme`. It reads
