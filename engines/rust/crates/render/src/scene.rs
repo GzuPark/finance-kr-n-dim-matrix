@@ -203,6 +203,9 @@ struct Drawing {
     pinned: Option<Vec<(&'static str, String)>>,
     /// Where a mouse with no button held rests on the canvas.
     pointer: Option<Pointer>,
+    /// The canvas's padding in CSS pixels: left, top, right, bottom. Read
+    /// when attached and on every new size, not on every move.
+    padding: [f32; 4],
     /// The block the pointer rests on, lit and outlined.
     hovered: Option<Key>,
     /// What is to be told once nothing is borrowed, oldest first.
@@ -272,6 +275,7 @@ pub fn attach(
         attributes: [canvas.width(), canvas.height()],
         pinned: None,
         pointer: None,
+        padding: padding(canvas),
         hovered: None,
         told: Vec::new(),
     }));
@@ -502,6 +506,7 @@ impl Drawing {
         };
         self.shown = true;
         self.content = Some(css.map(|side| side as f32));
+        self.padding = padding(&self.canvas);
         if self.pinned.is_none() {
             self.pinned = Some(
                 window
@@ -818,22 +823,13 @@ impl Drawing {
     /// Where `event` is, as a mouse resting on the canvas.
     fn pointer_of(&self, event: &PointerEvent) -> Pointer {
         let [x, y] = [event.offset_x(), event.offset_y()].map(|c| c as f32);
-        let style = web_sys::window()
-            .and_then(|window| window.get_computed_style(&self.canvas).ok().flatten());
-        let padding = |side: &str| {
-            style
-                .as_ref()
-                .and_then(|style| style.get_property_value(side).ok())
-                .and_then(|value| value.trim_end_matches("px").parse::<f32>().ok())
-                .filter(|value| value.is_finite())
-                .unwrap_or(0.0)
-        };
+        let [left, top, ..] = self.padding;
         Pointer {
             at: [
                 x + self.canvas.client_left() as f32,
                 y + self.canvas.client_top() as f32,
             ],
-            content: [x - padding("padding-left"), y - padding("padding-top")],
+            content: [x - left, y - top],
         }
     }
 
@@ -870,9 +866,10 @@ impl Drawing {
     /// The solid block seen at `content`, in CSS pixels from the content
     /// box's top left.
     fn pointed(&self, [x, y]: [f32; 2]) -> Option<Key> {
+        let [left, top, right, bottom] = self.padding;
         let [width, height] = self.content.unwrap_or([
-            self.canvas.client_width() as f32,
-            self.canvas.client_height() as f32,
+            self.canvas.client_width() as f32 - left - right,
+            self.canvas.client_height() as f32 - top - bottom,
         ]);
         if width <= 0.0 || height <= 0.0 {
             return None;
@@ -1267,6 +1264,21 @@ impl Scene for WebGlScene {
         drop(drawing);
         tell_all(&self.drawing, &self.tell);
     }
+}
+
+/// The padding of `canvas` in CSS pixels: left, top, right, bottom. A side
+/// the browser does not give is none.
+fn padding(canvas: &HtmlCanvasElement) -> [f32; 4] {
+    let style =
+        web_sys::window().and_then(|window| window.get_computed_style(canvas).ok().flatten());
+    ["left", "top", "right", "bottom"].map(|side| {
+        style
+            .as_ref()
+            .and_then(|style| style.get_property_value(&format!("padding-{side}")).ok())
+            .and_then(|value| value.trim_end_matches("px").parse::<f32>().ok())
+            .filter(|value| value.is_finite())
+            .unwrap_or(0.0)
+    })
 }
 
 /// Tells what `drawing` keeps to tell, after its borrow ends.
