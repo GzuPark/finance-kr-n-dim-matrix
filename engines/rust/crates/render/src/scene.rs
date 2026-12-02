@@ -15,7 +15,7 @@ use crate::axes::{self, Corner};
 use crate::camera::{Bounds, Camera, Face};
 use crate::fit::{self, Label};
 use crate::gesture::{Change, Gesture, Press, Taps, WheelUnit, can_turn};
-use crate::gl::{self, Among, Blend, Frame, Instanced, Outline, Sides, Text};
+use crate::gl::{self, Among, Blend, Frame, Instanced, Sides, Text};
 use crate::instances::Block;
 use crate::light::Finish;
 use crate::mesh::BLOCK;
@@ -33,16 +33,14 @@ const LABEL_HEIGHT: f64 = 64.0;
 /// a slice is looked at head on.
 const LETTERING_SIDE: f64 = 128.0;
 
-/// How much bigger than its block the hover outline is drawn.
-const HOVER_GROW: f32 = 1.06;
+/// How much bigger than its block the box the hover outlines is: the
+/// TypeScript engine's `highlight.ts`.
+const HOVER_GROW: f32 = 1.12;
 
-/// How much bigger the selected cell's outline is: thicker than the hover
-/// outline, and outside it on the same block.
-const SELECTED_GROW: f32 = 1.16;
-
-/// Half the width of the bands outlining a selected cell with no block, in
-/// cells.
-const SELECTED_HALF_WIDTH: f32 = 0.025;
+/// How much bigger than a block the boxes the selected cell's outline
+/// draws are: three lines close together, so it reads thicker than the
+/// hover outline. The TypeScript engine's `selection.ts`.
+const SELECTED_GROWS: [f32; 3] = [1.02, 1.04, 1.06];
 
 /// What a scene tells of the pointer is told through. It is called once
 /// nothing of the scene is borrowed, so it may call the engine again.
@@ -1037,25 +1035,21 @@ impl Drawing {
         let selected = self
             .selected
             .as_ref()
-            .map(|(key, at)| match shown.get(key) {
-                Some(block) => Ok(block.at),
-                None => Err(*at),
-            });
-        let outlines: Vec<Outline> = [
-            selected.and_then(Result::ok).map(|at| Outline {
-                at,
-                grow: SELECTED_GROW,
-                color: self.selection,
-            }),
-            lit.map(|at| Outline {
-                at,
-                grow: HOVER_GROW,
-                color: self.ink,
-            }),
-        ]
-        .into_iter()
-        .flatten()
-        .collect();
+            .map(|(key, at)| shown.get(key).map_or(*at, |block| block.at));
+        let box_round = |at: [f32; 3], grow: f32, color| {
+            let half = BLOCK * grow / 2.0;
+            let bounds = Bounds {
+                low: at.map(|c| c - half),
+                high: at.map(|c| c + half),
+            };
+            axes::outlined(&bounds, color)
+        };
+        let outlines: Vec<_> = selected
+            .into_iter()
+            .flat_map(|at| SELECTED_GROWS.map(|grow| (at, grow, self.selection)))
+            .chain(lit.map(|at| (at, HOVER_GROW, self.ink)))
+            .flat_map(|(at, grow, color)| box_round(at, grow, color))
+            .collect();
         let floats = |blocks: &[Shown]| -> Vec<f32> {
             blocks
                 .iter()
@@ -1090,6 +1084,7 @@ impl Drawing {
         // faint ones, as the TypeScript engine draws its faint blocks after
         // the axes (`renderOrder` 1).
         let between = || {
+            self.strokes.lines(&view_projection, &outlines);
             if let Some(texts) = &self.letters
                 && !written.is_empty()
             {
@@ -1107,7 +1102,6 @@ impl Drawing {
                 head: camera.headlight(),
                 solid: &floats(&layers.solid),
                 faint: &floats(&layers.faint),
-                outlines: &outlines,
                 backdrop: self.backdrop.as_ref(),
             },
             between,
@@ -1127,16 +1121,6 @@ impl Drawing {
         {
             names.draw(&view_projection, Among::Blocks, &named);
         }
-        let bands = selected.and_then(Result::err).map_or_else(Vec::new, |at| {
-            let half = BLOCK * SELECTED_GROW / 2.0;
-            let cell = Bounds {
-                low: at.map(|c| c - half),
-                high: at.map(|c| c + half),
-            };
-            axes::outlined(&cell, toward, SELECTED_HALF_WIDTH, self.selection)
-        });
-        self.strokes
-            .draw(&view_projection, &bands, Sides::Both, Blend::Over);
         let (Some(frame), Some(corner)) = (frame, corner) else {
             return;
         };
