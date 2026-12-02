@@ -1140,7 +1140,6 @@ fn reduced_motion() -> bool {
         .is_some_and(|query| query.matches())
 }
 
-/// Where `event` is, in CSS pixels from the viewport's corner.
 /// The cell a block's key names.
 fn cell_of(key: &Key) -> matrix_view::CellRef {
     matrix_view::CellRef {
@@ -1150,6 +1149,7 @@ fn cell_of(key: &Key) -> matrix_view::CellRef {
     }
 }
 
+/// Where `event` is, in CSS pixels from the viewport's corner.
 fn client(event: &PointerEvent) -> [f32; 2] {
     [event.client_x(), event.client_y()].map(|at| at as f32)
 }
