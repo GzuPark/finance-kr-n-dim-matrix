@@ -1,6 +1,6 @@
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use js_sys::{Function, Reflect};
 use matrix_engine::{HoverPoint, Outcome, SceneEvent};
@@ -61,7 +61,7 @@ impl Engine {
             .map_err(|error| error::slice_error(&error))?;
         let inner: Inner = Rc::new(RefCell::new(Some(inner)));
         Ok(Engine {
-            hovers: Rc::new(Hovers::new(Rc::clone(&inner))),
+            hovers: Rc::new(Hovers::new(Rc::downgrade(&inner))),
             inner,
             listeners: Rc::default(),
             next_listener: Cell::new(0),
@@ -368,7 +368,9 @@ impl Engine {
 /// have not heard yet. The scene tells while the engine may be borrowed, so
 /// each is named and told once nothing is. RUST_ENGINE.md "가리킨 칸".
 struct Hovers {
-    inner: Inner,
+    /// Weak, since the scene holds this: the engine owns the scene, and a
+    /// freed engine drops it and lets go of the canvas.
+    inner: Weak<RefCell<Option<matrix_engine::Engine>>>,
     listeners: Listeners,
     untold: RefCell<VecDeque<SceneEvent>>,
     telling: Cell<bool>,
@@ -377,7 +379,7 @@ struct Hovers {
 }
 
 impl Hovers {
-    fn new(inner: Inner) -> Hovers {
+    fn new(inner: Weak<RefCell<Option<matrix_engine::Engine>>>) -> Hovers {
         Hovers {
             inner,
             listeners: Rc::default(),
@@ -402,7 +404,10 @@ impl Hovers {
     /// this is already telling. A listener that throws is reported and the
     /// others are still told.
     fn tell(&self) {
-        if self.inner.try_borrow_mut().is_err() || self.telling.replace(true) {
+        let Some(inner) = self.inner.upgrade() else {
+            return;
+        };
+        if inner.try_borrow_mut().is_err() || self.telling.replace(true) {
             return;
         }
         loop {
@@ -423,7 +428,7 @@ impl Hovers {
                 continue;
             }
             let hover = match point {
-                Some(point) => self.named(&point),
+                Some(point) => named(&inner, &point),
                 None => Ok(JsValue::UNDEFINED),
             };
             for listener in listeners {
@@ -437,20 +442,16 @@ impl Hovers {
         }
         self.telling.set(false);
     }
+}
 
-    /// The cell at `point` with its names and value, built after the borrow
-    /// of the engine ends.
-    fn named(&self, point: &HoverPoint) -> Result<JsValue, JsValue> {
-        let named = self
-            .inner
-            .borrow()
-            .as_ref()
-            .map(|engine| engine.hover(point));
-        let named = named
-            .ok_or_else(error::disposed)?
-            .map_err(|error| error::slice_error(&error))?;
-        to_js(&named)
-    }
+/// The cell at `point` with its names and value, built after the borrow of
+/// the engine ends.
+fn named(inner: &Inner, point: &HoverPoint) -> Result<JsValue, JsValue> {
+    let named = inner.borrow().as_ref().map(|engine| engine.hover(point));
+    let named = named
+        .ok_or_else(error::disposed)?
+        .map_err(|error| error::slice_error(&error))?;
+    to_js(&named)
 }
 
 /// `reportError`, where the host has it, and `console.error` otherwise.
