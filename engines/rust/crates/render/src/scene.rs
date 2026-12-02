@@ -191,7 +191,8 @@ struct Drawing {
     /// Where the camera was before the head-on view, and what it fitted
     /// then, to go back to after.
     before_face: Option<(Camera, Bounds)>,
-    /// The frame and the blocks, before the room for the titles.
+    /// The frame and every cell, with a block or without, before the room
+    /// for the titles.
     around: Bounds,
     camera: Camera,
     gesture: Gesture,
@@ -874,8 +875,8 @@ impl Drawing {
         self.settled_headings = headings;
     }
 
-    /// What the camera fits: the frame and the blocks, with room for the
-    /// titles as the start sees them. In a head-on view, the whole face: it
+    /// What the camera fits: the frame and every cell, with a block or
+    /// without, with room for the titles as the start sees them. In a head-on view, the whole face: it
     /// reaches past its blocks where its cells are empty, and the camera is
     /// fitted to all of it, so zooming takes it in too.
     fn fitted(&self) -> Bounds {
