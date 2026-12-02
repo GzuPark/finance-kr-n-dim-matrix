@@ -381,6 +381,25 @@ fn a_cell_text_coming_in_with_its_moving_block_stays_on_the_block() {
 }
 
 #[test]
+fn a_change_of_model_during_a_refacing_brings_its_texts_in_late() {
+    let (_, front, cell) = slice_and_front();
+    let moved = Picture {
+        pose: pose(0.8, 9.0),
+        ..front.clone()
+    };
+    let refacing = Movement::refacing(moved, front, 0.0, DURATION);
+
+    let (_, changed_model, _) = slice_and_front();
+
+    let changed = refacing.toward(changed_model, 100.0, DURATION);
+
+    assert_eq!(
+        opacity_of(&changed.at(100.0 + DURATION / 2.0), &cell),
+        Some(0.0)
+    );
+}
+
+#[test]
 fn from_one_face_to_another_the_old_faces_text_goes_at_once_and_the_new_comes_late() {
     let cell = key("isa", "a");
     let mut front = picture(&[(cell.clone(), [0.0, 0.0, 2.0])], pose(0.0, 6.0));
