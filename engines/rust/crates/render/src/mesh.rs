@@ -10,10 +10,13 @@ pub struct Mesh {
 /// The side of a block, in cells.
 pub const BLOCK: f32 = 0.8;
 
+/// How much a block's edges and corners are rounded, in cells.
+pub const BLOCK_ROUNDING: f32 = 0.07;
+
 /// A block, rounded as the TypeScript engine's
 /// `RoundedBoxGeometry(0.8, 0.8, 0.8, 3, 0.07)`.
 pub fn block() -> Mesh {
-    rounded_box(BLOCK, 0.07, 3)
+    rounded_box(BLOCK, BLOCK_ROUNDING, 3)
 }
 
 /// A cube of side `size` centred on the origin, its edges and corners

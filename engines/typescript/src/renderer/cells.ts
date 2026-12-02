@@ -20,7 +20,8 @@ export const opacityAt = (fade: number): number =>
   fade <= FAINT_FADE ? 1 + (FAINT_OPACITY - 1) * Math.max(0, fade) : FAINT_OPACITY * Math.max(0, (GONE_FADE - fade) / (GONE_FADE - FAINT_FADE));
 
 const HALF = CELL_EDGE / 2;
-const BEVEL_RADIUS = 0.07;
+/** How much a block's edges and corners are rounded. */
+export const BEVEL_RADIUS = 0.07;
 const BEVEL_SEGMENTS = 3;
 
 function solidMaterial(): MeshPhysicalMaterial {

@@ -2,6 +2,7 @@ use matrix_render::axes::{Corner, bars, choose_corner};
 use matrix_render::camera::{Bounds, Camera, bounds};
 use matrix_render::fit::{Area, Disc, Label, Title, label, place, room, titles};
 use matrix_render::instances::Block;
+use matrix_render::mesh::{BLOCK, BLOCK_ROUNDING};
 use matrix_view::Tone;
 
 const MIDDLE: [f32; 2] = [0.0, 0.0];
@@ -270,7 +271,7 @@ fn at_the_start_view_every_title_is_whole_on_a_wide_a_square_and_a_tall_screen()
 
 /// How far a block's outline reaches from its centre at most, in cells: a
 /// box 0.8 on a side rounded by 0.07, seen along a diagonal of its core.
-const OUTLINE: f32 = 0.33 * 1.732_050_8 + 0.07;
+const OUTLINE: f32 = (BLOCK / 2.0 - BLOCK_ROUNDING) * 1.732_050_8 + BLOCK_ROUNDING;
 
 /// The blocks of `cube` with one outer slice pulled two cells out along
 /// `axis`, the way DISPLAY.md pulls a slice: accounts left, products up,
@@ -357,18 +358,23 @@ fn a_title_is_as_high_as_a_cell_seen_at_the_middle_of_the_frame_wherever_the_cam
 }
 
 /// Points on the surface of a block around `centre` whose hull is its
-/// outline: a core 0.33 from its centre each way, swept by a ball of 0.07.
+/// outline: a core reaching `core` from its centre each way, swept by a
+/// ball of `BLOCK_ROUNDING`.
 fn outline_points(centre: [f32; 3]) -> Vec<[f32; 3]> {
+    let core = BLOCK / 2.0 - BLOCK_ROUNDING;
     let mut points = Vec::new();
     for corner in 0..8 {
-        let core = [0, 1, 2].map(|axis| if corner >> axis & 1 == 1 { 0.33 } else { -0.33 });
+        let offset = [0, 1, 2].map(|axis| if corner >> axis & 1 == 1 { core } else { -core });
         for direction in 0..27 {
             let d = [direction % 3, direction / 3 % 3, direction / 9].map(|step| step as f32 - 1.0);
             let length = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
             if length == 0.0 {
                 continue;
             }
-            points.push([0, 1, 2].map(|axis| centre[axis] + core[axis] + d[axis] / length * 0.07));
+            points.push(
+                [0, 1, 2]
+                    .map(|axis| centre[axis] + offset[axis] + d[axis] / length * BLOCK_ROUNDING),
+            );
         }
     }
     points
