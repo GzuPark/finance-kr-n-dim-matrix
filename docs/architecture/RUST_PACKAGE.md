@@ -220,8 +220,16 @@ import data from '@gzupark/matrix-engine-rust/data';
 
 ## 릴리스
 
-- 저장소 주인이 `rust-v<버전>` 태그를 push하면 GitHub Actions가 릴리스합니다. 워크플로는 #123에서 만듭니다.
-- 워크플로가 하는 일은 차례로 태그와 `package.json`의 버전 비교, 같은 태그의 GitHub Release가 이미 있는지 확인, `pnpm test`, wasm 빌드, 묶음 만들기, GitHub Release를 만들고 묶음을 붙이기입니다.
+- 저장소 주인이 `rust-v<버전>` 태그를 push하면 GitHub Actions가 릴리스합니다. 워크플로는 `.github/workflows/release.yml`입니다(#123).
+- 워크플로가 하는 일은 차례로 태그와 `package.json`의 버전 비교, 같은 태그의 GitHub Release가 이미 있는지 확인, `pnpm test`, 묶음 만들기, GitHub Release를 만들고 묶음을 붙이기입니다. `pnpm test`가 배포 빌드로 `engines/rust/target/package`를 만들고 그 묶음을 저장소 밖에서 설치해 보므로(#122), 워크플로는 따로 빌드하지 않고 그 폴더를 묶습니다.
+- GitHub에 맡기지 않는 두 단계는 `engines/rust/scripts/release.mjs`에 있고, `engines/rust/test/release.test.mjs`가 `pnpm test`에서 확인합니다. `version <태그>`는 태그가 `rust-v<버전>` 모양이 아니거나 버전이 `package.json`과 다르면 두 값을 적고 실패합니다. `pack <폴더>`는 그 폴더에 묶음과 릴리스 기록(`notes.md`)을 만들고 묶음의 경로를 출력합니다. 기록에는 묶음의 크기와 푼 크기를 바이트로 적습니다.
+- 권한은 워크플로 전체가 `contents: read`이고, 릴리스를 만드는 job만 `contents: write`입니다. 토큰은 Actions가 주는 `github.token`만 쓰고 저장소에 비밀 값을 두지 않습니다.
+- 릴리스하는 순서입니다. 버전을 올리는 커밋(`engines/rust/package/package.json`의 `version`)을 `main`에 넣고, 그 커밋에 태그를 달아 push합니다.
+
+```sh
+git tag rust-v<버전> <커밋>
+git push origin rust-v<버전>
+```
 - 같은 태그의 Release가 이미 있으면 워크플로는 실패하고 아무것도 바꾸지 않습니다. 한 번 낸 묶음을 덮어쓰면 lockfile의 무결성 값과 달라져, 캐시가 빈 쪽은 설치가 실패하고 캐시가 있는 쪽은 앞의 묶음을 계속 씁니다. 고칠 것이 있으면 버전을 올립니다. 태그를 지우고 다시 push하지 않습니다.
 - 저장소 설정에서 GitHub의 불변 릴리스(immutable releases)를 켜면 낸 Release의 묶음을 바꿀 수 없게 됩니다. 켤지는 첫 릴리스를 할 때 정합니다. 저장소 설정은 저장소 주인이 바꿉니다.
 - 묶음은 `npm pack`으로 만듭니다. 파일 이름은 `gzupark-matrix-engine-rust-<버전>.tgz`입니다.
@@ -249,7 +257,7 @@ import data from '@gzupark/matrix-engine-rust/data';
 
 ## 크기
 
-- 상한은 두지 않습니다. 3D까지 있는 빌드의 크기는 렌더러가 정해지는(#124) 전에는 잴 수 없습니다. #122가 묶음의 크기를 테스트 출력에 남기고, 렌더러가 정해진 뒤에 상한을 다시 봅니다.
+- 상한은 두지 않습니다. 3D까지 있는 빌드의 크기는 렌더러가 정해지는(#124) 전에는 잴 수 없습니다. #122가 묶음의 크기를 테스트 출력에 남기고, 릴리스 워크플로가 릴리스 기록에 남깁니다. 렌더러가 정해진 뒤에 상한을 다시 봅니다.
 - 배포 빌드의 설정입니다. `[profile.release]`에 `opt-level = "z"`, `lto = true`, `codegen-units = 1`을 두고, wasm-pack이 wasm-opt를 돌립니다.
 - 조회만 있는 시험 빌드(`matrix-query`로 데이터를 합치는 함수 하나)에서 잰 크기입니다.
 
