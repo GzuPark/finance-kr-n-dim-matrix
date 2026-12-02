@@ -265,10 +265,14 @@ try {
   document.documentElement.dataset.theme = theme;
   if (params.get('backdrop') === 'stripes') document.documentElement.dataset.backdrop = 'stripes';
   showLegend(theme);
-  const attached = engine.attach(canvas, { theme, background });
-  status.textContent = attached.ok ? 'attached' : `3D 를 쓸 수 없음: ${attached.reason}`;
-  status.dataset.result = JSON.stringify(attached);
-  if (!attached.ok) element('message').classList.add('shown');
+  try {
+    const attached = engine.attach(canvas, { theme, background });
+    status.textContent = attached.ok ? 'attached' : `3D 를 쓸 수 없음: ${attached.reason}`;
+    status.dataset.result = JSON.stringify(attached);
+    if (!attached.ok) element('message').classList.add('shown');
+  } catch (error) {
+    status.textContent = `붙이지 못함: ${describe(error)}`;
+  }
   showAccounts(engine, matrix);
   const rotate = element('rotate');
   rotate.checked = engine.state.autoRotate;
