@@ -6,7 +6,7 @@ use web_sys::{
     WebGlTexture, WebGlUniformLocation, WebGlVertexArrayObject,
 };
 
-use crate::axes::{Strokes as Drawn, Vertex};
+use crate::axes::{Lit, Vertex};
 use crate::light::{self, Finish};
 use crate::mesh::Mesh;
 
@@ -38,6 +38,23 @@ void main() {
   v_normal = normal;
   v_color = color;
   gl_Position = view_projection * vec4(v_position, 1.0);
+}
+";
+
+/// A point of a lit surface that carries its own colour, drawn once.
+const LIT_VERTEX: &str = r"#version 300 es
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+layout(location = 2) in vec4 color;
+uniform mat4 view_projection;
+out vec3 v_position;
+out vec3 v_normal;
+out vec4 v_color;
+void main() {
+  v_position = position;
+  v_normal = normal;
+  v_color = color;
+  gl_Position = view_projection * vec4(position, 1.0);
 }
 ";
 
@@ -274,6 +291,20 @@ pub(crate) struct Instanced {
     grow: Option<WebGlUniformLocation>,
     flat_color: Option<WebGlUniformLocation>,
     finish: FinishUniforms,
+    /// What draws the lit pieces of the axes, in the same light.
+    pieces: Pieces,
+}
+
+/// The program, vertex array and buffer that draw surfaces whose points
+/// each carry their colour, lit as the blocks are.
+struct Pieces {
+    program: WebGlProgram,
+    vertex_array: WebGlVertexArrayObject,
+    buffer: WebGlBuffer,
+    view_projection: Option<WebGlUniformLocation>,
+    camera: Option<WebGlUniformLocation>,
+    light_toward: Option<WebGlUniformLocation>,
+    finish: FinishUniforms,
 }
 
 /// Where the program takes what `light::Finish::surface` gives.
@@ -290,6 +321,95 @@ struct FinishUniforms {
     coat_levels: Option<WebGlUniformLocation>,
 }
 
+impl FinishUniforms {
+    fn new(gl: &Gl, program: &WebGlProgram) -> FinishUniforms {
+        let at = |name: &str| gl.get_uniform_location(program, name);
+        FinishUniforms {
+            roughness: at("roughness"),
+            metalness: at("metalness"),
+            f0: at("f0"),
+            f90: at("f90"),
+            clearcoat: at("clearcoat"),
+            clearcoat_roughness: at("clearcoat_roughness"),
+            dfg: at("dfg"),
+            room_levels: at("room_levels"),
+            coat_dfg: at("coat_dfg"),
+            coat_levels: at("coat_levels"),
+        }
+    }
+
+    /// Gives the program in use what `finish` is made of.
+    fn apply(&self, gl: &Gl, finish: Finish) {
+        let s = finish.surface();
+        gl.uniform1f(self.roughness.as_ref(), s.roughness);
+        gl.uniform1f(self.metalness.as_ref(), s.metalness);
+        gl.uniform1f(self.f0.as_ref(), s.f0);
+        gl.uniform1f(self.f90.as_ref(), s.f90);
+        gl.uniform1f(self.clearcoat.as_ref(), s.clearcoat);
+        gl.uniform1f(self.clearcoat_roughness.as_ref(), s.clearcoat_roughness);
+        gl.uniform2fv_with_f32_array(self.dfg.as_ref(), &light::curve(s.roughness).concat());
+        gl.uniform4fv_with_f32_array(self.room_levels.as_ref(), &light::levels(s.roughness));
+        let coat = s.clearcoat_roughness;
+        gl.uniform2fv_with_f32_array(self.coat_dfg.as_ref(), &light::curve(coat).concat());
+        gl.uniform4fv_with_f32_array(self.coat_levels.as_ref(), &light::levels(coat));
+    }
+}
+
+/// Gives `program` the lights and where the room is, which stay. A program
+/// keeps its uniforms.
+fn lights(gl: &Gl, program: &WebGlProgram) {
+    let at = |name: &str| gl.get_uniform_location(program, name);
+    gl.use_program(Some(program));
+    let [key, rim] = light::fixed_lights();
+    let colors: Vec<f32> = [key.1, rim.1, [light::HEAD; 3]].concat();
+    gl.uniform3fv_with_f32_array(at("light_color").as_ref(), &colors);
+    gl.uniform1f(at("ambient").as_ref(), light::AMBIENT);
+    gl.uniform1f(at("environment").as_ref(), light::ENVIRONMENT);
+    gl.uniform1f(at("exposure").as_ref(), light::EXPOSURE);
+    gl.uniform4fv_with_f32_array(at("around_levels").as_ref(), &light::levels(1.0));
+    gl.uniform1i(at("room").as_ref(), ROOM_UNIT as i32);
+}
+
+impl Pieces {
+    fn new(gl: &Gl) -> Option<Pieces> {
+        let made = (
+            program(gl, LIT_VERTEX, FRAGMENT),
+            gl.create_vertex_array(),
+            gl.create_buffer(),
+        );
+        let (Some(program), Some(vertex_array), Some(buffer)) = made else {
+            let (program, vertex_array, buffer) = made;
+            gl.delete_buffer(buffer.as_ref());
+            gl.delete_vertex_array(vertex_array.as_ref());
+            gl.delete_program(program.as_ref());
+            return None;
+        };
+        gl.bind_vertex_array(Some(&vertex_array));
+        gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&buffer));
+        attribute(gl, 0, 3, 10, 0, 0);
+        attribute(gl, 1, 3, 10, 3, 0);
+        attribute(gl, 2, 4, 10, 6, 0);
+        gl.bind_vertex_array(None);
+        lights(gl, &program);
+        let at = |name: &str| gl.get_uniform_location(&program, name);
+        Some(Pieces {
+            view_projection: at("view_projection"),
+            camera: at("camera"),
+            light_toward: at("light_toward"),
+            finish: FinishUniforms::new(gl, &program),
+            program,
+            vertex_array,
+            buffer,
+        })
+    }
+
+    fn free(&self, gl: &Gl) {
+        gl.delete_buffer(Some(&self.buffer));
+        gl.delete_vertex_array(Some(&self.vertex_array));
+        gl.delete_program(Some(&self.program));
+    }
+}
+
 /// The texture unit of the room, apart from the one the texts use.
 const ROOM_UNIT: u32 = 1;
 
@@ -303,15 +423,20 @@ impl Instanced {
             gl.create_vertex_array(),
             [gl.create_buffer(), gl.create_buffer(), gl.create_buffer()],
             i32::try_from(mesh.indices.len()).ok(),
+            Pieces::new(&gl),
         );
         let (
             Some(program),
             Some(vertex_array),
             [Some(vertices), Some(instances), Some(indices)],
             Some(index_count),
+            Some(pieces),
         ) = made
         else {
-            let (program, vertex_array, buffers, _) = made;
+            let (program, vertex_array, buffers, _, pieces) = made;
+            if let Some(pieces) = pieces {
+                pieces.free(&gl);
+            }
             for buffer in &buffers {
                 gl.delete_buffer(buffer.as_ref());
             }
@@ -326,18 +451,8 @@ impl Instanced {
             light_toward: at("light_toward"),
             grow: at("grow"),
             flat_color: at("flat_color"),
-            finish: FinishUniforms {
-                roughness: at("roughness"),
-                metalness: at("metalness"),
-                f0: at("f0"),
-                f90: at("f90"),
-                clearcoat: at("clearcoat"),
-                clearcoat_roughness: at("clearcoat_roughness"),
-                dfg: at("dfg"),
-                room_levels: at("room_levels"),
-                coat_dfg: at("coat_dfg"),
-                coat_levels: at("coat_levels"),
-            },
+            finish: FinishUniforms::new(&gl, &program),
+            pieces,
             index_count,
             room: gl.create_texture(),
             buffers: [vertices, instances, indices],
@@ -354,16 +469,7 @@ impl Instanced {
     /// which stay. A program keeps its uniforms.
     fn light(&self) {
         let gl = &self.gl;
-        let at = |name: &str| gl.get_uniform_location(&self.program, name);
-        gl.use_program(Some(&self.program));
-        let [key, rim] = light::fixed_lights();
-        let colors: Vec<f32> = [key.1, rim.1, [light::HEAD; 3]].concat();
-        gl.uniform3fv_with_f32_array(at("light_color").as_ref(), &colors);
-        gl.uniform1f(at("ambient").as_ref(), light::AMBIENT);
-        gl.uniform1f(at("environment").as_ref(), light::ENVIRONMENT);
-        gl.uniform1f(at("exposure").as_ref(), light::EXPOSURE);
-        gl.uniform4fv_with_f32_array(at("around_levels").as_ref(), &light::levels(1.0));
-        gl.uniform1i(at("room").as_ref(), ROOM_UNIT as i32);
+        lights(gl, &self.program);
         let Some(room) = &self.room else {
             return;
         };
@@ -397,20 +503,7 @@ impl Instanced {
 
     /// Gives the program what `finish` is made of.
     fn finish(&self, finish: Finish) {
-        let gl = &self.gl;
-        let u = &self.finish;
-        let s = finish.surface();
-        gl.uniform1f(u.roughness.as_ref(), s.roughness);
-        gl.uniform1f(u.metalness.as_ref(), s.metalness);
-        gl.uniform1f(u.f0.as_ref(), s.f0);
-        gl.uniform1f(u.f90.as_ref(), s.f90);
-        gl.uniform1f(u.clearcoat.as_ref(), s.clearcoat);
-        gl.uniform1f(u.clearcoat_roughness.as_ref(), s.clearcoat_roughness);
-        gl.uniform2fv_with_f32_array(u.dfg.as_ref(), &light::curve(s.roughness).concat());
-        gl.uniform4fv_with_f32_array(u.room_levels.as_ref(), &light::levels(s.roughness));
-        let coat = s.clearcoat_roughness;
-        gl.uniform2fv_with_f32_array(u.coat_dfg.as_ref(), &light::curve(coat).concat());
-        gl.uniform4fv_with_f32_array(u.coat_levels.as_ref(), &light::levels(coat));
+        self.finish.apply(&self.gl, finish);
     }
 
     /// Puts `mesh` in the buffers and tells the vertex array how to read
@@ -530,8 +623,60 @@ impl Instanced {
     }
 }
 
+impl Instanced {
+    /// Blends each of `pieces` over what is drawn already, in the light
+    /// of the blocks with its finish, seen through `view_projection` from
+    /// `camera` with the headlight towards `head`. Each is hidden behind a
+    /// block and hides nothing itself, and only its sides facing the camera
+    /// show, as the TypeScript engine's see-through meshes.
+    pub(crate) fn pieces(
+        &self,
+        view_projection: &[f32; 16],
+        camera: [f32; 3],
+        head: [f32; 3],
+        pieces: &[(Finish, &[Lit])],
+    ) {
+        let gl = &self.gl;
+        let p = &self.pieces;
+        gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
+        gl.use_program(Some(&p.program));
+        gl.uniform_matrix4fv_with_f32_array(p.view_projection.as_ref(), false, view_projection);
+        gl.uniform3fv_with_f32_array(p.camera.as_ref(), &camera);
+        let [key, rim] = light::fixed_lights();
+        let toward: Vec<f32> = [key.0, rim.0, head].concat();
+        gl.uniform3fv_with_f32_array(p.light_toward.as_ref(), &toward);
+        gl.active_texture(Gl::TEXTURE0 + ROOM_UNIT);
+        gl.bind_texture(Gl::TEXTURE_2D, self.room.as_ref());
+        gl.active_texture(Gl::TEXTURE0);
+        gl.bind_vertex_array(Some(&p.vertex_array));
+        gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&p.buffer));
+        gl.enable(Gl::DEPTH_TEST);
+        gl.enable(Gl::CULL_FACE);
+        gl.cull_face(Gl::BACK);
+        gl.enable(Gl::BLEND);
+        gl.blend_func(Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA);
+        gl.depth_mask(false);
+        for &(finish, points) in pieces {
+            let Ok(count) = i32::try_from(points.len()) else {
+                continue;
+            };
+            p.finish.apply(gl, finish);
+            let floats: Vec<f32> = points
+                .iter()
+                .flat_map(|point| point.at.into_iter().chain(point.normal).chain(point.color))
+                .collect();
+            gl.buffer_data_with_u8_array(Gl::ARRAY_BUFFER, &bytes(&floats), Gl::DYNAMIC_DRAW);
+            gl.draw_arrays(Gl::TRIANGLES, 0, count);
+        }
+        gl.depth_mask(true);
+        gl.disable(Gl::BLEND);
+        gl.bind_vertex_array(None);
+    }
+}
+
 impl Drop for Instanced {
     fn drop(&mut self) {
+        self.pieces.free(&self.gl);
         for buffer in &self.buffers {
             self.gl.delete_buffer(Some(buffer));
         }
@@ -541,7 +686,7 @@ impl Drop for Instanced {
     }
 }
 
-/// Lines and triangles of points that each carry their colour, drawn over
+/// Triangles of points that each carry their colour, drawn over
 /// the blocks and hidden behind them. Dropping it frees what WebGL2 holds
 /// for it.
 pub(crate) struct Strokes {
@@ -585,11 +730,23 @@ impl Strokes {
         })
     }
 
-    /// Draws `drawn` blended over what is drawn already: the frame as
-    /// lines, the bars as triangles. Behind a block they are hidden, and
-    /// they hide nothing themselves. It sets every state it draws with, so
-    /// it does not lean on the blocks having been drawn first.
-    pub(crate) fn draw(&self, view_projection: &[f32; 16], drawn: &Drawn) {
+    /// Draws `triangles` onto what is drawn already as `blend` says, with
+    /// the sides `sides` says. Behind a block they are hidden, and they hide
+    /// nothing themselves. It sets every state it draws with, so it does not
+    /// lean on the blocks having been drawn first.
+    pub(crate) fn draw(
+        &self,
+        view_projection: &[f32; 16],
+        triangles: &[Vertex],
+        sides: Sides,
+        blend: Blend,
+    ) {
+        let Ok(count) = i32::try_from(triangles.len()) else {
+            return;
+        };
+        if count == 0 {
+            return;
+        }
         let gl = &self.gl;
         gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
         gl.use_program(Some(&self.program));
@@ -597,25 +754,45 @@ impl Strokes {
         gl.bind_vertex_array(Some(&self.vertex_array));
         gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&self.buffer));
         gl.enable(Gl::DEPTH_TEST);
-        gl.disable(Gl::CULL_FACE);
-        gl.enable(Gl::BLEND);
-        gl.blend_func(Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA);
-        gl.depth_mask(false);
-        for (mode, vertices) in [(Gl::LINES, &drawn.frame), (Gl::TRIANGLES, &drawn.bars)] {
-            let Ok(count) = i32::try_from(vertices.len()) else {
-                continue;
-            };
-            let floats: Vec<f32> = vertices
-                .iter()
-                .flat_map(|Vertex { at, color }| at.iter().chain(color).copied())
-                .collect();
-            gl.buffer_data_with_u8_array(Gl::ARRAY_BUFFER, &bytes(&floats), Gl::DYNAMIC_DRAW);
-            gl.draw_arrays(mode, 0, count);
+        match sides {
+            Sides::Both => gl.disable(Gl::CULL_FACE),
+            Sides::Front => {
+                gl.enable(Gl::CULL_FACE);
+                gl.cull_face(Gl::BACK);
+            }
         }
+        gl.enable(Gl::BLEND);
+        match blend {
+            Blend::Over => gl.blend_func(Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA),
+            Blend::Add => gl.blend_func(Gl::ONE, Gl::ONE),
+        }
+        gl.depth_mask(false);
+        let floats: Vec<f32> = triangles
+            .iter()
+            .flat_map(|Vertex { at, color }| at.iter().chain(color).copied())
+            .collect();
+        gl.buffer_data_with_u8_array(Gl::ARRAY_BUFFER, &bytes(&floats), Gl::DYNAMIC_DRAW);
+        gl.draw_arrays(Gl::TRIANGLES, 0, count);
         gl.depth_mask(true);
         gl.disable(Gl::BLEND);
         gl.bind_vertex_array(None);
     }
+}
+
+/// Which sides of a triangle show: both, or only the one its points go
+/// anticlockwise round.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Sides {
+    Both,
+    Front,
+}
+
+/// How a colour goes onto the canvas: over what is there, letting it show
+/// through as much as the colour is see-through, or added to it.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Blend {
+    Over,
+    Add,
 }
 
 impl Drop for Strokes {

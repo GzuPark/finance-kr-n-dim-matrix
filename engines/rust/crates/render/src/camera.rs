@@ -305,6 +305,12 @@ impl Camera {
         right
     }
 
+    /// The unit direction of the screen's up.
+    pub fn up(&self) -> [f32; 3] {
+        let [_, _, up] = basis(self.pose.polar, self.pose.azimuth);
+        up
+    }
+
     /// Where `point` is on the screen, in half heights of the screen from
     /// its middle with x right and y up, so both have one unit and x runs
     /// out to the aspect. With it, how long a cell across the line of sight
