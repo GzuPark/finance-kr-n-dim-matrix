@@ -1453,7 +1453,10 @@ impl Scene for WebGlScene {
             .as_ref()
             .map_or(&before, |movement| &movement.to);
         // Only the camera changing faces the same slice again, and the texts
-        // stay as they are.
+        // stay as they are. Head on, only the lock put back changes the
+        // camera alone; a lock that comes with a change of model brings the
+        // texts in late, as the TypeScript engine's `show` after its
+        // `setFrontLocked` does.
         let refacing = Picture {
             pose: after.pose,
             ..going.clone()
