@@ -30,12 +30,14 @@ pub const LIGHT: Light = Light {
 
 impl Light {
     /// The sRGB colour a face of sRGB `color` with the unit `normal` shows
-    /// to a camera in the unit direction `eye`, each channel in `0..=1`.
+    /// to a camera in the unit direction `eye`, never brighter than `color`.
     pub fn lit(&self, color: [f32; 3], normal: [f32; 3], eye: [f32; 3]) -> [f32; 3] {
         let fixed = dot(self.toward, normal).max(0.0);
         let head = dot(eye, normal).max(0.0);
-        let diffuse = self.ambient + self.key * fixed + self.head * head;
-        color.map(|channel| srgb((linear(channel) * diffuse).min(1.0)))
+        // A face that both lights reach would get more than all of its
+        // colour, and its brightest channel would clip and shift its hue.
+        let diffuse = (self.ambient + self.key * fixed + self.head * head).min(1.0);
+        color.map(|channel| srgb(linear(channel) * diffuse))
     }
 }
 

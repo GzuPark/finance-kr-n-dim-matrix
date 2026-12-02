@@ -72,6 +72,36 @@ fn a_face_turned_from_every_light_keeps_the_ambient_light_in_linear_light() {
 }
 
 #[test]
+fn a_face_never_shows_brighter_than_its_tone() {
+    let faces = [
+        [1.0, 0.0, 0.0],
+        [-1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.0, -1.0, 0.0],
+        [0.0, 0.0, 1.0],
+        [0.0, 0.0, -1.0],
+    ];
+    let tones = [
+        Tone::Value,
+        Tone::Exempt,
+        Tone::Deferred,
+        Tone::Allowed,
+        Tone::Pending,
+    ];
+    for tone in tones {
+        for face in faces {
+            let lit = LIGHT.lit(color(tone), face, face);
+            for (lit, colour) in lit.into_iter().zip(color(tone)) {
+                assert!(
+                    lit <= colour + 1e-4,
+                    "{tone:?} facing {face:?}: {lit} over {colour}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn the_light_comes_from_a_unit_direction() {
     let [x, y, z] = LIGHT.toward;
 
