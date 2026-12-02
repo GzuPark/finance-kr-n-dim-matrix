@@ -1420,6 +1420,24 @@ test('an unlocked head-on view turns with a drag, and locking it again faces the
   assert.ok(near(drawn.locked, drawn.faced), 'locked again, it faces the slice');
 });
 
+test('locking a turned head-on view again faces the slice with its texts and names whole all the way', () => {
+  writing((engine, clock, drawn, matrices, resize, listeners) => {
+    engine.setFrontLocked(false);
+    faceSlice(engine, clock, [], 'product');
+    mouse(listeners, 'pointerdown', 0);
+    mouse(listeners, 'pointermove', 120);
+    mouse(listeners, 'pointerup', 120);
+    const texts = labelled(engine).length + engine.cube.headers.length;
+    engine.setFrontLocked(true);
+    clock.run(5000);
+    const half = added(drawn, () => clock.run(5225));
+
+    assert.ok(texts > 0);
+    assert.equal(half.strips.length, texts, 'every text and name drawn');
+    assert.deepEqual([...new Set(half.opacities.slice(0, texts))], [1], 'whole');
+  });
+});
+
 test('resetting the camera in the head-on view faces the slice again', () => {
   const drawn = {};
   moving((engine, { listeners, matrices }, clock) => {
