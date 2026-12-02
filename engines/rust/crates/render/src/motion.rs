@@ -95,15 +95,25 @@ impl Movement {
     /// The picture at `now`. A cell's block or text in both pictures moves
     /// between its places. One only in `to` fades in at its place, and one
     /// only in `from` fades out at its own, so on the way it has those of
-    /// both. Once over it is `to`.
+    /// both. A text on a block stays on it. Once over it is `to`.
     pub fn at(&self, now: f64) -> Picture {
         if self.done(now) {
             return self.to.clone();
         }
         let t = ease(((now - self.start) / self.duration) as f32);
+        let blocks = crossing(&self.from.blocks, &self.to.blocks, t);
+        // A text stays on its block, which may be on its way into or out of
+        // a slice while the text fades.
+        let letters = crossing(&self.from.letters, &self.to.letters, t)
+            .into_iter()
+            .map(|(key, letter)| {
+                let at = blocks.get(&key).map_or(letter.at, |block| block.at);
+                (key, Letter { at, ..letter })
+            })
+            .collect();
         Picture {
-            blocks: crossing(&self.from.blocks, &self.to.blocks, t),
-            letters: crossing(&self.from.letters, &self.to.letters, t),
+            blocks,
+            letters,
             pose: pose_between(&self.from.pose, &self.to.pose, t),
             frame: match (self.from.frame, self.to.frame) {
                 (Some(from), Some(to)) => Some(Bounds {

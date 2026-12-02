@@ -276,3 +276,16 @@ fn leaving_head_on_the_text_of_a_cell_goes_out_with_the_movement() {
     assert_eq!(opacity_of(&movement.at(DURATION / 2.0), &cell), Some(0.5));
     assert_eq!(opacity_of(&movement.at(DURATION), &cell), None);
 }
+
+#[test]
+fn a_cell_text_coming_in_with_its_moving_block_stays_on_the_block() {
+    let cell = key("isa", "a");
+    let whole = picture(&[(cell.clone(), [0.0, 0.0, 0.0])], pose(0.5, 10.0));
+    let mut front = picture(&[(cell.clone(), [0.0, 0.0, 4.0])], pose(0.0, 6.0));
+    front.letters.insert(cell.clone(), letter([0.0, 0.0, 4.0]));
+    let movement = Movement::new(whole, front, 0.0, DURATION);
+
+    let half = movement.at(DURATION / 2.0);
+    let block = block(&half, &cell).expect("drawn").at;
+    assert_eq!(half.letters.get(&cell).map(|letter| letter.at), Some(block));
+}
