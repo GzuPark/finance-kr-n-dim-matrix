@@ -59,8 +59,12 @@ function labelTexture(text: string, marks: string | undefined, color: string, ha
     context.textBaseline = 'middle';
     const lineHeight = pixels * LINE_HEIGHT;
     const top = canvas.height / 2 - (lineHeight * lines.length) / 2 + lineHeight / 2;
+    const sized = (size: number): void => {
+      context.font = fontOf(size);
+      context.lineWidth = size * HALO_WIDTH;
+    };
     const write = (draw: (text: string, x: number, y: number) => void): void => {
-      context.font = fontOf(pixels);
+      sized(pixels);
       lines.forEach((line, index) => {
         const marked = index === lines.length - 1 ? marks : undefined;
         const lineWidth = context.measureText(line).width;
@@ -69,14 +73,13 @@ function labelTexture(text: string, marks: string | undefined, color: string, ha
         const y = top + index * lineHeight;
         draw(line, left, y);
         if (marked === undefined) return;
-        context.font = fontOf(pixels * MARK_SCALE);
+        sized(pixels * MARK_SCALE);
         draw(marked, left + lineWidth + 1, y - pixels * 0.32);
-        context.font = fontOf(pixels);
+        sized(pixels);
       });
     };
     if (halo !== undefined) {
       context.strokeStyle = halo;
-      context.lineWidth = pixels * HALO_WIDTH;
       context.lineJoin = 'round';
       write((line, x, y) => context.strokeText(line, x, y));
     }

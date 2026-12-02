@@ -5,24 +5,28 @@ import { buildFront } from '../src/renderer/front.ts';
 import { LETTERING_HALO, TONE_INK } from '../src/renderer/palette.ts';
 import type { CubeCell, CubeModel } from '../src/view/index.ts';
 
-type Call = { readonly kind: 'fill' | 'stroke'; readonly text: string; readonly style: string; readonly width: number };
+type Call = { readonly kind: 'fill' | 'stroke'; readonly text: string; readonly style: string; readonly width: number; readonly font: string };
 
 const original = Object.getOwnPropertyDescriptor(globalThis, 'document');
 let calls: Call[] = [];
 
 before(() => {
   const state = { fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textBaseline: '', lineJoin: '' };
-  const context = {
+  const contextOf = () => ({
     ...state,
     measureText: (text: string) => ({ width: text.length * 10 }),
     fillText(this: typeof state, text: string) {
-      calls.push({ kind: 'fill', text, style: this.fillStyle, width: this.lineWidth });
+      calls.push({ kind: 'fill', text, style: this.fillStyle, width: this.lineWidth, font: this.font });
     },
     strokeText(this: typeof state, text: string) {
-      calls.push({ kind: 'stroke', text, style: this.strokeStyle, width: this.lineWidth });
+      calls.push({ kind: 'stroke', text, style: this.strokeStyle, width: this.lineWidth, font: this.font });
     },
+  });
+  const createElement = () => {
+    const context = contextOf();
+    return { width: 0, height: 0, getContext: () => context };
   };
-  Object.defineProperty(globalThis, 'document', { value: { createElement: () => ({ width: 0, height: 0, getContext: () => context }) }, configurable: true });
+  Object.defineProperty(globalThis, 'document', { value: { createElement }, configurable: true });
 });
 
 after(() => {
@@ -30,13 +34,13 @@ after(() => {
   else Reflect.deleteProperty(globalThis, 'document');
 });
 
-const cell = (text: string, rest: { readonly shape: 'block'; readonly tone: 'exempt' } | { readonly shape: 'empty' }): CubeCell => ({
+const cell = (text: string, rest: { readonly shape: 'block'; readonly tone: 'exempt' } | { readonly shape: 'empty' }, marks: readonly number[] = []): CubeCell => ({
   account: 'a',
   metric: 'm',
   at: [0, 0, 0],
   dimmed: false,
   selected: false,
-  label: { text },
+  label: { text, ...(marks.length > 0 && { marks }) },
   ...rest,
 });
 
@@ -68,4 +72,16 @@ test('블록이 없는 칸의 글자는 테두리 없이 테마의 색으로 쓴
   buildFront(front([cell('없음', { shape: 'empty' })]), '#e8edf3');
 
   assert.deepEqual(calls.map((call) => call.kind).filter((kind) => kind === 'stroke'), []);
+});
+
+test('블록 위의 글자와 각주 번호는 저마다의 크기에 맞는 굵기의 테두리를 두른다', () => {
+  calls = [];
+  buildFront(front([cell('15.4%', { shape: 'block', tone: 'exempt' }, [1, 2])]), '#e8edf3');
+
+  const strokes = calls.filter((call) => call.kind === 'stroke');
+  assert.deepEqual(strokes.map((call) => call.text), ['15.4%', '1,2']);
+  for (const stroke of strokes) {
+    const size = Number.parseFloat(/(\d+(?:\.\d+)?)px/.exec(stroke.font)?.[1] ?? 'NaN');
+    assert.ok(Math.abs(stroke.width - size * 0.2) < 1e-9, `${stroke.text}: ${stroke.width} for ${size}px`);
+  }
 });
