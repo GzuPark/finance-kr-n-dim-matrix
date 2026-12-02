@@ -1,58 +1,129 @@
-use matrix_render::fit::cell::{Lettering, lettering, quad};
+use matrix_render::fit::cell::{Lettering, Line, Mark, lettering, quad};
 
-const SIDE: f32 = 100.0;
+/// A block's face in the pixels of its texture: 0.8 cells at the TypeScript
+/// engine's 280 pixels a cell.
+const SIDE: f32 = 224.0;
 
-/// Every letter as wide as half its font size.
+/// A cell's preferred text size, 0.22 cells, in those pixels.
+const PREFERRED: f32 = 0.22 * 280.0;
+
+/// Every Hangul letter as wide as its font size, and anything else half as
+/// wide, as the browser's fonts roughly are.
 fn measure(text: &str, font: f32) -> f32 {
-    text.chars().count() as f32 * font / 2.0
+    text.chars()
+        .map(|c| {
+            if ('가'..='힣').contains(&c) {
+                font
+            } else {
+                font / 2.0
+            }
+        })
+        .sum()
 }
 
-/// How wide the text and its numbers are together, from the left of the
-/// text to the right of the numbers.
-fn spread(written: &Lettering, marks: &str) -> f32 {
-    if marks.is_empty() {
-        written.right - written.left
-    } else {
-        written.mark_left + measure(marks, written.mark_font) - written.left
-    }
+fn texts(written: &Lettering) -> Vec<&str> {
+    written
+        .lines
+        .iter()
+        .map(|line| line.text.as_str())
+        .collect()
+}
+
+fn right(line: &Line, font: f32) -> f32 {
+    line.left + measure(&line.text, font)
 }
 
 #[test]
-fn a_short_text_is_written_at_the_size_a_cell_prefers_in_its_middle() {
-    let short = lettering("1%", "", SIDE, measure);
-    let shorter = lettering("1", "", SIDE, measure);
+fn a_short_text_is_one_line_at_the_preferred_size_in_the_middle() {
+    let written = lettering("1%", "", SIDE, measure);
 
-    assert_eq!(short.font, shorter.font, "a short text is not made larger");
-    assert!(short.font < SIDE / 2.0);
-    assert!((short.left + short.right - SIDE).abs() < 1e-3, "centred");
-}
-
-#[test]
-fn a_text_too_wide_for_the_cell_is_made_smaller_to_fit_it() {
-    let short = lettering("1%", "", SIDE, measure);
-    let long = lettering("연 1,800만원 한도", "", SIDE, measure);
-
-    assert!(long.font < short.font);
-    assert!(long.left > 0.0 && long.right < SIDE, "inside the cell");
-    let longer = lettering("연 1,800만원 한도 안에서", "", SIDE, measure);
+    assert_eq!(texts(&written), ["1%"]);
+    assert!((written.font - PREFERRED).abs() < 1e-3, "{}", written.font);
+    let line = written.lines.first().expect("a line");
     assert!(
-        (long.left - longer.left).abs() < 1e-3,
-        "both keep the same margin"
+        (line.left + right(line, written.font) - SIDE).abs() < 1e-3,
+        "centred"
     );
-    let room = SIDE - 2.0 * long.left;
-    assert!((spread(&long, "") - room).abs() < 1e-3, "as large as fits");
+    assert!((line.middle - SIDE / 2.0).abs() < 1e-3);
+    assert_eq!(written.mark, None);
 }
 
 #[test]
-fn footnote_numbers_follow_the_text_smaller_and_raised() {
-    let marked = lettering("15.4%", "1,2", SIDE, measure);
+fn a_text_two_lines_make_much_larger_is_split_at_a_space_into_two_lines() {
+    let written = lettering("연 1,800만원 한도", "", SIDE, measure);
 
-    assert!(marked.mark_font < marked.font);
-    assert!(marked.mark_left >= marked.right, "after the text");
-    assert!(marked.mark_rise > 0.0, "raised");
+    assert_eq!(texts(&written), ["연 1,800만원", "한도"]);
+    let room = SIDE * (1.0 - 2.0 * 0.075);
+    assert!((written.font - room / 6.0).abs() < 1e-3, "{}", written.font);
+    let first = written.lines.first().expect("a first line");
+    let second = written.lines.get(1).expect("a second line");
+    let height = written.font * 1.15;
     assert!(
-        (marked.left + spread(&marked, "1,2") / 2.0 - SIDE / 2.0).abs() < 1e-3,
-        "the text and its numbers are centred together"
+        (second.middle - first.middle - height).abs() < 1e-3,
+        "1.15 apart"
+    );
+    assert!(
+        (first.middle + second.middle - SIDE).abs() < 1e-3,
+        "centred up and down together"
+    );
+}
+
+#[test]
+fn a_number_may_be_split_from_what_follows_it() {
+    let written = lettering("2,000만원", "1", SIDE, measure);
+
+    assert_eq!(texts(&written), ["2,000", "만원"]);
+}
+
+#[test]
+fn a_figure_is_never_torn() {
+    let written = lettering("12,345,678,900", "", SIDE, measure);
+
+    assert_eq!(texts(&written), ["12,345,678,900"]);
+}
+
+#[test]
+fn a_text_with_no_number_or_space_is_cut_where_its_lines_are_most_even() {
+    let written = lettering("가나다라마바사아자", "", SIDE, measure);
+
+    assert_eq!(texts(&written), ["가나다라", "마바사아자"]);
+}
+
+#[test]
+fn a_word_shorter_than_four_letters_stays_whole() {
+    let written = lettering("가나다", "1,2,3", SIDE, measure);
+
+    assert_eq!(texts(&written), ["가나다"]);
+    assert!(written.font < PREFERRED, "made smaller to fit one line");
+}
+
+#[test]
+fn a_text_two_lines_would_make_less_than_a_quarter_larger_stays_one_line() {
+    let written = lettering("1,000원", "", SIDE, measure);
+
+    assert_eq!(texts(&written), ["1,000원"]);
+    assert!(written.font < PREFERRED, "made smaller to fit one line");
+}
+
+#[test]
+fn footnote_numbers_follow_the_last_line_a_pixel_after_it_smaller_and_raised() {
+    let written = lettering("15.4%", "1,2", SIDE, measure);
+
+    let line = written.lines.last().expect("a line");
+    let Mark { font, left, middle } = written.mark.expect("numbers");
+    assert!((font - written.font * 0.55).abs() < 1e-3);
+    assert!(
+        (left - right(line, written.font) - 1.0).abs() < 1e-3,
+        "one pixel after"
+    );
+    assert!(
+        (line.middle - middle - written.font * 0.32).abs() < 1e-3,
+        "raised"
+    );
+    let spread = right(line, written.font) - line.left + measure("1,2", font);
+    assert!(
+        (line.left + spread / 2.0 - SIDE / 2.0).abs() < 1e-3,
+        "the line and its numbers are centred together"
     );
 }
 
@@ -61,12 +132,7 @@ fn footnote_numbers_count_in_what_has_to_fit() {
     let plain = lettering("과세 3,000만원", "", SIDE, measure);
     let marked = lettering("과세 3,000만원", "1,2,3", SIDE, measure);
 
-    assert!(marked.font < plain.font);
-    assert!((marked.left - plain.left).abs() < 1e-3, "the same margin");
-    assert!(
-        (spread(&marked, "1,2,3") - spread(&plain, "")).abs() < 1e-3,
-        "both take the whole room"
-    );
+    assert!(marked.font < plain.font, "{} {}", marked.font, plain.font);
 }
 
 fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {

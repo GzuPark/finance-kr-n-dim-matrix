@@ -1646,9 +1646,16 @@ test('head on, the footnote numbers of a cell are written after its text', () =>
     const marked = labelled(engine).filter(({ label }) => label.marks !== undefined);
     assert.ok(marked.length > 0);
     const written = labels.map(({ written }) => written.map(({ text, font }) => ({ text, size: Number.parseFloat(font.split(' ')[1]) })));
+    // A text may be written in two lines, so its lines are read together, spaces aside.
+    const joined = (texts) => texts.join('').replaceAll(' ', '');
     for (const { label } of marked) {
-      const numbered = ([text, marks]) =>
-        text.text === label.text && marks?.text === label.marks.join(',') && marks.size < text.size;
+      const marks = label.marks.join(',');
+      const numbered = (writes) => {
+        const at = writes.findIndex(({ text }) => text === marks);
+        if (at < 1) return false;
+        const lines = writes.slice(0, at).filter(({ size }) => size === writes[at - 1].size);
+        return joined(lines.slice(-2).map(({ text }) => text)).endsWith(joined([label.text])) && writes[at].size < writes[at - 1].size;
+      };
       assert.ok(written.some(numbered), `${label.text} with ${label.marks}, smaller`);
     }
   });

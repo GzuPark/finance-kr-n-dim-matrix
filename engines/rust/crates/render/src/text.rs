@@ -63,7 +63,6 @@ pub(crate) fn write_cell(
         ringed,
     } = words;
     let (canvas, context) = blank(document)?;
-    let middle = f64::from(side) / 2.0;
     let fitted: Lettering = cell::lettering(text, marks, side as f32, measure(&context));
     canvas.set_width(side);
     canvas.set_height(side);
@@ -74,15 +73,12 @@ pub(crate) fn write_cell(
     };
     let write = |draw: &dyn Fn(&str, f64, f64) -> Result<(), wasm_bindgen::JsValue>| {
         sized(fitted.font);
-        draw(text, f64::from(fitted.left), middle).ok()?;
-        if !marks.is_empty() {
-            sized(fitted.mark_font);
-            draw(
-                marks,
-                f64::from(fitted.mark_left),
-                middle - f64::from(fitted.mark_rise),
-            )
-            .ok()?;
+        for line in &fitted.lines {
+            draw(&line.text, f64::from(line.left), f64::from(line.middle)).ok()?;
+        }
+        if let Some(mark) = fitted.mark {
+            sized(mark.font);
+            draw(marks, f64::from(mark.left), f64::from(mark.middle)).ok()?;
         }
         Some(())
     };
