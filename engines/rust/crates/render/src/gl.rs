@@ -39,10 +39,12 @@ void main() {
 }
 ";
 
-/// Lights as `Light::lit` does, or fills with `flat_color` when its
-/// alpha is not 0. The canvas's alpha is premultiplied.
+/// Lights as `Light::lit` does, with the same sRGB conversions split at the
+/// same points and in full precision, so the colour the CPU picks a text's
+/// ink against is the one drawn; or fills with `flat_color` when its alpha
+/// is not 0. The canvas's alpha is premultiplied.
 const FRAGMENT: &str = r"#version 300 es
-precision mediump float;
+precision highp float;
 in vec3 v_normal;
 in vec4 v_color;
 uniform vec3 light;
@@ -53,10 +55,10 @@ uniform float ambient;
 uniform vec4 flat_color;
 out vec4 out_color;
 vec3 to_linear(vec3 c) {
-  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+  return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, step(c, vec3(0.04045)));
 }
 vec3 to_srgb(vec3 c) {
-  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+  return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, step(c, vec3(0.0031308)));
 }
 void main() {
   if (flat_color.a > 0.0) {
