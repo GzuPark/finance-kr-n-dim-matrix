@@ -162,7 +162,7 @@ wasm-pack으로 빌드합니다.
 
 ## 배포 위치
 
-GitHub Releases에 tarball을 붙이고, 쓰는 쪽은 그 URL로 설치합니다. 아래 명령은 첫 릴리스를 한 뒤에 쓸 수 있습니다. 언제 릴리스하는지는 아래 "배포하는 때"를 따릅니다.
+GitHub Releases에 tarball을 붙이고, 쓰는 쪽은 그 URL로 설치합니다. 첫 릴리스는 `rust-v0.1.0`입니다(#123). 언제 릴리스하는지는 아래 "배포하는 때"를 따릅니다.
 
 ```sh
 npm install https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/rust-v0.1.0/gzupark-matrix-engine-rust-0.1.0.tgz
@@ -171,7 +171,7 @@ pnpm add https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/ru
 
 - **인증.** 저장소가 공개이므로 필요 없습니다.
 - **버전 고정.** URL에 버전이 있습니다. npm과 pnpm 모두 lockfile에 URL과 `sha512` 무결성 값을 적었습니다. 같은 URL의 파일을 바꿔 두고 빈 캐시로 lockfile대로 설치하니 npm은 `EINTEGRITY`, pnpm은 무결성 검사 실패로 멈췄습니다. 캐시에 앞의 파일이 있으면 둘 다 받지 않고 캐시의 파일을 썼습니다. 그래서 한 번 낸 묶음은 바꾸지 않고, 고칠 것이 있으면 버전을 올려 다시 냅니다.
-- **주의.** 이 URL 자체로는 아직 설치해 보지 않았습니다. 첫 릴리스 전에는 그 URL이 없기 때문입니다. 같은 모양을 로컬 서버로 확인했습니다. `/releases/download/<태그>/<파일>`에 302로 같은 서버의 다른 경로를 가리키게 하고, npm이 따라가 설치했습니다. GitHub Releases는 다른 호스트로 302를 보내므로 이것과 같지는 않습니다. 실제 URL로 설치되는지는 첫 릴리스를 할 때 확인합니다.
+- **실제 URL로 확인한 것.** #123에서 첫 릴리스 `rust-v0.1.0`의 URL로, 저장소 밖의 빈 프로젝트 두 곳에 위 두 명령으로 설치했습니다. 환경은 macOS 27.2.1(arm64), Node 26.14.0, npm 11.21.3, pnpm 12.23.0입니다. 둘 다 GitHub가 보내는 다른 호스트로의 302를 따라가 설치했고, lockfile에 URL과 `sha512` 무결성 값을 적었습니다. 설치한 패키지의 `./query`와 `./data`로 칸 하나를 조회하니 `resolved`가 나왔습니다. #115에서는 같은 모양을 로컬 서버로만 확인했습니다.
 - 버전을 올리려면 쓰는 쪽이 URL을 바꿉니다.
 
 ### 후보마다 해 본 것
