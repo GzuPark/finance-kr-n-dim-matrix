@@ -869,11 +869,11 @@ void main() {
 
 /// How many pixels the image of a filled background has each way. It is
 /// stretched over the canvas, as the TypeScript engine stretches its
-/// 512-pixel square.
-const BACKDROP_SIDE: usize = 256;
+/// square of the same size.
+const BACKDROP_SIDE: usize = 512;
 
-/// A filled background's fade and glow, `palette::backdrop_at` painted
-/// into an image once and drawn over the whole canvas before anything else.
+/// A filled background's fade and glow, `palette::backdrop_image` painted
+/// once and drawn over the whole canvas before anything else.
 pub(crate) struct Backdrop {
     gl: Gl,
     program: WebGlProgram,
@@ -894,14 +894,7 @@ impl Backdrop {
             gl.delete_program(program.as_ref());
             return None;
         };
-        let middle = |index: usize| (index as f32 + 0.5) / BACKDROP_SIDE as f32;
-        let pixels: Vec<u8> = (0..BACKDROP_SIDE)
-            .flat_map(|row| (0..BACKDROP_SIDE).map(move |column| [middle(column), middle(row)]))
-            .flat_map(|at| {
-                let [r, g, b] = palette::backdrop_at(theme, at).map(|c| (c * 255.0).round() as u8);
-                [r, g, b, u8::MAX]
-            })
-            .collect();
+        let pixels = palette::backdrop_image(theme, BACKDROP_SIDE);
         gl.bind_texture(Gl::TEXTURE_2D, Some(&texture));
         for (name, value) in [
             (Gl::TEXTURE_MIN_FILTER, Gl::LINEAR),
