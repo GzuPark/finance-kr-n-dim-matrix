@@ -1,5 +1,5 @@
 use matrix_render::appearance::Theme;
-use matrix_render::palette::{backdrop, color, ink, lettering};
+use matrix_render::palette::{backdrop, backdrop_at, color, ink, lettering};
 use matrix_view::Tone;
 
 /// Every tone. The match fails to compile when a tone is added, so this
@@ -65,6 +65,81 @@ fn luminance(rgb: [f32; 3]) -> f32 {
 #[test]
 fn the_dark_backdrop_is_darker_than_the_light_one() {
     assert!(luminance(backdrop(Theme::Dark)) < luminance(backdrop(Theme::Light)));
+}
+
+#[test]
+fn each_theme_has_the_typescript_engines_flat_backdrop() {
+    assert_eq!(bytes(backdrop(Theme::Dark)), [0x11, 0x15, 0x1C]);
+    assert_eq!(bytes(backdrop(Theme::Light)), [0xF3, 0xF6, 0xFA]);
+}
+
+/// Points of the canvas, across and down from its top left corner as
+/// shares of its width and height.
+const POINTS: [[f32; 2]; 12] = [
+    [0.02, 0.02],
+    [0.5, 0.02],
+    [0.98, 0.02],
+    [0.02, 0.5],
+    [0.5, 0.5],
+    [0.98, 0.5],
+    [0.5, 0.3],
+    [0.3, 0.52],
+    [0.02, 0.98],
+    [0.5, 0.98],
+    [0.98, 0.98],
+    [0.25, 0.75],
+];
+
+// The bytes the TypeScript engine shows at `POINTS` of a filled canvas with
+// no blocks, read in Chromium (ego lite) with #198.
+
+#[test]
+fn a_filled_backdrop_shows_what_the_typescript_engine_draws() {
+    for (theme, expected) in [
+        (
+            Theme::Dark,
+            [
+                [22, 32, 57],
+                [23, 34, 60],
+                [22, 32, 57],
+                [15, 23, 40],
+                [28, 41, 76],
+                [15, 23, 40],
+                [27, 38, 68],
+                [23, 33, 61],
+                [6, 8, 12],
+                [8, 12, 21],
+                [6, 8, 12],
+                [15, 23, 40],
+            ],
+        ),
+        (
+            Theme::Light,
+            [
+                [254, 254, 254],
+                [254, 254, 254],
+                [254, 254, 255],
+                [244, 246, 249],
+                [253, 254, 254],
+                [244, 246, 249],
+                [252, 252, 253],
+                [249, 250, 252],
+                [231, 236, 243],
+                [234, 238, 245],
+                [231, 236, 243],
+                [243, 245, 249],
+            ],
+        ),
+    ] {
+        let mut wrong = Vec::new();
+        for (point, expected) in POINTS.into_iter().zip(expected) {
+            let got = bytes(backdrop_at(theme, point));
+            if got.iter().zip(expected).any(|(&a, b)| a.abs_diff(b) > 1) {
+                wrong.push(format!("{point:?}: {got:?}, not {expected:?}"));
+            }
+        }
+        assert!(wrong.is_empty(), "{theme:?} {wrong:#?}");
+    }
 }
 
 fn contrast(a: [f32; 3], b: [f32; 3]) -> f32 {

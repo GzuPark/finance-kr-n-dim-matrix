@@ -15,12 +15,73 @@ pub fn color(tone: Tone) -> [f32; 3] {
     srgb([r, g, b])
 }
 
-/// The colour a filled background paints in `theme`.
+/// The one colour a filled background paints in `theme` where it cannot
+/// paint its fade: the TypeScript engine's `background.flat`.
 pub fn backdrop(theme: Theme) -> [f32; 3] {
     srgb(match theme {
-        Theme::Dark => [0x16, 0x1B, 0x22],
-        Theme::Light => [0xF6, 0xF8, 0xFA],
+        Theme::Dark => [0x11, 0x15, 0x1C],
+        Theme::Light => [0xF3, 0xF6, 0xFA],
     })
+}
+
+/// A filled background's fade from top to bottom and the glow over it: the
+/// TypeScript engine's `background` colours of `THEME_COLORS`.
+struct Fade {
+    top: [u8; 3],
+    bottom: [u8; 3],
+    glow: [u8; 3],
+    /// How opaque the glow is at its middle. It thins to nothing at its rim.
+    glow_alpha: f32,
+}
+
+fn fade(theme: Theme) -> Fade {
+    match theme {
+        Theme::Dark => Fade {
+            top: [0x16, 0x21, 0x3A],
+            bottom: [0x05, 0x07, 0x0B],
+            glow: [70, 100, 190],
+            glow_alpha: 0.28,
+        },
+        Theme::Light => Fade {
+            top: [0xFF, 0xFF, 0xFF],
+            bottom: [0xE6, 0xEB, 0xF3],
+            glow: [255, 255, 255],
+            glow_alpha: 0.9,
+        },
+    }
+}
+
+/// Where the glow is centred and how far it reaches, as shares of the
+/// canvas's width and height, as the TypeScript engine's `background.ts`
+/// draws it on a square stretched over the canvas.
+const GLOW_CENTRE: [f32; 2] = [0.5, 0.52];
+const GLOW_RADIUS: f32 = 0.55;
+
+/// The sRGB colour a filled background paints at `[x, y]`, across and down
+/// from the canvas's top left corner as shares of its width and height: a
+/// fade from top to bottom, with a glow over it that is opaque by
+/// `glow_alpha` at its middle and thins evenly to nothing at its rim.
+pub fn backdrop_at(theme: Theme, [x, y]: [f32; 2]) -> [f32; 3] {
+    let Fade {
+        top,
+        bottom,
+        glow,
+        glow_alpha,
+    } = fade(theme);
+    let [gx, gy] = GLOW_CENTRE;
+    let reach = ((x - gx).hypot(y - gy) / GLOW_RADIUS).min(1.0);
+    let alpha = glow_alpha * (1.0 - reach);
+    let mut out = [0.0; 3];
+    for (((out, top), bottom), glow) in out
+        .iter_mut()
+        .zip(srgb(top))
+        .zip(srgb(bottom))
+        .zip(srgb(glow))
+    {
+        let faded = top + (bottom - top) * y;
+        *out = faded * (1.0 - alpha) + glow * alpha;
+    }
+    out
 }
 
 /// The colour of the lines, and later of the text, in `theme`. It reads
