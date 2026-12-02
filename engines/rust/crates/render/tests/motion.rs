@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use matrix_render::camera::{Bounds, Pose};
-use matrix_render::motion::{DURATION, Key, Movement, Picture, Shown, duration, ease};
+use matrix_render::motion::{DURATION, Key, Letter, Movement, Picture, Shown, duration, ease};
 use matrix_view::Tone;
 
 fn key(account: &str, metric: &str) -> Key {
@@ -37,6 +37,7 @@ fn picture(blocks: &[(Key, [f32; 3])], pose: Pose) -> Picture {
             .collect::<BTreeMap<_, _>>(),
         pose,
         frame: None,
+        letters: BTreeMap::new(),
     }
 }
 
@@ -229,4 +230,49 @@ fn a_movement_that_takes_no_time_shows_the_new_model_even_before_its_start() {
 
     assert!(at_once.done(99.0));
     assert_eq!(at_once.at(99.0), movement.to);
+}
+
+/// A cell's text on the front of the metric's face, fully seen.
+fn letter(at: [f32; 3]) -> Letter {
+    Letter {
+        at,
+        toward: [0.0, 0.0, 1.0],
+        up: [0.0, 1.0, 0.0],
+        ink: [0.0; 3],
+        opacity: 1.0,
+    }
+}
+
+/// A slice of one cell and the same slice looked at head on, which writes
+/// the cell's text.
+fn slice_and_front() -> (Picture, Picture, Key) {
+    let cell = key("isa", "a");
+    let slice = picture(&[(cell.clone(), [0.0, 0.0, 2.0])], pose(0.5, 10.0));
+    let mut front = picture(&[(cell.clone(), [0.0, 0.0, 2.0])], pose(0.0, 6.0));
+    front.letters.insert(cell.clone(), letter([0.0, 0.0, 2.0]));
+    (slice, front, cell)
+}
+
+fn opacity_of(picture: &Picture, key: &Key) -> Option<f32> {
+    picture.letters.get(key).map(|letter| letter.opacity)
+}
+
+#[test]
+fn going_head_on_the_text_of_a_cell_comes_in_with_the_movement() {
+    let (slice, front, cell) = slice_and_front();
+    let movement = Movement::new(slice, front, 0.0, DURATION);
+
+    assert_eq!(opacity_of(&movement.at(0.0), &cell), Some(0.0));
+    assert_eq!(opacity_of(&movement.at(DURATION / 2.0), &cell), Some(0.5));
+    assert_eq!(opacity_of(&movement.at(DURATION), &cell), Some(1.0));
+}
+
+#[test]
+fn leaving_head_on_the_text_of_a_cell_goes_out_with_the_movement() {
+    let (slice, front, cell) = slice_and_front();
+    let movement = Movement::new(front, slice, 0.0, DURATION);
+
+    assert_eq!(opacity_of(&movement.at(0.0), &cell), Some(1.0));
+    assert_eq!(opacity_of(&movement.at(DURATION / 2.0), &cell), Some(0.5));
+    assert_eq!(opacity_of(&movement.at(DURATION), &cell), None);
 }
