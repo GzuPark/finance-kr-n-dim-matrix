@@ -1228,10 +1228,8 @@ for (const axis of ['account', 'product', 'metric']) {
       const empty = cells.filter((cell) => cell.look.shape === 'empty').length;
       const onCells = inks.slice(0, cells.length);
       assert.equal(onCells.filter((ink) => near(ink, theme)).length, empty, 'the theme ink on an empty cell');
-      assert.ok(
-        onCells.every((ink) => near(ink, theme) || near(ink, [0, 0, 0]) || near(ink, [1, 1, 1])),
-        'black or white on a block',
-      );
+      const dark = [0x0d, 0x15, 0x20].map((c) => Math.fround(c / 255));
+      assert.equal(onCells.filter((ink) => near(ink, dark)).length, cells.length - empty, 'one dark ink on every block');
     });
   });
 }

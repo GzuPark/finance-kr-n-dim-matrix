@@ -127,9 +127,6 @@ struct Drawing {
     lettered: (BTreeMap<Spot, Words>, f64),
     /// The texts of the last model applied, by their cell and face.
     settled_letters: BTreeMap<Spot, Letter>,
-    /// The colour each cell's text was last drawn in, which it keeps while
-    /// it still reads (`palette::lettering`).
-    inks: BTreeMap<Spot, [f32; 3]>,
     /// Absent when the context cannot make what the names of the rows and
     /// columns are drawn with; the head-on view is drawn without them.
     names: Option<gl::Texts<Tag>>,
@@ -261,7 +258,6 @@ pub fn attach(
         letters,
         lettered: (BTreeMap::new(), 0.0),
         settled_letters: BTreeMap::new(),
-        inks: BTreeMap::new(),
         names,
         named: (BTreeMap::new(), 0.0),
         settled_headings: BTreeMap::new(),
@@ -1031,26 +1027,10 @@ impl Drawing {
                 })
                 .collect()
         };
-        // A hovered block is drawn lighter, so its text reads against that.
-        let inks: BTreeMap<Spot, [f32; 3]> = letters
-            .iter()
-            .filter(|(_, letter)| letter.opacity > 0.0)
-            .map(|(spot, letter)| {
-                let ink = match letter.ink {
-                    palette::Ink::On(color) if self.hovered.as_ref() == Some(&spot.cell) => {
-                        palette::Ink::On(palette::hovered(color))
-                    }
-                    ink => ink,
-                };
-                let face = spot.toward.map(|c| c as f32);
-                let kept = self.inks.get(spot).copied();
-                (spot.clone(), ink.seen(&LIGHT, face, toward, kept))
-            })
-            .collect();
         let written: Vec<Text<Spot>> = letters
             .iter()
-            .filter_map(|(spot, letter)| Some((spot, letter, *inks.get(spot)?)))
-            .map(|(spot, letter, ink)| Text {
+            .filter(|(_, letter)| letter.opacity > 0.0)
+            .map(|(spot, letter)| Text {
                 texture: spot.clone(),
                 corners: fit::cell::quad(
                     letter.at,
@@ -1058,7 +1038,7 @@ impl Drawing {
                     letter.up,
                     BLOCK,
                 ),
-                ink,
+                ink: letter.ink,
                 opacity: letter.opacity,
             })
             .collect();
@@ -1083,7 +1063,6 @@ impl Drawing {
             },
             between,
         );
-        self.inks = inks;
         let named: Vec<Text<Tag>> = headings
             .iter()
             .filter(|(_, heading)| heading.opacity > 0.0)
@@ -1436,8 +1415,7 @@ fn tell_all(drawing: &RefCell<Drawing>, tell: &Tell) {
 
 /// The texts of the cells of `input`'s model that have one, each on the
 /// face its head-on view looks at, and what each says. A text on a block
-/// is black or white, whichever reads on the block's face as the camera
-/// sees it lit when it is drawn; one on an empty cell is in `ink`, the
+/// is in `palette::lettering`; one on an empty cell is in `ink`, the
 /// theme's.
 fn lettering(
     input: &SceneInput<'_>,
@@ -1459,8 +1437,8 @@ fn lettering(
                 toward,
             };
             let ink = match cell.look() {
-                matrix_view::Look::Block(tone) => palette::Ink::On(palette::color(tone)),
-                matrix_view::Look::Empty => palette::Ink::Fixed(ink),
+                matrix_view::Look::Block(_) => palette::lettering(),
+                matrix_view::Look::Empty => ink,
             };
             let letter = Letter {
                 at: cell.at().map(cells),

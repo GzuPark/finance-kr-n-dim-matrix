@@ -1,6 +1,5 @@
 use matrix_render::appearance::Theme;
-use matrix_render::light::LIGHT;
-use matrix_render::palette::{Ink, backdrop, color, ink, lettering};
+use matrix_render::palette::{backdrop, color, ink, lettering};
 use matrix_view::Tone;
 
 /// Every tone. The match fails to compile when a tone is added, so this
@@ -90,90 +89,16 @@ fn the_ink_of_each_theme_reads_on_its_backdrop_as_text_must() {
     }
 }
 
-/// The faces of a block the viewer can look straight at: one along each
-/// way of each axis.
-const FACES: [[f32; 3]; 6] = [
-    [1.0, 0.0, 0.0],
-    [-1.0, 0.0, 0.0],
-    [0.0, 1.0, 0.0],
-    [0.0, -1.0, 0.0],
-    [0.0, 0.0, 1.0],
-    [0.0, 0.0, -1.0],
-];
-
-/// The unit directions the camera may look at `face` from: head on, and
-/// tilted by up to 80 degrees towards each of the four sides of the face.
-fn eyes_on(face: [f32; 3]) -> Vec<[f32; 3]> {
-    let sides: Vec<[f32; 3]> = FACES
-        .into_iter()
-        .filter(|side| side.iter().zip(face).all(|(a, b)| a * b == 0.0))
-        .collect();
-    let mut eyes = vec![face];
-    for side in sides {
-        for degrees in [20.0_f32, 40.0, 60.0, 80.0] {
-            let (sin, cos) = degrees.to_radians().sin_cos();
-            let [a, b, c] = face;
-            let [x, y, z] = side;
-            eyes.push([a * cos + x * sin, b * cos + y * sin, c * cos + z * sin]);
-        }
-    }
-    eyes
-}
-
 #[test]
-fn the_text_on_every_face_of_every_block_reads_from_every_angle() {
+fn the_text_on_a_block_of_every_tone_reads_and_reads_better_than_white() {
     for tone in tones() {
-        for face in FACES {
-            for eye in eyes_on(face) {
-                let lit = LIGHT.lit(color(tone), face, eye);
-                let ratio = contrast(Ink::On(color(tone)).seen(&LIGHT, face, eye, None), lit);
-                assert!(
-                    ratio >= 4.5,
-                    "{tone:?} facing {face:?} seen from {eye:?}: {ratio:.2}"
-                );
-            }
-        }
+        let own = contrast(lettering(), color(tone));
+        assert!(own >= 4.5, "{tone:?}: {own:.2}");
+        assert!(own >= contrast([1.0; 3], color(tone)), "{tone:?}");
     }
 }
 
 #[test]
-fn the_text_on_an_empty_cell_keeps_its_ink_from_every_angle() {
-    let theme = ink(Theme::Dark);
-    for face in FACES {
-        for eye in eyes_on(face) {
-            assert_eq!(Ink::Fixed(theme).seen(&LIGHT, face, eye, None), theme);
-        }
-    }
-}
-
-/// A grey whose relative luminance is `luminance`.
-fn grey(luminance: f32) -> [f32; 3] {
-    let channel = if luminance <= 0.003_130_8 {
-        luminance * 12.92
-    } else {
-        1.055 * luminance.powf(1.0 / 2.4) - 0.055
-    };
-    [channel; 3]
-}
-
-const WHITE: [f32; 3] = [1.0; 3];
-const BLACK: [f32; 3] = [0.0; 3];
-
-#[test]
-fn text_keeps_its_ink_while_it_still_reads() {
-    // White reads at 4.55 to 1 here and black at 4.62, so black is
-    // better, but white is kept.
-    let behind = grey(0.181);
-    assert!(contrast(WHITE, behind) >= 4.5);
-    assert_eq!(lettering(behind, None), BLACK);
-
-    assert_eq!(lettering(behind, Some(WHITE)), WHITE);
-}
-
-#[test]
-fn text_changes_its_ink_once_it_no_longer_reads() {
-    let behind = grey(0.25);
-    assert!(contrast(WHITE, behind) < 4.5);
-
-    assert_eq!(lettering(behind, Some(WHITE)), BLACK);
+fn the_text_on_a_block_is_the_typescript_engines_dark_ink() {
+    assert_eq!(bytes(lettering()), [0x0D, 0x15, 0x20]);
 }
