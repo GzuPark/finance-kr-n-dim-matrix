@@ -232,9 +232,6 @@ impl Fields {
     }
 }
 
-/// An object made by `{}` or `Object.create(null)`, in any realm: its
-/// prototype is `null` or an `Object.prototype`, whose own prototype is
-/// `null`. A `Map` or an array has a prototype in between.
 /// `value` as `JSON.stringify` writes it, or `null` for what it cannot
 /// write, as `undefined`, so the merge finds a file that is not an object.
 fn json_text(value: &JsValue) -> String {
@@ -244,6 +241,9 @@ fn json_text(value: &JsValue) -> String {
         .unwrap_or_else(|| "null".to_owned())
 }
 
+/// An object made by `{}` or `Object.create(null)`, in any realm: its
+/// prototype is `null` or an `Object.prototype`, whose own prototype is
+/// `null`. A `Map` or an array has a prototype in between.
 fn is_plain_object(value: &JsValue) -> bool {
     if !value.is_object() {
         return false;
