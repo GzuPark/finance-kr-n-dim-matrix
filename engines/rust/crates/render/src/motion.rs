@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use matrix_view::Tone;
 
 use crate::camera::{Bounds, Pose};
+use crate::instances::FAINT;
 
 /// How long a change of model takes, in milliseconds. DISPLAY.md "단면
 /// 분리".
@@ -165,24 +166,19 @@ trait Fading: Copy {
     /// how opaque it is.
     fn between(&self, to: &Self, t: f32) -> Self;
     fn with_opacity(&self, opacity: f32) -> Self;
-    fn opacity(&self) -> f32;
 }
 
 impl Fading for Shown {
     fn between(&self, to: &Shown, t: f32) -> Shown {
         Shown {
             at: mix_point(self.at, to.at, t),
-            opacity: mix(self.opacity, to.opacity, t),
+            opacity: opacity_at(mix(fade_of(self.opacity), fade_of(to.opacity), t)),
             ..*to
         }
     }
 
     fn with_opacity(&self, opacity: f32) -> Shown {
         Shown { opacity, ..*self }
-    }
-
-    fn opacity(&self) -> f32 {
-        self.opacity
     }
 }
 
@@ -197,10 +193,6 @@ impl Fading for Letter {
 
     fn with_opacity(&self, opacity: f32) -> Letter {
         Letter { opacity, ..*self }
-    }
-
-    fn opacity(&self) -> f32 {
-        self.opacity
     }
 }
 
@@ -217,10 +209,6 @@ impl Fading for Heading {
 
     fn with_opacity(&self, opacity: f32) -> Heading {
         Heading { opacity, ..*self }
-    }
-
-    fn opacity(&self) -> f32 {
-        self.opacity
     }
 }
 
@@ -241,9 +229,30 @@ fn crossing<K: Ord + Clone, T: Fading>(
     for (key, from) in from {
         crossed
             .entry(key.clone())
-            .or_insert(from.with_opacity(mix(from.opacity(), 0.0, t)));
+            .or_insert(from.between(&from.with_opacity(0.0), t));
     }
     crossed
+}
+
+/// How far a block opaque `opacity` has faded, as the TypeScript engine's
+/// `fade` measures it: 0 solid, 1 faint and 2 not seen. A block fades
+/// along this, so it goes through faint, as there.
+fn fade_of(opacity: f32) -> f32 {
+    if opacity >= FAINT {
+        (1.0 - opacity) / (1.0 - FAINT)
+    } else {
+        2.0 - opacity / FAINT
+    }
+}
+
+/// How opaque a block faded `fade` is: the TypeScript engine's
+/// `opacityAt`, the other way from `fade_of`.
+fn opacity_at(fade: f32) -> f32 {
+    if fade <= 1.0 {
+        1.0 + (FAINT - 1.0) * fade.max(0.0)
+    } else {
+        FAINT * (2.0 - fade).max(0.0)
+    }
 }
 
 /// The camera between two poses by its target, angles and distance, so it
