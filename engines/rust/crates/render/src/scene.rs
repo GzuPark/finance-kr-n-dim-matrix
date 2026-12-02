@@ -1041,7 +1041,7 @@ impl Drawing {
                     letter.up,
                     BLOCK,
                 ),
-                ink: letter.ink,
+                ink: letter.ink.seen(spot.toward.map(|c| c as f32), toward),
                 opacity: letter.opacity,
             })
             .collect();
@@ -1418,8 +1418,9 @@ fn tell_all(drawing: &RefCell<Drawing>, tell: &Tell) {
 
 /// The texts of the cells of `input`'s model that have one, each on the
 /// face its head-on view looks at, and what each says. A text on a block
-/// is black or white, whichever reads on the block's face as lit; one on
-/// an empty cell is in `ink`, the theme's.
+/// is black or white, whichever reads on the block's face as the camera
+/// sees it lit when it is drawn; one on an empty cell is in `ink`, the
+/// theme's.
 fn lettering(
     input: &SceneInput<'_>,
     ink: [f32; 3],
@@ -1429,7 +1430,6 @@ fn lettering(
     };
     let toward = focus.toward();
     let up = focus.up().map(|c| c as f32);
-    let facing = toward.map(|c| c as f32);
     input
         .model
         .cells()
@@ -1441,10 +1441,8 @@ fn lettering(
                 toward,
             };
             let ink = match cell.look() {
-                matrix_view::Look::Block(tone) => {
-                    palette::lettering(LIGHT.lit(palette::color(tone), facing, facing))
-                }
-                matrix_view::Look::Empty => ink,
+                matrix_view::Look::Block(tone) => palette::Ink::On(palette::color(tone)),
+                matrix_view::Look::Empty => palette::Ink::Fixed(ink),
             };
             let letter = Letter {
                 at: cell.at().map(cells),

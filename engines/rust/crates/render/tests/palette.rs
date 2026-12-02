@@ -1,6 +1,6 @@
 use matrix_render::appearance::Theme;
 use matrix_render::light::LIGHT;
-use matrix_render::palette::{backdrop, color, ink, lettering};
+use matrix_render::palette::{Ink, backdrop, color, ink};
 use matrix_view::Tone;
 
 /// Every tone. The match fails to compile when a tone is added, so this
@@ -136,13 +136,47 @@ const FACES: [[f32; 3]; 6] = [
     [0.0, 0.0, -1.0],
 ];
 
+/// The unit directions the camera may look at `face` from: head on, and
+/// tilted by up to 80 degrees towards each of the four sides of the face.
+fn eyes_on(face: [f32; 3]) -> Vec<[f32; 3]> {
+    let sides: Vec<[f32; 3]> = FACES
+        .into_iter()
+        .filter(|side| side.iter().zip(face).all(|(a, b)| a * b == 0.0))
+        .collect();
+    let mut eyes = vec![face];
+    for side in sides {
+        for degrees in [20.0_f32, 40.0, 60.0, 80.0] {
+            let (sin, cos) = degrees.to_radians().sin_cos();
+            let [a, b, c] = face;
+            let [x, y, z] = side;
+            eyes.push([a * cos + x * sin, b * cos + y * sin, c * cos + z * sin]);
+        }
+    }
+    eyes
+}
+
 #[test]
-fn the_text_on_every_face_of_every_block_reads_as_text_must() {
+fn the_text_on_every_face_of_every_block_reads_from_every_angle() {
     for tone in tones() {
         for face in FACES {
-            let lit = LIGHT.lit(color(tone), face, face);
-            let ratio = contrast(lettering(lit), lit);
-            assert!(ratio >= 4.5, "{tone:?} facing {face:?}: {ratio:.2}");
+            for eye in eyes_on(face) {
+                let lit = LIGHT.lit(color(tone), face, eye);
+                let ratio = contrast(Ink::On(color(tone)).seen(face, eye), lit);
+                assert!(
+                    ratio >= 4.5,
+                    "{tone:?} facing {face:?} seen from {eye:?}: {ratio:.2}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn the_text_on_an_empty_cell_keeps_its_ink_from_every_angle() {
+    let theme = ink(Theme::Dark);
+    for face in FACES {
+        for eye in eyes_on(face) {
+            assert_eq!(Ink::Fixed(theme).seen(face, eye), theme);
         }
     }
 }
