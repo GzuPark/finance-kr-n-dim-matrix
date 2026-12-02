@@ -20,7 +20,7 @@ test('an engine puts in the default accounts of the query', () => {
   assert.ok(engine.state.accounts.length > 0);
 });
 
-const taxonomyAccounts = JSON.parse(data.taxonomy).accounts.map((account) => account.id);
+const taxonomyAccounts = data.taxonomy.accounts.map((account) => account.id);
 
 /** The name and problems of what `run` throws. */
 function thrown(run) {

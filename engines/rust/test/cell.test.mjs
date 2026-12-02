@@ -17,8 +17,8 @@ test('every cell case matches its expected result', async () => {
 test('the keys of a value keep the order the rule file records', async () => {
   const input = await dataset('tests/contract/data');
   const recorded = new Map();
-  for (const text of Object.values(input.rules)) {
-    for (const rule of JSON.parse(text).rules) {
+  for (const file of Object.values(input.rules)) {
+    for (const rule of file.rules) {
       if (rule.value) recorded.set(rule.id, Object.keys(rule.value));
     }
   }

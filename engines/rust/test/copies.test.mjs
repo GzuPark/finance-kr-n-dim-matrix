@@ -23,7 +23,7 @@ test('changing the dataset or the query after use does not change the answers', 
   const before = matrix.cell(asked);
 
   input.rules = {};
-  input.taxonomy = '{}';
+  input.taxonomy = {};
   asked.account = 'nowhere';
 
   assert.deepEqual(matrix.cell(query), before);
@@ -37,7 +37,7 @@ test('changing what diff, grid, taxonomy, rule, and source return does not chang
     grid: () => matrix.grid({ date: '2026-01-01', accounts: ['general'] }),
     taxonomy: () => matrix.taxonomy,
     rule: () => matrix.rule('kospi_stt_8c89'),
-    source: () => matrix.source(JSON.parse(input.sources).sources[0].id),
+    source: () => matrix.source(input.sources.sources[0].id),
   };
   for (const [name, read] of Object.entries(reads)) {
     const first = read();

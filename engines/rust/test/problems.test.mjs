@@ -19,7 +19,7 @@ const rule = (id, fields = {}) => ({
   ...fields,
 });
 
-const rulesFile = (rules) => JSON.stringify({ schema_version: 1, rules });
+const rulesFile = (rules) => ({ schema_version: 1, rules });
 
 const rate = (id, value, fields = {}) =>
   rule(id, { state: 'value', value: { type: 'rate', rate: value, base: 'sale_proceeds' }, ...fields });
@@ -37,9 +37,9 @@ function problems(input) {
 test('a file of another schema version or of a bad shape names the file and the place', () => {
   const input = {
     ...valid,
-    taxonomy: JSON.stringify({ schema_version: 2 }),
-    sources: '[]',
-    rules: { 'a.json': rulesFile([{ note: 'no id' }]), 'b.json': JSON.stringify({ schema_version: 1 }) },
+    taxonomy: { schema_version: 2 },
+    sources: [],
+    rules: { 'a.json': rulesFile([{ note: 'no id' }]), 'b.json': { schema_version: 1 } },
   };
 
   assert.deepEqual(problems(input), [
@@ -84,8 +84,8 @@ test('rates of one cell adding up too far name the cell, without a product for a
   ]);
 });
 
-test('text that is not JSON names the input', () => {
-  assert.deepEqual(problems({ ...valid, rules: { 'a.json': '{' } }), [{ code: 'invalid_json', input: 'a.json' }]);
+test('a file given as its text instead of its parsed value is a malformed file', () => {
+  assert.deepEqual(problems({ ...valid, rules: { 'a.json': '{"schema_version":1,"rules":[]}' } }), [{ code: 'malformed_file', input: 'a.json' }]);
 });
 
 /** The problems of the `cell` query with `query` on top of a date and an account, each without its message. */
@@ -108,9 +108,11 @@ test('a product missing for a metric per product names the metric', () => {
   assert.deepEqual(queryProblems({ metric: 'sample_fee' }), [{ code: 'product_required', metric: 'sample_fee' }]);
 });
 
-/** A rule file whose one rule `big` has an amount written as `amount` in the JSON text. */
+/** A rule file whose one rule `big` has an amount written as `amount` in the JSON text, parsed as a page would parse it. */
 const amountFile = (amount) =>
-  rulesFile([rule('big', { state: 'value', value: { type: 'amount', amount: '__AMOUNT__', currency: 'KRW' } })]).replace('"__AMOUNT__"', amount);
+  JSON.parse(
+    JSON.stringify(rulesFile([rule('big', { state: 'value', value: { type: 'amount', amount: '__AMOUNT__', currency: 'KRW' } })])).replace('"__AMOUNT__"', amount),
+  );
 
 test('a number in a rule value that JS cannot hold exactly names the rule', () => {
   for (const amount of ['9007199254740992', '18446744073709551616']) {
@@ -124,7 +126,7 @@ test('the largest number JS holds exactly is merged', () => {
 
 test('a number JS cannot hold is reported with the other problems of the data', () => {
   assert.deepEqual(problems({ ...valid, sources: '[', rules: { 'a.json': amountFile('9007199254740992') } }), [
-    { code: 'invalid_json', input: 'sources' },
+    { code: 'malformed_file', input: 'sources' },
     { code: 'unsupported_number', input: 'a.json', rule: 'big' },
   ]);
 });

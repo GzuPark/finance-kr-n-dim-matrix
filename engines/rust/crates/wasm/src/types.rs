@@ -1,17 +1,19 @@
-use std::collections::HashMap;
-
 use ts_rs::TS;
 
-/// What `new Matrix` takes: the text of each data file. RUST_ENGINE.md
-/// "받는 데이터".
+/// What `new Matrix` takes: each data file parsed, as the TypeScript
+/// engine takes it. RUST_ENGINE.md "받는 데이터".
 #[derive(TS)]
 #[ts(rename = "Dataset")]
 pub(crate) struct DatasetArgs {
+    /// The parsed taxonomy file, as `JSON.parse` gives it.
+    #[ts(type = "unknown")]
     pub(crate) taxonomy: String,
+    /// The parsed sources file.
+    #[ts(type = "unknown")]
     pub(crate) sources: String,
-    /// The text of each rule file, by a name the problems use, in the order
-    /// of the object's keys.
-    #[ts(as = "HashMap<String, String>")]
+    /// Each parsed rule file, by a name the problems use, in the order of
+    /// the object's keys.
+    #[ts(type = "{ [key in string]: unknown }")]
     pub(crate) rules: Vec<(String, String)>,
 }
 

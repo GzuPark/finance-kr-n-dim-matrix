@@ -23,7 +23,6 @@ pub(crate) enum Expected {
     String,
     Boolean,
     Object,
-    ObjectOfStrings,
     Strings,
     GridSlice,
     TableCells,
@@ -49,7 +48,6 @@ impl Expected {
             Expected::String => "string",
             Expected::Boolean => "boolean",
             Expected::Object => "object",
-            Expected::ObjectOfStrings => "object of strings",
             Expected::Strings => "string[]",
             Expected::GridSlice => "GridSlice",
             Expected::TableCells => "TableCell[]",
@@ -87,7 +85,7 @@ impl Expected {
             | Expected::CellRef
             | Expected::Theme
             | Expected::Background => "a",
-            Expected::Object | Expected::ObjectOfStrings => "an",
+            Expected::Object => "an",
         }
     }
 }
@@ -196,9 +194,14 @@ impl Fields {
         self.optional(key, expected, read)
     }
 
-    /// A plain object whose every value is a string, as name and text pairs
-    /// in the order of its keys. A `Map` or an array is not one.
-    pub(crate) fn texts(&mut self, key: &'static str) -> Vec<(String, String)> {
+    /// Any value as the JSON text it parses from, for the merge to read.
+    pub(crate) fn json(&mut self, key: &'static str) -> String {
+        json_text(&self.get(key).unwrap_or(JsValue::UNDEFINED))
+    }
+
+    /// A plain object of any values, as name and JSON text pairs in the
+    /// order of its keys. A `Map` or an array is not one.
+    pub(crate) fn jsons(&mut self, key: &'static str) -> Vec<(String, String)> {
         let pairs = self
             .get(key)
             .filter(is_plain_object)
@@ -208,13 +211,13 @@ impl Fields {
                     .iter()
                     .map(|entry| {
                         let name = Reflect::get_u32(&entry, 0).ok()?.as_string()?;
-                        let text = Reflect::get_u32(&entry, 1).ok()?.as_string()?;
-                        Some((name, text))
+                        let value = Reflect::get_u32(&entry, 1).ok()?;
+                        Some((name, json_text(&value)))
                     })
                     .collect::<Option<Vec<_>>>()
             });
         pairs.unwrap_or_else(|| {
-            self.wrong(key, Expected::ObjectOfStrings);
+            self.wrong(key, Expected::Object);
             Vec::new()
         })
     }
@@ -232,6 +235,15 @@ impl Fields {
 /// An object made by `{}` or `Object.create(null)`, in any realm: its
 /// prototype is `null` or an `Object.prototype`, whose own prototype is
 /// `null`. A `Map` or an array has a prototype in between.
+/// `value` as `JSON.stringify` writes it, or `null` for what it cannot
+/// write, as `undefined`, so the merge finds a file that is not an object.
+fn json_text(value: &JsValue) -> String {
+    js_sys::JSON::stringify(value)
+        .ok()
+        .and_then(|text| text.as_string())
+        .unwrap_or_else(|| "null".to_owned())
+}
+
 fn is_plain_object(value: &JsValue) -> bool {
     if !value.is_object() {
         return false;

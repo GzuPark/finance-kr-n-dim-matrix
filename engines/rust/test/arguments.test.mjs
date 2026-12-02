@@ -67,16 +67,19 @@ test('a dataset that is not an object is an invalid argument', () => {
   }
 });
 
-test('a dataset whose files are not text is an invalid argument, every one at once', () => {
-  assert.deepEqual(thrown(() => new Matrix({ taxonomy: {}, sources: 1, rules: [] })).problems, [
-    invalid('taxonomy', 'string'),
-    invalid('sources', 'string'),
-    invalid('rules', 'object of strings', 'an'),
-  ]);
+test('a dataset is made from the parsed files, as the TypeScript engine takes them', () => {
+  assert.deepEqual(new Matrix(valid).taxonomy.accounts.map(({ id }) => id), valid.taxonomy.accounts.map(({ id }) => id));
 });
 
-test('a rule file that is not text is an invalid argument', () => {
-  assert.deepEqual(thrown(() => new Matrix({ ...valid, rules: { 'a.json': 1 } })).problems, [invalid('rules', 'object of strings', 'an')]);
+test('a dataset whose rules are not a plain object is an invalid argument, whatever its files hold', () => {
+  assert.deepEqual(thrown(() => new Matrix({ taxonomy: {}, sources: 1, rules: [] })).problems, [invalid('rules', 'object', 'an')]);
+});
+
+test('a file that is not an object is a malformed file of the data, not an invalid argument', () => {
+  const error = thrown(() => new Matrix({ ...valid, rules: { 'a.json': 1 } }));
+
+  assert.equal(error.name, 'DataError');
+  assert.deepEqual(error.problems.map(({ code }) => code), ['malformed_file']);
 });
 
 test('a query key whose getter throws is an invalid argument, even an optional one', () => {
@@ -98,13 +101,13 @@ test('rules whose keys cannot be read are an invalid argument', () => {
     },
   });
 
-  assert.deepEqual(thrown(() => new Matrix({ ...valid, rules })).problems, [invalid('rules', 'object of strings', 'an')]);
+  assert.deepEqual(thrown(() => new Matrix({ ...valid, rules })).problems, [invalid('rules', 'object', 'an')]);
 });
 
 test('rules that are not a plain object are an invalid argument', () => {
   const rules = new Map(Object.entries(valid.rules));
 
-  assert.deepEqual(thrown(() => new Matrix({ ...valid, rules })).problems, [invalid('rules', 'object of strings', 'an')]);
+  assert.deepEqual(thrown(() => new Matrix({ ...valid, rules })).problems, [invalid('rules', 'object', 'an')]);
 });
 
 test('rules made as a plain object in another realm are read', () => {
