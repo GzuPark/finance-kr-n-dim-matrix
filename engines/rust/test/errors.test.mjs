@@ -94,3 +94,13 @@ for (const key of ['get', 'set']) {
     assert.equal(query.problems[0].code, 'invalid_date');
   });
 }
+
+test('an error made without its problems is still the error of its class', () => {
+  for (const [Class, name] of [[DataError, 'DataError'], [QueryError, 'QueryError']]) {
+    const error = new Class(undefined);
+
+    assert.ok(error instanceof Class);
+    assert.equal(error.name, name);
+    assert.equal(error.message, '');
+  }
+});
