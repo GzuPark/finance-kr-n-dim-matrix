@@ -1,5 +1,7 @@
 use matrix_render::appearance::Theme;
-use matrix_render::palette::{backdrop, backdrop_at, backdrop_image, color, ink, lettering};
+use matrix_render::palette::{
+    backdrop, backdrop_at, backdrop_image, color, hovered, ink, lettering,
+};
 use matrix_view::Tone;
 
 /// Every tone. The match fails to compile when a tone is added, so this
@@ -261,4 +263,18 @@ fn the_text_on_a_block_reads_on_its_rim_as_text_must_whatever_the_light() {
     );
     let ratio = contrast(lettering(), halo());
     assert!(ratio >= 4.5, "{ratio:.2}");
+}
+
+#[test]
+fn a_hovered_block_is_halfway_to_white_in_light_as_the_typescript_engines_is() {
+    for tone in tones() {
+        let lit = hovered(color(tone)).map(linear);
+        let expected = color(tone).map(|channel| linear(channel) + (1.0 - linear(channel)) * 0.5);
+        for (lit, expected) in lit.into_iter().zip(expected) {
+            assert!(
+                (lit - expected).abs() < 1e-4,
+                "{tone:?}: {lit} against {expected}"
+            );
+        }
+    }
 }
