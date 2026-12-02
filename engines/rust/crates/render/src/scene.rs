@@ -477,9 +477,11 @@ impl Drawing {
         self.gesture.pressed(event.pointer_id(), client(event));
     }
 
-    /// A pointer goes up: a tap picks what it is on.
+    /// A pointer goes up: a tap picks what it is on, and a mouse or a pen
+    /// hovers what it rests on again.
     fn released(&mut self, event: &PointerEvent) {
         self.gesture.released(event.pointer_id());
+        self.rested(event);
         if event.button() != 0 {
             return;
         }
@@ -520,14 +522,7 @@ impl Drawing {
 
     fn pointer_moved(&mut self, event: &PointerEvent) {
         self.taps.moved(self.press_of(event));
-        if event.pointer_type() == "mouse" && event.buttons() == 0 {
-            self.pointer = Some(self.pointer_of(event));
-            if self.hover(true) {
-                self.draw();
-            }
-        } else {
-            self.unpointed();
-        }
+        self.rested(event);
         // A mouse moves with its button up after a release the canvas missed,
         // or with only another button held after a chord.
         let held = event.pointer_type() != "mouse" || event.buttons() & 1 != 0;
@@ -887,8 +882,22 @@ impl Drawing {
         self.around.including(&room).including(&face)
     }
 
-    /// The pointer is off the canvas, held down, or not a mouse: no block
-    /// is hovered.
+    /// A mouse or a pen with no button held hovers the block it rests on,
+    /// as the TypeScript engine's `hover.ts`; a finger or a held pointer
+    /// hovers nothing.
+    fn rested(&mut self, event: &PointerEvent) {
+        if event.pointer_type() != "touch" && event.buttons() == 0 {
+            self.pointer = Some(self.pointer_of(event));
+            if self.hover(true) {
+                self.draw();
+            }
+        } else {
+            self.unpointed();
+        }
+    }
+
+    /// The pointer is off the canvas, held down, or a finger: no block is
+    /// hovered.
     fn unpointed(&mut self) {
         self.pointer = None;
         if self.hover(false) {
