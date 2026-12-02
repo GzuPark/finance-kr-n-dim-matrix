@@ -14,7 +14,7 @@ use crate::appearance::{Appearance, Background, Theme};
 use crate::axes::{self, Corner};
 use crate::camera::{Bounds, Camera, Face};
 use crate::fit::{self, Label};
-use crate::gesture::{Change, Gesture, Press, Taps, WheelUnit, can_turn};
+use crate::gesture::{Change, Drag, Gesture, Press, Taps, WheelUnit, can_turn};
 use crate::gl::{self, Among, Blend, Frame, Instanced, Sides, Text};
 use crate::instances::Block;
 use crate::light::Finish;
@@ -462,20 +462,30 @@ impl Drop for Controls {
 
 impl Drawing {
     /// A pointer comes down: the primary button of a mouse, a pen, or a
-    /// finger. The canvas keeps its moves even off the canvas, and the page
-    /// does not start a selection or move the focus.
+    /// finger turns, and the middle button zooms, as `OrbitControls` does.
+    /// The canvas keeps its moves even off the canvas, and the page does
+    /// not start a selection, move the focus, or scroll by itself.
     fn pressed(&mut self, event: &PointerEvent) {
         self.unpointed();
-        if event.button() != 0 {
-            self.taps.cancelled();
-            return;
-        }
+        let drag = match event.button() {
+            0 => Drag::Turn,
+            1 => Drag::Zoom,
+            _ => {
+                self.taps.cancelled();
+                return;
+            }
+        };
         event.prevent_default();
         let _ = self.canvas.set_pointer_capture(event.pointer_id());
-        // Only the first pointer down, on a cube at rest, may tap.
-        let first = !self.gesture.holding() && self.movement.is_none();
-        self.taps.pressed(self.press_of(event), first);
-        self.gesture.pressed(event.pointer_id(), client(event));
+        if drag == Drag::Turn {
+            // Only the first pointer down, on a cube at rest, may tap.
+            let first = !self.gesture.holding() && self.movement.is_none();
+            self.taps.pressed(self.press_of(event), first);
+        } else {
+            self.taps.cancelled();
+        }
+        self.gesture
+            .pressed(event.pointer_id(), client(event), drag);
     }
 
     /// A pointer goes up: a tap picks what it is on, and a mouse or a pen
@@ -526,7 +536,7 @@ impl Drawing {
         self.rested(event);
         // A mouse moves with its button up after a release the canvas missed,
         // or with only another button held after a chord.
-        let held = event.pointer_type() != "mouse" || event.buttons() & 1 != 0;
+        let held = event.pointer_type() != "mouse" || event.buttons() & (1 | 4) != 0;
         let Some(change) = self.gesture.moved(event.pointer_id(), client(event), held) else {
             return;
         };

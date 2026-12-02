@@ -201,6 +201,37 @@ test('a drag as long as the content box is high turns a whole turn, the padding 
   assert.ok(near(before, after), 'the whole height comes back to the view before');
 });
 
+/** Tells `listeners` that the middle button of a mouse did `name` at `y` down the canvas; gives the event. */
+const middle = (listeners, name, y, buttons = 4) => {
+  const event = { pointerId: 1, pointerType: 'mouse', button: 1, buttons, clientX: 0, clientY: y, prevented: false };
+  event.preventDefault = () => (event.prevented = true);
+  listeners.get(name).listener(event);
+  return event;
+};
+
+/** The view matrix after `act` on a newly attached canvas. */
+const viewAfter = (act) => {
+  const engine = new Engine(new Matrix(data), { date });
+  const { canvas, listeners, matrices, browser } = unstyledCanvas();
+  return inBrowser(browser, () => {
+    engine.attach(canvas);
+    act(listeners);
+    return matrices.at(-1);
+  });
+};
+
+test('a middle-button drag 100 pixels down zooms out as far as 100 pixels of wheel', () => {
+  const before = viewAfter(() => {});
+  const dragged = viewAfter((listeners) => {
+    middle(listeners, 'pointerdown', 0);
+    middle(listeners, 'pointermove', 100);
+  });
+  const scrolled = viewAfter((listeners) => wheel(listeners, 100));
+
+  assert.ok(!near(dragged, before), 'the drag zooms');
+  assert.ok(near(dragged, scrolled), 'as far as the wheel');
+});
+
 test('a mouse moving with only another button held lets go and turns nothing', () => {
   const engine = new Engine(new Matrix(data), { date });
   const { canvas, listeners, matrices, browser } = unstyledCanvas();
