@@ -42,6 +42,8 @@
       canvas.unstyled { width: auto; height: auto; }
       canvas.padded { box-sizing: border-box; padding: 0 100px; }
       #rust { position: absolute; z-index: 1; top: 8px; left: 8px; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--tip-line); border-radius: 6px; background: var(--tip); color: var(--tip-text); font-size: 12px; opacity: 0.9; }
+      #rust { pointer-events: none; }
+      #rust a, #rust button { pointer-events: auto; }
       #rust a { color: inherit; margin-right: 8px; }
 
     </style>
