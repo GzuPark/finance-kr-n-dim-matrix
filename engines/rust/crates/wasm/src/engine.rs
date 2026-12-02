@@ -38,14 +38,9 @@ type Inner = Rc<RefCell<Option<matrix_engine::Engine>>>;
 #[wasm_bindgen]
 pub struct Engine {
     inner: Inner,
-    listeners: Listeners,
-    hovers: Rc<Hovers>,
+    states: Rc<States>,
+    pointing: Rc<Pointing>,
     next_listener: Cell<u32>,
-    /// The states of changes not yet told, oldest first.
-    untold: RefCell<VecDeque<matrix_engine::EngineState>>,
-    /// Whether listeners are being told now, so a change a listener makes
-    /// waits its turn instead of overtaking the one being told.
-    telling: Cell<bool>,
 }
 
 #[wasm_bindgen]
@@ -60,13 +55,12 @@ impl Engine {
         let inner = matrix_engine::Engine::new(matrix.inner.clone(), &options.date)
             .map_err(|error| error::slice_error(&error))?;
         let inner: Inner = Rc::new(RefCell::new(Some(inner)));
+        let states = Rc::new(States::default());
         Ok(Engine {
-            hovers: Rc::new(Hovers::new(Rc::downgrade(&inner))),
+            pointing: Rc::new(Pointing::new(Rc::downgrade(&inner))),
+            states,
             inner,
-            listeners: Rc::default(),
             next_listener: Cell::new(0),
-            untold: RefCell::default(),
-            telling: Cell::new(false),
         })
     }
 
@@ -157,8 +151,8 @@ impl Engine {
         })?;
         let id = self.next_listener.get();
         self.next_listener.set(id.wrapping_add(1));
-        self.listeners.borrow_mut().push((id, listener));
-        let listeners = Rc::clone(&self.listeners);
+        self.states.listeners.borrow_mut().push((id, listener));
+        let listeners = Rc::clone(&self.states.listeners);
         let stop = Closure::<dyn FnMut()>::new(move || {
             listeners.borrow_mut().retain(|(each, _)| *each != id);
         });
@@ -184,8 +178,8 @@ impl Engine {
         })?;
         let id = self.next_listener.get();
         self.next_listener.set(id.wrapping_add(1));
-        self.hovers.listeners.borrow_mut().push((id, listener));
-        let listeners = Rc::clone(&self.hovers.listeners);
+        self.pointing.listeners.borrow_mut().push((id, listener));
+        let listeners = Rc::clone(&self.pointing.listeners);
         let stop = Closure::<dyn FnMut()>::new(move || {
             listeners.borrow_mut().retain(|(each, _)| *each != id);
         });
@@ -206,13 +200,13 @@ impl Engine {
         let appearance =
             read_appearance(&appearance).map_err(|invalid| error::invalid(&invalid))?;
         self.detach()?;
-        let hovers = Rc::clone(&self.hovers);
-        let tell: matrix_render::Tell = Rc::new(move |event| hovers.heard(event));
+        let pointing = Rc::clone(&self.pointing);
+        let tell: matrix_render::Tell = Rc::new(move |event| pointing.heard(event));
         let attached = matrix_render::attach(&canvas, appearance, tell)?;
         let outcome = match attached {
             Ok(scene) => {
                 self.with_engine_mut(|engine| engine.attach(Box::new(scene)))?;
-                self.hovers.tell();
+                self.pointing.tell();
                 AttachOutcome {
                     ok: true,
                     reason: None,
@@ -230,7 +224,7 @@ impl Engine {
     /// detaching again does nothing.
     pub fn detach(&self) -> Result<(), JsValue> {
         self.with_engine_mut(matrix_engine::Engine::detach)?;
-        self.hovers.ended();
+        self.pointing.ended();
         Ok(())
     }
 
@@ -265,7 +259,7 @@ impl Engine {
     #[wasm_bindgen(js_name = resetCamera)]
     pub fn reset_camera(&self) -> Result<(), JsValue> {
         self.with_engine_mut(matrix_engine::Engine::reset_camera)?;
-        self.hovers.tell();
+        self.pointing.tell();
         Ok(())
     }
 
@@ -274,13 +268,13 @@ impl Engine {
     /// `disposed`; disposing again does nothing.
     pub fn dispose(&self) {
         if self.inner.borrow().is_some() {
-            self.hovers.ended();
+            self.pointing.ended();
         }
         self.inner.borrow_mut().take();
-        self.listeners.borrow_mut().clear();
-        self.untold.borrow_mut().clear();
-        self.hovers.listeners.borrow_mut().clear();
-        self.hovers.untold.borrow_mut().clear();
+        self.states.listeners.borrow_mut().clear();
+        self.states.untold.borrow_mut().clear();
+        self.pointing.listeners.borrow_mut().clear();
+        self.pointing.untold.borrow_mut().clear();
     }
 }
 
@@ -316,7 +310,7 @@ impl Engine {
         change: impl FnOnce(&mut matrix_engine::Engine) -> Result<Outcome, SliceError>,
     ) -> Result<(), JsValue> {
         let outcome = self.inner.borrow_mut().as_mut().map(change);
-        self.hovers.tell();
+        self.pointing.tell();
         let outcome = outcome
             .ok_or_else(error::disposed)?
             .map_err(|error| error::slice_error(&error))?;
@@ -324,30 +318,44 @@ impl Engine {
     }
 
     /// Tells every listener of a change, after every borrow of the engine has
-    /// ended. Changes are told in the order they were made: one a listener
-    /// makes is told after the change being told. A listener that throws is
-    /// reported and the others are still told; the caller that changed the
-    /// state does not see it.
+    /// ended. RUST_ENGINE.md "알림".
     fn tell(&self, outcome: Outcome) -> Result<(), JsValue> {
         if outcome == Outcome::Unchanged {
             return Ok(());
         }
         let changed = self.with_engine(|engine| engine.state().clone())?;
-        self.untold.borrow_mut().push_back(changed);
-        if self.telling.replace(true) {
-            return Ok(());
-        }
-        self.tell_untold();
-        self.telling.set(false);
+        self.states.tell(&self.inner, changed);
         Ok(())
     }
+}
 
-    /// A state that cannot be built for a listener is reported like a
-    /// listener that throws, so no change is left untold behind the next one.
-    fn tell_untold(&self) {
-        loop {
+/// The state listeners, and the states of changes not yet told, oldest
+/// first.
+#[derive(Default)]
+struct States {
+    listeners: Listeners,
+    untold: RefCell<VecDeque<matrix_engine::EngineState>>,
+    /// Whether listeners are being told now, so a change a listener makes
+    /// waits its turn instead of overtaking the one being told.
+    telling: Cell<bool>,
+}
+
+impl States {
+    /// Tells every listener of `changed`. Changes are told in the order
+    /// they were made: one a listener makes is told after the change being
+    /// told. A listener that throws is reported and the others are still
+    /// told; the caller that changed the state does not see it. A state
+    /// that cannot be built for a listener is reported the same way, so no
+    /// change is left untold behind the next one. Once a listener disposes
+    /// the engine, no other is told.
+    fn tell(&self, inner: &Inner, changed: matrix_engine::EngineState) {
+        self.untold.borrow_mut().push_back(changed);
+        if self.telling.replace(true) {
+            return;
+        }
+        'telling: loop {
             let Some(changed) = self.untold.borrow_mut().pop_front() else {
-                return;
+                break;
             };
             let listeners: Vec<Function> = self
                 .listeners
@@ -356,8 +364,8 @@ impl Engine {
                 .map(|(_, listener)| listener.clone())
                 .collect();
             for listener in listeners {
-                if self.inner.borrow().is_none() {
-                    return;
+                if inner.borrow().is_none() {
+                    break 'telling;
                 }
                 let told = to_js(&changed).and_then(|state| listener.call1(&JsValue::NULL, &state));
                 if let Err(thrown) = told {
@@ -365,16 +373,18 @@ impl Engine {
                 }
             }
         }
+        self.telling.set(false);
     }
 }
 
 /// The hover listeners, and what the scene told of the pointer that they
 /// have not heard yet. The scene tells while the engine may be borrowed, so
 /// each is named and told once nothing is. RUST_ENGINE.md "가리킨 칸".
-struct Hovers {
+struct Pointing {
     /// Weak, since the scene holds this: the engine owns the scene, and a
     /// freed engine drops it and lets go of the canvas.
     inner: Weak<RefCell<Option<matrix_engine::Engine>>>,
+    /// The hover listeners.
     listeners: Listeners,
     untold: RefCell<VecDeque<SceneEvent>>,
     telling: Cell<bool>,
@@ -382,9 +392,9 @@ struct Hovers {
     over: Cell<bool>,
 }
 
-impl Hovers {
-    fn new(inner: Weak<RefCell<Option<matrix_engine::Engine>>>) -> Hovers {
-        Hovers {
+impl Pointing {
+    fn new(inner: Weak<RefCell<Option<matrix_engine::Engine>>>) -> Pointing {
+        Pointing {
             inner,
             listeners: Rc::default(),
             untold: RefCell::default(),
@@ -416,9 +426,10 @@ impl Hovers {
             return;
         }
         'telling: loop {
-            let Some(SceneEvent::Hover(point)) = self.untold.borrow_mut().pop_front() else {
+            let Some(event) = self.untold.borrow_mut().pop_front() else {
                 break;
             };
+            let SceneEvent::Hover(point) = event;
             if point.is_none() && !self.over.get() {
                 continue;
             }
