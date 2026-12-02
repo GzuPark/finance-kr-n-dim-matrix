@@ -539,6 +539,8 @@ impl Drawing {
             return;
         };
         event.prevent_default();
+        // A press zoomed during is not a tap.
+        self.taps.cancelled();
         self.settle();
         self.camera = self
             .camera
