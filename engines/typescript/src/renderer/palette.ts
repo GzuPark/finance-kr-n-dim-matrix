@@ -1,6 +1,10 @@
 import type { CubeTone } from '../view/index.ts';
 
-/** Colour-blind-safe hues, one per cell state. The lightness differs too, so the tones also read apart in grey. */
+/**
+ * One colour per cell state: four Okabe-Ito hues and a grey for `allowed`. Some pairs come close under colour-vision
+ * deficiency, `allowed` and `pending` most of all, and value, deferred and allowed are about as light, so the 2D
+ * table's text, not the colour alone, tells the state. Measured in RUST_ENGINE.md "색의 값".
+ */
 export const TONE_COLOR: Record<CubeTone, number> = {
   value: 0x56b4e9,
   exempt: 0x009e73,
