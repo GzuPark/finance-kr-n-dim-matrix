@@ -355,3 +355,78 @@ fn a_title_is_as_high_as_a_cell_seen_at_the_middle_of_the_frame_wherever_the_cam
         );
     }
 }
+
+/// Points on the surface of a block around `centre` whose hull is its
+/// outline: a core 0.33 from its centre each way, swept by a ball of 0.07.
+fn outline_points(centre: [f32; 3]) -> Vec<[f32; 3]> {
+    let mut points = Vec::new();
+    for corner in 0..8 {
+        let core = [0, 1, 2].map(|axis| if corner >> axis & 1 == 1 { 0.33 } else { -0.33 });
+        for direction in 0..27 {
+            let d = [direction % 3, direction / 3 % 3, direction / 9].map(|step| step as f32 - 1.0);
+            let length = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+            if length == 0.0 {
+                continue;
+            }
+            points.push([0, 1, 2].map(|axis| centre[axis] + core[axis] + d[axis] / length * 0.07));
+        }
+    }
+    points
+}
+
+/// Whether `area` and the convex hull of `points` share any point: no edge
+/// of `area` and no line through two of `points` separates them.
+fn covers(area: Area, points: &[[f32; 2]]) -> bool {
+    let ([lx, ly], [hx, hy]) = (area.low, area.high);
+    let corners = [[lx, ly], [hx, ly], [hx, hy], [lx, hy]];
+    let apart = |axis: [f32; 2]| {
+        let along = |p: &[f32; 2]| p[0] * axis[0] + p[1] * axis[1];
+        let (a_low, a_high) = corners
+            .iter()
+            .map(along)
+            .fold((f32::MAX, f32::MIN), |(l, h), v| (l.min(v), h.max(v)));
+        let (b_low, b_high) = points
+            .iter()
+            .map(along)
+            .fold((f32::MAX, f32::MIN), |(l, h), v| (l.min(v), h.max(v)));
+        a_high < b_low || b_high < a_low
+    };
+    if apart([1.0, 0.0]) || apart([0.0, 1.0]) {
+        return false;
+    }
+    for (i, p) in points.iter().enumerate() {
+        for q in &points[i + 1..] {
+            if apart([q[1] - p[1], p[0] - q[0]]) {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+#[test]
+fn close_up_all_the_way_round_every_title_shown_is_off_the_outline_of_every_block() {
+    let (start, frame, whole) = fitted(1.0);
+    let close = start.zoomed(0.5, 1.0, &frame);
+    for blocks in [whole, pulled(0), pulled(1), pulled(2)] {
+        let mut corner = None;
+        for step in 0..32 {
+            let camera = close.spun(step as f32 * std::f32::consts::TAU / 32.0);
+            let chosen = corner_of(&camera, corner);
+            corner = Some(chosen);
+            let placed = titles(&camera, &frame, chosen, &labels(), &blocks);
+            for area in placed.into_iter().flatten() {
+                for block in &blocks {
+                    let outline: Vec<[f32; 2]> = outline_points(*block)
+                        .into_iter()
+                        .filter_map(|point| camera.seen(point).map(|(at, _)| at))
+                        .collect();
+                    assert!(
+                        !covers(area, &outline),
+                        "step {step}: {area:?} is on a block at {block:?}"
+                    );
+                }
+            }
+        }
+    }
+}

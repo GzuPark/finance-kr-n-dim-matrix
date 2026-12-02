@@ -142,11 +142,8 @@ pub fn titles(
     };
     let discs: Vec<Disc> = blocks
         .iter()
-        .filter_map(|&block| camera.seen(block))
-        .map(|(centre, scale)| Disc {
-            centre,
-            radius: BLOCK_REACH * scale,
-        })
+        .filter_map(|&block| camera.seen_ball(block, BLOCK_REACH))
+        .map(|(centre, radius)| Disc { centre, radius })
         .collect();
     let seen: Vec<Option<Title>> = axes::bars(frame, corner)
         .into_iter()

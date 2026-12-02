@@ -329,6 +329,25 @@ impl Camera {
         ))
     }
 
+    /// Where a ball of `radius` around `centre` lies on the screen: the
+    /// centre as `seen` gives it, and how far from it the ball reaches. A
+    /// ball off the line of sight is stretched away from the middle of the
+    /// screen, so this is how far its outer edge lies: tan(θ + α) − tan θ,
+    /// with θ the angle of the centre off the line of sight and α the angle
+    /// the ball spans. A ball that reaches the side of the camera covers
+    /// everything.
+    pub fn seen_ball(&self, centre: [f32; 3], radius: f32) -> Option<([f32; 2], f32)> {
+        let (at, scale) = self.seen(centre)?;
+        let half = HALF_FOV.tan();
+        let off = at[0].hypot(at[1]) * half;
+        let angle = off.atan();
+        let spread = (radius * scale * half * angle.cos()).min(1.0).asin();
+        if angle + spread >= std::f32::consts::FRAC_PI_2 {
+            return Some((at, f32::INFINITY));
+        }
+        Some((at, ((angle + spread).tan() - off) / half))
+    }
+
     /// The line of sight through `screen`, a point of the screen as `seen`
     /// gives it: from the camera, along a unit direction.
     pub fn ray(&self, screen: [f32; 2]) -> Ray {
