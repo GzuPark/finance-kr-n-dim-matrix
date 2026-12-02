@@ -1,4 +1,4 @@
-use matrix_render::fit::cell::{Lettering, lettering};
+use matrix_render::fit::cell::{Lettering, lettering, quad};
 
 const SIDE: f32 = 100.0;
 
@@ -67,4 +67,55 @@ fn footnote_numbers_count_in_what_has_to_fit() {
         (spread(&marked, "1,2,3") - spread(&plain, "")).abs() < 1e-3,
         "both take the whole room"
     );
+}
+
+fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
+    a.iter().zip(b).map(|(a, b)| a * b).sum()
+}
+
+fn sub(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
+    let ([ax, ay, az], [bx, by, bz]) = (a, b);
+    [ax - bx, ay - by, az - bz]
+}
+
+/// The faces a head-on view looks at: from the left, from above with the
+/// back up, and from the front.
+const FACES: [([f32; 3], [f32; 3]); 3] = [
+    ([-1.0, 0.0, 0.0], [0.0, 1.0, 0.0]),
+    ([0.0, 1.0, 0.0], [0.0, 0.0, -1.0]),
+    ([0.0, 0.0, 1.0], [0.0, 1.0, 0.0]),
+];
+
+#[test]
+fn the_text_of_a_cell_covers_the_face_its_viewer_sees_just_in_front_of_it() {
+    let at = [1.0, -2.0, 0.5];
+    for (toward, up) in FACES {
+        let corners = quad(at, toward, up, 0.8);
+
+        for corner in corners {
+            let out = dot(sub(corner, at), toward);
+            assert!(out > 0.4 && out < 0.41, "{toward:?}: {out}");
+        }
+        let [low, _, _, high] = corners;
+        let across = sub(high, low);
+        assert!(
+            (dot(across, up) - 0.8).abs() < 1e-5,
+            "{toward:?}: as high as the face"
+        );
+    }
+}
+
+#[test]
+fn the_text_of_a_cell_reads_left_to_right_and_upright_to_its_viewer() {
+    for (toward, up) in FACES {
+        let ([ux, uy, uz], [tx, ty, tz]) = (up, toward);
+        let right = [uy * tz - uz * ty, uz * tx - ux * tz, ux * ty - uy * tx];
+        let [left_bottom, right_bottom, left_top, _] = quad([0.0; 3], toward, up, 0.8);
+
+        assert!(
+            dot(sub(right_bottom, left_bottom), right) > 0.79,
+            "{toward:?}"
+        );
+        assert!(dot(sub(left_top, left_bottom), up) > 0.79, "{toward:?}");
+    }
 }

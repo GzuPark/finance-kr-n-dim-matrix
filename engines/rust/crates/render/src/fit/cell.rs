@@ -65,3 +65,30 @@ pub fn lettering(
         mark_rise: font * RISE_SHARE,
     }
 }
+
+/// How far in front of a block's face its text stands, in cells, so the
+/// face does not hide it.
+const LIFT: f32 = 0.004;
+
+/// The corners of the square a cell's text is drawn on: the face of the
+/// block `side` wide at `at` that looks `toward` the viewer, `up` on the
+/// screen, just in front of it. They go left bottom, right bottom, left
+/// top, right top, as the viewer of the face sees them.
+pub fn quad(at: [f32; 3], toward: [f32; 3], up: [f32; 3], side: f32) -> [[f32; 3]; 4] {
+    let [ux, uy, uz] = up;
+    let [tx, ty, tz] = toward;
+    let right = [uy * tz - uz * ty, uz * tx - ux * tz, ux * ty - uy * tx];
+    let half = side / 2.0;
+    let point = |across: f32, high: f32| -> [f32; 3] {
+        std::array::from_fn(|i| {
+            let of = |v: [f32; 3]| v.get(i).copied().unwrap_or(0.0);
+            of(at) + of(toward) * (half + LIFT) + of(right) * across + of(up) * high
+        })
+    };
+    [
+        point(-half, -half),
+        point(half, -half),
+        point(-half, half),
+        point(half, half),
+    ]
+}
