@@ -28,10 +28,12 @@ pub fn first<K>(
 }
 
 /// How far along `ray` it enters the box `half` from `centre` on every
-/// side, by the slab method; `None` when it misses the box or the box is
-/// behind it.
+/// side, by the slab method; `None` when it misses the box, the box is
+/// behind it, or it starts inside the box. From inside, a ray meets only
+/// the back of the box's faces, which the TypeScript engine's raycast
+/// passes as it meets only front faces.
 fn entry(ray: &Ray, centre: [f32; 3], half: f32) -> Option<f32> {
-    let mut near = 0.0_f32;
+    let mut near = f32::NEG_INFINITY;
     let mut far = f32::INFINITY;
     for ((from, along), centre) in ray.from.into_iter().zip(ray.along).zip(centre) {
         let (low, high) = (centre - half - from, centre + half - from);
@@ -45,5 +47,5 @@ fn entry(ray: &Ray, centre: [f32; 3], half: f32) -> Option<f32> {
         near = near.max(a.min(b));
         far = far.min(a.max(b));
     }
-    (near <= far).then_some(near)
+    (near >= 0.0 && near <= far).then_some(near)
 }
