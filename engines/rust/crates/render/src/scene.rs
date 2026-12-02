@@ -696,31 +696,38 @@ impl Drawing {
                 })
                 .collect()
         };
-        self.blocks.draw(&Frame {
-            clear: self.clear,
-            view_projection,
-            light: LIGHT,
-            solid: &floats(&layers.solid),
-            faint: &floats(&layers.faint),
-        });
-        if let Some(texts) = &self.letters
-            && !letters.is_empty()
-        {
-            let written: Vec<Text> = letters
-                .iter()
-                .filter(|(_, letter)| letter.opacity > 0.0)
-                .filter_map(|(spot, letter)| {
-                    let toward = spot.toward.map(|c| c as f32);
-                    Some(Text {
-                        texture: *self.textures.get(spot)?,
-                        corners: fit::cell::quad(letter.at, toward, letter.up, BLOCK),
-                        ink: letter.ink,
-                        opacity: letter.opacity,
-                    })
+        let written: Vec<Text> = letters
+            .iter()
+            .filter(|(_, letter)| letter.opacity > 0.0)
+            .filter_map(|(spot, letter)| {
+                let toward = spot.toward.map(|c| c as f32);
+                Some(Text {
+                    texture: *self.textures.get(spot)?,
+                    corners: fit::cell::quad(letter.at, toward, letter.up, BLOCK),
+                    ink: letter.ink,
+                    opacity: letter.opacity,
                 })
-                .collect();
-            texts.draw(&view_projection, Among::Blocks, &written);
-        }
+            })
+            .collect();
+        // The cells' texts go on the solid blocks, under the faint ones that
+        // veil them.
+        let between = || {
+            if let Some(texts) = &self.letters
+                && !written.is_empty()
+            {
+                texts.draw(&view_projection, Among::Blocks, &written);
+            }
+        };
+        self.blocks.draw(
+            &Frame {
+                clear: self.clear,
+                view_projection,
+                light: LIGHT,
+                solid: &floats(&layers.solid),
+                faint: &floats(&layers.faint),
+            },
+            between,
+        );
         let Some(frame) = frame else {
             return;
         };

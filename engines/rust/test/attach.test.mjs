@@ -1125,6 +1125,7 @@ function writing(steps, browser = {}) {
     enable: (capability) => enabled.add(capability),
     disable: (capability) => enabled.delete(capability),
     bufferData: (target, bytes) => (uploaded = bytes),
+    drawElementsInstanced: () => drawn.arrays.push(['instances']),
     drawArrays: (mode, first, count) => {
       drawn.arrays.push([mode, count]);
       if (mode !== TRIANGLE_STRIP) return;
@@ -1259,6 +1260,22 @@ test('a cell whose text cannot be written leaves the texts of the other cells', 
     },
     { document: failing },
   );
+});
+
+test('leaving the head-on view, the faint blocks coming in veil the texts going out', () => {
+  writing((engine, clock, drawn) => {
+    engine.setView({ mode: 'slice', axis: 'metric', id: engine.cube.sliceable.metric[0] });
+    clock.run(1000);
+    clock.run(1450);
+    faceSlice(engine, clock, [], 'metric');
+    engine.back();
+    clock.run(5000);
+    const { arrays } = added(drawn, () => clock.run(5225));
+
+    const faint = arrays.findLastIndex(([mode]) => mode === 'instances');
+    const text = arrays.findIndex(([mode]) => mode === TRIANGLE_STRIP);
+    assert.ok(text >= 0 && text < faint, 'texts, then the faint blocks over them');
+  });
 });
 
 test('leaving the head-on view, the texts fade out with the movement', () => {
