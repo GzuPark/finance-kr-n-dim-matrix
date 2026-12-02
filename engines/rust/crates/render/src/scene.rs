@@ -1053,11 +1053,13 @@ impl Drawing {
             };
             axes::outlined(&bounds, color)
         };
-        let outlines: Vec<_> = selected
+        // The hover outline goes under the faint blocks and the selected
+        // one over them, as the TypeScript engine's `renderOrder` 0 and 2.
+        let hovered = lit.map_or_else(Vec::new, |at| box_round(at, HOVER_GROW, self.ink));
+        let chosen: Vec<_> = selected
             .into_iter()
-            .flat_map(|at| SELECTED_GROWS.map(|grow| (at, grow, self.selection)))
-            .chain(lit.map(|at| (at, HOVER_GROW, self.ink)))
-            .flat_map(|(at, grow, color)| box_round(at, grow, color))
+            .flat_map(|at| SELECTED_GROWS.map(|grow| box_round(at, grow, self.selection)))
+            .flatten()
             .collect();
         let floats = |blocks: &[Shown]| -> Vec<f32> {
             blocks
@@ -1093,7 +1095,7 @@ impl Drawing {
         // faint ones, as the TypeScript engine draws its faint blocks after
         // the axes (`renderOrder` 1).
         let between = || {
-            self.strokes.lines(&view_projection, &outlines);
+            self.strokes.lines(&view_projection, &hovered);
             if let Some(texts) = &self.letters
                 && !written.is_empty()
             {
@@ -1115,6 +1117,7 @@ impl Drawing {
             },
             between,
         );
+        self.strokes.lines(&view_projection, &chosen);
         let named: Vec<Text<Tag>> = headings
             .iter()
             .filter(|(_, heading)| heading.opacity > 0.0)

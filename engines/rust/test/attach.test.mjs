@@ -1986,6 +1986,23 @@ test('a selected block is outlined by the edges of three boxes in a colour of it
   });
 });
 
+test('a selected block is outlined over the faint blocks, as the TypeScript engine orders them', () => {
+  writing((engine, clock, drawn, matrices, resize) => {
+    const { cell } = overABlock(engine, faceSlice(engine, clock, matrices, 'metric'));
+    engine.setView({ mode: 'slice', axis: 'metric', id: engine.cube.sliceable.metric[0] });
+    clock.run(8000);
+    clock.run(8450);
+    engine.select(refOf(cell));
+    const { arrays, lines } = added(drawn, () => resize([640, 480]));
+    const faint = arrays.findLastIndex(([mode]) => mode === 'instances');
+    const solid = arrays.findIndex(([mode]) => mode === 'instances');
+
+    assert.ok(faint > solid, 'the slice has faint blocks');
+    assert.equal(inColor(lines, DARK_SELECTED).length, 3 * 12 * 2);
+    assert.ok(arrays.findIndex(([mode]) => mode === LINES) > faint, 'the selected outline after the faint blocks');
+  });
+});
+
 test('a selected cell with no block is outlined by the same three boxes where it is', () => {
   writing((engine, clock, drawn, matrices, resize) => {
     faceSlice(engine, clock, matrices, 'metric');
