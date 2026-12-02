@@ -10,9 +10,11 @@ const HALF_FOV: f32 = 25.0 * std::f32::consts::PI / 180.0;
 /// `START_DIRECTION`.
 const FROM: [f32; 3] = [1.0, 1.45, 1.3];
 
-/// How close the camera comes to looking straight down or up, in radians.
-/// Past straight above, the picture would turn over.
-const POLAR_MARGIN: f32 = 0.05;
+/// How close the camera comes to looking straight down or up, in radians:
+/// the TypeScript engine's `OrbitControls` stops as close. Past straight
+/// above, the picture would turn over; up to it, the screen's right comes
+/// from the azimuth and stays level, as `OrbitControls` keeps it.
+const POLAR_MARGIN: f32 = 1e-6;
 
 /// The closest the camera comes, as a share of the radius of what it fits:
 /// the TypeScript engine's `limitZoom`. It may come in among the blocks.

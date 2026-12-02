@@ -235,14 +235,14 @@ fn dragging_down_lifts_the_camera_to_look_down_on_the_cube() {
 }
 
 #[test]
-fn dragging_far_down_stops_just_short_of_looking_straight_down() {
+fn dragging_far_down_stops_where_the_typescript_engine_looks_straight_down() {
     let (camera, _) = started();
 
     let once = camera.dragged([0.0, 10_000.0], 400.0);
     let again = once.dragged([0.0, 10_000.0], 400.0);
 
     assert!(
-        once.pose.polar > 0.0 && once.pose.polar < 0.1,
+        once.pose.polar > 0.0 && once.pose.polar < 1e-5,
         "{}",
         once.pose.polar
     );
@@ -250,7 +250,7 @@ fn dragging_far_down_stops_just_short_of_looking_straight_down() {
 }
 
 #[test]
-fn dragging_far_up_stops_just_short_of_looking_straight_up() {
+fn dragging_far_up_stops_where_the_typescript_engine_looks_straight_up() {
     let (camera, _) = started();
     let pi = std::f32::consts::PI;
 
@@ -258,7 +258,7 @@ fn dragging_far_up_stops_just_short_of_looking_straight_up() {
     let again = once.dragged([0.0, -10_000.0], 400.0);
 
     assert!(
-        once.pose.polar < pi && once.pose.polar > pi - 0.1,
+        once.pose.polar < pi && once.pose.polar > pi - 1e-5,
         "{}",
         once.pose.polar
     );
