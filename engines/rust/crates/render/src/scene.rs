@@ -839,7 +839,10 @@ impl Drawing {
     /// move. Gives whether the block changed, for the caller to draw.
     fn hover(&mut self, moved: bool) -> bool {
         let next = match (self.pointer, &self.movement) {
-            (Some(pointer), None) => self.pointed(pointer.content),
+            (Some(pointer), None) => match self.pointed(pointer.content) {
+                Some(pick::Hit::Block(key)) => Some(key),
+                _ => None,
+            },
             _ => None,
         };
         let before = std::mem::replace(&mut self.hovered, next.clone());
@@ -863,9 +866,9 @@ impl Drawing {
         before != next
     }
 
-    /// The solid block seen at `content`, in CSS pixels from the content
+    /// What is seen first at `content`, in CSS pixels from the content
     /// box's top left.
-    fn pointed(&self, [x, y]: [f32; 2]) -> Option<Key> {
+    fn pointed(&self, [x, y]: [f32; 2]) -> Option<pick::Hit<Key>> {
         let [left, top, right, bottom] = self.padding;
         let [width, height] = self.content.unwrap_or([
             self.canvas.client_width() as f32 - left - right,
@@ -884,7 +887,10 @@ impl Drawing {
             .settled
             .iter()
             .map(|(key, shown)| (key, shown.at, shown.opacity < 1.0));
-        pick::first(&ray, blocks, BLOCK).cloned()
+        Some(match pick::first(&ray, blocks, BLOCK)? {
+            pick::Hit::Block(key) => pick::Hit::Block(key.clone()),
+            pick::Hit::Faint => pick::Hit::Faint,
+        })
     }
 
     /// Draws the picture of now: the blocks, then the frame and the bars

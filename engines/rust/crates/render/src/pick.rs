@@ -3,20 +3,28 @@
 
 use crate::camera::Ray;
 
-/// The block of `blocks` that `ray` meets first, each block a key, its
-/// centre, and whether it is faint, a box `side` wide. `None` when the ray
-/// meets none, or meets a faint block first: a faint block cannot be
-/// pointed at, nor can a block seen through it.
+/// What a line of sight meets first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hit<K> {
+    /// A solid block, by its key.
+    Block(K),
+    /// A faint block. It cannot be pointed at, nor can a block seen
+    /// through it.
+    Faint,
+}
+
+/// What `ray` meets first of `blocks`, each block a key, its centre, and
+/// whether it is faint, a box `side` wide. `None` when it meets none.
 pub fn first<K>(
     ray: &Ray,
     blocks: impl IntoIterator<Item = (K, [f32; 3], bool)>,
     side: f32,
-) -> Option<K> {
+) -> Option<Hit<K>> {
     blocks
         .into_iter()
         .filter_map(|(key, at, faint)| Some((entry(ray, at, side / 2.0)?, key, faint)))
         .min_by(|(a, ..), (b, ..)| a.total_cmp(b))
-        .and_then(|(_, key, faint)| (!faint).then_some(key))
+        .map(|(_, key, faint)| if faint { Hit::Faint } else { Hit::Block(key) })
 }
 
 /// How far along `ray` it enters the box `half` from `centre` on every
