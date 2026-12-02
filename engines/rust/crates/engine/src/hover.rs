@@ -20,6 +20,9 @@ pub struct HoverPoint {
 pub enum SceneEvent {
     /// The block the pointer rests on, or `None` once it rests on none.
     Hover(Option<HoverPoint>),
+    /// The cell of a tapped block, or `None` for a tap where no block is,
+    /// which clears the selection. A tap on a faint block tells nothing.
+    Pick(Option<CellRef>),
 }
 
 /// A member of an axis, by its id and its taxonomy name.

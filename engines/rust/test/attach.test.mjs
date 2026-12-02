@@ -1709,3 +1709,96 @@ test('a selected cell with no block is outlined where it is', () => {
     assert.equal(selected.filter(([mode]) => mode === 'instances').length, before.filter(([mode]) => mode === 'instances').length);
   });
 });
+
+/** A pointer of `pointerType` goes down at `from` and up at `to`, in CSS pixels from the canvas's top left. */
+const tap = (listeners, from, to = from, pointerType = 'mouse') => {
+  const event = ([x, y], buttons) => ({
+    pointerId: 1,
+    pointerType,
+    isPrimary: true,
+    button: 0,
+    buttons,
+    clientX: x,
+    clientY: y,
+    offsetX: x,
+    offsetY: y,
+    preventDefault: () => {},
+  });
+  listeners.get('pointerdown').listener(event(from, 1));
+  if (to !== from) listeners.get('pointermove').listener(event(to, 1));
+  listeners.get('pointerup').listener(event(to, 0));
+};
+
+/** Looks at the metric slice head on and runs `steps` with the first solid block and where it is. */
+function tapping(steps) {
+  const { engine } = moving((engine, setup, clock) => {
+    steps(engine, setup, overABlock(engine, faceSlice(engine, clock, setup.matrices, 'metric')));
+  });
+  return engine;
+}
+
+test('a tap on a block selects its cell and tells the listeners', () => {
+  const told = [];
+  let picked;
+  const engine = tapping((engine, { listeners }, { cell, point }) => {
+    picked = refOf(cell);
+    engine.subscribe((state) => told.push(state.selection));
+    tap(listeners, point);
+  });
+
+  assert.deepEqual(engine.state.selection, picked);
+  assert.deepEqual(told, [picked]);
+});
+
+test('a finger tapping a block selects its cell', () => {
+  let picked;
+  const engine = tapping((engine, { listeners }, { cell, point }) => {
+    picked = refOf(cell);
+    tap(listeners, point, point, 'touch');
+  });
+
+  assert.deepEqual(engine.state.selection, picked);
+});
+
+test('a tap where no block is clears the selection', () => {
+  const engine = tapping((engine, { listeners }, { cell }) => {
+    engine.select(refOf(cell));
+    tap(listeners, [1, 1]);
+  });
+
+  assert.equal(engine.state.selection, undefined);
+});
+
+test('a drag that ends on a block selects nothing', () => {
+  const engine = tapping((engine, { listeners }, { point: [x, y] }) => {
+    tap(listeners, [x - 40, y], [x, y]);
+  });
+
+  assert.equal(engine.state.selection, undefined);
+});
+
+test('a tap on a faint block leaves the selection as it was', () => {
+  let picked;
+  const { engine } = moving((engine, { listeners, matrices }, clock) => {
+    const { cell } = overABlock(engine, faceSlice(engine, clock, matrices, 'metric'));
+    picked = refOf(cell);
+    engine.setView({ mode: 'slice', axis: 'metric', id: engine.cube.sliceable.metric[0] });
+    clock.run(8000);
+    clock.run(8450);
+    engine.select(picked);
+    const matrix = matrices.at(-1);
+    const seen = engine.cube.cells
+      .filter((each) => each.look.shape === 'block')
+      .map((each) => {
+        const [x, y, z] = each.at.map((c) => c / 20);
+        const [cx, cy, , cw] = [0, 1, 2, 3].map((row) => matrix[row] * x + matrix[4 + row] * y + matrix[8 + row] * z + matrix[12 + row]);
+        return { each, w: cw, point: [Math.round(((cx / cw + 1) / 2) * 640), Math.round(((1 - cy / cw) / 2) * 480)] };
+      })
+      .sort((a, b) => a.w - b.w);
+    const nearest = seen[0];
+    assert.ok(nearest.each.dimmed, 'the block nearest the camera is faint');
+    tap(listeners, nearest.point);
+  });
+
+  assert.deepEqual(engine.state.selection, picked);
+});

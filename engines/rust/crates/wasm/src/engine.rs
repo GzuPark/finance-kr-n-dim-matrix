@@ -57,7 +57,7 @@ impl Engine {
         let inner: Inner = Rc::new(RefCell::new(Some(inner)));
         let states = Rc::new(States::default());
         Ok(Engine {
-            pointing: Rc::new(Pointing::new(Rc::downgrade(&inner))),
+            pointing: Rc::new(Pointing::new(Rc::downgrade(&inner), Rc::clone(&states))),
             states,
             inner,
             next_listener: Cell::new(0),
@@ -330,7 +330,7 @@ impl Engine {
 }
 
 /// The state listeners, and the states of changes not yet told, oldest
-/// first.
+/// first. Shared with what the scene tells, since a tap changes the state.
 #[derive(Default)]
 struct States {
     listeners: Listeners,
@@ -377,13 +377,15 @@ impl States {
     }
 }
 
-/// The hover listeners, and what the scene told of the pointer that they
-/// have not heard yet. The scene tells while the engine may be borrowed, so
-/// each is named and told once nothing is. RUST_ENGINE.md "가리킨 칸".
+/// What the scene told of the pointer and has not been acted on yet, with
+/// the hover listeners. The scene tells while the engine may be borrowed,
+/// so each is acted on once nothing is: a hover is named and told, a tap
+/// selects. RUST_ENGINE.md "가리킨 칸", "눌러서 고르기".
 struct Pointing {
     /// Weak, since the scene holds this: the engine owns the scene, and a
     /// freed engine drops it and lets go of the canvas.
     inner: Weak<RefCell<Option<matrix_engine::Engine>>>,
+    states: Rc<States>,
     /// The hover listeners.
     listeners: Listeners,
     untold: RefCell<VecDeque<SceneEvent>>,
@@ -393,9 +395,10 @@ struct Pointing {
 }
 
 impl Pointing {
-    fn new(inner: Weak<RefCell<Option<matrix_engine::Engine>>>) -> Pointing {
+    fn new(inner: Weak<RefCell<Option<matrix_engine::Engine>>>, states: Rc<States>) -> Pointing {
         Pointing {
             inner,
+            states,
             listeners: Rc::default(),
             untold: RefCell::default(),
             telling: Cell::new(false),
@@ -429,7 +432,13 @@ impl Pointing {
             let Some(event) = self.untold.borrow_mut().pop_front() else {
                 break;
             };
-            let SceneEvent::Hover(point) = event;
+            let point = match event {
+                SceneEvent::Hover(point) => point,
+                SceneEvent::Pick(cell) => {
+                    self.select(&inner, cell);
+                    continue;
+                }
+            };
             if point.is_none() && !self.over.get() {
                 continue;
             }
@@ -460,6 +469,24 @@ impl Pointing {
             }
         }
         self.telling.set(false);
+    }
+}
+
+impl Pointing {
+    /// Selects the tapped `cell`, or clears the selection for `None`, and
+    /// tells the state listeners as `select` does. A cell the engine does
+    /// not take is reported.
+    fn select(&self, inner: &Inner, cell: Option<CellRef>) {
+        let selected = inner.borrow_mut().as_mut().map(|engine| {
+            engine
+                .select(cell)
+                .map(|outcome| (outcome == Outcome::Changed).then(|| engine.state().clone()))
+        });
+        match selected {
+            Some(Ok(Some(changed))) => self.states.tell(inner, changed),
+            Some(Err(error)) => report(&error::slice_error(&error)),
+            Some(Ok(None)) | None => {}
+        }
     }
 }
 

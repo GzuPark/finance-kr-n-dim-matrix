@@ -14,7 +14,7 @@ use crate::appearance::Appearance;
 use crate::axes::{self, Corner};
 use crate::camera::{Bounds, Camera, Face};
 use crate::fit::{self, Label};
-use crate::gesture::{Change, Gesture, WheelUnit, can_turn};
+use crate::gesture::{Change, Gesture, Press, Taps, WheelUnit, can_turn};
 use crate::gl::{self, Among, Frame, Instanced, Outline, Text};
 use crate::instances::Block;
 use crate::light::LIGHT;
@@ -223,6 +223,8 @@ struct Drawing {
     padding: [f32; 4],
     /// The block the pointer rests on, lit and outlined.
     hovered: Option<Key>,
+    /// A press that may yet be a tap.
+    taps: Taps,
     /// What is to be told once nothing is borrowed, oldest first.
     told: Vec<SceneEvent>,
 }
@@ -294,6 +296,7 @@ pub fn attach(
         pointer: None,
         padding: padding(canvas),
         hovered: None,
+        taps: Taps::default(),
         told: Vec::new(),
     }));
     let window = web_sys::window();
@@ -388,10 +391,10 @@ impl Controls {
                 drawing.released(event.unchecked_ref())
             }),
             ("pointercancel", |drawing, event| {
-                drawing.released(event.unchecked_ref())
+                drawing.cancelled(event.unchecked_ref())
             }),
             ("lostpointercapture", |drawing, event| {
-                drawing.released(event.unchecked_ref())
+                drawing.cancelled(event.unchecked_ref())
             }),
             ("wheel", |drawing, event| {
                 drawing.wheeled(event.unchecked_ref())
@@ -450,18 +453,52 @@ impl Drawing {
     fn pressed(&mut self, event: &PointerEvent) {
         self.unpointed();
         if event.button() != 0 {
+            self.taps.cancelled();
             return;
         }
         event.prevent_default();
         let _ = self.canvas.set_pointer_capture(event.pointer_id());
+        // Only the first pointer down, on a cube at rest, may tap.
+        let first = !self.gesture.holding() && self.movement.is_none();
+        self.taps.pressed(self.press_of(event), first);
         self.gesture.pressed(event.pointer_id(), client(event));
     }
 
+    /// A pointer goes up: a tap picks what it is on.
     fn released(&mut self, event: &PointerEvent) {
         self.gesture.released(event.pointer_id());
+        if event.button() != 0 {
+            return;
+        }
+        let Some(at) = self.taps.released(self.press_of(event)) else {
+            return;
+        };
+        let picked = match self.pointed(at) {
+            Some(pick::Hit::Block(key)) => Some(cell_of(&key)),
+            Some(pick::Hit::Faint) => return,
+            None => None,
+        };
+        self.told.push(SceneEvent::Pick(picked));
+    }
+
+    /// A pointer the browser took, or whose capture was lost, taps nothing.
+    fn cancelled(&mut self, event: &PointerEvent) {
+        self.gesture.released(event.pointer_id());
+        self.taps.cancelled();
+    }
+
+    /// Where `event` is as a press: in CSS pixels from the content box's
+    /// top left, as the camera sees the canvas.
+    fn press_of(&self, event: &PointerEvent) -> Press {
+        Press {
+            pointer: event.pointer_id(),
+            finger: event.pointer_type() == "touch",
+            at: self.pointer_of(event).content,
+        }
     }
 
     fn pointer_moved(&mut self, event: &PointerEvent) {
+        self.taps.moved(self.press_of(event));
         if event.pointer_type() == "mouse" && event.buttons() == 0 {
             self.pointer = Some(self.pointer_of(event));
             if self.hover(true) {
@@ -868,11 +905,7 @@ impl Drawing {
             (Some(key), Some(pointer)) => (moved || before.as_ref() != Some(key)).then(|| {
                 let [x, y] = pointer.at;
                 SceneEvent::Hover(Some(HoverPoint {
-                    cell: matrix_view::CellRef {
-                        account: key.account.clone(),
-                        product: key.product.clone(),
-                        metric: key.metric.clone(),
-                    },
+                    cell: cell_of(key),
                     x,
                     y,
                 }))
@@ -1106,6 +1139,15 @@ fn reduced_motion() -> bool {
 }
 
 /// Where `event` is, in CSS pixels from the viewport's corner.
+/// The cell a block's key names.
+fn cell_of(key: &Key) -> matrix_view::CellRef {
+    matrix_view::CellRef {
+        account: key.account.clone(),
+        product: key.product.clone(),
+        metric: key.metric.clone(),
+    }
+}
+
 fn client(event: &PointerEvent) -> [f32; 2] {
     [event.client_x(), event.client_y()].map(|at| at as f32)
 }
