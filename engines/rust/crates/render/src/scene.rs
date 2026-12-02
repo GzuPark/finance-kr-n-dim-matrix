@@ -1041,8 +1041,8 @@ impl Drawing {
         let lit = self
             .hovered
             .as_ref()
-            .and_then(|key| self.settled.get(key))
-            .map(|shown| shown.at);
+            .and_then(|key| shown.get(key))
+            .map(|block| block.at);
         // The selected cell's outline goes with its block through a
         // movement; a cell with no block has it where the cell is.
         let selected = self
