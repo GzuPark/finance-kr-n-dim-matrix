@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
-import { Matrix } from '@gzupark/matrix-engine-rust/query';
+import { createMatrix } from '@gzupark/matrix-engine-rust/query';
 import { dataset } from './support.mjs';
 
 const valid = await dataset('tests/contract/data');
@@ -25,7 +25,7 @@ const invalid = (key, expected, article = 'a') => ({
 });
 
 test('a cell query that is not an object is an invalid argument', () => {
-  const matrix = new Matrix(valid);
+  const matrix = createMatrix(valid);
 
   for (const given of [undefined, null, 'general', 42]) {
     assert.deepEqual(thrown(() => matrix.cell(given)), { name: 'QueryError', problems: [invalid('query', 'object', 'an')] });
@@ -33,7 +33,7 @@ test('a cell query that is not an object is an invalid argument', () => {
 });
 
 test('a cell query key of the wrong type is an invalid argument, every one at once', () => {
-  const matrix = new Matrix(valid);
+  const matrix = createMatrix(valid);
   const given = { date: 20260101, account: null, product: 7, include_pending: 'yes', include_unverified: 1 };
 
   assert.deepEqual(thrown(() => matrix.cell(given)), {
@@ -50,40 +50,40 @@ test('a cell query key of the wrong type is an invalid argument, every one at on
 });
 
 test('an absent product and absent flags are not invalid', () => {
-  const matrix = new Matrix(valid);
+  const matrix = createMatrix(valid);
 
   assert.equal(matrix.cell({ ...query, metric: 'sample_limit', product: undefined }).status, 'unknown');
 });
 
 test('a query of the wrong shape is not checked for meaning', () => {
-  const matrix = new Matrix(valid);
+  const matrix = createMatrix(valid);
 
   assert.deepEqual(thrown(() => matrix.cell({ ...query, date: 1, account: 'nowhere' })).problems, [invalid('date', 'string')]);
 });
 
 test('a dataset that is not an object is an invalid argument', () => {
   for (const given of [undefined, null, 'data']) {
-    assert.deepEqual(thrown(() => new Matrix(given)), { name: 'QueryError', problems: [invalid('dataset', 'object', 'an')] });
+    assert.deepEqual(thrown(() => createMatrix(given)), { name: 'QueryError', problems: [invalid('dataset', 'object', 'an')] });
   }
 });
 
 test('a dataset is made from the parsed files, as the TypeScript engine takes them', () => {
-  assert.deepEqual(new Matrix(valid).taxonomy.accounts.map(({ id }) => id), valid.taxonomy.accounts.map(({ id }) => id));
+  assert.deepEqual(createMatrix(valid).taxonomy.accounts.map(({ id }) => id), valid.taxonomy.accounts.map(({ id }) => id));
 });
 
 test('a dataset whose rules are not a plain object is an invalid argument, whatever its files hold', () => {
-  assert.deepEqual(thrown(() => new Matrix({ taxonomy: {}, sources: 1, rules: [] })).problems, [invalid('rules', 'object', 'an')]);
+  assert.deepEqual(thrown(() => createMatrix({ taxonomy: {}, sources: 1, rules: [] })).problems, [invalid('rules', 'object', 'an')]);
 });
 
 test('a file that is not an object is a malformed file of the data, not an invalid argument', () => {
-  const error = thrown(() => new Matrix({ ...valid, rules: { 'a.json': 1 } }));
+  const error = thrown(() => createMatrix({ ...valid, rules: { 'a.json': 1 } }));
 
   assert.equal(error.name, 'DataError');
   assert.deepEqual(error.problems.map(({ code }) => code), ['malformed_file']);
 });
 
 test('a query key whose getter throws is an invalid argument, even an optional one', () => {
-  const matrix = new Matrix(valid);
+  const matrix = createMatrix(valid);
   const given = {
     ...query,
     get include_pending() {
@@ -101,18 +101,18 @@ test('rules whose keys cannot be read are an invalid argument', () => {
     },
   });
 
-  assert.deepEqual(thrown(() => new Matrix({ ...valid, rules })).problems, [invalid('rules', 'object', 'an')]);
+  assert.deepEqual(thrown(() => createMatrix({ ...valid, rules })).problems, [invalid('rules', 'object', 'an')]);
 });
 
 test('rules that are not a plain object are an invalid argument', () => {
   const rules = new Map(Object.entries(valid.rules));
 
-  assert.deepEqual(thrown(() => new Matrix({ ...valid, rules })).problems, [invalid('rules', 'object', 'an')]);
+  assert.deepEqual(thrown(() => createMatrix({ ...valid, rules })).problems, [invalid('rules', 'object', 'an')]);
 });
 
 test('rules made as a plain object in another realm are read', () => {
   const rules = runInNewContext('({ ...given })', { given: valid.rules });
 
   assert.notEqual(Object.getPrototypeOf(rules), Object.prototype);
-  assert.doesNotThrow(() => new Matrix({ ...valid, rules }));
+  assert.doesNotThrow(() => createMatrix({ ...valid, rules }));
 });

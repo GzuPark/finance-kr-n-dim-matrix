@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Matrix } from '@gzupark/matrix-engine-rust/query';
+import { createMatrix } from '@gzupark/matrix-engine-rust/query';
 import { dataset } from './support.mjs';
 
 const valid = await dataset('tests/contract/data');
@@ -27,7 +27,7 @@ const rate = (id, value, fields = {}) =>
 /** The problems of merging `input`, each without its message. */
 function problems(input) {
   try {
-    new Matrix(input);
+    createMatrix(input);
   } catch (error) {
     return error.problems.map(({ message, ...fields }) => fields);
   }
@@ -91,7 +91,7 @@ test('a file given as its text instead of its parsed value is a malformed file',
 /** The problems of the `cell` query with `query` on top of a date and an account, each without its message. */
 function queryProblems(query) {
   try {
-    new Matrix(valid).cell({ date: '2026-01-01', account: 'general', ...query });
+    createMatrix(valid).cell({ date: '2026-01-01', account: 'general', ...query });
   } catch (error) {
     return error.problems.map(({ message, ...fields }) => fields);
   }
@@ -121,7 +121,7 @@ test('a number in a rule value that JS cannot hold exactly names the rule', () =
 });
 
 test('the largest number JS holds exactly is merged', () => {
-  assert.doesNotThrow(() => new Matrix({ ...valid, rules: { 'a.json': amountFile('9007199254740991') } }));
+  assert.doesNotThrow(() => createMatrix({ ...valid, rules: { 'a.json': amountFile('9007199254740991') } }));
 });
 
 test('a number JS cannot hold is reported with the other problems of the data', () => {

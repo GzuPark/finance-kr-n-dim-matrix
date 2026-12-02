@@ -30,15 +30,20 @@ pub struct Matrix {
     inner: Rc<matrix_query::Matrix>,
 }
 
+/// The merged data of `input`. Throws a `DataError` for data that cannot be
+/// merged and a `QueryError` for an argument of the wrong shape. The
+/// TypeScript engine's `createMatrix`.
+#[wasm_bindgen(js_name = createMatrix)]
+pub fn create_matrix(
+    #[wasm_bindgen(unchecked_param_type = "Dataset")] input: JsValue,
+) -> Result<Matrix, JsValue> {
+    Matrix::new(&input)
+}
+
 #[wasm_bindgen]
 impl Matrix {
-    /// Throws a `DataError` for data that cannot be merged and a
-    /// `QueryError` for an argument of the wrong shape.
-    #[wasm_bindgen(constructor)]
-    pub fn new(
-        #[wasm_bindgen(unchecked_param_type = "Dataset")] dataset: JsValue,
-    ) -> Result<Matrix, JsValue> {
-        let dataset = read_dataset(&dataset).map_err(|invalid| error::invalid(&invalid))?;
+    fn new(input: &JsValue) -> Result<Matrix, JsValue> {
+        let dataset = read_dataset(input).map_err(|invalid| error::invalid(&invalid))?;
         let numbers = number::unsupported_numbers(&dataset.rules);
         let merged = matrix_query::Matrix::new(&DatasetText {
             taxonomy: &dataset.taxonomy,

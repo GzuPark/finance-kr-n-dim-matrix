@@ -1,4 +1,4 @@
-import init, { Engine, Matrix } from '@gzupark/matrix-engine-rust';
+import init, { createEngine, createMatrix } from '@gzupark/matrix-engine-rust';
 import data from '@gzupark/matrix-engine-rust/data';
 
 const status = document.querySelector('#status');
@@ -155,8 +155,8 @@ function showHover(engine) {
 
 try {
   await init();
-  const matrix = new Matrix(data);
-  const engine = new Engine(matrix, { date: today() });
+  const matrix = createMatrix(data);
+  const engine = createEngine(matrix, { date: today() });
   const theme = document.querySelector('#theme');
   const background = document.querySelector('#background');
   /** Attaches again in the chosen look. The page takes the theme too, so a transparent background shows it. */

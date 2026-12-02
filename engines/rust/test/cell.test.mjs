@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Matrix } from '@gzupark/matrix-engine-rust/query';
+import { createMatrix } from '@gzupark/matrix-engine-rust/query';
 import { contractCases, dataset } from './support.mjs';
 
 test('every cell case matches its expected result', async () => {
-  const matrix = new Matrix(await dataset('tests/contract/data'));
+  const matrix = createMatrix(await dataset('tests/contract/data'));
   const cases = await contractCases('cell');
 
   assert.ok(cases.length > 0);
@@ -22,7 +22,7 @@ test('the keys of a value keep the order the rule file records', async () => {
       if (rule.value) recorded.set(rule.id, Object.keys(rule.value));
     }
   }
-  const matrix = new Matrix(input);
+  const matrix = createMatrix(input);
   const { query } = (await contractCases('cell'))[0];
   const { type, ...cell } = query;
   const entries = matrix.cell(cell).entries.filter((entry) => entry.value);

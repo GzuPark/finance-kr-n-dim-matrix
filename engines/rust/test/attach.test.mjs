@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { initSync, Engine, Matrix } from '@gzupark/matrix-engine-rust';
+import { initSync, createEngine, createMatrix } from '@gzupark/matrix-engine-rust';
 import { dataset } from './support.mjs';
 
 initSync({ module: await readFile(new URL(import.meta.resolve('@gzupark/matrix-engine-rust/matrix_wasm_bg.wasm'))) });
@@ -33,7 +33,7 @@ const fromAnotherRealm = (matrices = [], clears = [], arrays = [], methods = {})
 };
 
 test('a canvas of another realm attaches', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   assert.deepEqual(engine.attach(fromAnotherRealm()), { ok: true });
 });
@@ -73,7 +73,7 @@ const failingAt = (fail, nth) => {
 
 for (const fail of ['createProgram', 'createVertexArray', 'createBuffer', 'shader', 'link']) {
   test(`a context that fails at ${fail} is unavailable and keeps nothing the engine made`, () => {
-    const engine = new Engine(new Matrix(data), { date });
+    const engine = createEngine(createMatrix(data), { date });
     const { canvas, unfreed } = failingAt(fail);
 
     assert.deepEqual(engine.attach(canvas), { ok: false, reason: 'webgl_unavailable' });
@@ -89,7 +89,7 @@ for (const [fail, nth, step] of [
   ['createProgram', 3, "the strokes' program, after the lit axes'"],
 ]) {
   test(`a context that fails only at ${step} is unavailable and keeps nothing the engine made`, () => {
-    const engine = new Engine(new Matrix(data), { date });
+    const engine = createEngine(createMatrix(data), { date });
     const { canvas, unfreed } = failingAt(fail, nth);
 
     assert.deepEqual(engine.attach(canvas), { ok: false, reason: 'webgl_unavailable' });
@@ -118,7 +118,7 @@ function inBrowser(browser, run) {
 }
 
 test('a browser without ResizeObserver attaches and draws at the canvas attributes', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   assert.deepEqual(
     inBrowser({ devicePixelRatio: 2 }, () => engine.attach(fromAnotherRealm())),
@@ -188,7 +188,7 @@ const mouse = (listeners, name, x, buttons = 1, keys = {}) => {
 const near = (a, b) => a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) < 1e-4);
 
 test('a drag as long as the canvas is high with its padding turns a whole turn, as OrbitControls measures clientHeight', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const { canvas, style, listeners, matrices, browser } = unstyledCanvas();
   style.set('padding-top', '20px');
   style.set('padding-bottom', '20px');
@@ -217,7 +217,7 @@ const middle = (listeners, name, y, buttons = 4) => {
 
 /** The view matrix after `act` on a newly attached canvas. */
 const viewAfter = (act) => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const { canvas, listeners, keyListeners, matrices, browser } = unstyledCanvas();
   return inBrowser(browser, () => {
     engine.attach(canvas);
@@ -332,7 +332,7 @@ test('a finger whose going up was missed does not keep the wheel from zooming', 
 });
 
 test('a mouse moving with only another button held after a chord keeps turning, as OrbitControls', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const { canvas, listeners, matrices, browser } = unstyledCanvas();
 
   const [pressed, chorded] = inBrowser(browser, () => {
@@ -347,7 +347,7 @@ test('a mouse moving with only another button held after a chord keeps turning, 
 });
 
 test('a mouse moving with no button held lets go and turns nothing after', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const { canvas, listeners, matrices, browser } = unstyledCanvas();
 
   const drawn = inBrowser(browser, () => {
@@ -363,7 +363,7 @@ test('a mouse moving with no button held lets go and turns nothing after', () =>
 });
 
 test('pressing on the canvas keeps the page from starting a selection', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const { canvas, listeners, browser } = unstyledCanvas();
 
   const pressed = inBrowser(browser, () => {
@@ -375,7 +375,7 @@ test('pressing on the canvas keeps the page from starting a selection', () => {
 });
 
 test('drawing sizes an unstyled canvas at the pixel ratio and holds its size in CSS', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const { canvas, style, browser } = unstyledCanvas();
 
   inBrowser(browser, () => engine.attach(canvas));
@@ -385,7 +385,7 @@ test('drawing sizes an unstyled canvas at the pixel ratio and holds its size in 
 });
 
 test('an attached canvas takes its touches and its wheel for turning and zooming the cube', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const { canvas, style, listeners, browser } = unstyledCanvas();
 
   inBrowser(browser, () => engine.attach(canvas));
@@ -399,7 +399,7 @@ test('an attached canvas takes its touches and its wheel for turning and zooming
 });
 
 test('detaching gives the canvas back as it was before attaching', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const { canvas, style, listeners, browser } = unstyledCanvas();
 
   inBrowser(browser, () => {
@@ -413,7 +413,7 @@ test('detaching gives the canvas back as it was before attaching', () => {
 });
 
 test('an attached canvas hears the Control key on its page first without holding the keys up, and detaching stops it', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const { canvas, keyListeners, browser } = unstyledCanvas();
 
   const heard = inBrowser(browser, () => {
@@ -428,7 +428,7 @@ test('an attached canvas hears the Control key on its page first without holding
 });
 
 test('freeing an attached engine that has a hover listener gives the canvas back', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const { canvas, listeners, browser } = unstyledCanvas();
 
   inBrowser(browser, () => {
@@ -471,7 +471,7 @@ const frameClock = () => {
 
 /** An engine attached to a canvas of `unstyledCanvas` in a browser of `clock`; runs `steps` there. */
 function spinning(steps, content) {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const canvas = unstyledCanvas(content);
   const clock = frameClock();
   inBrowser({ ...canvas.browser, ...clock.browser }, () => steps(engine, canvas, clock));
@@ -603,7 +603,7 @@ const clearing = () => {
 };
 
 test('attaching with no look clears to transparent, so the page behind the canvas shows through', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const { canvas, clears } = clearing();
 
   engine.attach(canvas);
@@ -613,7 +613,7 @@ test('attaching with no look clears to transparent, so the page behind the canva
 
 test('a transparent background clears to transparent in either theme', () => {
   for (const theme of ['dark', 'light']) {
-    const engine = new Engine(new Matrix(data), { date });
+    const engine = createEngine(createMatrix(data), { date });
     const { canvas, clears } = clearing();
 
     engine.attach(canvas, { theme, background: 'transparent' });
@@ -624,7 +624,7 @@ test('a transparent background clears to transparent in either theme', () => {
 
 test('a filled background clears to the opaque backdrop of its theme, darker in the dark theme', () => {
   const filled = (theme) => {
-    const engine = new Engine(new Matrix(data), { date });
+    const engine = createEngine(createMatrix(data), { date });
     const { canvas, clears } = clearing();
     engine.attach(canvas, { theme, background: 'filled' });
     return clears.at(-1);
@@ -681,7 +681,7 @@ const TYPESCRIPT_BACKDROP = {
 
 for (const theme of ['dark', 'light']) {
   test(`a filled background in the ${theme} theme paints the TypeScript engine's fade and glow over the canvas behind the blocks`, () => {
-    const engine = new Engine(new Matrix(data), { date });
+    const engine = createEngine(createMatrix(data), { date });
     const { canvas, calls } = painting();
 
     engine.attach(canvas, { theme, background: 'filled' });
@@ -702,7 +702,7 @@ for (const theme of ['dark', 'light']) {
 }
 
 test('a transparent background paints no fade', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const { canvas, calls } = painting();
 
   engine.attach(canvas, { theme: 'dark', background: 'transparent' });
@@ -725,7 +725,7 @@ const paintedFlat = (calls, flat, theme) => {
 
 test("a context that cannot make the fade's program fills the canvas with the TypeScript engine's flat colour", () => {
   for (const [theme, flat] of [['dark', [0x11, 0x15, 0x1c]], ['light', [0xf3, 0xf6, 0xfa]]]) {
-    const engine = new Engine(new Matrix(data), { date });
+    const engine = createEngine(createMatrix(data), { date });
     // A shader of the fade's program does not compile; it is known by the image it reads.
     const sources = new Map();
     const { canvas, calls } = painting({
@@ -742,7 +742,7 @@ test("a context that cannot make the fade's program fills the canvas with the Ty
 
 test("a context that cannot take the fade's image fills the canvas with the TypeScript engine's flat colour", () => {
   for (const [theme, flat] of [['dark', [0x11, 0x15, 0x1c]], ['light', [0xf3, 0xf6, 0xfa]]]) {
-    const engine = new Engine(new Matrix(data), { date });
+    const engine = createEngine(createMatrix(data), { date });
     const OUT_OF_MEMORY = 0x0505;
     let error = 0;
     const { canvas, calls } = painting({
@@ -763,7 +763,7 @@ test("a context that cannot take the fade's image fills the canvas with the Type
 });
 
 test('a theme or background given as null is the default, as the TypeScript engine takes it', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const { canvas, clears } = clearing();
 
   engine.attach(canvas, { theme: null, background: null });
@@ -772,7 +772,7 @@ test('a theme or background given as null is the default, as the TypeScript engi
 });
 
 test('a look that is not an object is an invalid argument', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   for (const given of ['dark', 1, true, ['light', 'filled'], () => ({ theme: 'light' })]) {
     assert.deepEqual(thrown(() => engine.attach(fromAnotherRealm(), given)), {
@@ -783,7 +783,7 @@ test('a look that is not an object is an invalid argument', () => {
 });
 
 test('a theme or background that is not one of its names is an invalid argument', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   assert.deepEqual(thrown(() => engine.attach(fromAnotherRealm(), { theme: 'blue', background: '#ffffff' })), {
     name: 'QueryError',
@@ -795,7 +795,7 @@ test('a theme or background that is not one of its names is an invalid argument'
 });
 
 test('an invalid look leaves the canvas attached before as it was', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const { canvas, clears } = clearing();
   engine.attach(canvas);
   const cleared = clears.length;
@@ -822,7 +822,7 @@ const AXES = [
 ];
 
 test('a framed cube draws the tubes of its frame, its three bars, the ball where they meet and its glow', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const arrays = [];
 
   engine.attach(fromAnotherRealm([], [], arrays));
@@ -855,7 +855,7 @@ const labelling = (labels, measure = (text, font) => [...text].length * font, st
 });
 
 test('a framed cube on a page draws the title of each bar, written at the pixel ratio', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const [arrays, labels] = [[], []];
 
   inBrowser({ devicePixelRatio: 2, ...labelling(labels) }, () => engine.attach(fromAnotherRealm([], [], arrays)));
@@ -877,7 +877,7 @@ test('a framed cube on a page draws the title of each bar, written at the pixel 
 });
 
 test('a context that cannot make the program of the titles still draws the cube, its frame and its bars', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const arrays = [];
   let programs = 0;
   // The blocks, the lit axes and the strokes come first.
@@ -891,10 +891,10 @@ test('a context that cannot make the program of the titles still draws the cube,
 
 test('titles the context cannot put in textures keep no room around the cube', () => {
   const [untitled, unwritten] = [[], []];
-  new Engine(new Matrix(data), { date }).attach(fromAnotherRealm(untitled));
+  createEngine(createMatrix(data), { date }).attach(fromAnotherRealm(untitled));
 
   inBrowser({ devicePixelRatio: 1, ...labelling([]) }, () =>
-    new Engine(new Matrix(data), { date }).attach(fromAnotherRealm(unwritten, [], [], { createTexture: () => null })),
+    createEngine(createMatrix(data), { date }).attach(fromAnotherRealm(unwritten, [], [], { createTexture: () => null })),
   );
 
   assert.ok(near(untitled.at(-1), unwritten.at(-1)), 'fitted as a cube without titles');
@@ -904,7 +904,7 @@ test('titles written again at a new pixel ratio are fitted again', () => {
   // Letters measured at a bigger font are relatively narrower, as hinting can make them.
   const measure = (text, font) => [...text].length * font + 12;
   const reset = (moved) => {
-    const engine = new Engine(new Matrix(data), { date });
+    const engine = createEngine(createMatrix(data), { date });
     const { canvas, matrices, browser, resize } = unstyledCanvas();
     return inBrowser({ ...browser, ...labelling([], measure), devicePixelRatio: moved ? 1 : 2 }, () => {
       engine.attach(canvas);
@@ -919,7 +919,7 @@ test('titles written again at a new pixel ratio are fitted again', () => {
 });
 
 test('a cube with no frame, as one looked at head on, draws no frame or bars', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const [clears, arrays] = [[], []];
   engine.attach(fromAnotherRealm([], clears, arrays));
   const before = { clears: clears.length, arrays: arrays.length };
@@ -932,13 +932,13 @@ test('a cube with no frame, as one looked at head on, draws no frame or bars', (
 });
 
 test('a canvas without WebGL2 is told as a value, not thrown', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   assert.deepEqual(engine.attach(withoutWebGl2()), { ok: false, reason: 'webgl_unavailable' });
 });
 
 test('an engine that could not attach still changes its state and reads its tables', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const told = [];
   engine.subscribe((state) => told.push(state));
   engine.attach(withoutWebGl2());
@@ -960,7 +960,7 @@ function thrown(run) {
 }
 
 test('a value that is not a canvas is an invalid argument', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   for (const canvas of [undefined, null, 'canvas', 1, {}]) {
     assert.deepEqual(thrown(() => engine.attach(canvas)), {
@@ -971,7 +971,7 @@ test('a value that is not a canvas is an invalid argument', () => {
 });
 
 test('detaching an engine never attached, or detaching twice, does nothing', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
 
   engine.detach();
   engine.attach(withoutWebGl2());
@@ -982,7 +982,7 @@ test('detaching an engine never attached, or detaching twice, does nothing', () 
 });
 
 test('resetting the camera of an engine never attached, or attached without WebGL2, does nothing', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const told = [];
   engine.subscribe((state) => told.push(state));
 
@@ -994,7 +994,7 @@ test('resetting the camera of an engine never attached, or attached without WebG
 });
 
 test('resetting the camera of an attached engine changes no state', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const told = [];
   engine.subscribe((state) => told.push(state));
   engine.attach(fromAnotherRealm());
@@ -1005,7 +1005,7 @@ test('resetting the camera of an attached engine changes no state', () => {
 });
 
 test('attach, detach and resetting the camera on a disposed engine say so', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   engine.dispose();
 
   for (const run of [() => engine.attach(withoutWebGl2()), () => engine.detach(), () => engine.resetCamera()]) {
@@ -1014,7 +1014,7 @@ test('attach, detach and resetting the camera on a disposed engine say so', () =
 });
 
 test('what getContext throws reaches the caller as it is, not as missing WebGL2', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const refusal = new Error('the canvas was transferred');
   const canvas = {
     getContext: () => {
@@ -1031,7 +1031,7 @@ test('what getContext throws reaches the caller as it is, not as missing WebGL2'
  * adds to the browser; runs `steps` there.
  */
 function moving(steps, extra = {}) {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const canvas = unstyledCanvas();
   const clock = frameClock();
   inBrowser({ ...canvas.browser, ...clock.browser, ...extra }, () => {
@@ -1224,7 +1224,7 @@ for (const [name, axis, pick] of [
   ['a metric asked per account', 'metric', perAccountMetric],
 ]) {
   test(`a slice along ${name} draws the cells it dims faint, apart from the solid ones`, () => {
-    const engine = new Engine(new Matrix(data), { date });
+    const engine = createEngine(createMatrix(data), { date });
     const instanced = [];
     let uploaded;
     const methods = {
@@ -1258,7 +1258,7 @@ for (const [name, axis, pick] of [
 }
 
 test('a slice draws the frame and the axes before the faint blocks, which veil them as in the TypeScript engine', () => {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const drawn = [];
   const methods = {
     drawArrays: (mode, first, count) => drawn.push('axes'),
@@ -1518,7 +1518,7 @@ test('locking the head-on view again in the middle of a drag stops the drag and 
  * the matrices drawn with, and how to resize the canvas. `content` sizes the canvas, and its drawing buffer at a pixel ratio of 2.
  */
 function writing(steps, browser = {}, content = undefined, context = {}) {
-  const engine = new Engine(new Matrix(data), { date });
+  const engine = createEngine(createMatrix(data), { date });
   const setup = unstyledCanvas(content);
   const clock = frameClock();
   const drawn = { arrays: [], inks: [], halos: [], opacities: [], labels: [], strips: [], textures: [], lines: [], filters: [] };
@@ -2005,7 +2005,7 @@ function hovering(steps) {
 }
 
 test('head on, a mouse resting on a block tells the hover listeners its cell, its value and where the pointer is', () => {
-  const matrix = new Matrix(data);
+  const matrix = createMatrix(data);
   let expected;
   const { heard } = hovering((engine, { listeners }, clock, heard, { cell, point }) => {
     rest(listeners, point);
