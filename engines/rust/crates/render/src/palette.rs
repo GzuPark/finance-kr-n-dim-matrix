@@ -33,9 +33,11 @@ pub fn ink(theme: Theme) -> [f32; 3] {
     })
 }
 
-/// The colour of the selected cell's outline in `theme`: a red that stands
-/// apart from the blocks' colours and from the hover outline's ink. As the
-/// TypeScript engine's `THEME_COLORS.selected`.
+/// The colour of the selected cell's outline in `theme`: the TypeScript
+/// engine's `THEME_COLORS.selected`. Under deuteranopia the dark theme's red
+/// comes within 0.097 (OKLab) of the deferred tone, so the outline's
+/// thickness, not only its colour, sets it apart from the block.
+/// RUST_ENGINE.md "색의 값".
 pub fn selected(theme: Theme) -> [f32; 3] {
     srgb(match theme {
         Theme::Dark => [0xFF, 0x3B, 0x3B],
