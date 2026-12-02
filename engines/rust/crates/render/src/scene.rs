@@ -780,6 +780,7 @@ impl Scene for WebGlScene {
                 blocks: drawing.settled.clone(),
                 pose: drawing.camera.pose,
                 frame: drawing.outline,
+                letters: BTreeMap::new(),
             },
             |movement| movement.at(drawing.now),
         );
@@ -826,6 +827,7 @@ impl Scene for WebGlScene {
             blocks: shown.clone(),
             pose: drawing.camera.pose,
             frame,
+            letters: BTreeMap::new(),
         };
         let going = drawing
             .movement

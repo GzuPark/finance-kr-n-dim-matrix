@@ -35,13 +35,26 @@ pub struct Shown {
     pub opacity: f32,
 }
 
-/// Everything a movement changes: the blocks by their cell, the camera, and
-/// the frame.
+/// The text of a cell as it is drawn on the face of its block: the cell's
+/// centre in cells, the unit direction the face looks and the screen's up
+/// on it, the colour of the letters, and how opaque they are.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Letter {
+    pub at: [f32; 3],
+    pub toward: [f32; 3],
+    pub up: [f32; 3],
+    pub ink: [f32; 3],
+    pub opacity: f32,
+}
+
+/// Everything a movement changes: the blocks and the texts by their cell,
+/// the camera, and the frame.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Picture {
     pub blocks: BTreeMap<Key, Shown>,
     pub pose: Pose,
     pub frame: Option<Bounds>,
+    pub letters: BTreeMap<Key, Letter>,
 }
 
 /// A movement from one picture to another, from `start` for `duration`.
@@ -79,35 +92,18 @@ impl Movement {
         self.duration <= 0.0 || now - self.start >= self.duration
     }
 
-    /// The picture at `now`. A cell in both pictures moves between its
-    /// places. A cell only in `to` fades in at its place, and one only in
-    /// `from` fades out at its own, so on the way it has the blocks of
+    /// The picture at `now`. A cell's block or text in both pictures moves
+    /// between its places. One only in `to` fades in at its place, and one
+    /// only in `from` fades out at its own, so on the way it has those of
     /// both. Once over it is `to`.
     pub fn at(&self, now: f64) -> Picture {
         if self.done(now) {
             return self.to.clone();
         }
         let t = ease(((now - self.start) / self.duration) as f32);
-        let mut blocks: BTreeMap<Key, Shown> = self
-            .to
-            .blocks
-            .iter()
-            .map(|(key, to)| {
-                let from = self.from.blocks.get(key).copied().unwrap_or(Shown {
-                    opacity: 0.0,
-                    ..*to
-                });
-                (key.clone(), between(&from, to, t))
-            })
-            .collect();
-        for (key, from) in &self.from.blocks {
-            blocks.entry(key.clone()).or_insert(Shown {
-                opacity: mix(from.opacity, 0.0, t),
-                ..*from
-            });
-        }
         Picture {
-            blocks,
+            blocks: crossing(&self.from.blocks, &self.to.blocks, t),
+            letters: crossing(&self.from.letters, &self.to.letters, t),
             pose: pose_between(&self.from.pose, &self.to.pose, t),
             frame: match (self.from.frame, self.to.frame) {
                 (Some(from), Some(to)) => Some(Bounds {
@@ -126,13 +122,67 @@ impl Movement {
     }
 }
 
-/// A block on its way from `from` to `to`, in the colour it goes to.
-fn between(from: &Shown, to: &Shown, t: f32) -> Shown {
-    Shown {
-        at: mix_point(from.at, to.at, t),
-        tone: to.tone,
-        opacity: mix(from.opacity, to.opacity, t),
+/// What fades in and out as it moves: a block or a text.
+trait Fading: Copy {
+    /// On its way from `self` to `to`, as `to` looks but for its place and
+    /// how opaque it is.
+    fn between(&self, to: &Self, t: f32) -> Self;
+    fn with_opacity(&self, opacity: f32) -> Self;
+    fn opacity(&self) -> f32;
+}
+
+impl Fading for Shown {
+    fn between(&self, to: &Shown, t: f32) -> Shown {
+        Shown {
+            at: mix_point(self.at, to.at, t),
+            opacity: mix(self.opacity, to.opacity, t),
+            ..*to
+        }
     }
+
+    fn with_opacity(&self, opacity: f32) -> Shown {
+        Shown { opacity, ..*self }
+    }
+
+    fn opacity(&self) -> f32 {
+        self.opacity
+    }
+}
+
+impl Fading for Letter {
+    fn between(&self, to: &Letter, t: f32) -> Letter {
+        Letter {
+            at: mix_point(self.at, to.at, t),
+            opacity: mix(self.opacity, to.opacity, t),
+            ..*to
+        }
+    }
+
+    fn with_opacity(&self, opacity: f32) -> Letter {
+        Letter { opacity, ..*self }
+    }
+
+    fn opacity(&self) -> f32 {
+        self.opacity
+    }
+}
+
+/// Each of `from` and `to` by its cell, `t` of the way: moving where in
+/// both, fading in where only in `to` and out where only in `from`.
+fn crossing<T: Fading>(from: &BTreeMap<Key, T>, to: &BTreeMap<Key, T>, t: f32) -> BTreeMap<Key, T> {
+    let mut crossed: BTreeMap<Key, T> = to
+        .iter()
+        .map(|(key, to)| {
+            let from = from.get(key).copied().unwrap_or(to.with_opacity(0.0));
+            (key.clone(), from.between(to, t))
+        })
+        .collect();
+    for (key, from) in from {
+        crossed
+            .entry(key.clone())
+            .or_insert(from.with_opacity(mix(from.opacity(), 0.0, t)));
+    }
+    crossed
 }
 
 /// The camera between two poses by its target, angles and distance, so it
