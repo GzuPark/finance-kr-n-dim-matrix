@@ -64,6 +64,8 @@ uniform float clearcoat_roughness;
 uniform vec2 dfg[16];
 uniform vec2 coat_dfg[16];
 uniform vec3 room_channel;
+uniform vec3 coat_channel;
+uniform vec3 around_channel;
 uniform sampler2D room;
 uniform vec4 flat_color;
 out vec4 out_color;
@@ -159,7 +161,7 @@ void main() {
     coat += irradiance * schlick(0.04, 1.0, vh)
       * visibility(coat_a, nl, nv) * distribution(coat_a, nh);
   }
-  float around = PI * room_at(n).b * environment;
+  float around = PI * dot(room_at(n), around_channel) * environment;
   float radiance = dot(room_at(reflected(n, v, roughness)), room_channel) * environment;
   vec2 dielectric = scattering(fab, f0, f90);
   vec2 red = scattering(fab, albedo.r, f90);
@@ -170,7 +172,7 @@ void main() {
   vec3 unreflected = diffuse / PI * (1.0 - dielectric.x - dielectric.y);
   lit += (ambient + around) * unreflected + radiance * total_single + total_multiple * around / PI;
   vec2 coat_fab = curve(coat_dfg, nv);
-  float coat_radiance = room_at(reflected(n, v, clearcoat_roughness)).g * environment
+  float coat_radiance = dot(room_at(reflected(n, v, clearcoat_roughness)), coat_channel) * environment
     * (0.04 * coat_fab.x + coat_fab.y);
   float fresnel = schlick(0.04, 1.0, nv);
   lit = lit * (1.0 - clearcoat * fresnel) + (coat + coat_radiance) * clearcoat;
@@ -286,6 +288,12 @@ struct FinishUniforms {
     room_channel: Option<WebGlUniformLocation>,
 }
 
+/// Picks `index` of the room's channels out of a texel with a dot product,
+/// so the shader never names a channel `light` chose.
+fn channel(index: usize) -> [f32; 3] {
+    std::array::from_fn(|i| if i == index { 1.0 } else { 0.0 })
+}
+
 /// The texture unit of the room, apart from the one the texts use.
 const ROOM_UNIT: u32 = 1;
 
@@ -357,6 +365,8 @@ impl Instanced {
         gl.uniform1f(at("environment").as_ref(), light::ENVIRONMENT);
         gl.uniform1f(at("exposure").as_ref(), light::EXPOSURE);
         gl.uniform2fv_with_f32_array(at("coat_dfg").as_ref(), &light::DFG[1].concat());
+        gl.uniform3fv_with_f32_array(at("coat_channel").as_ref(), &channel(light::COAT));
+        gl.uniform3fv_with_f32_array(at("around_channel").as_ref(), &channel(light::AROUND));
         gl.uniform1i(at("room").as_ref(), ROOM_UNIT as i32);
         let Some(room) = &self.room else {
             return;
@@ -401,8 +411,7 @@ impl Instanced {
         gl.uniform1f(u.clearcoat.as_ref(), s.clearcoat);
         gl.uniform1f(u.clearcoat_roughness.as_ref(), s.clearcoat_roughness);
         gl.uniform2fv_with_f32_array(u.dfg.as_ref(), &s.dfg.concat());
-        let channel: [f32; 3] = std::array::from_fn(|i| if i == s.room { 1.0 } else { 0.0 });
-        gl.uniform3fv_with_f32_array(u.room_channel.as_ref(), &channel);
+        gl.uniform3fv_with_f32_array(u.room_channel.as_ref(), &channel(s.room));
     }
 
     /// Puts `mesh` in the buffers and tells the vertex array how to read

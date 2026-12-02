@@ -50,8 +50,8 @@ pub(crate) const ROOM_HEIGHT: usize = 32;
 
 /// The channels of `ROOM`.
 const GLOSS: usize = 0;
-const COAT: usize = 1;
-const AROUND: usize = 2;
+pub(crate) const COAT: usize = 1;
+pub(crate) const AROUND: usize = 2;
 
 /// Three.js's DFG table (`DFGLUTData.js`, MIT) at the roughness of a
 /// glossy surface, of its clear coat and of a matte one: for each of 16
