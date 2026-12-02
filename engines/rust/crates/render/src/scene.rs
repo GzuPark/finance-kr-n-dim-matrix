@@ -535,9 +535,12 @@ impl Drawing {
         self.settle();
         self.camera = match change {
             Change::Turn(by) => self.camera.dragged(by, self.content_height()),
-            Change::Zoom(factor) => self
-                .camera
-                .zoomed(factor, self.blocks.aspect(), &self.bounds),
+            Change::Zoom(factor) => self.camera.zoomed(
+                factor,
+                self.blocks.aspect(),
+                &self.bounds,
+                self.face.as_ref(),
+            ),
         };
         self.draw();
     }
@@ -558,9 +561,12 @@ impl Drawing {
         // A press zoomed during is not a tap.
         self.taps.cancelled();
         self.settle();
-        self.camera = self
-            .camera
-            .zoomed(factor, self.blocks.aspect(), &self.bounds);
+        self.camera = self.camera.zoomed(
+            factor,
+            self.blocks.aspect(),
+            &self.bounds,
+            self.face.as_ref(),
+        );
         self.draw();
     }
 

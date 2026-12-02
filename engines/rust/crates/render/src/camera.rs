@@ -14,9 +14,9 @@ const FROM: [f32; 3] = [1.0, 1.45, 1.3];
 /// Past straight above, the picture would turn over.
 const POLAR_MARGIN: f32 = 0.05;
 
-/// The closest the camera comes, as a share past the farthest corner of the
-/// bounds from the target, so it never goes in among the blocks.
-const CLOSEST: f32 = 1.1;
+/// The closest the camera comes, as a share of the radius of what it fits:
+/// the TypeScript engine's `limitZoom`. It may come in among the blocks.
+const CLOSEST: f32 = 0.5;
 
 /// The farthest the camera goes, as a multiple of the distance it is fitted
 /// at from where it looks.
@@ -222,13 +222,25 @@ impl Camera {
     /// the target: below 1 comes closer. The distance stays between just
     /// outside `bounds` and three times the distance fitted from where it
     /// looks on a canvas of `aspect`, or where it already is past them.
-    pub fn zoomed(self, factor: f32, aspect: f32, bounds: &Bounds) -> Camera {
+    pub fn zoomed(self, factor: f32, aspect: f32, bounds: &Bounds, face: Option<&Face>) -> Camera {
         if !(factor.is_finite() && factor > 0.0) || factor == 1.0 {
             return self;
         }
         let Pose { polar, azimuth, .. } = self.pose;
-        let closest = reach(bounds, self.pose.target) * CLOSEST;
-        let farthest = (fitted(aspect, bounds, polar, azimuth) * FARTHEST).max(closest);
+        let (radius, fit) = match face {
+            Some(face) => {
+                let facing = Camera::facing(aspect, face);
+                let [_, right, up] = basis(facing.pose.polar, facing.pose.azimuth);
+                let reach = [right, up].map(|axis| half_extent(&face.bounds, axis));
+                (reach.into_iter().fold(0.0, f32::max), facing.pose.distance)
+            }
+            None => (
+                (length(sub(bounds.high, bounds.low)) / 2.0).max(1.0),
+                fitted(aspect, bounds, polar, azimuth),
+            ),
+        };
+        let closest = radius * CLOSEST;
+        let farthest = (fit * FARTHEST).max(closest);
         // A turn or a new aspect can leave the camera past a limit. The
         // limits then reach out to where it is, so a zoom never goes the
         // other way and the camera comes back within them a step at a time.
@@ -455,17 +467,19 @@ fn fitted(aspect: f32, bounds: &Bounds, polar: f32, azimuth: f32) -> f32 {
 /// half a block more to its middle. The TypeScript engine's `frontView`.
 fn faced(aspect: f32, bounds: &Bounds, polar: f32, azimuth: f32) -> f32 {
     let [_, right, up] = basis(polar, azimuth);
-    let middle = bounds.middle();
-    let half = |axis| {
-        bounds
-            .corners()
-            .map(|corner| dot(sub(corner, middle), axis).abs())
-            .fold(0.0, f32::max)
-    };
     let tan = HALF_FOV.tan();
-    let across = half(right) / (tan * usable(aspect));
-    let high = half(up) / tan;
+    let across = half_extent(bounds, right) / (tan * usable(aspect));
+    let high = half_extent(bounds, up) / tan;
     (across.max(high) * MARGIN).max(1.0) + BLOCK / 2.0
+}
+
+/// How far `bounds` reaches from its middle along the unit `axis`.
+fn half_extent(bounds: &Bounds, axis: [f32; 3]) -> f32 {
+    let middle = bounds.middle();
+    bounds
+        .corners()
+        .map(|corner| dot(sub(corner, middle), axis).abs())
+        .fold(0.0, f32::max)
 }
 
 fn perspective(aspect: f32, near: f32, far: f32) -> [f32; 16] {

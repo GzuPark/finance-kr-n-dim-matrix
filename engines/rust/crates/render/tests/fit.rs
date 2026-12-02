@@ -418,7 +418,7 @@ fn covers(area: Area, points: &[[f32; 2]]) -> bool {
 #[test]
 fn close_up_all_the_way_round_every_title_shown_is_off_the_outline_of_every_block() {
     let (start, frame, whole) = fitted(1.0);
-    let close = start.zoomed(0.5, 1.0, &frame);
+    let close = start.zoomed(0.5, 1.0, &frame, None);
     for blocks in [whole, pulled(0), pulled(1), pulled(2)] {
         let mut corner = None;
         for step in 0..32 {
