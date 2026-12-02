@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('../scripts/release.mjs', import.meta.url));
@@ -29,4 +31,18 @@ test('a tag without the rust-v prefix is refused', () => {
 
   assert.notEqual(status, 0);
   assert.match(stderr, /rust-v/);
+});
+
+test('pack makes the release tarball and notes that record its size', async (t) => {
+  const dest = await mkdtemp(join(tmpdir(), 'matrix-engine-rust-release-'));
+  t.after(() => rm(dest, { recursive: true, force: true }));
+
+  const { status, stdout, stderr } = release('pack', dest);
+
+  assert.equal(status, 0, stderr);
+  const tarball = join(dest, `gzupark-matrix-engine-rust-${version}.tgz`);
+  assert.equal(stdout.trim(), tarball);
+  const { size } = await stat(tarball);
+  const notes = await readFile(join(dest, 'notes.md'), 'utf8');
+  assert.match(notes, new RegExp(`${size.toLocaleString('en-US')}바이트`));
 });
