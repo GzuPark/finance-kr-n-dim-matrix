@@ -5,6 +5,7 @@ import { PerspectiveCamera, Sprite, Vector3 } from 'three';
 
 import { buildAxes } from '../src/renderer/axes.ts';
 import { startView } from '../src/renderer/camera.ts';
+import { BEVEL_RADIUS, CELL_EDGE } from '../src/renderer/cells.ts';
 import type { CubeAxis, CubeFrame } from '../src/view/index.ts';
 
 const FOV = 50;
@@ -89,13 +90,12 @@ for (const [name, frame] of FRAMES) {
   }
 }
 
-/** A block is a box 0.8 on a side rounded by 0.07: a core 0.33 from its centre each way, swept by a ball of 0.07. */
-const CORE = 0.33;
-const ROUND = 0.07;
+/** A block is a rounded box: a core reaching `CORE` from its centre each way, swept by a ball of `BEVEL_RADIUS`. */
+const CORE = CELL_EDGE / 2 - BEVEL_RADIUS;
 const DIRECTIONS = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => new Vector3(x, y, z)))).filter((d) => d.lengthSq() > 0).map((d) => d.normalize());
 /** Points on the surface of a block around `centre` whose hull is its outline. */
 const outlinePoints = (centre: Centre): Vector3[] =>
-  [-CORE, CORE].flatMap((x) => [-CORE, CORE].flatMap((y) => [-CORE, CORE].flatMap((z) => DIRECTIONS.map((d) => new Vector3(centre[0] + x, centre[1] + y, centre[2] + z).addScaledVector(d, ROUND)))));
+  [-CORE, CORE].flatMap((x) => [-CORE, CORE].flatMap((y) => [-CORE, CORE].flatMap((z) => DIRECTIONS.map((d) => new Vector3(centre[0] + x, centre[1] + y, centre[2] + z).addScaledVector(d, BEVEL_RADIUS)))));
 
 type Flat = readonly [number, number];
 
