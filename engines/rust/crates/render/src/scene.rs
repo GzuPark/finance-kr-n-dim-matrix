@@ -905,8 +905,7 @@ impl Drawing {
                     .filter(|(was, _)| fresh && *was == name)
                     .map(|(_, label)| *label);
                 let label = kept.or_else(|| {
-                    let new =
-                        text::write(document.as_ref()?, &name, (LABEL_HEIGHT * ratio) as f32)?;
+                    let new = text::write_name(document.as_ref()?, &name)?;
                     texts.put(tag.clone(), &new.canvas).then_some(new.label)
                 });
                 if let Some(label) = label {

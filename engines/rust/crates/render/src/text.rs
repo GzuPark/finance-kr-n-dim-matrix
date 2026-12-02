@@ -2,7 +2,7 @@ use wasm_bindgen::JsCast;
 use web_sys::{CanvasRenderingContext2d, Document, HtmlCanvasElement};
 
 use crate::fit::cell::{self, Lettering};
-use crate::fit::{self, Label};
+use crate::fit::{self, Label, header};
 
 /// The fonts letters are drawn in: the browser's, so Hangul needs no font
 /// in the wasm.
@@ -20,8 +20,25 @@ pub(crate) struct Written {
 /// high and as wide as the text, measured by the canvas. `None` where the
 /// page gives no 2D canvas.
 pub(crate) fn write(document: &Document, text: &str, height: f32) -> Option<Written> {
+    write_as(document, text, |measure| fit::label(text, height, measure))
+}
+
+/// The name of a row or a column of a head-on view written in white on a
+/// new canvas of `document`, as `header::label` fits it. `None` where the
+/// page gives no 2D canvas.
+pub(crate) fn write_name(document: &Document, text: &str) -> Option<Written> {
+    write_as(document, text, |measure| header::label(text, measure))
+}
+
+/// `text` written in white on a new canvas of `document` as `fit` lays it
+/// out from the canvas's measure.
+fn write_as(
+    document: &Document,
+    text: &str,
+    fit: impl FnOnce(&dyn Fn(&str, f32) -> f32) -> Label,
+) -> Option<Written> {
     let (canvas, context) = blank(document)?;
-    let label = fit::label(text, height, measure(&context));
+    let label = fit(&measure(&context));
     canvas.set_width(label.width);
     canvas.set_height(label.height);
     // A canvas forgets its font and colour when its size is set.
