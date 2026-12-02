@@ -550,7 +550,7 @@ const TRIANGLE_STRIP = 5;
  * A page whose `document` makes 2D canvases that keep what is written on them in `labels`. A text is measured as
  * wide as its font size per letter.
  */
-const labelling = (labels, measure = (text, font) => [...text].length * font) => ({
+const labelling = (labels, measure = (text, font) => [...text].length * font, strokeText = undefined) => ({
   document: {
     createElement: () => {
       const label = { width: 300, height: 150, written: [], ringed: [] };
@@ -559,7 +559,7 @@ const labelling = (labels, measure = (text, font) => [...text].length * font) =>
         lineWidth: 1,
         measureText: (text) => ({ width: measure(text, Number.parseFloat(context.font.split(' ')[1])) }),
         fillText: (text) => label.written.push({ text, font: context.font }),
-        strokeText: (text) => label.ringed.push({ text, width: context.lineWidth, filledBefore: label.written.length }),
+        strokeText: strokeText ?? ((text) => label.ringed.push({ text, width: context.lineWidth, font: context.font, filledBefore: label.written.length })),
       };
       label.getContext = (kind) => (kind === '2d' ? context : null);
       labels.push(label);
@@ -1321,6 +1321,24 @@ test('head on, each text lies on the face of its cell among the blocks', () => {
     assert.ok(strips.every(({ among }) => among), 'hidden behind blocks and seen only from the front');
     const side = ({ corners: [low, right] }) => Math.hypot(...low.map((c, i) => c - right[i]));
     assert.ok(strips.every((strip) => Math.abs(side(strip) - 0.8) < 1e-4), 'as wide as the face of a block');
+  });
+});
+
+test('head on, a text and its footnote numbers are each ringed a fifth of their own size', () => {
+  writing((engine, clock, drawn) => {
+    const { labels } = added(drawn, () => {
+      engine.setView({ mode: 'front', axis: 'metric', id: 'sample_display' });
+      clock.run(3000);
+      clock.run(3450);
+    });
+
+    const rings = cellLabels(labels).flatMap((label) => label.ringed);
+    const marked = labelled(engine).filter(({ label }) => label.marks !== undefined);
+    assert.ok(marked.some(({ label }) => rings.some(({ text }) => text === label.marks.join(','))), 'a ringed footnote');
+    for (const { text, width, font } of rings) {
+      const size = Number.parseFloat(font.split(' ')[1]);
+      assert.ok(Math.abs(width - size * 0.2) < 1e-4, `${text}: ${width} for ${size}px`);
+    }
   });
 });
 
