@@ -720,6 +720,7 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 |---|---|---|---|
 | `new Matrix(dataset)` | `Dataset`. `taxonomy`, `sources`는 글자, `rules`는 이름을 키로 한 글자 | `Matrix` | `DataError`, 모양이 틀리면 `QueryError` |
 | `matrix.cell(query)` | `CellQuery`. `date`, `account`, `metric`, 그리고 있을 수 있는 `product`, `include_pending`, `include_unverified` | `CellResult`. 계약 사례의 `expected`와 같은 모양 | `QueryError` |
+| `matrix.ruled(query)` | `CellQuery`(#204) | 그 칸의 항목 자체에 그날 걸리는 규칙이 있는지. `cell`처럼 규칙을 고르되 거래 불가로 가려진 규칙도 셈 | `cell`과 같음 |
 | `matrix.diff(query)` | `DiffQuery`. `cell`의 `date` 대신 `from`, `to`(#120) | `DiffResult`. 계약 사례의 `expected`와 같은 모양 | `QueryError` |
 | `matrix.grid(query)` | `GridQuery`. `date`, 있을 수 있는 `accounts`(`string[]`), `slice`(`{ axis, id }`), `include_pending`, `include_unverified`(#120) | `GridResult`(`accounts`, `combination`, `account`). 칸마다 `cell`의 답 | `QueryError` |
 | `matrix.taxonomy` | 없음. 읽을 때마다 새 객체(#120) | `Taxonomy`. 네 축의 `id`, `name`과 항목의 `scope`, 파일의 순서 | 없음 |

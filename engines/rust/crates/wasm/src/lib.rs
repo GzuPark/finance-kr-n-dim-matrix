@@ -9,7 +9,7 @@ mod view;
 
 use std::rc::Rc;
 
-use matrix_query::{CellQuery, DatasetText, DiffQuery, GridQuery, GridSlice};
+use matrix_query::{DatasetText, DiffQuery, GridQuery, GridSlice};
 use matrix_view::Axis;
 use wasm_bindgen::prelude::*;
 
@@ -71,16 +71,22 @@ impl Matrix {
         let query = read_cell(&query).map_err(|invalid| error::invalid(&invalid))?;
         let result = self
             .inner
-            .cell(&CellQuery {
-                date: &query.date,
-                account: &query.account,
-                product: query.product.as_deref(),
-                metric: &query.metric,
-                include_pending: query.include_pending.unwrap_or(false),
-                include_unverified: query.include_unverified.unwrap_or(false),
-            })
+            .cell(&query.as_query())
             .map_err(|error| error::query_error(&error))?;
         js::to_js(&result)
+    }
+
+    /// Whether a rule of the queried metric itself applies to the cell on
+    /// that date, chosen as `cell` chooses rules, even where `cell` answers
+    /// `ineligible`. Throws as `cell` does. The TypeScript engine's `ruled`.
+    pub fn ruled(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "CellQuery")] query: JsValue,
+    ) -> Result<bool, JsValue> {
+        let query = read_cell(&query).map_err(|invalid| error::invalid(&invalid))?;
+        self.inner
+            .ruled(&query.as_query())
+            .map_err(|error| error::query_error(&error))
     }
 
     /// The axes, each in the order of the taxonomy file. A new object on
