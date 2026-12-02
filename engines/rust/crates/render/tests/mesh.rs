@@ -68,3 +68,35 @@ fn every_triangle_faces_outward() {
         assert!(dot(face, middle) > 0.0, "{triangle:?}");
     }
 }
+
+#[test]
+fn a_block_rounds_its_edges_like_the_typescript_engine() {
+    // RoundedBoxGeometry(0.8, 0.8, 0.8, 3, 0.07): each half of a rounded
+    // edge turns in three steps whose tangents are even.
+    let block = matrix_render::mesh::block();
+    let flat = SIZE / 2.0 - 0.07;
+    let mut angles: Vec<f32> = block
+        .positions
+        .iter()
+        .zip(&block.normals)
+        .filter(|(position, normal)| {
+            position[0] > flat + 1e-5 && position[1] > flat + 1e-5 && normal[2].abs() < 1e-6
+        })
+        .map(|(_, normal)| normal[1].atan2(normal[0]).to_degrees())
+        .collect();
+    angles.sort_by(f32::total_cmp);
+    angles.dedup_by(|a, b| (*a - *b).abs() < 1e-3);
+    let turns = [1.0_f32 / 3.0, 2.0 / 3.0].map(|t| t.atan().to_degrees());
+    let expected = [turns[0], turns[1], 45.0, 90.0 - turns[1], 90.0 - turns[0]];
+    assert_eq!(angles.len(), expected.len(), "{angles:?}");
+    for (angle, expected) in angles.iter().zip(expected) {
+        assert!((angle - expected).abs() < 1e-3, "{angles:?}");
+    }
+    for (position, normal) in block.positions.iter().zip(&block.normals) {
+        let core = position.map(|c| c.clamp(-flat, flat));
+        let out = sub(*position, core);
+        if length(out) > 1e-6 {
+            assert!((length(out) - 0.07).abs() < 1e-5, "{position:?} {normal:?}");
+        }
+    }
+}

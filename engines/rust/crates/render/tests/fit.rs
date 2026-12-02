@@ -269,8 +269,8 @@ fn at_the_start_view_every_title_is_whole_on_a_wide_a_square_and_a_tall_screen()
 }
 
 /// How far a block's outline reaches from its centre at most, in cells: a
-/// box 0.8 on a side rounded by 0.1, seen along a diagonal of its core.
-const OUTLINE: f32 = 0.3 * 1.732_050_8 + 0.1;
+/// box 0.8 on a side rounded by 0.07, seen along a diagonal of its core.
+const OUTLINE: f32 = 0.33 * 1.732_050_8 + 0.07;
 
 /// The blocks of `cube` with one outer slice pulled two cells out along
 /// `axis`, the way DISPLAY.md pulls a slice: accounts left, products up,
