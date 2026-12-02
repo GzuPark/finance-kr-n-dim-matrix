@@ -193,8 +193,9 @@ impl Movement {
 
 /// What fades in and out as it moves: a block, a text or a name.
 trait Fading: Copy {
-    /// On its way from `self` to `to`, as `to` looks but for its place and
-    /// how opaque it is.
+    /// On its way from `self` to `to`, as `to` looks but for its place, and
+    /// for a block how opaque it is. A text or a name is as opaque as `to`:
+    /// `arriving` gives its opacity.
     fn between(&self, to: &Self, t: f32) -> Self;
     fn with_opacity(&self, opacity: f32) -> Self;
 }
@@ -217,7 +218,6 @@ impl Fading for Letter {
     fn between(&self, to: &Letter, t: f32) -> Letter {
         Letter {
             at: mix_point(self.at, to.at, t),
-            opacity: mix(self.opacity, to.opacity, t),
             ..*to
         }
     }
@@ -234,7 +234,7 @@ impl Fading for Heading {
                 let at = |heading: &Heading| heading.corners.get(i).copied().unwrap_or_default();
                 mix_point(at(self), at(to), t)
             }),
-            opacity: mix(self.opacity, to.opacity, t),
+            opacity: to.opacity,
         }
     }
 
