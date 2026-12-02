@@ -701,3 +701,24 @@ fn a_head_on_view_fits_the_whole_face_on_a_wide_a_square_and_a_tall_screen() {
         }
     }
 }
+
+#[test]
+fn every_point_on_the_ray_through_a_point_of_the_screen_is_seen_at_that_point() {
+    let bounds = Bounds {
+        low: [-2.0, -1.0, -3.0],
+        high: [2.0, 1.0, 3.0],
+    };
+    let camera = Camera::start(1.5, &bounds);
+
+    for screen in [[0.0, 0.0], [0.7, -0.4], [-1.3, 0.9]] {
+        let ray = camera.ray(screen);
+        for far in [1.0, 5.0, 20.0] {
+            let point = std::array::from_fn(|i| ray.from[i] + ray.along[i] * far);
+            let ([x, y], _) = camera.seen(point).expect("in front");
+            assert!(
+                (x - screen[0]).abs() < 1e-4 && (y - screen[1]).abs() < 1e-4,
+                "{screen:?} at {far}"
+            );
+        }
+    }
+}
