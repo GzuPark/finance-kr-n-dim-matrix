@@ -4,6 +4,7 @@ use serde::Serialize;
 
 use crate::cell::{CellResult, Target, ValidCell, find, has_own_rule, in_period, resolve, select};
 use crate::day::Day;
+use crate::diff::DiffResult;
 use crate::error::{DateKey, IdKind, QueryError, QueryProblem};
 use crate::rule::Rule;
 use crate::taxonomy::{Member, Metric, Taxonomy};
@@ -13,6 +14,22 @@ use crate::taxonomy::{Member, Metric, Taxonomy};
 pub struct GridQuery<'a> {
     pub date: &'a str,
     /// The accounts to include. `None` selects the default accounts.
+    pub accounts: Option<&'a [&'a str]>,
+    /// The axis to fix. `None` asks the full grid.
+    pub slice: Option<GridSlice<'a>>,
+    pub include_pending: bool,
+    pub include_unverified: bool,
+}
+
+/// Many cells compared between two dates, with the keys of the TypeScript
+/// engine's `diffGrid`: those of `GridQuery` with `from` and `to` for its
+/// `date`.
+#[derive(Debug, Clone, Copy)]
+pub struct DiffGridQuery<'a> {
+    pub from: &'a str,
+    pub to: &'a str,
+    /// The accounts to include. `None` selects the accounts with a rule in
+    /// effect on either date.
     pub accounts: Option<&'a [&'a str]>,
     /// The axis to fix. `None` asks the full grid.
     pub slice: Option<GridSlice<'a>>,
@@ -58,33 +75,34 @@ impl<'a> GridSlice<'a> {
 
 /// Whether the slice keeps `id` on `axis`. An axis the slice does not fix
 /// keeps every ID.
-fn keeps(query: &GridQuery<'_>, axis: Axis, id: &str) -> bool {
-    match query.slice.as_ref().map(GridSlice::fixes) {
+fn keeps(slice: Option<&GridSlice<'_>>, axis: Axis, id: &str) -> bool {
+    match slice.map(GridSlice::fixes) {
         Some((fixed, fixed_id)) if fixed == axis => fixed_id == id,
         _ => true,
     }
 }
 
 /// The selected accounts and their cells, in taxonomy order. Metrics asked
-/// per account have no product, so they are listed apart.
+/// per account have no product, so they are listed apart. `R` is what each
+/// cell holds: a `CellResult` for `grid`, a `DiffResult` for `diffGrid`.
 #[derive(Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct GridResult {
+pub struct GridResult<R> {
     accounts: Vec<String>,
-    combination: Vec<CombinationCell>,
-    account: Vec<AccountCell>,
+    combination: Vec<CombinationCell<R>>,
+    account: Vec<AccountCell<R>>,
 }
 
-impl GridResult {
+impl<R> GridResult<R> {
     pub fn accounts(&self) -> &[String] {
         &self.accounts
     }
 
-    pub fn combination(&self) -> &[CombinationCell] {
+    pub fn combination(&self) -> &[CombinationCell<R>] {
         &self.combination
     }
 
-    pub fn account(&self) -> &[AccountCell] {
+    pub fn account(&self) -> &[AccountCell<R>] {
         &self.account
     }
 }
@@ -92,14 +110,14 @@ impl GridResult {
 /// A cell of a metric asked per account and product.
 #[derive(Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct CombinationCell {
+pub struct CombinationCell<R> {
     account: String,
     product: String,
     metric: String,
-    result: CellResult,
+    result: R,
 }
 
-impl CombinationCell {
+impl<R> CombinationCell<R> {
     pub fn account(&self) -> &str {
         &self.account
     }
@@ -112,7 +130,7 @@ impl CombinationCell {
         &self.metric
     }
 
-    pub fn result(&self) -> &CellResult {
+    pub fn result(&self) -> &R {
         &self.result
     }
 }
@@ -120,13 +138,13 @@ impl CombinationCell {
 /// A cell of a metric asked per account, which has no product.
 #[derive(Debug, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct AccountCell {
+pub struct AccountCell<R> {
     account: String,
     metric: String,
-    result: CellResult,
+    result: R,
 }
 
-impl AccountCell {
+impl<R> AccountCell<R> {
     pub fn account(&self) -> &str {
         &self.account
     }
@@ -135,7 +153,7 @@ impl AccountCell {
         &self.metric
     }
 
-    pub fn result(&self) -> &CellResult {
+    pub fn result(&self) -> &R {
         &self.result
     }
 }
@@ -144,41 +162,89 @@ pub(crate) fn grid(
     taxonomy: &Taxonomy,
     rules: &[Rule],
     query: &GridQuery<'_>,
-) -> Result<GridResult, QueryError> {
-    let (date, accounts) = select_accounts(
+) -> Result<GridResult<CellResult>, QueryError> {
+    let ([date], accounts) = select_accounts(
         taxonomy,
         rules,
-        query.date,
+        [(DateKey::Date, query.date)],
         query.slice.as_ref(),
         query.accounts,
     )?;
+    let on = |target| {
+        ValidCell::on(
+            date,
+            target,
+            query.include_pending,
+            query.include_unverified,
+        )
+    };
+    Ok(enumerate(
+        taxonomy,
+        accounts,
+        query.slice.as_ref(),
+        |target| resolve(select(rules, &on(target))),
+    ))
+}
+
+/// Many cells compared between two dates, each as `diff` compares it. The
+/// default accounts are those with a rule in effect on either date.
+pub(crate) fn diff_grid(
+    taxonomy: &Taxonomy,
+    rules: &[Rule],
+    query: &DiffGridQuery<'_>,
+) -> Result<GridResult<DiffResult>, QueryError> {
+    let ([from, to], accounts) = select_accounts(
+        taxonomy,
+        rules,
+        [(DateKey::From, query.from), (DateKey::To, query.to)],
+        query.slice.as_ref(),
+        query.accounts,
+    )?;
+    let on = |date, target| {
+        ValidCell::on(
+            date,
+            target,
+            query.include_pending,
+            query.include_unverified,
+        )
+    };
+    Ok(enumerate(
+        taxonomy,
+        accounts,
+        query.slice.as_ref(),
+        |target| {
+            DiffResult::new(
+                select(rules, &on(from, target)),
+                select(rules, &on(to, target)),
+            )
+        },
+    ))
+}
+
+/// The cells of `accounts` the slice keeps, in taxonomy order, each holding
+/// what `ask` gives for it.
+fn enumerate<'t, R>(
+    taxonomy: &'t Taxonomy,
+    accounts: Vec<&'t Member>,
+    slice: Option<&GridSlice<'_>>,
+    ask: impl Fn(Target<'t>) -> R,
+) -> GridResult<R> {
     let accounts: Vec<&Member> = accounts
         .into_iter()
-        .filter(|account| keeps(query, Axis::Account, account.id()))
+        .filter(|account| keeps(slice, Axis::Account, account.id()))
         .collect();
-    let ask = |target| {
-        resolve(select(
-            rules,
-            &ValidCell::on(
-                date,
-                target,
-                query.include_pending,
-                query.include_unverified,
-            ),
-        ))
-    };
     let products: Vec<&Member> = taxonomy
         .products()
         .iter()
-        .filter(|product| keeps(query, Axis::Product, product.id()))
+        .filter(|product| keeps(slice, Axis::Product, product.id()))
         .collect();
     let metrics: Vec<&Metric> = taxonomy
         .metrics()
         .iter()
-        .filter(|metric| keeps(query, Axis::Metric, metric.id()))
+        .filter(|metric| keeps(slice, Axis::Metric, metric.id()))
         .collect();
     // A product slice has no product to ask a metric per account with.
-    let account_metrics: &[&Metric] = match query.slice {
+    let account_metrics: &[&Metric] = match slice {
         Some(GridSlice::Product(_)) => &[],
         _ => &metrics,
     };
@@ -207,14 +273,14 @@ pub(crate) fn grid(
             }
         }
     }
-    Ok(GridResult {
+    GridResult {
         accounts: accounts
             .iter()
             .map(|account| account.id().to_owned())
             .collect(),
         combination,
         account: account_cells,
-    })
+    }
 }
 
 /// The metrics, in taxonomy order, with a rule of their own in some cell of
@@ -225,7 +291,13 @@ pub(crate) fn ruled_metrics<'t>(
     rules: &[Rule],
     query: &RuledMetricsQuery<'_>,
 ) -> Result<Vec<&'t str>, QueryError> {
-    let (date, accounts) = select_accounts(taxonomy, rules, query.date, None, query.accounts)?;
+    let ([date], accounts) = select_accounts(
+        taxonomy,
+        rules,
+        [(DateKey::Date, query.date)],
+        None,
+        query.accounts,
+    )?;
     let ruled = |target| {
         has_own_rule(
             rules,
@@ -252,17 +324,22 @@ pub(crate) fn ruled_metrics<'t>(
         .collect())
 }
 
-/// The date and the accounts to include, in taxonomy order, after checking
-/// the date, the slice, and the given accounts in that order.
-fn select_accounts<'t, 'q>(
+/// The dates and the accounts to include, in taxonomy order, after checking
+/// the dates, the slice, and the given accounts in that order. Without
+/// given accounts, an account with a rule in effect on any of the dates is
+/// included.
+fn select_accounts<'t, 'q, const N: usize>(
     taxonomy: &'t Taxonomy,
     rules: &[Rule],
-    date: &'q str,
+    dates: [(DateKey, &'q str); N],
     slice: Option<&GridSlice<'_>>,
     given: Option<&[&str]>,
-) -> Result<(Day<'q>, Vec<&'t Member>), QueryError> {
+) -> Result<([Day<'q>; N], Vec<&'t Member>), QueryError> {
     let mut problems = Vec::new();
-    let date = Day::check(DateKey::Date, date, &mut problems);
+    let days: Vec<Day<'q>> = dates
+        .into_iter()
+        .filter_map(|(key, date)| Day::check(key, date, &mut problems))
+        .collect();
     if let Some(slice) = slice {
         check_slice(taxonomy, slice, &mut problems);
     }
@@ -278,7 +355,7 @@ fn select_accounts<'t, 'q>(
             );
         }
     }
-    let (Some(date), true) = (date, problems.is_empty()) else {
+    let (Ok(days), true) = (<[Day<'q>; N]>::try_from(days), problems.is_empty()) else {
         return Err(QueryError::new(problems));
     };
     let accounts = taxonomy
@@ -286,10 +363,10 @@ fn select_accounts<'t, 'q>(
         .iter()
         .filter(|account| match given {
             Some(_) => unique.contains(account.id()),
-            None => in_effect(rules, account.id(), date),
+            None => days.iter().any(|&day| in_effect(rules, account.id(), day)),
         })
         .collect();
-    Ok((date, accounts))
+    Ok((days, accounts))
 }
 
 /// Whether a rule of the account is in effect on `date`, not counting

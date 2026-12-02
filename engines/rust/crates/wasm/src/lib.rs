@@ -9,13 +9,13 @@ mod view;
 
 use std::rc::Rc;
 
-use matrix_query::{DatasetText, DiffQuery, GridQuery, GridSlice};
+use matrix_query::{DatasetText, DiffGridQuery, DiffQuery, GridQuery};
 use matrix_view::Axis;
 use wasm_bindgen::prelude::*;
 
 use crate::argument::Fields;
 use crate::argument::{Expected, Invalid, strings};
-use crate::types::{CellArgs, DatasetArgs, DiffArgs, GridArgs, GridSliceArgs};
+use crate::types::{CellArgs, DatasetArgs, DiffArgs, DiffGridArgs, GridArgs, GridSliceArgs};
 
 #[wasm_bindgen(typescript_custom_section)]
 const TYPES: &str = include_str!("types.d.ts");
@@ -129,7 +129,7 @@ impl Matrix {
     /// Many cells of one date at once, each as `cell` answers it.
     /// QUERY.md "전체와 단면 조회". Throws a `QueryError` for a query the
     /// caller can fix.
-    #[wasm_bindgen(unchecked_return_type = "GridResult")]
+    #[wasm_bindgen(unchecked_return_type = "GridResult<CellResult>")]
     pub fn grid(
         &self,
         #[wasm_bindgen(unchecked_param_type = "GridQuery")] query: JsValue,
@@ -144,11 +144,35 @@ impl Matrix {
             .grid(&GridQuery {
                 date: &query.date,
                 accounts: accounts.as_deref(),
-                slice: query.slice.as_ref().map(|slice| match slice.axis {
-                    Axis::Account => GridSlice::Account(&slice.id),
-                    Axis::Product => GridSlice::Product(&slice.id),
-                    Axis::Metric => GridSlice::Metric(&slice.id),
-                }),
+                slice: query.slice.as_ref().map(GridSliceArgs::as_slice),
+                include_pending: query.include_pending.unwrap_or(false),
+                include_unverified: query.include_unverified.unwrap_or(false),
+            })
+            .map_err(|error| error::query_error(&error))?;
+        js::to_js(&result)
+    }
+
+    /// Many cells compared between two dates at once, each as `diff`
+    /// compares it. The accounts absent select those with a rule in effect
+    /// on either date. Throws a `QueryError` for a query the caller can
+    /// fix. The TypeScript engine's `diffGrid`.
+    #[wasm_bindgen(js_name = diffGrid, unchecked_return_type = "GridResult<DiffResult>")]
+    pub fn diff_grid(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "DiffGridQuery")] query: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        let query = read_diff_grid(&query).map_err(|invalid| error::invalid(&invalid))?;
+        let accounts: Option<Vec<&str>> = query
+            .accounts
+            .as_ref()
+            .map(|accounts| accounts.iter().map(String::as_str).collect());
+        let result = self
+            .inner
+            .diff_grid(&DiffGridQuery {
+                from: &query.from,
+                to: &query.to,
+                accounts: accounts.as_deref(),
+                slice: query.slice.as_ref().map(GridSliceArgs::as_slice),
                 include_pending: query.include_pending.unwrap_or(false),
                 include_unverified: query.include_unverified.unwrap_or(false),
             })
@@ -222,13 +246,7 @@ fn read_grid(value: &JsValue) -> Result<GridArgs, Vec<Invalid>> {
     let date = fields.string("date");
     let include_pending = fields.optional_flag("include_pending");
     let include_unverified = fields.optional_flag("include_unverified");
-    let slice = fields.optional_value("slice").and_then(|slice| {
-        let read = read_slice(&slice);
-        if read.is_none() {
-            fields.reject("slice", Expected::GridSlice);
-        }
-        read
-    });
+    let slice = read_grid_slice(&mut fields);
     let accounts = read_accounts(&mut fields);
     let read = GridArgs {
         date,
@@ -241,6 +259,39 @@ fn read_grid(value: &JsValue) -> Result<GridArgs, Vec<Invalid>> {
 }
 
 /// `{ axis, id }` with a known axis, or `None` for anything else.
+/// The keys of `read_grid` with `from` and `to` for its `date`, read in the
+/// same order.
+fn read_diff_grid(value: &JsValue) -> Result<DiffGridArgs, Vec<Invalid>> {
+    let mut fields = Fields::of(value, "query")?;
+    let from = fields.string("from");
+    let to = fields.string("to");
+    let include_pending = fields.optional_flag("include_pending");
+    let include_unverified = fields.optional_flag("include_unverified");
+    let slice = read_grid_slice(&mut fields);
+    let accounts = read_accounts(&mut fields);
+    let read = DiffGridArgs {
+        from,
+        to,
+        accounts,
+        slice,
+        include_pending,
+        include_unverified,
+    };
+    fields.finish(read)
+}
+
+/// The slice of a grid, or `None` when `slice` is absent or of the wrong
+/// shape, which is rejected.
+fn read_grid_slice(fields: &mut Fields) -> Option<GridSliceArgs> {
+    fields.optional_value("slice").and_then(|slice| {
+        let read = read_slice(&slice);
+        if read.is_none() {
+            fields.reject("slice", Expected::GridSlice);
+        }
+        read
+    })
+}
+
 fn read_slice(value: &JsValue) -> Option<GridSliceArgs> {
     let mut fields = Fields::of(value, "slice").ok()?;
     let axis = fields.string("axis");

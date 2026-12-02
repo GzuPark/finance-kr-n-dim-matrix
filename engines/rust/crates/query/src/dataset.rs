@@ -6,7 +6,7 @@ use crate::cell::{CellQuery, CellResult, ValidCell, has_own_rule, resolve, selec
 use crate::decimal::{Decimal, RateSum};
 use crate::diff::{self, DiffQuery, DiffResult};
 use crate::error::{DataError, DataProblem, IdKind, Origin, Place, QueryError, QueryProblem};
-use crate::grid::{self, GridQuery, GridResult, RuledMetricsQuery};
+use crate::grid::{self, DiffGridQuery, GridQuery, GridResult, RuledMetricsQuery};
 use crate::rule::Rule;
 use crate::taxonomy::{Member, Metric, Taxonomy};
 
@@ -169,8 +169,17 @@ impl Matrix {
     }
 
     /// Many cells of one date at once, each as `cell` answers it.
-    pub fn grid(&self, query: &GridQuery<'_>) -> Result<GridResult, QueryError> {
+    pub fn grid(&self, query: &GridQuery<'_>) -> Result<GridResult<CellResult>, QueryError> {
         grid::grid(&self.taxonomy, &self.rules, query)
+    }
+
+    /// Many cells compared between two dates at once, each as `diff`
+    /// compares it. The TypeScript engine's `diffGrid`.
+    pub fn diff_grid(
+        &self,
+        query: &DiffGridQuery<'_>,
+    ) -> Result<GridResult<DiffResult>, QueryError> {
+        grid::diff_grid(&self.taxonomy, &self.rules, query)
     }
 
     /// How one cell differs between two dates, as `docs/data/QUERY.md`

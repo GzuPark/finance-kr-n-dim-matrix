@@ -130,6 +130,36 @@ pub(crate) struct GridSliceArgs {
     pub(crate) id: String,
 }
 
+impl GridSliceArgs {
+    /// The slice of the core, borrowing the ID.
+    pub(crate) fn as_slice(&self) -> matrix_query::GridSlice<'_> {
+        match self.axis {
+            matrix_view::Axis::Account => matrix_query::GridSlice::Account(&self.id),
+            matrix_view::Axis::Product => matrix_query::GridSlice::Product(&self.id),
+            matrix_view::Axis::Metric => matrix_query::GridSlice::Metric(&self.id),
+        }
+    }
+}
+
+/// What `diffGrid` takes: the keys of `GridQuery` with `from` and `to` for
+/// its `date`. The TypeScript engine's `DiffGridQuery`.
+#[derive(TS)]
+#[ts(rename = "DiffGridQuery")]
+pub(crate) struct DiffGridArgs {
+    pub(crate) from: String,
+    pub(crate) to: String,
+    /// The accounts to put in. Absent selects the accounts with a rule in
+    /// effect on either date.
+    #[ts(optional)]
+    pub(crate) accounts: Option<Vec<String>>,
+    #[ts(optional)]
+    pub(crate) slice: Option<GridSliceArgs>,
+    #[ts(optional)]
+    pub(crate) include_pending: Option<bool>,
+    #[ts(optional)]
+    pub(crate) include_unverified: Option<bool>,
+}
+
 /// What `diff` takes. QUERY.md "두 날짜 비교".
 #[derive(TS)]
 #[ts(rename = "DiffQuery")]
@@ -257,9 +287,10 @@ export class QueryError extends Error {
             Scope::decl(&config),
             GridArgs::decl(&config),
             GridSliceArgs::decl(&config),
-            GridResult::decl(&config),
-            CombinationCell::decl(&config),
-            AccountCell::decl(&config),
+            GridResult::<CellResult>::decl(&config),
+            CombinationCell::<CellResult>::decl(&config),
+            AccountCell::<CellResult>::decl(&config),
+            super::DiffGridArgs::decl(&config),
             DiffArgs::decl(&config),
             DiffResult::decl(&config),
             DiffStatus::decl(&config),
