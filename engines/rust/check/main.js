@@ -59,25 +59,29 @@ function showLegend(theme) {
   document.documentElement.style.setProperty('--selected', SELECTED[theme]);
 }
 
-/** A checkbox per account of the data, checked for those in the cube. */
+/** A checkbox per account of the data, checked for those in the cube, even after the engine refuses a change. */
 function showAccounts(engine, matrix) {
-  const checked = new Set(engine.state.accounts);
-  for (const { id, name } of matrix.taxonomy.accounts) {
+  const boxes = matrix.taxonomy.accounts.map(({ id, name }) => {
     const label = document.createElement('label');
-    const input = Object.assign(document.createElement('input'), { type: 'checkbox', checked: checked.has(id) });
-    input.addEventListener('change', () => {
-      if (input.checked) checked.add(id);
-      else checked.delete(id);
-      problem.textContent = '';
-      try {
-        engine.setAccounts([...checked]);
-      } catch (error) {
-        problem.textContent = `계좌를 바꾸지 못함: ${describe(error)}`;
-      }
-    });
+    const input = Object.assign(document.createElement('input'), { type: 'checkbox', value: id });
     label.append(input, ` ${name}`);
     element('accounts').append(label, ' ');
-  }
+    return input;
+  });
+  const sync = ({ accounts }) => {
+    for (const box of boxes) box.checked = accounts.includes(box.value);
+  };
+  element('accounts').addEventListener('change', () => {
+    problem.textContent = '';
+    try {
+      engine.setAccounts(boxes.filter((box) => box.checked).map((box) => box.value));
+    } catch (error) {
+      problem.textContent = `계좌를 바꾸지 못함: ${describe(error)}`;
+      sync(engine.state);
+    }
+  });
+  engine.subscribe(sync);
+  sync(engine.state);
 }
 
 /** The names and value of the cell under the mouse, next to the mouse and inside the stage. */
