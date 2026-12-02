@@ -2,6 +2,8 @@
 //! screen in the unit of `Camera::seen`, and `unit` is how long a cell is
 //! seen at the middle of the frame. RUST_ENGINE.md "축의 제목".
 
+pub mod cell;
+
 use crate::axes::{self, Corner};
 use crate::camera::{Bounds, Camera};
 
