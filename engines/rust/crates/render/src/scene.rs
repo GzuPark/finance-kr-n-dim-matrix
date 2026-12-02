@@ -15,10 +15,10 @@ use crate::axes::{self, Corner};
 use crate::camera::{Bounds, Camera, Face};
 use crate::fit::{self, Label};
 use crate::gesture::{Change, Gesture, WheelUnit, can_turn};
-use crate::gl::{self, Frame, Instanced};
+use crate::gl::{self, Among, Frame, Instanced, Text};
 use crate::instances::Block;
 use crate::light::LIGHT;
-use crate::motion::{self, Key, Movement, Picture, Shown};
+use crate::motion::{self, Key, Letter, Movement, Picture, Shown};
 use crate::spin::Spin;
 use crate::{camera, canvas, gesture, instances, mesh, palette, text};
 
@@ -30,6 +30,14 @@ const ROUNDING_STEPS: u16 = 4;
 /// How high an axis title is written, in CSS pixels before the pixel
 /// ratio, so it stays sharp when it is seen larger than at the start.
 const LABEL_HEIGHT: f64 = 64.0;
+
+/// How wide the square a cell's text is written on is, in CSS pixels
+/// before the pixel ratio: about as many as the face of a block takes when
+/// a slice is looked at head on.
+const LETTERING_SIDE: f64 = 128.0;
+
+/// A cell's text and its footnote numbers, joined by commas.
+type Words = (String, String);
 
 /// Why a canvas cannot be drawn on. RUST_ENGINE.md "렌더러" "3D를 쓸 수
 /// 없음".
@@ -85,7 +93,18 @@ struct Drawing {
     strokes: gl::Strokes,
     /// Absent when the context cannot make what titles are drawn with; the
     /// cube, its frame and its bars are drawn without them.
-    titles: Option<gl::Titles>,
+    titles: Option<gl::Texts>,
+    /// Absent when the context cannot make what the cells' texts are drawn
+    /// with; the head-on view is drawn without them.
+    letters: Option<gl::Texts>,
+    /// The cells' texts written in `letters` and the pixel ratio they were
+    /// written at.
+    lettered: (BTreeMap<Key, Words>, f64),
+    /// Which texture of `letters` each cell's text is in. A text the
+    /// context could not put in a texture has none and is not drawn.
+    textures: BTreeMap<Key, usize>,
+    /// The texts of the last model applied, by their cell.
+    settled_letters: BTreeMap<Key, Letter>,
     /// The axis titles written in `titles` and the pixel ratio they were
     /// written at.
     written: (Vec<&'static str>, f64),
@@ -165,9 +184,10 @@ pub fn attach(
     let made = gl::context(canvas)?.and_then(|gl| {
         let blocks = Instanced::new(gl.clone(), &mesh)?;
         let strokes = gl::Strokes::new(gl.clone())?;
-        Some((blocks, strokes, gl::Titles::new(gl)))
+        let titles = gl::Texts::new(gl.clone());
+        Some((blocks, strokes, titles, gl::Texts::new(gl)))
     });
-    let Some((blocks, strokes, titles)) = made else {
+    let Some((blocks, strokes, titles, letters)) = made else {
         return Ok(Err(Unavailable::WebGl2));
     };
     let bounds = camera::bounds(None, &[]);
@@ -177,6 +197,10 @@ pub fn attach(
         ink: palette::ink(appearance.theme),
         strokes,
         titles,
+        letters,
+        lettered: (BTreeMap::new(), 0.0),
+        textures: BTreeMap::new(),
+        settled_letters: BTreeMap::new(),
         written: (Vec::new(), 0.0),
         labels: Vec::new(),
         corner: None,
@@ -427,6 +451,8 @@ impl Drawing {
         }
         let texts = self.written.0.clone();
         self.write_titles(texts);
+        let words = self.lettered.0.clone();
+        self.write_letters(words);
         // Titles written at a new pixel ratio can measure a little wider or
         // narrower, and the start and a refit take their room from them.
         self.bounds = self.fitted();
@@ -553,10 +579,7 @@ impl Drawing {
     /// to the ratio drawn at, unless they are written so already.
     fn write_titles(&mut self, texts: Vec<&'static str>) {
         let window = web_sys::window();
-        let ratio = window
-            .as_ref()
-            .map_or(1.0, Window::device_pixel_ratio)
-            .clamp(1.0, canvas::MAX_PIXEL_RATIO);
+        let ratio = pixel_ratio(window.as_ref());
         if self.written == (texts.clone(), ratio) {
             return;
         }
@@ -580,6 +603,41 @@ impl Drawing {
         self.written = (texts, ratio);
     }
 
+    /// Writes the cells' texts `words` at the screen's pixel ratio, up to
+    /// the ratio drawn at, unless they are written so already.
+    fn write_letters(&mut self, words: BTreeMap<Key, Words>) {
+        let window = web_sys::window();
+        let ratio = pixel_ratio(window.as_ref());
+        if self.lettered == (words.clone(), ratio) {
+            return;
+        }
+        let side = (LETTERING_SIDE * ratio) as u32;
+        let written: Vec<(Key, web_sys::HtmlCanvasElement)> = window
+            .filter(|_| self.letters.is_some())
+            .and_then(|window| window.document())
+            .and_then(|document| {
+                words
+                    .iter()
+                    .map(|(key, (text, marks))| {
+                        Some((key.clone(), text::write_cell(&document, text, marks, side)?))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let canvases: Vec<_> = written.iter().map(|(_, canvas)| canvas.clone()).collect();
+        let kept = self
+            .letters
+            .as_mut()
+            .map_or(0, |letters| letters.write(&canvases));
+        self.textures = written
+            .into_iter()
+            .take(kept)
+            .enumerate()
+            .map(|(index, (key, _))| (key, index))
+            .collect();
+        self.lettered = (words, ratio);
+    }
+
     /// What the camera fits: the frame and the blocks, with room for the
     /// titles as the start sees them. In a head-on view, the whole face: it
     /// reaches past its blocks where its cells are empty, and the camera is
@@ -600,9 +658,19 @@ impl Drawing {
     /// movement's at the time of the frame.
     fn draw(&mut self) {
         let moving = self.movement.as_ref().map(|movement| movement.at(self.now));
-        let (pose, shown, frame) = match &moving {
-            Some(picture) => (picture.pose, &picture.blocks, picture.frame),
-            None => (self.camera.pose, &self.settled, self.outline),
+        let (pose, shown, frame, letters) = match &moving {
+            Some(picture) => (
+                picture.pose,
+                &picture.blocks,
+                picture.frame,
+                &picture.letters,
+            ),
+            None => (
+                self.camera.pose,
+                &self.settled,
+                self.outline,
+                &self.settled_letters,
+            ),
         };
         let camera = Camera {
             pose,
@@ -631,6 +699,23 @@ impl Drawing {
             solid: &floats(&layers.solid),
             faint: &floats(&layers.faint),
         });
+        if let Some(texts) = &self.letters
+            && !letters.is_empty()
+        {
+            let written: Vec<Text> = letters
+                .iter()
+                .filter(|(_, letter)| letter.opacity > 0.0)
+                .filter_map(|(key, letter)| {
+                    Some(Text {
+                        texture: *self.textures.get(key)?,
+                        corners: fit::cell::quad(letter.at, letter.toward, letter.up, BLOCK),
+                        ink: letter.ink,
+                        opacity: letter.opacity,
+                    })
+                })
+                .collect();
+            texts.draw(&view_projection, Among::Blocks, &written);
+        }
         let Some(frame) = frame else {
             return;
         };
@@ -643,20 +728,38 @@ impl Drawing {
             .chain(&layers.faint)
             .map(|block| block.at)
             .collect();
-        let places: Vec<_> = fit::titles(&camera, &frame, corner, &self.labels, &centres)
+        let places: Vec<Text> = fit::titles(&camera, &frame, corner, &self.labels, &centres)
             .into_iter()
-            .map(|area| {
-                area.map(|fit::Area { low, high }| {
-                    let ([left, bottom], [right, top]) = (low, high);
-                    [left / aspect, bottom, right / aspect, top]
+            .enumerate()
+            .filter_map(|(texture, area)| {
+                let fit::Area { low, high } = area?;
+                let ([left, bottom], [right, top]) = (low, high);
+                let (left, right) = (left / aspect, right / aspect);
+                Some(Text {
+                    texture,
+                    corners: [
+                        [left, bottom, 0.0],
+                        [right, bottom, 0.0],
+                        [left, top, 0.0],
+                        [right, top, 0.0],
+                    ],
+                    ink: self.ink,
+                    opacity: 1.0,
                 })
             })
             .collect();
         if let Some(titles) = &self.titles {
-            titles.draw(self.ink, &places);
+            titles.draw(&view_projection, Among::Screen, &places);
         }
         self.corner = Some(corner);
     }
+}
+
+/// The screen's pixel ratio, up to the ratio drawn at; 1 without a window.
+fn pixel_ratio(window: Option<&Window>) -> f64 {
+    window
+        .map_or(1.0, Window::device_pixel_ratio)
+        .clamp(1.0, canvas::MAX_PIXEL_RATIO)
 }
 
 /// Whether the viewer's system asks for reduced motion. Read once, on
@@ -750,13 +853,8 @@ impl Scene for WebGlScene {
                 instances::blocks([(cell.at(), cell.look())])
                     .into_iter()
                     .map(|Block { at, tone }| {
-                        let key = Key {
-                            account: cell.account().to_owned(),
-                            product: cell.product().map(str::to_owned),
-                            metric: cell.metric().to_owned(),
-                        };
                         (
-                            key,
+                            key_of(cell),
                             Shown {
                                 at,
                                 tone,
@@ -780,7 +878,7 @@ impl Scene for WebGlScene {
                 blocks: drawing.settled.clone(),
                 pose: drawing.camera.pose,
                 frame: drawing.outline,
-                letters: BTreeMap::new(),
+                letters: drawing.settled_letters.clone(),
             },
             |movement| movement.at(drawing.now),
         );
@@ -796,6 +894,17 @@ impl Scene for WebGlScene {
             toward: focus.toward().map(|c| c as f32),
             up: focus.up().map(|c| c as f32),
         });
+        let (letters, words) = lettering(&input, drawing.ink);
+        // Texts still fading out keep what they were written on.
+        let mut kept: BTreeMap<Key, Words> = drawing
+            .lettered
+            .0
+            .iter()
+            .filter(|(key, _)| before.letters.contains_key(*key))
+            .map(|(key, written)| (key.clone(), written.clone()))
+            .collect();
+        kept.extend(words);
+        drawing.write_letters(kept);
         let faced = std::mem::replace(&mut drawing.face, face);
         let bounds = drawing.fitted();
         let aspect = drawing.blocks.aspect();
@@ -827,7 +936,7 @@ impl Scene for WebGlScene {
             blocks: shown.clone(),
             pose: drawing.camera.pose,
             frame,
-            letters: BTreeMap::new(),
+            letters: letters.clone(),
         };
         let going = drawing
             .movement
@@ -846,6 +955,7 @@ impl Scene for WebGlScene {
             }
         }
         drawing.settled = shown;
+        drawing.settled_letters = letters;
         drawing.applied = true;
         drawing.draw();
         // A slice looked at head on stays faced: only that view has a focus.
@@ -862,6 +972,56 @@ impl Scene for WebGlScene {
             None => Camera::start(aspect, &drawing.bounds),
         };
         drawing.draw();
+    }
+}
+
+/// The texts of the cells of `input`'s model that have one, each on the
+/// face its head-on view looks at, and what each says. A text on a block
+/// is black or white, whichever reads on the block's face as lit; one on
+/// an empty cell is in `ink`, the theme's.
+fn lettering(
+    input: &SceneInput<'_>,
+    ink: [f32; 3],
+) -> (BTreeMap<Key, Letter>, BTreeMap<Key, Words>) {
+    let Some(focus) = input.model.focus() else {
+        return (BTreeMap::new(), BTreeMap::new());
+    };
+    let toward = focus.toward().map(|c| c as f32);
+    let up = focus.up().map(|c| c as f32);
+    input
+        .model
+        .cells()
+        .iter()
+        .filter_map(|cell| {
+            let label = cell.label()?;
+            let key = key_of(cell);
+            let ink = match cell.look() {
+                matrix_view::Look::Block(tone) => {
+                    let shade = LIGHT.shade(toward);
+                    palette::lettering(palette::color(tone).map(|c| c * shade))
+                }
+                matrix_view::Look::Empty => ink,
+            };
+            let letter = Letter {
+                at: cell.at().map(cells),
+                toward,
+                up,
+                ink,
+                opacity: 1.0,
+            };
+            let marks: Vec<String> = label.marks().iter().map(usize::to_string).collect();
+            let words = (label.value().text().to_owned(), marks.join(","));
+            Some(((key.clone(), letter), (key, words)))
+        })
+        .unzip()
+}
+
+/// The coordinates of `cell`, the same in one model and the next.
+fn key_of(cell: &matrix_view::CubeCell) -> Key {
+    Key {
+        account: cell.account().to_owned(),
+        product: cell.product().map(str::to_owned),
+        metric: cell.metric().to_owned(),
     }
 }
 

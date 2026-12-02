@@ -73,27 +73,29 @@ void main() {
 }
 ";
 
-const TITLE_VERTEX: &str = r"#version 300 es
-layout(location = 0) in vec2 position;
+const TEXT_VERTEX: &str = r"#version 300 es
+layout(location = 0) in vec3 position;
 layout(location = 1) in vec2 texel;
+uniform mat4 view_projection;
 out vec2 v_texel;
 void main() {
   v_texel = texel;
-  gl_Position = vec4(position, 0.0, 1.0);
+  gl_Position = view_projection * vec4(position, 1.0);
 }
 ";
 
 /// The letters are white on a clear canvas, so the texture's alpha is how
-/// much of a pixel they cover; they take their colour from `ink`. The
-/// canvas's alpha is premultiplied.
-const TITLE_FRAGMENT: &str = r"#version 300 es
+/// much of a pixel they cover; they take their colour from `ink` and fade
+/// by `opacity`. The canvas's alpha is premultiplied.
+const TEXT_FRAGMENT: &str = r"#version 300 es
 precision mediump float;
 in vec2 v_texel;
 uniform sampler2D letters;
 uniform vec3 ink;
+uniform float opacity;
 out vec4 out_color;
 void main() {
-  float cover = texture(letters, v_texel).a;
+  float cover = texture(letters, v_texel).a * opacity;
   out_color = vec4(ink * cover, cover);
 }
 ";
@@ -347,24 +349,50 @@ impl Drop for Strokes {
     }
 }
 
-/// Texts on the screen, each from a canvas it was written on, drawn over
-/// everything else and facing the viewer. Dropping it frees what WebGL2
-/// holds for it.
-pub(crate) struct Titles {
+/// Texts, each from a canvas it was written on, drawn on squares. Dropping
+/// it frees what WebGL2 holds for it.
+pub(crate) struct Texts {
     gl: Gl,
     program: WebGlProgram,
     vertex_array: WebGlVertexArrayObject,
     buffer: WebGlBuffer,
+    view_projection: Option<WebGlUniformLocation>,
     ink: Option<WebGlUniformLocation>,
+    opacity: Option<WebGlUniformLocation>,
     textures: Vec<WebGlTexture>,
 }
 
-impl Titles {
+/// What texts on the screen are seen through: their corners are there
+/// already.
+const SCREEN: [f32; 16] = [
+    1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+];
+
+/// One text to draw: the texture at `texture`, on the square of `corners`
+/// in the order left bottom, right bottom, left top, right top, in `ink`
+/// and as opaque as `opacity`.
+pub(crate) struct Text {
+    pub texture: usize,
+    pub corners: [[f32; 3]; 4],
+    pub ink: [f32; 3],
+    pub opacity: f32,
+}
+
+/// Where the texts are: over everything else on the screen, where the
+/// corners are in clip space, or among the blocks, which hide them, and
+/// seen only from the front.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Among {
+    Screen,
+    Blocks,
+}
+
+impl Texts {
     /// The program and buffer to draw texts, or `None` when the context
     /// cannot make them. On `None` it keeps nothing it made.
-    pub(crate) fn new(gl: Gl) -> Option<Titles> {
+    pub(crate) fn new(gl: Gl) -> Option<Texts> {
         let made = (
-            program(&gl, TITLE_VERTEX, TITLE_FRAGMENT),
+            program(&gl, TEXT_VERTEX, TEXT_FRAGMENT),
             gl.create_vertex_array(),
             gl.create_buffer(),
         );
@@ -379,12 +407,20 @@ impl Titles {
         gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&buffer));
         const FLOAT: i32 = 4;
         gl.enable_vertex_attrib_array(0);
-        gl.vertex_attrib_pointer_with_i32(0, 2, Gl::FLOAT, false, 4 * FLOAT, 0);
+        gl.vertex_attrib_pointer_with_i32(0, 3, Gl::FLOAT, false, 5 * FLOAT, 0);
         gl.enable_vertex_attrib_array(1);
-        gl.vertex_attrib_pointer_with_i32(1, 2, Gl::FLOAT, false, 4 * FLOAT, 2 * FLOAT);
+        gl.vertex_attrib_pointer_with_i32(1, 2, Gl::FLOAT, false, 5 * FLOAT, 3 * FLOAT);
         gl.bind_vertex_array(None);
-        Some(Titles {
+        let view_projection = gl.get_uniform_location(&program, "view_projection");
+        // A program keeps its uniforms: texts on the screen are seen through
+        // this one from now on, and texts among the blocks set theirs.
+        gl.use_program(Some(&program));
+        gl.uniform_matrix4fv_with_f32_array(view_projection.as_ref(), false, &SCREEN);
+        gl.use_program(None);
+        Some(Texts {
+            view_projection,
             ink: gl.get_uniform_location(&program, "ink"),
+            opacity: gl.get_uniform_location(&program, "opacity"),
             program,
             vertex_array,
             buffer,
@@ -430,41 +466,66 @@ impl Titles {
         self.textures.len()
     }
 
-    /// Draws each texture in `ink` over the box of `places` at its index,
-    /// as `[left, bottom, right, top]` in clip space, or not at all where
-    /// it has none. It sets every state it draws with.
-    pub(crate) fn draw(&self, ink: [f32; 3], places: &[Option<[f32; 4]>]) {
+    /// Draws each of `texts` `among` the screen or the blocks, among the
+    /// blocks seen through `view_projection`. It sets every state it draws
+    /// with.
+    pub(crate) fn draw(&self, view_projection: &[f32; 16], among: Among, texts: &[Text]) {
         let gl = &self.gl;
         gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
         gl.use_program(Some(&self.program));
-        gl.uniform3fv_with_f32_array(self.ink.as_ref(), &ink);
+        if among == Among::Blocks {
+            gl.uniform_matrix4fv_with_f32_array(
+                self.view_projection.as_ref(),
+                false,
+                view_projection,
+            );
+        }
         gl.bind_vertex_array(Some(&self.vertex_array));
         gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&self.buffer));
         gl.active_texture(Gl::TEXTURE0);
-        gl.disable(Gl::DEPTH_TEST);
-        gl.disable(Gl::CULL_FACE);
+        match among {
+            Among::Screen => {
+                gl.disable(Gl::DEPTH_TEST);
+                gl.disable(Gl::CULL_FACE);
+            }
+            Among::Blocks => {
+                gl.enable(Gl::DEPTH_TEST);
+                gl.enable(Gl::CULL_FACE);
+                gl.cull_face(Gl::BACK);
+            }
+        }
+        gl.depth_mask(false);
         gl.enable(Gl::BLEND);
         gl.blend_func(Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA);
-        for (texture, place) in self.textures.iter().zip(places) {
-            let Some([left, bottom, right, top]) = *place else {
+        for text in texts {
+            let Some(texture) = self.textures.get(text.texture) else {
                 continue;
             };
+            let [lb, rb, lt, rt] = text.corners;
             // The canvas's first row is its top, and goes up as written.
-            let corners = [
-                left, bottom, 0.0, 1.0, right, bottom, 1.0, 1.0, left, top, 0.0, 0.0, right, top,
-                1.0, 0.0,
-            ];
+            let corners: Vec<f32> = [
+                (lb, [0.0, 1.0]),
+                (rb, [1.0, 1.0]),
+                (lt, [0.0, 0.0]),
+                (rt, [1.0, 0.0]),
+            ]
+            .into_iter()
+            .flat_map(|(at, texel)| at.into_iter().chain(texel))
+            .collect();
+            gl.uniform3fv_with_f32_array(self.ink.as_ref(), &text.ink);
+            gl.uniform1f(self.opacity.as_ref(), text.opacity);
             gl.buffer_data_with_u8_array(Gl::ARRAY_BUFFER, &bytes(&corners), Gl::DYNAMIC_DRAW);
             gl.bind_texture(Gl::TEXTURE_2D, Some(texture));
             gl.draw_arrays(Gl::TRIANGLE_STRIP, 0, 4);
         }
         gl.bind_texture(Gl::TEXTURE_2D, None);
+        gl.depth_mask(true);
         gl.disable(Gl::BLEND);
         gl.bind_vertex_array(None);
     }
 }
 
-impl Drop for Titles {
+impl Drop for Texts {
     fn drop(&mut self) {
         for texture in &self.textures {
             self.gl.delete_texture(Some(texture));
