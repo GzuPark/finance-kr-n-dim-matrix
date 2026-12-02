@@ -29,6 +29,10 @@ use crate::{camera, canvas, gesture, instances, mesh, palette, pick, text};
 /// ratio, so it stays sharp when it is seen larger than at the start.
 const LABEL_HEIGHT: f64 = 64.0;
 
+/// How the texts of a head-on view are read: the TypeScript engine's
+/// `textureOf`, mipmapped by Three.js, at an anisotropy of 8.
+const FRONT_SAMPLING: gl::Sampling = gl::Sampling::Mipmapped { anisotropy: 8.0 };
+
 /// How wide the square a cell's text is written on is, in pixels at any
 /// pixel ratio: the TypeScript engine's 280 pixels a cell over a block 0.8
 /// wide.
@@ -250,9 +254,9 @@ pub fn attach(
     let made = gl::context(canvas)?.and_then(|gl| {
         let blocks = Instanced::new(gl.clone(), &mesh)?;
         let strokes = gl::Strokes::new(gl.clone())?;
-        let titles = gl::Texts::new(gl.clone());
-        let letters = gl::Texts::new(gl.clone());
-        let names = gl::Texts::new(gl.clone());
+        let titles = gl::Texts::new(gl.clone(), gl::Sampling::Linear);
+        let letters = gl::Texts::new(gl.clone(), FRONT_SAMPLING);
+        let names = gl::Texts::new(gl.clone(), FRONT_SAMPLING);
         let backdrop = match appearance.background {
             Background::Filled => gl::Backdrop::new(gl, appearance.theme),
             Background::Transparent => None,

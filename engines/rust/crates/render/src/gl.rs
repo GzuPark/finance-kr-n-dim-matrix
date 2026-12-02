@@ -952,6 +952,7 @@ impl Drop for Backdrop {
 /// it frees what WebGL2 holds for it.
 pub(crate) struct Texts<K: Ord> {
     gl: Gl,
+    sampling: Sampling,
     program: WebGlProgram,
     vertex_array: WebGlVertexArrayObject,
     buffer: WebGlBuffer,
@@ -961,6 +962,21 @@ pub(crate) struct Texts<K: Ord> {
     /// The texture of each text, by what the text is.
     textures: BTreeMap<K, WebGlTexture>,
 }
+
+/// How a text's texture is read when it is drawn smaller or at a slant.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Sampling {
+    /// Straight from the texture, as the titles are.
+    Linear,
+    /// Through mipmaps, and at up to `anisotropy` samples along a slant
+    /// where the context can, as the TypeScript engine's front texts are.
+    Mipmapped { anisotropy: f32 },
+}
+
+/// The names `EXT_texture_filter_anisotropic` gives a texture's and the
+/// context's anisotropy.
+const TEXTURE_MAX_ANISOTROPY: u32 = 0x84fe;
+const MAX_TEXTURE_MAX_ANISOTROPY: u32 = 0x84ff;
 
 /// What texts on the screen are seen through: their corners are there
 /// already.
@@ -990,7 +1006,7 @@ pub(crate) enum Among {
 impl<K: Ord> Texts<K> {
     /// The program and buffer to draw texts, or `None` when the context
     /// cannot make them. On `None` it keeps nothing it made.
-    pub(crate) fn new(gl: Gl) -> Option<Texts<K>> {
+    pub(crate) fn new(gl: Gl, sampling: Sampling) -> Option<Texts<K>> {
         let made = (
             program(&gl, TEXT_VERTEX, TEXT_FRAGMENT),
             gl.create_vertex_array(),
@@ -1020,6 +1036,7 @@ impl<K: Ord> Texts<K> {
         gl.uniform3fv_with_f32_array(halo.as_ref(), &palette::halo());
         gl.use_program(None);
         Some(Texts {
+            sampling,
             view_projection,
             ink: gl.get_uniform_location(&program, "ink"),
             opacity: gl.get_uniform_location(&program, "opacity"),
@@ -1042,8 +1059,12 @@ impl<K: Ord> Texts<K> {
             return false;
         };
         gl.bind_texture(Gl::TEXTURE_2D, Some(&texture));
+        let least = match self.sampling {
+            Sampling::Linear => Gl::LINEAR,
+            Sampling::Mipmapped { .. } => Gl::LINEAR_MIPMAP_LINEAR,
+        };
         for (name, value) in [
-            (Gl::TEXTURE_MIN_FILTER, Gl::LINEAR),
+            (Gl::TEXTURE_MIN_FILTER, least),
             (Gl::TEXTURE_MAG_FILTER, Gl::LINEAR),
             (Gl::TEXTURE_WRAP_S, Gl::CLAMP_TO_EDGE),
             (Gl::TEXTURE_WRAP_T, Gl::CLAMP_TO_EDGE),
@@ -1060,6 +1081,26 @@ impl<K: Ord> Texts<K> {
             canvas,
         );
         gl.pixel_storei(Gl::UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
+        if let Sampling::Mipmapped { anisotropy } = self.sampling {
+            gl.generate_mipmap(Gl::TEXTURE_2D);
+            // As Three.js does, no more than the context can.
+            let anisotropic = gl
+                .get_extension("EXT_texture_filter_anisotropic")
+                .ok()
+                .flatten()
+                .is_some();
+            let most = gl
+                .get_parameter(MAX_TEXTURE_MAX_ANISOTROPY)
+                .ok()
+                .and_then(|most| most.as_f64());
+            if let (true, Some(most)) = (anisotropic, most) {
+                gl.tex_parameterf(
+                    Gl::TEXTURE_2D,
+                    TEXTURE_MAX_ANISOTROPY,
+                    anisotropy.min(most as f32),
+                );
+            }
+        }
         gl.bind_texture(Gl::TEXTURE_2D, None);
         self.textures.insert(key, texture);
         true
