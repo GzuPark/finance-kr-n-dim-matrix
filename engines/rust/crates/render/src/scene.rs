@@ -130,6 +130,9 @@ struct Drawing {
     lettered: (BTreeMap<Spot, Words>, f64),
     /// The texts of the last model applied, by their cell and face.
     settled_letters: BTreeMap<Spot, Letter>,
+    /// The colour each cell's text was last drawn in, which it keeps while
+    /// it still reads (`palette::lettering`).
+    inks: BTreeMap<Spot, [f32; 3]>,
     /// Absent when the context cannot make what the names of the rows and
     /// columns are drawn with; the head-on view is drawn without them.
     names: Option<gl::Texts<Tag>>,
@@ -261,6 +264,7 @@ pub fn attach(
         letters,
         lettered: (BTreeMap::new(), 0.0),
         settled_letters: BTreeMap::new(),
+        inks: BTreeMap::new(),
         names,
         named: (BTreeMap::new(), 0.0),
         settled_headings: BTreeMap::new(),
@@ -1030,10 +1034,19 @@ impl Drawing {
                 })
                 .collect()
         };
-        let written: Vec<Text<Spot>> = letters
+        let inks: BTreeMap<Spot, [f32; 3]> = letters
             .iter()
             .filter(|(_, letter)| letter.opacity > 0.0)
-            .map(|(spot, letter)| Text {
+            .map(|(spot, letter)| {
+                let face = spot.toward.map(|c| c as f32);
+                let kept = self.inks.get(spot).copied();
+                (spot.clone(), letter.ink.seen(&LIGHT, face, toward, kept))
+            })
+            .collect();
+        let written: Vec<Text<Spot>> = letters
+            .iter()
+            .filter_map(|(spot, letter)| Some((spot, letter, *inks.get(spot)?)))
+            .map(|(spot, letter, ink)| Text {
                 texture: spot.clone(),
                 corners: fit::cell::quad(
                     letter.at,
@@ -1041,7 +1054,7 @@ impl Drawing {
                     letter.up,
                     BLOCK,
                 ),
-                ink: letter.ink.seen(spot.toward.map(|c| c as f32), toward),
+                ink,
                 opacity: letter.opacity,
             })
             .collect();
@@ -1066,6 +1079,7 @@ impl Drawing {
             },
             between,
         );
+        self.inks = inks;
         let named: Vec<Text<Tag>> = headings
             .iter()
             .filter(|(_, heading)| heading.opacity > 0.0)
