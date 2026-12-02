@@ -46,6 +46,12 @@ pub fn selected(theme: Theme) -> [f32; 3] {
     })
 }
 
+/// The colour a hovered block of `color` is drawn in: 30% of the way
+/// toward white.
+pub fn hovered(color: [f32; 3]) -> [f32; 3] {
+    color.map(|c| c + (1.0 - c) * 0.3)
+}
+
 /// The colour of text on `behind`: black or white, whichever stands out
 /// more against it by WCAG 2's contrast, or `kept`, the colour the text
 /// already has, while it still reads at 4.5 to 1. The two contrasts

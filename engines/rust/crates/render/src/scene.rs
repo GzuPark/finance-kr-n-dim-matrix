@@ -36,9 +36,6 @@ const LABEL_HEIGHT: f64 = 64.0;
 /// a slice is looked at head on.
 const LETTERING_SIDE: f64 = 128.0;
 
-/// How far a hovered block's colour goes toward white.
-const LIT: f32 = 0.3;
-
 /// How much bigger than its block the hover outline is drawn.
 const HOVER_GROW: f32 = 1.06;
 
@@ -1026,7 +1023,7 @@ impl Drawing {
                 .flat_map(|block| {
                     let color = palette::color(block.tone);
                     let color = if Some(block.at) == lit {
-                        color.map(|c| c + (1.0 - c) * LIT)
+                        palette::hovered(color)
                     } else {
                         color
                     };
@@ -1034,13 +1031,20 @@ impl Drawing {
                 })
                 .collect()
         };
+        // A hovered block is drawn lighter, so its text reads against that.
         let inks: BTreeMap<Spot, [f32; 3]> = letters
             .iter()
             .filter(|(_, letter)| letter.opacity > 0.0)
             .map(|(spot, letter)| {
+                let ink = match letter.ink {
+                    palette::Ink::On(color) if self.hovered.as_ref() == Some(&spot.cell) => {
+                        palette::Ink::On(palette::hovered(color))
+                    }
+                    ink => ink,
+                };
                 let face = spot.toward.map(|c| c as f32);
                 let kept = self.inks.get(spot).copied();
-                (spot.clone(), letter.ink.seen(&LIGHT, face, toward, kept))
+                (spot.clone(), ink.seen(&LIGHT, face, toward, kept))
             })
             .collect();
         let written: Vec<Text<Spot>> = letters
