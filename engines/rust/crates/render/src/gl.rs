@@ -882,7 +882,8 @@ pub(crate) struct Backdrop {
 
 impl Backdrop {
     /// The program and the image of `theme`'s backdrop, or `None` when the
-    /// context cannot make them. On `None` it keeps nothing it made.
+    /// context cannot make them or take the image. On `None` it keeps
+    /// nothing it made.
     pub(crate) fn new(gl: Gl, theme: Theme) -> Option<Backdrop> {
         let made = (
             program(&gl, BACKDROP_VERTEX, BACKDROP_FRAGMENT),
@@ -905,18 +906,34 @@ impl Backdrop {
             gl.tex_parameteri(Gl::TEXTURE_2D, name, value as i32);
         }
         let side = BACKDROP_SIDE as i32;
-        let _ = gl.tex_image_2d_with_i32_and_i32_and_i32_and_format_and_type_and_opt_u8_array(
-            Gl::TEXTURE_2D,
-            0,
-            Gl::RGBA as i32,
-            side,
-            side,
-            0,
-            Gl::RGBA,
-            Gl::UNSIGNED_BYTE,
-            Some(&pixels),
-        );
+        // Errors of earlier calls are taken first, so the one after the upload
+        // is the upload's. A lost context keeps answering, so they are taken
+        // a few at most.
+        for _ in 0..8 {
+            if gl.get_error() == Gl::NO_ERROR {
+                break;
+            }
+        }
+        let uploaded = gl
+            .tex_image_2d_with_i32_and_i32_and_i32_and_format_and_type_and_opt_u8_array(
+                Gl::TEXTURE_2D,
+                0,
+                Gl::RGBA as i32,
+                side,
+                side,
+                0,
+                Gl::RGBA,
+                Gl::UNSIGNED_BYTE,
+                Some(&pixels),
+            );
         gl.bind_texture(Gl::TEXTURE_2D, None);
+        // Without its image the texture reads black, which would cover the
+        // canvas; the flat colour it was cleared to is left instead.
+        if uploaded.is_err() || gl.get_error() != Gl::NO_ERROR {
+            gl.delete_texture(Some(&texture));
+            gl.delete_program(Some(&program));
+            return None;
+        }
         Some(Backdrop {
             gl,
             program,
