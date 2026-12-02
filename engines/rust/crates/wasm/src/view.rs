@@ -166,8 +166,7 @@ impl View {
     }
 }
 
-/// A view or a selection of the wrong shape names the key it is under, as
-/// the engine's `setView` and `select` name it.
+/// A view of the wrong shape is invalid as the engine's `setView` names it.
 #[cfg(feature = "cube")]
 fn read_cube_query(value: &JsValue) -> Result<crate::types::CubeQueryArgs, Vec<Invalid>> {
     let mut fields = Fields::of(value, "query")?;
@@ -186,17 +185,11 @@ fn read_cube_query(value: &JsValue) -> Result<crate::types::CubeQueryArgs, Vec<I
         }
         None => None,
     };
-    let selection = match fields
+    // As the TypeScript engine reads it: a value that is not a cell is no
+    // selection, not a mistake.
+    let selection = fields
         .optional_value("selection")
-        .map(|cell| crate::engine::read_cell(&cell))
-    {
-        Some(Ok(cell)) => cell,
-        Some(Err(invalid)) => {
-            wrong.extend(invalid);
-            None
-        }
-        None => None,
-    };
+        .and_then(|cell| crate::engine::read_cell(&cell).ok().flatten());
     for one in wrong {
         fields.reject(one.key, one.expected);
     }
