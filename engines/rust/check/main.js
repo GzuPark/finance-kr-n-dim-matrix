@@ -14,6 +14,7 @@ const TIP_OFFSET = 14;
 const element = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const status = element('status');
+const problem = element('problem');
 const canvas = element('canvas');
 
 /**
@@ -67,10 +68,11 @@ function showAccounts(engine, matrix) {
     input.addEventListener('change', () => {
       if (input.checked) checked.add(id);
       else checked.delete(id);
+      problem.textContent = '';
       try {
         engine.setAccounts([...checked]);
       } catch (error) {
-        status.textContent = `계좌를 바꾸지 못함: ${describe(error)}`;
+        problem.textContent = `계좌를 바꾸지 못함: ${describe(error)}`;
       }
     });
     label.append(input, ` ${name}`);
@@ -239,10 +241,11 @@ function showViews(engine, matrix) {
 /** Buttons that select through the API: the first cell with no block that the cube can select, and none. */
 function showSelectButtons(engine) {
   const tried = (change) => () => {
+    problem.textContent = '';
     try {
       change();
     } catch (error) {
-      status.textContent = `고르지 못함: ${describe(error)}`;
+      problem.textContent = `고르지 못함: ${describe(error)}`;
     }
   };
   element('select-empty').addEventListener(
