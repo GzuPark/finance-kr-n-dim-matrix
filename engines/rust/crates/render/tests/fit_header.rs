@@ -1,5 +1,4 @@
-use matrix_render::fit::Label;
-use matrix_render::fit::header::{Name, place, size};
+use matrix_render::fit::header::{Name, label, place, size};
 
 const LEFT: [f32; 2] = [-1.0, 0.0];
 const UP: [f32; 2] = [0.0, 1.0];
@@ -124,34 +123,59 @@ fn leaning_names_of_next_columns_do_not_overlap() {
     assert!(a_high < b_low, "apart across the lean: {a_high} {b_low}");
 }
 
-#[test]
-fn a_name_is_as_high_as_names_are_and_as_wide_as_its_label() {
-    let label = Label {
-        width: 200,
-        height: 64,
-        font: 37.0,
-        left: 6.0,
-    };
+/// Every letter as wide as its font size.
+fn measure(text: &str, font: f32) -> f32 {
+    text.chars().count() as f32 * font
+}
 
-    let [width, height] = size(&label);
-    assert!((width / height - 200.0 / 64.0).abs() < 1e-4);
+/// The TypeScript engine's pixels a cell for the text beside a face.
+const DENSITY: f32 = 280.0;
+
+#[test]
+fn a_name_is_written_0_2_cells_high_with_0_04_cells_of_room_round_it() {
+    let written = label("계좌", measure);
+
+    assert!(
+        (written.font - 0.2 * DENSITY).abs() < 1e-3,
+        "{}",
+        written.font
+    );
+    assert!((written.left - 0.04 * DENSITY).abs() < 1e-3);
+    let [width, height] = size(&written);
+    assert!(
+        (width - (2.0 * 0.2 + 0.08)).abs() <= 1.0 / DENSITY,
+        "{width}"
+    );
+    assert!(
+        (height - (0.2 * 1.15 + 0.04)).abs() <= 1.0 / DENSITY,
+        "{height}"
+    );
 }
 
 #[test]
-fn a_very_long_name_is_made_smaller_to_a_most_width() {
-    let long = Label {
-        width: 6400,
-        height: 64,
-        font: 37.0,
-        left: 6.0,
-    };
-    let short = Label { width: 200, ..long };
+fn a_long_name_is_made_smaller_to_be_3_2_cells_wide() {
+    let written = label(&"가".repeat(20), measure);
 
-    let [width, height] = size(&long);
-    let [_, usual] = size(&short);
-    assert!(height < usual, "smaller");
-    assert!((width / height - 100.0).abs() < 1e-3, "keeps its shape");
-    assert!(width <= 3.2 + 1e-4, "{width}");
+    assert!(
+        (written.font - 0.16 * DENSITY).abs() < 1e-3,
+        "{}",
+        written.font
+    );
+    let [width, _] = size(&written);
+    assert!((width - (3.2 + 0.08)).abs() <= 1.0 / DENSITY, "{width}");
+}
+
+#[test]
+fn a_very_long_name_is_made_no_smaller_than_0_15_cells_and_may_be_wider() {
+    let written = label(&"가".repeat(40), measure);
+
+    assert!(
+        (written.font - 0.15 * DENSITY).abs() < 1e-3,
+        "{}",
+        written.font
+    );
+    let [width, _] = size(&written);
+    assert!(width > 3.2, "{width}");
 }
 
 #[test]

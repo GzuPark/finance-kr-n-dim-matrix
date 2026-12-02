@@ -4,9 +4,22 @@
 
 use crate::fit::Label;
 
-/// How high a name is, and how wide it may be before it is made smaller.
-const HEIGHT: f32 = 0.32;
+/// How large a name's letters are, the room round them, and how wide the
+/// letters may be before they are made smaller, down to `LEAST_SIZE`, in
+/// cells: the TypeScript engine's `HEADER_SIZE`, `HEADER_PADDING`,
+/// `HEADER_MAX_WIDTH` and `HEADER_MIN_SIZE`.
+const SIZE: f32 = 0.2;
+const PADDING: f32 = 0.04;
 const MOST_WIDTH: f32 = 3.2;
+const LEAST_SIZE: f32 = 0.15;
+
+/// How far apart lines would be, as a share of the letters' size: a name
+/// is as high as one line and a padding.
+const LINE_HEIGHT: f32 = 1.15;
+
+/// Pixels a cell a name is written at: the TypeScript engine's
+/// `TEXT_DENSITY`.
+const DENSITY: f32 = 280.0;
 
 /// How much nearer the cells than its `at` a name starts, so it stands a
 /// little off the blocks: 0.15 past the face of a block 0.8 wide.
@@ -25,12 +38,28 @@ pub struct Name {
     pub size: [f32; 2],
 }
 
-/// How wide and high the name written on `label` is: `HEIGHT` high, made
-/// smaller with its shape kept when that would be wider than `MOST_WIDTH`.
+/// How wide and high the name written on `label` is, in cells.
 pub fn size(label: &Label) -> [f32; 2] {
-    let shape = label.width as f32 / label.height.max(1) as f32;
-    let height = HEIGHT.min(MOST_WIDTH / shape);
-    [height * shape, height]
+    [label.width as f32 / DENSITY, label.height as f32 / DENSITY]
+}
+
+/// The label `text` is written on, as the TypeScript engine's
+/// `headerTexture` writes it: `SIZE` big, made smaller to be `MOST_WIDTH`
+/// wide but no smaller than `LEAST_SIZE`, with `PADDING` before it and
+/// after it and half a `PADDING` above and below one line. `measure`
+/// gives how wide a text is in pixels at a font size: the browser's
+/// `measureText`.
+pub fn label(text: &str, measure: impl Fn(&str, f32) -> f32) -> Label {
+    let probe = measure(text, DENSITY) / DENSITY;
+    let size = (MOST_WIDTH / probe.max(0.01)).clamp(LEAST_SIZE, SIZE);
+    let width = probe * size + PADDING * 2.0;
+    let height = size * LINE_HEIGHT + PADDING;
+    Label {
+        width: (width * DENSITY).ceil().max(1.0) as u32,
+        height: (height * DENSITY).ceil().max(1.0) as u32,
+        font: size * DENSITY,
+        left: PADDING * DENSITY,
+    }
 }
 
 /// Which way a name grows from the cells, on the face.

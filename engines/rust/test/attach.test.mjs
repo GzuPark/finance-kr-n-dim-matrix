@@ -1857,6 +1857,20 @@ for (const axis of ['account', 'product', 'metric']) {
   }
 }
 
+test('head on, a name is written 0.2 cells high at 280 pixels a cell, as the TypeScript engine writes it, whatever the pixel ratio', () => {
+  writing((engine, clock, drawn) => {
+    const { labels } = added(drawn, () => faceSlice(engine, clock, [], 'account'));
+
+    const names = labels.filter((label) => label.width !== label.height);
+    assert.ok(names.length > 0);
+    for (const { written, height } of names) {
+      const size = Number.parseFloat(written[0].font.split(' ')[1]);
+      assert.ok(size <= 56 && size >= 42, `${written[0].text} at ${size}`);
+      assert.ok(Math.abs(height - (size * 1.15 + 0.04 * 280)) <= 1, `${written[0].text} ${height} high`);
+    }
+  });
+});
+
 test('after the pixel ratio changes, each name is drawn in the shape it is written at now', () => {
   writing((engine, clock, drawn, matrices, resize) => {
     faceSlice(engine, clock, [], 'product');
