@@ -288,37 +288,18 @@ fn linear(channel: f32) -> f32 {
     }
 }
 
-/// A band `half` wide on each side along each of the twelve edges of
-/// `bounds`, across the line of sight `toward`, in `color`: an outline
-/// that needs no block inside it.
-pub fn outlined(bounds: &Bounds, toward: [f32; 3], half: f32, color: [f32; 3]) -> Vec<Vertex> {
+/// The twelve edges of `bounds` in `color`, each two points of a line: an
+/// outline that needs no block inside it.
+pub fn outlined(bounds: &Bounds, color: [f32; 3]) -> Vec<Vertex> {
     let [r, g, b] = color;
-    let colored = |at| Vertex {
-        at,
-        color: [r, g, b, 1.0],
-    };
     edges(bounds)
         .into_iter()
-        .flat_map(|line| band(line, toward, half, [colored(line[0]), colored(line[1])]))
+        .flatten()
+        .map(|at| Vertex {
+            at,
+            color: [r, g, b, 1.0],
+        })
         .collect()
-}
-
-/// Two triangles making a band `half` wide on each side of `line`, across
-/// the line of sight `toward`, each end in the colour of `ends`.
-fn band(line: Line, toward: [f32; 3], half: f32, ends: [Vertex; 2]) -> [Vertex; 6] {
-    let [from, to] = ends;
-    let side = across(line, toward).map(|c| c * half);
-    let shift = |end: &Vertex, sign: f32| Vertex {
-        at: std::array::from_fn(|i| at(end.at, i) + sign * at(side, i)),
-        color: end.color,
-    };
-    let (a, b, c, d) = (
-        shift(&from, 1.0),
-        shift(&from, -1.0),
-        shift(&to, 1.0),
-        shift(&to, -1.0),
-    );
-    [a, b, c, c, b, d]
 }
 
 /// A unit direction across `line` and across the line of sight `toward`.

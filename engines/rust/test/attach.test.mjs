@@ -647,6 +647,7 @@ test('an invalid look leaves the canvas attached before as it was', () => {
 });
 
 const TRIANGLES = 4;
+const LINES = 1;
 
 /**
  * The points of the frame and the axes, two triangles a quad: twelve tubes of six sides; three bars of fourteen sides
@@ -1321,7 +1322,7 @@ function writing(steps, browser = {}, content = undefined) {
   const engine = new Engine(new Matrix(data), { date });
   const setup = unstyledCanvas(content);
   const clock = frameClock();
-  const drawn = { arrays: [], inks: [], halos: [], opacities: [], labels: [], strips: [], textures: [] };
+  const drawn = { arrays: [], inks: [], halos: [], opacities: [], labels: [], strips: [], textures: [], lines: [] };
   const enabled = new Set();
   let uploaded;
   const methods = {
@@ -1336,6 +1337,13 @@ function writing(steps, browser = {}, content = undefined) {
     deleteTexture: (texture) => texture && drawn.textures.push(-1),
     drawArrays: (mode, first, count) => {
       drawn.arrays.push([mode, count]);
+      if (mode === LINES) {
+        const floats = new Float32Array(uploaded.buffer, uploaded.byteOffset, uploaded.byteLength / 4);
+        for (let point = first; point < first + count; point += 1) {
+          const [x, y, z, ...color] = floats.slice(point * 7, point * 7 + 7);
+          drawn.lines.push({ at: [x, y, z], color, among: enabled.has(DEPTH_TEST) });
+        }
+      }
       if (mode !== TRIANGLE_STRIP) return;
       const floats = new Float32Array(uploaded.buffer, uploaded.byteOffset, uploaded.byteLength / 4);
       const corners = [0, 1, 2, 3].map((corner) => [...floats.slice(corner * 5, corner * 5 + 3)]);
@@ -1881,63 +1889,96 @@ test('a hover listener may change the engine while it is told', () => {
   assert.equal(engine.state.autoRotate, true);
 });
 
-test('a hovered block is drawn lighter with an outline, and as before once the pointer leaves it', () => {
+/** The ink of the dark theme, the hover outline's colour. */
+const DARK_INK = [0xe8, 0xed, 0xf3].map((c) => c / 255);
+
+/** The selected outline's colour in the dark theme. */
+const DARK_SELECTED = [0xff, 0x3b, 0x3b].map((c) => c / 255);
+
+/**
+ * Half the sides of the boxes the line points `lines` outline round `at` in `color`, the smallest first. Each point
+ * is a corner, as far from `at` along every axis.
+ */
+const halfSides = (lines, at, color) =>
+  [
+    ...new Set(
+      lines
+        .filter((point) => near(point.color, [...color, 1]))
+        .map((point) => {
+          const off = point.at.map((c, i) => Math.abs(c - at[i]));
+          assert.ok(off.every((c) => Math.abs(c - off[0]) < 1e-5), 'a corner of a cube');
+          return Math.round(off[0] * 1e4) / 1e4;
+        }),
+    ),
+  ].sort((a, b) => a - b);
+
+/** The line points of `lines` in `color`. */
+const inColor = (lines, color) => lines.filter((point) => near(point.color, [...color, 1]));
+
+test('a hovered block is drawn lighter and outlined by the edges of a box 1.12 blocks wide in the ink, and as before once the pointer leaves it', () => {
   writing((engine, clock, drawn, matrices, resize, listeners) => {
     const faced = faceSlice(engine, clock, matrices, 'metric');
-    const { point } = overABlock(engine, faced);
+    const { cell, point } = overABlock(engine, faced);
     const instanced = (arrays) => arrays.filter(([mode]) => mode === 'instances');
-    const before = instanced(added(drawn, () => resize([640, 480])).arrays);
-    const lit = instanced(added(drawn, () => rest(listeners, point)).arrays);
-    const after = instanced(added(drawn, () => rest(listeners, [1, 1])).arrays);
+    const before = added(drawn, () => resize([640, 480]));
+    const lit = added(drawn, () => rest(listeners, point));
+    const after = added(drawn, () => rest(listeners, [1, 1]));
 
-    assert.equal(lit.length, before.length + 1, 'one more draw, the outline');
-    const [outline, solid] = lit;
-    assert.equal(outline[1], 1, 'around one block');
-    const [, , was] = before[0];
-    const [, , now] = solid;
+    assert.equal(instanced(lit.arrays).length, instanced(before.arrays).length, 'no more blocks drawn');
+    const [, , was] = instanced(before.arrays)[0];
+    const [, , now] = instanced(lit.arrays)[0];
     const changed = [];
     for (let i = 0; i < was.length; i += 7) {
       if (!near(was.slice(i, i + 7), now.slice(i, i + 7))) changed.push([was.slice(i, i + 7), now.slice(i, i + 7)]);
     }
     assert.equal(changed.length, 1, 'one block changed');
-    const [[wasX, wasY, wasZ, ...wasColour], [, , , ...nowColour]] = changed[0];
+    const [[, , , ...wasColour], [, , , ...nowColour]] = changed[0];
     assert.ok([0, 1, 2].every((c) => nowColour[c] > wasColour[c]), 'lighter');
-    assert.ok(near(outline[2].slice(0, 3), [wasX, wasY, wasZ]), 'the outline is around the lit block');
-    assert.deepEqual(after.map(([, count]) => count), before.map(([, count]) => count), 'no outline once it leaves');
+    const at = cell.at.map((c) => c / 20);
+    assert.equal(inColor(lit.lines, DARK_INK).length, 12 * 2, 'the twelve edges of one box');
+    assert.deepEqual(halfSides(lit.lines, at, DARK_INK), [(0.8 * 1.12) / 2].map((c) => Math.round(c * 1e4) / 1e4));
+    assert.ok(lit.lines.every((point) => point.among), 'hidden behind the blocks');
+    assert.deepEqual(before.lines, []);
+    assert.deepEqual(after.lines, [], 'no outline once it leaves');
   });
 });
 
 /** The cell of `cell` as `select` takes it. */
 const refOf = ({ account, product, metric }) => ({ account, ...(product !== undefined && { product }), metric });
 
-test('a selected block is outlined in a colour of its own, apart from the hover outline around the same block', () => {
+/** The half sides of the selected outline's three boxes, 1.02, 1.04 and 1.06 blocks wide. */
+const SELECTED_HALVES = [1.02, 1.04, 1.06].map((grow) => Math.round(((0.8 * grow) / 2) * 1e4) / 1e4);
+
+test('a selected block is outlined by the edges of three boxes in a colour of its own, apart from the hover outline', () => {
   writing((engine, clock, drawn, matrices, resize, listeners) => {
     const faced = faceSlice(engine, clock, matrices, 'metric');
     const { cell, point } = overABlock(engine, faced);
     const instanced = (arrays) => arrays.filter(([mode]) => mode === 'instances');
-    const before = instanced(added(drawn, () => resize([640, 480])).arrays);
-    const selected = instanced(added(drawn, () => engine.select(refOf(cell))).arrays);
-    const both = instanced(added(drawn, () => rest(listeners, point)).arrays);
+    const before = added(drawn, () => resize([640, 480]));
+    const selected = added(drawn, () => engine.select(refOf(cell)));
+    const both = added(drawn, () => rest(listeners, point));
 
-    assert.equal(selected.length, before.length + 1, 'one more draw, the outline');
-    const [ring] = selected;
-    assert.equal(ring[1], 1, 'around one block');
-    assert.ok(near(ring[2].slice(0, 3), cell.at.map((c) => c / 20)), 'around the selected block');
-    assert.equal(both.length, before.length + 2, 'the hover outline as well');
-    assert.ok(!near(both[0][2].slice(3, 6), both[1][2].slice(3, 6)), 'in another colour than the hover outline');
+    const at = cell.at.map((c) => c / 20);
+    assert.equal(instanced(selected.arrays).length, instanced(before.arrays).length, 'no more blocks drawn');
+    assert.equal(inColor(selected.lines, DARK_SELECTED).length, 3 * 12 * 2, 'the twelve edges of three boxes');
+    assert.deepEqual(halfSides(selected.lines, at, DARK_SELECTED), SELECTED_HALVES);
+    assert.ok(selected.lines.every((point) => point.among), 'hidden behind the blocks');
+    assert.equal(inColor(both.lines, DARK_SELECTED).length, 3 * 12 * 2, 'still outlined');
+    assert.equal(inColor(both.lines, DARK_INK).length, 12 * 2, 'the hover outline as well');
   });
 });
 
-test('a selected cell with no block is outlined where it is', () => {
+test('a selected cell with no block is outlined by the same three boxes where it is', () => {
   writing((engine, clock, drawn, matrices, resize) => {
     faceSlice(engine, clock, matrices, 'metric');
     const cell = engine.cube.cells.find((each) => each.look.shape === 'empty' && !each.dimmed);
-    const triangles = (arrays) => arrays.filter(([mode]) => mode === 4).reduce((sum, [, count]) => sum + count, 0);
-    const before = added(drawn, () => resize([640, 480])).arrays;
-    const selected = added(drawn, () => engine.select(refOf(cell))).arrays;
+    const triangles = (arrays) => arrays.filter(([mode]) => mode === TRIANGLES).reduce((sum, [, count]) => sum + count, 0);
+    const before = added(drawn, () => resize([640, 480]));
+    const selected = added(drawn, () => engine.select(refOf(cell)));
 
-    assert.equal(triangles(selected), triangles(before) + 12 * 6, 'a band along each of its twelve edges');
-    assert.equal(selected.filter(([mode]) => mode === 'instances').length, before.filter(([mode]) => mode === 'instances').length);
+    assert.equal(triangles(selected.arrays), triangles(before.arrays), 'no bands');
+    assert.equal(inColor(selected.lines, DARK_SELECTED).length, 3 * 12 * 2);
+    assert.deepEqual(halfSides(selected.lines, cell.at.map((c) => c / 20), DARK_SELECTED), SELECTED_HALVES);
   });
 });
 

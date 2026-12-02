@@ -31,12 +31,11 @@ layout(location = 1) in vec3 normal;
 layout(location = 2) in vec3 offset;
 layout(location = 3) in vec4 color;
 uniform mat4 view_projection;
-uniform float grow;
 out vec3 v_position;
 out vec3 v_normal;
 out vec4 v_color;
 void main() {
-  v_position = position * grow + offset;
+  v_position = position + offset;
   v_normal = normal;
   v_color = color;
   gl_Position = view_projection * vec4(v_position, 1.0);
@@ -61,8 +60,8 @@ void main() {
 ";
 
 /// Lights as `light::shade` does, step by step and in full precision, with
-/// the view from the camera to each point; or fills with `flat_color` when
-/// its alpha is not 0. The canvas's alpha is premultiplied.
+/// the view from the camera to each point. The canvas's alpha is
+/// premultiplied.
 const FRAGMENT: &str = r"#version 300 es
 precision highp float;
 in vec3 v_position;
@@ -86,7 +85,6 @@ uniform vec4 room_levels;
 uniform vec4 coat_levels;
 uniform vec4 around_levels;
 uniform sampler2D room;
-uniform vec4 flat_color;
 out vec4 out_color;
 const float PI = 3.141592653589793;
 vec3 to_linear(vec3 c) {
@@ -149,10 +147,6 @@ vec3 aces(vec3 color) {
   return clamp(output_matrix * (a / b), 0.0, 1.0);
 }
 void main() {
-  if (flat_color.a > 0.0) {
-    out_color = vec4(flat_color.rgb * flat_color.a, flat_color.a);
-    return;
-  }
   vec3 n = normalize(v_normal);
   vec3 v = normalize(camera - v_position);
   float nv = max(dot(n, v), 0.0);
@@ -267,18 +261,8 @@ pub(crate) struct Frame<'a> {
     pub solid: &'a [f32],
     /// The same for each faint block, from the farthest to the nearest.
     pub faint: &'a [f32],
-    /// The outlines to draw, the outermost first.
-    pub outlines: &'a [Outline],
     /// The fade and glow of a filled background, drawn first.
     pub backdrop: Option<&'a Backdrop>,
-}
-
-/// An outline around a block: the block's back faces drawn `grow` times
-/// as big in one colour, so they show past its edges as a rim.
-pub(crate) struct Outline {
-    pub at: [f32; 3],
-    pub grow: f32,
-    pub color: [f32; 3],
 }
 
 /// The floats of one instance: its centre, its colour and its alpha.
@@ -298,8 +282,6 @@ pub(crate) struct Instanced {
     view_projection: Option<WebGlUniformLocation>,
     camera: Option<WebGlUniformLocation>,
     light_toward: Option<WebGlUniformLocation>,
-    grow: Option<WebGlUniformLocation>,
-    flat_color: Option<WebGlUniformLocation>,
     finish: FinishUniforms,
     /// What draws the lit pieces of the axes, in the same light.
     pieces: Pieces,
@@ -488,8 +470,6 @@ impl Instanced {
             view_projection: at("view_projection"),
             camera: at("camera"),
             light_toward: at("light_toward"),
-            grow: at("grow"),
-            flat_color: at("flat_color"),
             finish: FinishUniforms::new(&gl, &program),
             pieces,
             index_count,
@@ -579,10 +559,10 @@ impl Instanced {
         self.gl.drawing_buffer_width() as f32 / self.gl.drawing_buffer_height() as f32
     }
 
-    /// Clears the canvas to `frame.clear`, draws its backdrop, the outlines,
-    /// the solid blocks, runs `between`, then blends the faint ones over
-    /// all. A faint block is hidden behind a solid one and hides nothing
-    /// itself. Each kind is one call, and each outline one more.
+    /// Clears the canvas to `frame.clear`, draws its backdrop, the solid
+    /// blocks, runs `between`, then blends the faint ones over all. A faint
+    /// block is hidden behind a solid one and hides nothing itself. Each
+    /// kind is one call.
     pub(crate) fn draw(&self, frame: &Frame<'_>, between: impl FnOnce()) {
         let gl = &self.gl;
         gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
@@ -611,21 +591,7 @@ impl Instanced {
         gl.bind_vertex_array(Some(&self.vertex_array));
         let [_, instances, _] = &self.buffers;
         gl.bind_buffer(Gl::ARRAY_BUFFER, Some(instances));
-        gl.cull_face(Gl::FRONT);
-        for &Outline {
-            at,
-            grow,
-            color: [r, g, b],
-        } in frame.outlines
-        {
-            gl.uniform1f(self.grow.as_ref(), grow);
-            gl.uniform4f(self.flat_color.as_ref(), r, g, b, 1.0);
-            let instance: Vec<f32> = at.into_iter().chain([r, g, b, 1.0]).collect();
-            self.instances(&instance);
-        }
         gl.cull_face(Gl::BACK);
-        gl.uniform1f(self.grow.as_ref(), 1.0);
-        gl.uniform4f(self.flat_color.as_ref(), 0.0, 0.0, 0.0, 0.0);
         self.instances(frame.solid);
         gl.bind_vertex_array(None);
         between();
@@ -783,7 +749,25 @@ impl Strokes {
         sides: Sides,
         blend: Blend,
     ) {
-        let Ok(count) = i32::try_from(triangles.len()) else {
+        self.points(view_projection, Gl::TRIANGLES, triangles, sides, blend);
+    }
+
+    /// Draws `lines`, each two points one segment, one pixel wide over what
+    /// is drawn already, as the TypeScript engine's `LineSegments`. Behind
+    /// a block they are hidden.
+    pub(crate) fn lines(&self, view_projection: &[f32; 16], lines: &[Vertex]) {
+        self.points(view_projection, Gl::LINES, lines, Sides::Both, Blend::Over);
+    }
+
+    fn points(
+        &self,
+        view_projection: &[f32; 16],
+        mode: u32,
+        points: &[Vertex],
+        sides: Sides,
+        blend: Blend,
+    ) {
+        let Ok(count) = i32::try_from(points.len()) else {
             return;
         };
         if count == 0 {
@@ -809,12 +793,12 @@ impl Strokes {
             Blend::Add => gl.blend_func(Gl::ONE, Gl::ONE),
         }
         gl.depth_mask(false);
-        let floats: Vec<f32> = triangles
+        let floats: Vec<f32> = points
             .iter()
             .flat_map(|Vertex { at, color }| at.iter().chain(color).copied())
             .collect();
         gl.buffer_data_with_u8_array(Gl::ARRAY_BUFFER, &bytes(&floats), Gl::DYNAMIC_DRAW);
-        gl.draw_arrays(Gl::TRIANGLES, 0, count);
+        gl.draw_arrays(mode, 0, count);
         gl.depth_mask(true);
         gl.disable(Gl::BLEND);
         gl.bind_vertex_array(None);
