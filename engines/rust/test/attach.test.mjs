@@ -1482,7 +1482,7 @@ function writing(steps, browser = {}, content = undefined) {
   const engine = new Engine(new Matrix(data), { date });
   const setup = unstyledCanvas(content);
   const clock = frameClock();
-  const drawn = { arrays: [], inks: [], halos: [], opacities: [], labels: [], strips: [], textures: [], lines: [] };
+  const drawn = { arrays: [], inks: [], halos: [], opacities: [], labels: [], strips: [], textures: [], lines: [], filters: [] };
   const enabled = new Set();
   let uploaded;
   const methods = {
@@ -1494,6 +1494,10 @@ function writing(steps, browser = {}, content = undefined) {
       drawn.arrays.push(['instances', instances, [...floats]]);
     },
     createTexture: () => (drawn.textures.push(1), {}),
+    texParameteri: (target, name, value) => drawn.filters.push([name, value]),
+    texParameterf: (target, name, value) => drawn.filters.push([name, value]),
+    generateMipmap: () => drawn.filters.push(['mipmap']),
+    getParameter: (name) => (name === MAX_TEXTURE_MAX_ANISOTROPY ? 16 : {}),
     deleteTexture: (texture) => texture && drawn.textures.push(-1),
     drawArrays: (mode, first, count) => {
       drawn.arrays.push([mode, count]);
@@ -1525,6 +1529,7 @@ function writing(steps, browser = {}, content = undefined) {
 }
 
 const [DEPTH_TEST, CULL_FACE] = [0x0b71, 0x0b44];
+const [TEXTURE_MIN_FILTER, LINEAR_MIPMAP_LINEAR, TEXTURE_MAX_ANISOTROPY, MAX_TEXTURE_MAX_ANISOTROPY] = [0x2801, 0x2703, 0x84fe, 0x84ff];
 
 /** What `run` adds to `drawn`'s lists. */
 const added = (drawn, run) => {
@@ -1870,6 +1875,19 @@ test('head on, a name is written 0.2 cells high at 280 pixels a cell, as the Typ
       assert.ok(size <= 56 && size >= 42, `${written[0].text} at ${size}`);
       assert.ok(Math.abs(height - (size * 1.15 + 0.04 * 280)) <= 1, `${written[0].text} ${height} high`);
     }
+  });
+});
+
+test('head on, each cell text and name is read through mipmaps at an anisotropy of 8, as the TypeScript engine reads them', () => {
+  writing((engine, clock, drawn) => {
+    const { labels, filters } = added(drawn, () => faceSlice(engine, clock, [], 'account'));
+
+    const written = labels.length;
+    const count = (wanted) => filters.filter((filter) => filter.length === wanted.length && filter.every((value, i) => value === wanted[i])).length;
+    assert.ok(written > 0);
+    assert.equal(count([TEXTURE_MIN_FILTER, LINEAR_MIPMAP_LINEAR]), written, 'mipmapped');
+    assert.equal(count(['mipmap']), written, 'mipmaps made');
+    assert.equal(count([TEXTURE_MAX_ANISOTROPY, 8]), written, 'anisotropy 8');
   });
 });
 
