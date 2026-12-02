@@ -91,6 +91,17 @@ test('the declarations of the main entry have no any', () => {
   assert.doesNotMatch(main, /\bany\b/);
 });
 
+test('createView takes a Matrix and gives a View with the methods of the TypeScript engine', () => {
+  assert.match(declarations, /export function createView\(matrix: Matrix\): View;/);
+  assert.match(declarations, /display\(query: DisplayQuery\): CellDisplay;/);
+  assert.match(declarations, /displayTable\(query: TableQuery\): DisplayTable;/);
+  assert.match(declarations, /slice\(query: SliceQuery\): Slice;/);
+  assert.match(declarations, /readonly situations: SelectableSituation\[\];/);
+  assert.doesNotMatch(declarations, /cube\(query: CubeQuery\)/, 'the cube is in the main entry only');
+  assert.match(main, /cube\(query: CubeQuery\): CubeModel;/);
+  assert.match(main, /export type CubeQuery = \{ date: string, accounts\?: Array<string>, include_pending\?: boolean, view\?: CubeView, selection\?: CellRef, \};/);
+});
+
 test('the engine declares its options, state, cube, and listener by type', () => {
   assert.match(main, /export function createEngine\(matrix: Matrix, options: EngineOptions\): Engine;/);
   assert.match(main, /export class Engine \{\n\s*private constructor\(\);/, 'no public constructor');

@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { initSync, createEngine, createMatrix } from '@gzupark/matrix-engine-rust';
+import { readFileSync } from 'node:fs';
+import { initSync, createEngine, createMatrix, createView } from '@gzupark/matrix-engine-rust';
+import * as query from '@gzupark/matrix-engine-rust/query';
 import { dataset } from './support.mjs';
 
 initSync({ module: await readFile(new URL(import.meta.resolve('@gzupark/matrix-engine-rust/matrix_wasm_bg.wasm'))) });
@@ -186,3 +188,47 @@ test('a situation a screen cannot offer is an invalid argument', () => {
     });
   }
 });
+
+test('a view gives the cube of a query, the one an engine of the same day shows', () => {
+  const matrix = createMatrix(data);
+
+  assert.deepEqual(createView(matrix).cube({ date }), createEngine(matrix, { date }).cube);
+});
+
+test('a view gives the cube of the accounts and the view asked for', () => {
+  const matrix = createMatrix(data);
+  const account = matrix.taxonomy.accounts[0].id;
+  const engine = createEngine(matrix, { date });
+  engine.setAccounts([account]);
+  engine.setView({ mode: 'slice', axis: 'account', id: account });
+
+  assert.deepEqual(createView(matrix).cube({ date, accounts: [account], view: { mode: 'slice', axis: 'account', id: account } }), engine.cube);
+});
+
+test('a selection no cell of the cube can take is selected nowhere, as in the TypeScript engine', () => {
+  const cube = createView(createMatrix(data)).cube({ date, selection: { account: 'nowhere', metric: 'nothing' } });
+
+  assert.ok(cube.cells.length > 0);
+  assert.ok(cube.cells.every((cell) => !cell.selected));
+});
+
+test('a cube query of the wrong shape is a QueryError', () => {
+  assert.deepEqual(thrown(() => createView(createMatrix(data)).cube({ date, view: { mode: 'side' } })).name, 'QueryError');
+});
+
+test('the view methods are on the view, not on the Matrix, as in the TypeScript engine', () => {
+  const matrix = createMatrix(data);
+
+  for (const name of ['display', 'displayTable', 'slice', 'situations', 'cube']) {
+    assert.equal(name in matrix, false, name);
+  }
+});
+
+test('the view of the entry without the cube has no cube', () => {
+  query.initSync({ module: readFileSync(new URL(import.meta.resolve('@gzupark/matrix-engine-rust/query/matrix_wasm_bg.wasm'))) });
+  const view = query.createView(query.createMatrix(data));
+
+  assert.equal('cube' in view, false);
+  assert.deepEqual(view.situations, createView(createMatrix(data)).situations);
+});
+

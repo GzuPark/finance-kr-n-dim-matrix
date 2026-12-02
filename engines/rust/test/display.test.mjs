@@ -1,16 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMatrix } from '@gzupark/matrix-engine-rust/query';
+import { createMatrix, createView } from '@gzupark/matrix-engine-rust/query';
 import { contractCases, dataset } from './support.mjs';
 
 const matrix = createMatrix(await dataset('tests/contract/data'));
+const view = createView(matrix);
 
 test('the situations a screen can offer are listed, a new list on every read', () => {
-  const read = matrix.situations;
+  const read = view.situations;
 
   assert.deepEqual(read, ['pension_over_threshold_separate']);
   read.length = 0;
-  assert.equal(matrix.situations.length, 1);
+  assert.equal(view.situations.length, 1);
 });
 
 /** The name and problems of what `run` throws, without the messages. */
@@ -29,7 +30,7 @@ test('every display case matches its expected result', async () => {
   assert.ok(cases.length > 0);
   for (const { id, query, expected } of cases) {
     const { type, ...display } = query;
-    assert.deepEqual(matrix.display(display), expected, id);
+    assert.deepEqual(view.display(display), expected, id);
   }
 });
 
@@ -37,7 +38,7 @@ test('a situation a screen cannot offer is an invalid argument', () => {
   const query = { date: '2026-01-01', account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' };
 
   for (const situation of ['non_annuity_withdrawal', 1]) {
-    assert.deepEqual(thrown(() => matrix.display({ ...query, situation })), {
+    assert.deepEqual(thrown(() => view.display({ ...query, situation })), {
       name: 'QueryError',
       problems: [{ code: 'invalid_argument', key: 'situation', expected: 'SelectableSituation' }],
     });
@@ -50,12 +51,12 @@ test('every display_table case matches its expected result', async () => {
   assert.ok(cases.length > 0);
   for (const { id, query, expected } of cases) {
     const { type, ...table } = query;
-    assert.deepEqual(matrix.displayTable(table), expected, id);
+    assert.deepEqual(view.displayTable(table), expected, id);
   }
 });
 
 test('cells that are not a list are an invalid argument', () => {
-  assert.deepEqual(thrown(() => matrix.displayTable({ date: '2026-01-01', cells: 'general' })), {
+  assert.deepEqual(thrown(() => view.displayTable({ date: '2026-01-01', cells: 'general' })), {
     name: 'QueryError',
     problems: [{ code: 'invalid_argument', key: 'cells', expected: 'TableCell[]' }],
   });
@@ -63,7 +64,7 @@ test('cells that are not a list are an invalid argument', () => {
 
 test('the first cell of the wrong shape is told by its keys', () => {
   const good = { account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' };
-  const keys = (cells) => thrown(() => matrix.displayTable({ date: '2026-01-01', cells })).problems.map((problem) => problem.key);
+  const keys = (cells) => thrown(() => view.displayTable({ date: '2026-01-01', cells })).problems.map((problem) => problem.key);
 
   assert.deepEqual(keys([good, null, { account: 1 }]), ['account', 'metric']);
   assert.deepEqual(keys([{ account: 'general' }]), ['metric']);
@@ -73,13 +74,13 @@ test('the first cell of the wrong shape is told by its keys', () => {
 test('a situation a screen cannot offer hides the problems of the cell', () => {
   const query = { date: '2026-01-01', account: 'no_such_account', product: 'kr_stock_kospi', metric: 'sell_transaction_tax', situation: 'non_annuity_withdrawal' };
 
-  assert.deepEqual(thrown(() => matrix.display(query)).problems, [{ code: 'invalid_argument', key: 'situation', expected: 'SelectableSituation' }]);
-  assert.deepEqual(thrown(() => matrix.displayTable({ date: query.date, cells: [{ ...query, situation: undefined }], situation: query.situation })).problems, [
+  assert.deepEqual(thrown(() => view.display(query)).problems, [{ code: 'invalid_argument', key: 'situation', expected: 'SelectableSituation' }]);
+  assert.deepEqual(thrown(() => view.displayTable({ date: query.date, cells: [{ ...query, situation: undefined }], situation: query.situation })).problems, [
     { code: 'invalid_argument', key: 'situation', expected: 'SelectableSituation' },
   ]);
 });
 
-const keysOf = (table) => thrown(() => matrix.displayTable(table)).problems.map((problem) => problem.key);
+const keysOf = (table) => thrown(() => view.displayTable(table)).problems.map((problem) => problem.key);
 const cellOf = { account: 'general', product: 'kr_stock_kospi', metric: 'sell_transaction_tax' };
 
 test('cells that are not a list are told with the other keys of the wrong type', () => {

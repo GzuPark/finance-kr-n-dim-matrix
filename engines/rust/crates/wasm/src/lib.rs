@@ -5,19 +5,17 @@ mod error;
 mod js;
 mod number;
 mod types;
+mod view;
 
 use std::rc::Rc;
 
 use matrix_query::{CellQuery, DatasetText, DiffQuery, GridQuery, GridSlice};
-use matrix_view::{Axis, SliceQuery, TableCell, TableQuery};
+use matrix_view::Axis;
 use wasm_bindgen::prelude::*;
 
 use crate::argument::Fields;
 use crate::argument::{Expected, Invalid, strings};
-use crate::types::{
-    CellArgs, DatasetArgs, DiffArgs, DisplayArgs, GridArgs, GridSliceArgs, SliceQueryArgs,
-    TableArgs, TableCellArgs,
-};
+use crate::types::{CellArgs, DatasetArgs, DiffArgs, GridArgs, GridSliceArgs};
 
 #[wasm_bindgen(typescript_custom_section)]
 const TYPES: &str = include_str!("types.d.ts");
@@ -90,105 +88,6 @@ impl Matrix {
     #[wasm_bindgen(getter, unchecked_return_type = "Taxonomy")]
     pub fn taxonomy(&self) -> Result<JsValue, JsValue> {
         js::to_js(self.inner.taxonomy())
-    }
-
-    /// The one value of a cell with its footnotes, CELL_VALUE.md. Throws a
-    /// `QueryError` for a query the caller can fix, a `situation` a screen
-    /// cannot offer among them.
-    #[wasm_bindgen(unchecked_return_type = "CellDisplay")]
-    pub fn display(
-        &self,
-        #[wasm_bindgen(unchecked_param_type = "DisplayQuery")] query: JsValue,
-    ) -> Result<JsValue, JsValue> {
-        let query = read_display(&query).map_err(|invalid| error::invalid(&invalid))?;
-        let value = matrix_view::cell_value(
-            &self.inner,
-            &CellQuery {
-                date: &query.date,
-                account: &query.account,
-                product: query.product.as_deref(),
-                metric: &query.metric,
-                include_pending: query.include_pending.unwrap_or(false),
-                include_unverified: query.include_unverified.unwrap_or(false),
-            },
-            query.situation,
-        )
-        .map_err(|error| error::query_error(&error))?;
-        js::to_js(&value)
-    }
-
-    /// The cells of one table with their footnotes numbered as one table,
-    /// CELL_VALUE.md "표의 각주 번호". Throws a `QueryError` with the problems
-    /// of the first cell the caller can fix.
-    #[wasm_bindgen(js_name = displayTable, unchecked_return_type = "DisplayTable")]
-    pub fn display_table(
-        &self,
-        #[wasm_bindgen(unchecked_param_type = "TableQuery")] query: JsValue,
-    ) -> Result<JsValue, JsValue> {
-        let query = read_table(&query).map_err(|invalid| error::invalid(&invalid))?;
-        let cells: Vec<TableCell<'_>> = query
-            .cells
-            .iter()
-            .map(|cell| TableCell {
-                account: &cell.account,
-                product: cell.product.as_deref(),
-                metric: &cell.metric,
-            })
-            .collect();
-        let table = matrix_view::table(
-            &self.inner,
-            &TableQuery {
-                date: &query.date,
-                situation: query.situation,
-                include_pending: query.include_pending.unwrap_or(false),
-                include_unverified: query.include_unverified.unwrap_or(false),
-                cells: &cells,
-            },
-        )
-        .map_err(|error| error::query_error(&error))?;
-        js::to_js(&table)
-    }
-
-    /// The values of one slice for a table without 3D, DISPLAY.md "정면".
-    /// Throws a `QueryError` for a query the caller can fix and for a slice
-    /// the cube lacks.
-    #[wasm_bindgen(unchecked_return_type = "Slice")]
-    pub fn slice(
-        &self,
-        #[wasm_bindgen(unchecked_param_type = "SliceQuery")] query: JsValue,
-    ) -> Result<JsValue, JsValue> {
-        let query = read_slice_query(&query).map_err(|invalid| error::invalid(&invalid))?;
-        let accounts: Option<Vec<&str>> = query
-            .accounts
-            .as_ref()
-            .map(|accounts| accounts.iter().map(String::as_str).collect());
-        let values = matrix_view::slice(
-            &self.inner,
-            &SliceQuery {
-                date: &query.date,
-                accounts: accounts.as_deref(),
-                slice: match query.axis {
-                    Axis::Account => GridSlice::Account(&query.id),
-                    Axis::Product => GridSlice::Product(&query.id),
-                    Axis::Metric => GridSlice::Metric(&query.id),
-                },
-                situation: query.situation,
-                include_pending: query.include_pending.unwrap_or(false),
-            },
-        )
-        .map_err(|error| error::slice_error(&error))?;
-        js::to_js(&values)
-    }
-
-    /// The situations a screen can offer, for a picker. A new list on every
-    /// read.
-    #[wasm_bindgen(getter, unchecked_return_type = "SelectableSituation[]")]
-    pub fn situations(&self) -> Result<JsValue, JsValue> {
-        let ids: Vec<&str> = matrix_view::Situation::selectable()
-            .iter()
-            .map(|situation| situation.id())
-            .collect();
-        js::to_js(&ids)
     }
 
     /// The rule with this ID, as its file records it. Throws a `QueryError`
@@ -344,7 +243,7 @@ fn read_slice(value: &JsValue) -> Option<GridSliceArgs> {
     fields.finish(GridSliceArgs { axis, id }).ok()
 }
 
-fn read_axis(axis: &str) -> Option<Axis> {
+pub(crate) fn read_axis(axis: &str) -> Option<Axis> {
     match axis {
         "account" => Some(Axis::Account),
         "product" => Some(Axis::Product),
@@ -354,7 +253,7 @@ fn read_axis(axis: &str) -> Option<Axis> {
 }
 
 /// The accounts to put in, or `None` when `accounts` is absent.
-fn read_accounts(fields: &mut Fields) -> Option<Vec<String>> {
+pub(crate) fn read_accounts(fields: &mut Fields) -> Option<Vec<String>> {
     let accounts = fields.optional_value("accounts")?;
     let read = strings(&accounts, "accounts").ok();
     if read.is_none() {
@@ -372,20 +271,6 @@ fn read_id(value: &JsValue) -> Result<String, JsValue> {
     })
 }
 
-fn read_display(value: &JsValue) -> Result<DisplayArgs, Vec<Invalid>> {
-    let mut fields = Fields::of(value, "query")?;
-    let read = DisplayArgs {
-        date: fields.string("date"),
-        account: fields.string("account"),
-        metric: fields.string("metric"),
-        product: fields.optional_string("product"),
-        include_pending: fields.optional_flag("include_pending"),
-        include_unverified: fields.optional_flag("include_unverified"),
-        situation: read_situation(&mut fields),
-    };
-    fields.finish(read)
-}
-
 /// A situation a screen can offer, or `None` when `situation` is absent.
 pub(crate) fn read_situation(fields: &mut Fields) -> Option<matrix_view::Situation> {
     fields.optional("situation", Expected::SelectableSituation, |value| {
@@ -393,84 +278,4 @@ pub(crate) fn read_situation(fields: &mut Fields) -> Option<matrix_view::Situati
             .as_string()
             .and_then(|id| matrix_view::Situation::parse(&id).ok())
     })
-}
-
-fn read_table(value: &JsValue) -> Result<TableArgs, Vec<Invalid>> {
-    let mut fields = Fields::of(value, "query")?;
-    let date = fields.string("date");
-    let cells = match fields
-        .optional_value("cells")
-        .map(|cells| read_cells(&cells))
-    {
-        Some(Ok(cells)) => cells,
-        Some(Err(Some(invalid))) => {
-            for one in invalid {
-                fields.reject(one.key, one.expected);
-            }
-            Vec::new()
-        }
-        None | Some(Err(None)) => {
-            fields.reject("cells", Expected::TableCells);
-            Vec::new()
-        }
-    };
-    let read = TableArgs {
-        date,
-        cells,
-        include_pending: fields.optional_flag("include_pending"),
-        include_unverified: fields.optional_flag("include_unverified"),
-        situation: read_situation(&mut fields),
-    };
-    fields.finish(read)
-}
-
-/// The cells of a table. `Err(None)` when `value` is not an array, and the
-/// keys of the first cell of the wrong shape otherwise, as a cell query
-/// names them. A cell that is not an object has neither `account` nor
-/// `metric`.
-fn read_cells(value: &JsValue) -> Result<Vec<TableCellArgs>, Option<Vec<Invalid>>> {
-    if !js_sys::Array::is_array(value) {
-        return Err(None);
-    }
-    js_sys::Array::from(value)
-        .iter()
-        .map(|cell| {
-            let missing = || {
-                ["account", "metric"].map(|key| Invalid {
-                    key,
-                    expected: Expected::String,
-                })
-            };
-            let mut fields = Fields::of(&cell, "cells").map_err(|_| Some(missing().to_vec()))?;
-            let read = TableCellArgs {
-                account: fields.string("account"),
-                metric: fields.string("metric"),
-                product: fields.optional_string("product"),
-            };
-            fields.finish(read).map_err(Some)
-        })
-        .collect()
-}
-
-fn read_slice_query(value: &JsValue) -> Result<SliceQueryArgs, Vec<Invalid>> {
-    let mut fields = Fields::of(value, "query")?;
-    let date = fields.string("date");
-    let accounts = read_accounts(&mut fields);
-    let include_pending = fields.optional_flag("include_pending");
-    let axis = fields
-        .optional_value("axis")
-        .and_then(|axis| axis.as_string())
-        .and_then(|axis| read_axis(&axis));
-    if axis.is_none() {
-        fields.reject("axis", Expected::Axis);
-    }
-    let read = SliceQueryArgs {
-        date,
-        accounts,
-        include_pending,
-        axis: axis.unwrap_or(Axis::Account),
-        id: fields.string("id"),
-        situation: read_situation(&mut fields),
-    };
-    fields.finish(read)
 }

@@ -2,6 +2,8 @@ export type EngineOptions = { date: string, };
 
 export type SliceOptions = { situation?: SelectableSituation, };
 
+export type CubeQuery = { date: string, accounts?: Array<string>, include_pending?: boolean, view?: CubeView, selection?: CellRef, };
+
 export type AttachReason = "webgl_unavailable";
 
 export type Appearance = { theme?: Theme, background?: Background, };

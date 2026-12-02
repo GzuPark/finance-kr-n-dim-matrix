@@ -151,6 +151,23 @@ pub(crate) struct AppearanceArgs {
     pub(crate) background: Option<matrix_render::appearance::Background>,
 }
 
+/// What `view.cube` takes: the grid of the cube, the part looked at, and
+/// the cell to mark selected.
+#[cfg(feature = "cube")]
+#[derive(TS)]
+#[ts(rename = "CubeQuery")]
+pub(crate) struct CubeQueryArgs {
+    pub(crate) date: String,
+    #[ts(optional)]
+    pub(crate) accounts: Option<Vec<String>>,
+    #[ts(optional)]
+    pub(crate) include_pending: Option<bool>,
+    #[ts(optional)]
+    pub(crate) view: Option<matrix_view::CubeView>,
+    #[ts(optional)]
+    pub(crate) selection: Option<matrix_view::CellRef>,
+}
+
 /// What `engine.slice` takes.
 #[cfg(feature = "cube")]
 #[derive(TS)]
@@ -256,6 +273,7 @@ export class QueryError extends Error {
         let types = [
             super::EngineArgs::decl(&config),
             super::SliceArgs::decl(&config),
+            super::CubeQueryArgs::decl(&config),
             crate::engine::AttachReason::decl(&config),
             super::AppearanceArgs::decl(&config),
             matrix_render::appearance::Theme::decl(&config),

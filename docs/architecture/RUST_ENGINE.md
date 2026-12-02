@@ -724,10 +724,13 @@ const result = matrix.cell({ date: '2026-01-01', account: 'general', product: 'k
 | `matrix.grid(query)` | `GridQuery`. `date`, 있을 수 있는 `accounts`(`string[]`), `slice`(`{ axis, id }`), `include_pending`, `include_unverified`(#120) | `GridResult`(`accounts`, `combination`, `account`). 칸마다 `cell`의 답 | `QueryError` |
 | `matrix.taxonomy` | 없음. 읽을 때마다 새 객체(#120) | `Taxonomy`. 네 축의 `id`, `name`과 항목의 `scope`, 파일의 순서 | 없음 |
 | `matrix.rule(id)`, `matrix.source(id)` | 문자열 ID(#120) | `Recorded`. 파일에 기록된 그대로 | 없는 ID는 `unknown_id`, 문자열이 아니면 `invalid_argument`(`key`가 `id`) |
-| `matrix.display(query)` | `DisplayQuery`. `cell`의 질의와 있을 수 있는 `situation`(#121) | `CellDisplay`. 계약 사례 `display`의 `expected`와 같은 모양 | `QueryError`. 고를 수 없는 상황은 `invalid_argument`(`expected`가 `SelectableSituation`) |
-| `matrix.displayTable(query)` | `TableQuery`. `date`, `cells`(`{ account, product?, metric }`의 목록), 있을 수 있는 `situation`, `include_pending`, `include_unverified`(#121) | `DisplayTable`. 계약 사례 `display_table`의 `expected`와 같은 모양 | `QueryError`. 키의 타입을 `date`, `cells`, 두 플래그, `situation`의 차례로 먼저 모두 보고(칸은 모양이 틀린 첫 칸의 `account`, `metric`, `product`, 목록이 아니면 `expected`가 `TableCell[]`), 타입이 맞으면 잘못된 첫 칸의 문제 |
-| `matrix.slice(query)` | `SliceQuery`. `date`, 있을 수 있는 `accounts`, `include_pending`, `axis`, `id`, 있을 수 있는 `situation`(#121) | `Slice`. 엔진의 `slice()`와 같은 모양 | `QueryError`. 큐브에 없는 단면은 `not_in_cube`, 틀린 축은 `invalid_argument`(`key`가 `axis`, `expected`가 `Axis`) |
-| `matrix.situations` | 없음. 읽을 때마다 새 목록(#121) | `SelectableSituation[]` | 없음 |
+| `view.display(query)` | `DisplayQuery`. `cell`의 질의와 있을 수 있는 `situation`(#121) | `CellDisplay`. 계약 사례 `display`의 `expected`와 같은 모양 | `QueryError`. 고를 수 없는 상황은 `invalid_argument`(`expected`가 `SelectableSituation`) |
+| `view.displayTable(query)` | `TableQuery`. `date`, `cells`(`{ account, product?, metric }`의 목록), 있을 수 있는 `situation`, `include_pending`, `include_unverified`(#121) | `DisplayTable`. 계약 사례 `display_table`의 `expected`와 같은 모양 | `QueryError`. 키의 타입을 `date`, `cells`, 두 플래그, `situation`의 차례로 먼저 모두 보고(칸은 모양이 틀린 첫 칸의 `account`, `metric`, `product`, 목록이 아니면 `expected`가 `TableCell[]`), 타입이 맞으면 잘못된 첫 칸의 문제 |
+| `view.slice(query)` | `SliceQuery`. `date`, 있을 수 있는 `accounts`, `include_pending`, `axis`, `id`, 있을 수 있는 `situation`(#121) | `Slice`. 엔진의 `slice()`와 같은 모양 | `QueryError`. 큐브에 없는 단면은 `not_in_cube`, 틀린 축은 `invalid_argument`(`key`가 `axis`, `expected`가 `Axis`) |
+| `view.situations` | 없음. 읽을 때마다 새 목록(#121) | `SelectableSituation[]` | 없음 |
+| `view.cube(query)` | `CubeQuery`. `date`, 있을 수 있는 `accounts`, `include_pending`, `view`(`CubeView`, 없으면 전체), `selection`(`CellRef`)(#204). 큐브가 있는 진입점에만 있음 | `CubeModel`. 같은 날짜, 계좌, 보기의 엔진이 보이는 `cube`와 같음. 고를 수 없는 `selection`은 TypeScript 엔진처럼 아무 칸도 고르지 않음 | `QueryError`. 큐브에 없는 단면은 `not_in_cube`, 틀린 `view`나 `selection`은 `invalid_argument` |
+
+- `display`, `displayTable`, `slice`, `situations`, `cube`는 TypeScript 엔진처럼 `createView(matrix)`가 만든 `View`에 있습니다(#204). `View`는 `Matrix`의 데이터를 `Rc`로 함께 가지므로 `Matrix`를 먼저 `free()`해도 그대로 씁니다.
 
 - 키의 이름은 계약 사례의 `query`와 같습니다. `include_pending`처럼 밑줄로 씁니다. 결과의 키(`rule_id`)와 맞춥니다.
 - `rules`는 평범한 객체(`{}`나 `Object.create(null)`)여야 합니다. 프로토타입이 `null`이거나 프로토타입의 프로토타입이 `null`인 객체로 보므로, iframe이나 Node의 `vm`처럼 다른 realm에서 만든 객체도 받습니다. `Map`이나 배열은 타입이 틀린 값입니다. 규칙 파일을 넘기는 순서는 결과와 문제의 순서를 바꾸지 않습니다(아래 "데이터를 합치는 방법"). 이름은 문제를 알릴 때만 씁니다.

@@ -498,7 +498,7 @@ fn read_options(value: &JsValue) -> Result<EngineArgs, Vec<Invalid>> {
 /// A view of the wrong shape is invalid as a whole: which key is wrong
 /// depends on the `mode`. The whole cube has no slice, so an `axis` or an
 /// `id` with it is wrong too.
-fn read_view(value: &JsValue) -> Result<CubeView, Vec<Invalid>> {
+pub(crate) fn read_view(value: &JsValue) -> Result<CubeView, Vec<Invalid>> {
     let invalid = || {
         vec![Invalid {
             key: "view",
@@ -569,7 +569,7 @@ fn read_appearance(value: &JsValue) -> Result<Appearance, Vec<Invalid>> {
 
 /// `null` and `undefined` are no cell, as a click on empty space passes
 /// either. Anything else of the wrong shape is invalid as a whole.
-fn read_cell(value: &JsValue) -> Result<Option<CellRef>, Vec<Invalid>> {
+pub(crate) fn read_cell(value: &JsValue) -> Result<Option<CellRef>, Vec<Invalid>> {
     if value.is_null_or_undefined() {
         return Ok(None);
     }
