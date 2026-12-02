@@ -118,6 +118,13 @@ pub struct Pose {
     pub distance: f32,
 }
 
+/// A half line: from a point, along a unit direction.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Ray {
+    pub from: [f32; 3],
+    pub along: [f32; 3],
+}
+
 /// The camera and whether the viewer has moved it since it was last fitted
 /// to the cube.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -301,6 +308,21 @@ impl Camera {
             [dot(from_eye, right) * scale, dot(from_eye, up) * scale],
             scale,
         ))
+    }
+
+    /// The line of sight through `screen`, a point of the screen as `seen`
+    /// gives it: from the camera, along a unit direction.
+    pub fn ray(&self, screen: [f32; 2]) -> Ray {
+        let Pose {
+            target, distance, ..
+        } = self.pose;
+        let [back, right, up] = basis(self.pose.polar, self.pose.azimuth);
+        let [x, y] = screen.map(|c| c * HALF_FOV.tan());
+        let along = std::array::from_fn(|i| at(&right, i) * x + at(&up, i) * y - at(&back, i));
+        Ray {
+            from: std::array::from_fn(|i| at(&target, i) + at(&back, i) * distance),
+            along: normalize(along),
+        }
     }
 
     /// The view and projection, column-major as WebGL takes it, on a
