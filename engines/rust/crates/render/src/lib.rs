@@ -10,6 +10,7 @@ pub mod light;
 pub mod mesh;
 pub mod motion;
 pub mod palette;
+pub mod pick;
 mod scene;
 pub mod spin;
 mod text;
