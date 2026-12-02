@@ -63,9 +63,9 @@ uniform float clearcoat;
 uniform float clearcoat_roughness;
 uniform vec2 dfg[16];
 uniform vec2 coat_dfg[16];
-uniform vec3 room_channel;
-uniform vec3 coat_channel;
-uniform vec3 around_channel;
+uniform vec4 room_levels;
+uniform vec4 coat_levels;
+uniform vec4 around_levels;
 uniform sampler2D room;
 uniform vec4 flat_color;
 out vec4 out_color;
@@ -111,13 +111,13 @@ vec3 reflected(vec3 n, vec3 v, float r) {
   float bend = pow(r, 4.0);
   return normalize(mix(reflect(-v, n), n, bend));
 }
-vec3 room_at(vec3 d) {
+vec4 room_at(vec3 d) {
   d = normalize(d);
   float polar = acos(clamp(d.y, -1.0, 1.0));
   // GLSL leaves atan(0, 0) undefined; Rust's atan2 gives 0 straight up and down.
   float turn = abs(d.x) + abs(d.z) < 1e-6 ? 0.0 : atan(d.z, d.x);
   if (turn < 0.0) turn += 2.0 * PI;
-  return texture(room, vec2(turn / (2.0 * PI), 1.0 - polar / PI)).rgb;
+  return texture(room, vec2(turn / (2.0 * PI), 1.0 - polar / PI));
 }
 vec3 aces(vec3 color) {
   const mat3 input_matrix = mat3(
@@ -161,8 +161,8 @@ void main() {
     coat += irradiance * schlick(0.04, 1.0, vh)
       * visibility(coat_a, nl, nv) * distribution(coat_a, nh);
   }
-  float around = PI * dot(room_at(n), around_channel) * environment;
-  float radiance = dot(room_at(reflected(n, v, roughness)), room_channel) * environment;
+  float around = PI * dot(room_at(n), around_levels) * environment;
+  float radiance = dot(room_at(reflected(n, v, roughness)), room_levels) * environment;
   vec2 dielectric = scattering(fab, f0, f90);
   vec2 red = scattering(fab, albedo.r, f90);
   vec2 green = scattering(fab, albedo.g, f90);
@@ -172,7 +172,7 @@ void main() {
   vec3 unreflected = diffuse / PI * (1.0 - dielectric.x - dielectric.y);
   lit += (ambient + around) * unreflected + radiance * total_single + total_multiple * around / PI;
   vec2 coat_fab = curve(coat_dfg, nv);
-  float coat_radiance = dot(room_at(reflected(n, v, clearcoat_roughness)), coat_channel) * environment
+  float coat_radiance = dot(room_at(reflected(n, v, clearcoat_roughness)), coat_levels) * environment
     * (0.04 * coat_fab.x + coat_fab.y);
   float fresnel = schlick(0.04, 1.0, nv);
   lit = lit * (1.0 - clearcoat * fresnel) + (coat + coat_radiance) * clearcoat;
@@ -285,13 +285,9 @@ struct FinishUniforms {
     clearcoat: Option<WebGlUniformLocation>,
     clearcoat_roughness: Option<WebGlUniformLocation>,
     dfg: Option<WebGlUniformLocation>,
-    room_channel: Option<WebGlUniformLocation>,
-}
-
-/// Picks `index` of the room's channels out of a texel with a dot product,
-/// so the shader never names a channel `light` chose.
-fn channel(index: usize) -> [f32; 3] {
-    std::array::from_fn(|i| if i == index { 1.0 } else { 0.0 })
+    room_levels: Option<WebGlUniformLocation>,
+    coat_dfg: Option<WebGlUniformLocation>,
+    coat_levels: Option<WebGlUniformLocation>,
 }
 
 /// The texture unit of the room, apart from the one the texts use.
@@ -338,7 +334,9 @@ impl Instanced {
                 clearcoat: at("clearcoat"),
                 clearcoat_roughness: at("clearcoat_roughness"),
                 dfg: at("dfg"),
-                room_channel: at("room_channel"),
+                room_levels: at("room_levels"),
+                coat_dfg: at("coat_dfg"),
+                coat_levels: at("coat_levels"),
             },
             index_count,
             room: gl.create_texture(),
@@ -364,9 +362,7 @@ impl Instanced {
         gl.uniform1f(at("ambient").as_ref(), light::AMBIENT);
         gl.uniform1f(at("environment").as_ref(), light::ENVIRONMENT);
         gl.uniform1f(at("exposure").as_ref(), light::EXPOSURE);
-        gl.uniform2fv_with_f32_array(at("coat_dfg").as_ref(), &light::DFG[1].concat());
-        gl.uniform3fv_with_f32_array(at("coat_channel").as_ref(), &channel(light::COAT));
-        gl.uniform3fv_with_f32_array(at("around_channel").as_ref(), &channel(light::AROUND));
+        gl.uniform4fv_with_f32_array(at("around_levels").as_ref(), &light::levels(1.0));
         gl.uniform1i(at("room").as_ref(), ROOM_UNIT as i32);
         let Some(room) = &self.room else {
             return;
@@ -388,11 +384,11 @@ impl Instanced {
             .tex_image_2d_with_i32_and_i32_and_i32_and_format_and_type_and_opt_array_buffer_view(
                 Gl::TEXTURE_2D,
                 0,
-                Gl::RGB16F as i32,
+                Gl::RGBA16F as i32,
                 light::ROOM_WIDTH as i32,
                 light::ROOM_HEIGHT as i32,
                 0,
-                Gl::RGB,
+                Gl::RGBA,
                 Gl::HALF_FLOAT,
                 Some(&js_sys::Uint16Array::from(halves.as_slice())),
             );
@@ -410,8 +406,11 @@ impl Instanced {
         gl.uniform1f(u.f90.as_ref(), s.f90);
         gl.uniform1f(u.clearcoat.as_ref(), s.clearcoat);
         gl.uniform1f(u.clearcoat_roughness.as_ref(), s.clearcoat_roughness);
-        gl.uniform2fv_with_f32_array(u.dfg.as_ref(), &s.dfg.concat());
-        gl.uniform3fv_with_f32_array(u.room_channel.as_ref(), &channel(s.room));
+        gl.uniform2fv_with_f32_array(u.dfg.as_ref(), &light::curve(s.roughness).concat());
+        gl.uniform4fv_with_f32_array(u.room_levels.as_ref(), &light::levels(s.roughness));
+        let coat = s.clearcoat_roughness;
+        gl.uniform2fv_with_f32_array(u.coat_dfg.as_ref(), &light::curve(coat).concat());
+        gl.uniform4fv_with_f32_array(u.coat_levels.as_ref(), &light::levels(coat));
     }
 
     /// Puts `mesh` in the buffers and tells the vertex array how to read
