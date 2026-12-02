@@ -1808,7 +1808,7 @@ test('a mouse let go over a block hovers it again', () => {
 test('a mouse let go off the canvas after a drag hovers nothing', () => {
   let off;
   const { heard } = hovering((engine, { listeners, matrices }) => {
-    for (let i = 0; i < 3; i += 1) wheel(listeners, -100);
+    for (let i = 0; i < 12; i += 1) wheel(listeners, -100);
     const matrix = matrices.at(-1);
     off = engine.cube.cells
       .filter((each) => each.look.shape === 'block' && !each.dimmed)

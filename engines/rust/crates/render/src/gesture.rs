@@ -2,9 +2,13 @@
 /// scroll a page by a line.
 const LINE_PIXELS: f32 = 16.0;
 
-/// How much a pixel of wheel scroll zooms: each pixel scales the distance
-/// by `e` to this power, so one 100-pixel notch zooms by about a fifth.
-const ZOOM_PER_PIXEL: f32 = 0.002;
+/// How far one page of a wheel in pages scrolls, in pixels, as the
+/// TypeScript engine's `OrbitControls` counts it.
+const PAGE_PIXELS: f32 = 100.0;
+
+/// How much 100 pixels of wheel scroll zoom in: the distance is multiplied
+/// by this, as `OrbitControls` does at its `zoomSpeed` of 1.
+const ZOOM_PER_100_PIXELS: f32 = 0.95;
 
 /// The pointers on a canvas, up to two, in the order they were pressed,
 /// each where it was last seen in CSS pixels.
@@ -140,20 +144,19 @@ pub enum WheelUnit {
     Page,
 }
 
-/// The zoom of a wheel turned by `delta` (`deltaY`) in `unit` over a canvas
-/// `height` CSS pixels high. Scrolling down, a positive delta, zooms out.
+/// The zoom of a wheel turned by `delta` (`deltaY`) in `unit`. Scrolling down, a positive delta, zooms out.
 /// `None` when the wheel turned only sideways, which the page keeps for
 /// scrolling.
-pub fn wheel_zoom(delta: f32, unit: WheelUnit, height: f32) -> Option<f32> {
+pub fn wheel_zoom(delta: f32, unit: WheelUnit) -> Option<f32> {
     if delta == 0.0 {
         return None;
     }
     let pixels = match unit {
         WheelUnit::Pixel => delta,
         WheelUnit::Line => delta * LINE_PIXELS,
-        WheelUnit::Page => delta * height,
+        WheelUnit::Page => delta * PAGE_PIXELS,
     };
-    Some((pixels * ZOOM_PER_PIXEL).exp())
+    Some(ZOOM_PER_100_PIXELS.powf(-pixels / 100.0))
 }
 
 /// Whether a drag turns the cube: always, but in a head-on view (`facing`)

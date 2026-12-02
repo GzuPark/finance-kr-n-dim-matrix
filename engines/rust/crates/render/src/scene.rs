@@ -554,8 +554,7 @@ impl Drawing {
             WheelEvent::DOM_DELTA_PAGE => WheelUnit::Page,
             _ => WheelUnit::Pixel,
         };
-        let height = self.content_height();
-        let Some(factor) = gesture::wheel_zoom(event.delta_y() as f32, unit, height) else {
+        let Some(factor) = gesture::wheel_zoom(event.delta_y() as f32, unit) else {
             return;
         };
         event.prevent_default();
