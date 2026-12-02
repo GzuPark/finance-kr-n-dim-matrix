@@ -1109,3 +1109,101 @@ test('locking the head-on view again in the middle of a drag stops the drag and 
 
   assert.ok(near(drawn.locked, drawn.faced));
 });
+
+/**
+ * An engine on a canvas of `unstyledCanvas` in a browser of `frameClock` whose page writes labels; runs `steps` with
+ * what the context drew: `arrays`, each frame's `inks` and `opacities` of the texts, and the `labels` written.
+ */
+function writing(steps) {
+  const engine = new Engine(new Matrix(data), { date });
+  const setup = unstyledCanvas();
+  const clock = frameClock();
+  const drawn = { arrays: [], inks: [], opacities: [], labels: [] };
+  const methods = {
+    getUniformLocation: (program, name) => ({ name }),
+    uniform3fv: (location, value) => location?.name === 'ink' && drawn.inks.push([...value]),
+    uniform1f: (location, value) => location?.name === 'opacity' && drawn.opacities.push(value),
+  };
+  setup.canvas.getContext = (kind) => fromAnotherRealm(setup.matrices, [], drawn.arrays, methods).getContext(kind);
+  inBrowser({ ...setup.browser, ...clock.browser, ...labelling(drawn.labels) }, () => {
+    engine.attach(setup.canvas);
+    steps(engine, clock, drawn);
+  });
+}
+
+/** What `run` adds to `drawn`'s lists. */
+const added = (drawn, run) => {
+  const before = Object.fromEntries(Object.entries(drawn).map(([name, list]) => [name, list.length]));
+  run();
+  return Object.fromEntries(Object.entries(drawn).map(([name, list]) => [name, list.slice(before[name])]));
+};
+
+const labelled = (engine) => engine.cube.cells.filter((cell) => cell.label !== undefined);
+
+for (const axis of ['account', 'product', 'metric']) {
+  test(`head on along the ${axis}, each cell with a text has it written with its footnote numbers`, () => {
+    writing((engine, clock, drawn) => {
+      const { labels } = added(drawn, () => faceSlice(engine, clock, [], axis));
+
+      const expected = labelled(engine).flatMap(({ label }) =>
+        label.marks === undefined ? [label.text] : [label.text, label.marks.join(',')],
+      );
+      assert.ok(expected.length > 0);
+      assert.deepEqual(labels.flatMap(({ written }) => written.map(({ text }) => text)).sort(), expected.sort());
+    });
+  });
+
+  test(`head on along the ${axis}, each text is drawn on its cell once the view has come in`, () => {
+    writing((engine, clock, drawn) => {
+      engine.setView({ mode: 'front', axis, id: engine.cube.sliceable[axis][0] });
+      clock.run(3000);
+      const { arrays, inks, opacities } = added(drawn, () => clock.run(3450));
+
+      const cells = labelled(engine);
+      assert.equal(arrays.filter(([mode]) => mode === TRIANGLE_STRIP).length, cells.length);
+      assert.deepEqual(opacities, cells.map(() => 1));
+      const theme = [0xe6, 0xed, 0xf3].map((c) => Math.fround(c / 255));
+      const empty = cells.filter((cell) => cell.look.shape === 'empty').length;
+      assert.equal(inks.filter((ink) => near(ink, theme)).length, empty, 'the theme ink on an empty cell');
+      assert.ok(
+        inks.every((ink) => near(ink, theme) || near(ink, [0, 0, 0]) || near(ink, [1, 1, 1])),
+        'black or white on a block',
+      );
+    });
+  });
+}
+
+test('head on, the footnote numbers of a cell are written after its text', () => {
+  writing((engine, clock, drawn) => {
+    const { labels } = added(drawn, () => {
+      engine.setView({ mode: 'front', axis: 'metric', id: 'sample_display' });
+      clock.run(3000);
+      clock.run(3450);
+    });
+
+    const marked = labelled(engine).filter(({ label }) => label.marks !== undefined);
+    assert.ok(marked.length > 0);
+    const written = labels.map(({ written }) => written.map(({ text, font }) => ({ text, size: Number.parseFloat(font.split(' ')[1]) })));
+    for (const { label } of marked) {
+      const numbered = ([text, marks]) =>
+        text.text === label.text && marks?.text === label.marks.join(',') && marks.size < text.size;
+      assert.ok(written.some(numbered), `${label.text} with ${label.marks}, smaller`);
+    }
+  });
+});
+
+test('leaving the head-on view, the texts fade out with the movement', () => {
+  writing((engine, clock, drawn) => {
+    faceSlice(engine, clock, [], 'metric');
+    const cells = labelled(engine).length;
+    engine.back();
+    clock.run(5000);
+    const half = added(drawn, () => clock.run(5225));
+    const over = added(drawn, () => clock.run(5450));
+
+    const titles = 3;
+    assert.equal(half.arrays.filter(([mode]) => mode === TRIANGLE_STRIP).length, cells + titles);
+    assert.ok(half.opacities.slice(0, cells).every((opacity) => opacity > 0 && opacity < 1), 'half seen');
+    assert.equal(over.arrays.filter(([mode]) => mode === TRIANGLE_STRIP).length, titles, 'gone once over');
+  });
+});
