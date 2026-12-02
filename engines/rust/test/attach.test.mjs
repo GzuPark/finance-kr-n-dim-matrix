@@ -40,9 +40,10 @@ test('a canvas of another realm attaches', () => {
 
 /**
  * A canvas whose WebGL2 context fails at one step, and what the context made that is not yet freed. `fail` names the
- * step: a `create` method that answers `null`, `shader` for the second shader not compiling, or `link`.
+ * step: a `create` method that answers `null`, `shader` for the second shader not compiling, or `link`. With `nth`,
+ * only the `nth` call of the `create` method fails.
  */
-const failingAt = (fail) => {
+const failingAt = (fail, nth) => {
   const made = [];
   const freed = new Set();
   const named = {
@@ -52,8 +53,10 @@ const failingAt = (fail) => {
     drawingBufferWidth: 300,
     drawingBufferHeight: 150,
   };
+  const calls = {};
   const make = (kind) => () => {
-    if (kind === fail) return null;
+    calls[kind] = (calls[kind] ?? 0) + 1;
+    if (kind === fail && (nth === undefined || calls[kind] === nth)) return null;
     const object = { kind };
     made.push(object);
     return object;
@@ -72,6 +75,22 @@ for (const fail of ['createProgram', 'createVertexArray', 'createBuffer', 'shade
   test(`a context that fails at ${fail} is unavailable and keeps nothing the engine made`, () => {
     const engine = new Engine(new Matrix(data), { date });
     const { canvas, unfreed } = failingAt(fail);
+
+    assert.deepEqual(engine.attach(canvas), { ok: false, reason: 'webgl_unavailable' });
+    assert.deepEqual(unfreed(), []);
+  });
+}
+
+// The blocks' program and buffers come first, then the lit axes' program, vertex array and buffer, then the strokes'.
+for (const [fail, nth, step] of [
+  ['createBuffer', 2, "a buffer of the blocks, though the lit axes are made"],
+  ['createProgram', 2, "the lit axes' program"],
+  ['createBuffer', 4, "the lit axes' buffer"],
+  ['createProgram', 3, "the strokes' program, after the lit axes'"],
+]) {
+  test(`a context that fails only at ${step} is unavailable and keeps nothing the engine made`, () => {
+    const engine = new Engine(new Matrix(data), { date });
+    const { canvas, unfreed } = failingAt(fail, nth);
 
     assert.deepEqual(engine.attach(canvas), { ok: false, reason: 'webgl_unavailable' });
     assert.deepEqual(unfreed(), []);
