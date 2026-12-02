@@ -27,17 +27,31 @@ export function toScreen(point: Point, camera: PerspectiveCamera, out: [number, 
   return scale;
 }
 
+/**
+ * How far from its projected centre a ball of world `radius` around the point last given to `toScreen` reaches on
+ * the screen. A ball off the line of sight is stretched away from the middle of the screen, so this is how far its
+ * outer edge lies: tan(θ + α) − tan θ, with θ the angle of the centre off the line of sight and α the angle the
+ * ball spans. A ball that reaches the side of the camera covers everything.
+ */
+function ballReach(radius: number, fov: number): number {
+  const depth = -inView.z;
+  const off = Math.hypot(inView.x, inView.y);
+  const angle = Math.atan2(off, depth);
+  const spread = Math.asin(Math.min(1, radius / Math.hypot(off, depth)));
+  if (angle + spread >= Math.PI / 2) return Infinity;
+  return (Math.tan(angle + spread) - off / depth) / Math.tan(MathUtils.degToRad(fov) / 2);
+}
+
 /** Reusable storage for the discs of one render. */
 export type DiscPool = MutableDisc[];
 
-/** Puts a disc of world `radius` for each visible centre into the front of `pool` and returns how many. */
+/** Puts a disc covering a ball of world `radius` around each visible centre into the front of `pool` and returns how many. */
 export function projectDiscs(centers: readonly Point[], radius: number, camera: PerspectiveCamera, pool: DiscPool): number {
   let count = 0;
   for (const center of centers) {
     const disc = (pool[count] ??= { center: [0, 0], radius: 0 });
-    const scale = toScreen(center, camera, disc.center);
-    if (scale === undefined) continue;
-    disc.radius = radius * scale;
+    if (toScreen(center, camera, disc.center) === undefined) continue;
+    disc.radius = ballReach(radius, camera.fov);
     count += 1;
   }
   return count;
