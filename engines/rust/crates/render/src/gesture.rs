@@ -26,13 +26,19 @@ pub enum Drag {
     Zoom,
 }
 
-/// The pointers on a canvas, up to two, in the order they were pressed,
-/// each where it was last seen in CSS pixels, and what the first one
-/// drags.
+/// A pointer down on the canvas: its id, where it was last seen in CSS
+/// pixels, and what it drags alone.
+#[derive(Debug, Clone, Copy)]
+struct Held {
+    id: i32,
+    at: [f32; 2],
+    drag: Drag,
+}
+
+/// The pointers on a canvas, up to two, in the order they were pressed.
 #[derive(Debug, Clone, Default)]
 pub struct Gesture {
-    pointers: Vec<(i32, [f32; 2])>,
-    drag: Drag,
+    pointers: Vec<Held>,
 }
 
 /// What a pointer's movement does to the camera.
@@ -47,17 +53,15 @@ pub enum Change {
 
 impl Gesture {
     /// Pointer `id` comes down at `at` to `drag`. A pointer already down,
-    /// whose going up was missed, starts again from `at`. A third pointer
-    /// is left out. What a second pointer drags is left out too: two
-    /// pointers always zoom by their gap.
+    /// whose going up was missed, starts again from `at` to `drag`. A third
+    /// pointer is left out. Two pointers always zoom by their gap, whatever
+    /// each was pressed to drag.
     pub fn pressed(&mut self, id: i32, at: [f32; 2], drag: Drag) {
-        if self.pointers.is_empty() {
-            self.drag = drag;
-        }
-        if let Some((_, last)) = self.pointers.iter_mut().find(|(each, _)| *each == id) {
-            *last = at;
+        let held = Held { id, at, drag };
+        if let Some(each) = self.pointers.iter_mut().find(|each| each.id == id) {
+            *each = held;
         } else if self.pointers.len() < 2 {
-            self.pointers.push((id, at));
+            self.pointers.push(held);
         }
     }
 
@@ -69,11 +73,11 @@ impl Gesture {
     /// Pointer `id` goes up or is cancelled. The other pointer, if any,
     /// carries on from where it is.
     pub fn released(&mut self, id: i32) {
-        self.pointers.retain(|(each, _)| *each != id);
+        self.pointers.retain(|each| each.id != id);
     }
 
     /// Pointer `id` moves to `at`: one pointer turns or zooms, as it was
-    /// pressed to `Drag`, and two zoom by how much the gap between them
+    /// pressed to, and two zoom by how much the gap between them
     /// shrinks. Spreading them apart comes closer. A pointer no longer
     /// `held` down, as a mouse whose button went up where its going up was
     /// missed, is let go and changes nothing.
@@ -83,10 +87,10 @@ impl Gesture {
             return None;
         }
         let gap_before = self.gap();
-        let (_, last) = self.pointers.iter_mut().find(|(each, _)| *each == id)?;
-        let [x, y] = *last;
-        *last = at;
-        match (gap_before, self.drag) {
+        let held = self.pointers.iter_mut().find(|each| each.id == id)?;
+        let [x, y] = held.at;
+        held.at = at;
+        match (gap_before, held.drag) {
             (None, Drag::Turn) => Some(Change::Turn([at[0] - x, at[1] - y])),
             (None, Drag::Zoom) => zoom_of(at[1] - y).map(Change::Zoom),
             (Some(before), _) => {
@@ -98,10 +102,10 @@ impl Gesture {
 
     /// The distance between two pointers, when there are two.
     fn gap(&self) -> Option<f32> {
-        let [(_, [ax, ay]), (_, [bx, by])] = self.pointers.as_slice() else {
+        let [a, b] = self.pointers.as_slice() else {
             return None;
         };
-        Some((ax - bx).hypot(ay - by))
+        Some((a.at[0] - b.at[0]).hypot(a.at[1] - b.at[1]))
     }
 }
 
