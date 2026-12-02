@@ -140,3 +140,13 @@ fn a_very_long_name_is_made_smaller_to_a_most_width() {
     assert!((width / height - 100.0).abs() < 1e-3, "keeps its shape");
     assert!(width <= 3.2 + 1e-4, "{width}");
 }
+
+#[test]
+fn leaning_names_keep_clear_of_the_edge_of_the_cells() {
+    let placed = place(&[name([0.0, 2.0], UP, 3.0), name([0.0, -3.0], DOWN, 3.0)]);
+
+    let [above, below] =
+        [placed.first(), placed.get(1)].map(|corners| ys(corners.expect("placed")));
+    assert!(above[0] > 1.5, "above the top edge: {}", above[0]);
+    assert!(below[1] < -2.5, "below the bottom edge: {}", below[1]);
+}

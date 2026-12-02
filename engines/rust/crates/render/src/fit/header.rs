@@ -53,7 +53,11 @@ pub fn place(names: &[Name]) -> Vec<[[f32; 2]; 4]> {
                 ([if ax < 0.0 { 1.0 } else { 0.0 }, 0.5], 0.0)
             } else if lean {
                 let slant = std::f32::consts::FRAC_PI_4;
-                ([0.0, 0.5], if ay > 0.0 { slant } else { -slant })
+                if ay > 0.0 {
+                    ([0.0, 0.0], slant)
+                } else {
+                    ([0.0, 1.0], -slant)
+                }
             } else {
                 ([0.5, if ay > 0.0 { 0.0 } else { 1.0 }], 0.0)
             };
