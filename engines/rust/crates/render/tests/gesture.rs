@@ -191,8 +191,13 @@ fn a_finger_may_move_further_than_a_mouse_and_still_tap() {
     taps.pressed(finger(1, [10.0, 10.0]), true);
 
     assert_eq!(taps.released(finger(1, [18.0, 10.0])), Some([18.0, 10.0]));
+}
 
+#[test]
+fn a_finger_let_go_ten_pixels_from_where_it_was_pressed_does_not_tap() {
+    let mut taps = Taps::default();
     taps.pressed(finger(1, [10.0, 10.0]), true);
+
     assert_eq!(taps.released(finger(1, [20.0, 10.0])), None);
 }
 
