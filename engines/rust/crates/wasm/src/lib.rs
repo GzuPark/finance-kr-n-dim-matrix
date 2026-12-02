@@ -258,7 +258,6 @@ fn read_grid(value: &JsValue) -> Result<GridArgs, Vec<Invalid>> {
     fields.finish(read)
 }
 
-/// `{ axis, id }` with a known axis, or `None` for anything else.
 /// The keys of `read_grid` with `from` and `to` for its `date`, read in the
 /// same order.
 fn read_diff_grid(value: &JsValue) -> Result<DiffGridArgs, Vec<Invalid>> {
@@ -292,6 +291,7 @@ fn read_grid_slice(fields: &mut Fields) -> Option<GridSliceArgs> {
     })
 }
 
+/// `{ axis, id }` with a known axis, or `None` for anything else.
 fn read_slice(value: &JsValue) -> Option<GridSliceArgs> {
     let mut fields = Fields::of(value, "slice").ok()?;
     let axis = fields.string("axis");
