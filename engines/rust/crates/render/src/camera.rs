@@ -138,8 +138,9 @@ pub struct Camera {
 
 impl Camera {
     /// The camera where it starts: looking at the middle of `bounds` from
-    /// right of, above and in front of it, as close as it can while every
-    /// corner of `bounds` is on a canvas of `aspect` (width over height).
+    /// right of, above and in front of it, `MARGIN` farther than the
+    /// closest it can be while every corner of `bounds` is on a canvas of
+    /// `aspect` (width over height), and never nearer than 1.
     pub fn start(aspect: f32, bounds: &Bounds) -> Camera {
         let [x, y, z] = normalize(FROM);
         let towards = Pose {
@@ -219,9 +220,14 @@ impl Camera {
     }
 
     /// The camera after zooming by `factor`, which scales the distance to
-    /// the target: below 1 comes closer. The distance stays between just
-    /// outside `bounds` and three times the distance fitted from where it
-    /// looks on a canvas of `aspect`, or where it already is past them.
+    /// the target: below 1 comes closer. As the TypeScript engine's
+    /// `limitZoom`, the distance stays between half the radius of `bounds`
+    /// (half its diagonal, at least 1) and three times the distance fitted
+    /// from where it looks on a canvas of `aspect`, or where it already is
+    /// past them. The closest is inside `bounds`, so the camera may come in
+    /// among the blocks. A head-on view of `face` takes half the larger of
+    /// the face's half width and half height, and three times the distance
+    /// it faces it from, instead.
     pub fn zoomed(self, factor: f32, aspect: f32, bounds: &Bounds, face: Option<&Face>) -> Camera {
         if !(factor.is_finite() && factor > 0.0) || factor == 1.0 {
             return self;
