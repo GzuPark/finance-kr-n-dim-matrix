@@ -1118,8 +1118,20 @@ function writing(steps) {
   const engine = new Engine(new Matrix(data), { date });
   const setup = unstyledCanvas();
   const clock = frameClock();
-  const drawn = { arrays: [], inks: [], opacities: [], labels: [] };
+  const drawn = { arrays: [], inks: [], opacities: [], labels: [], strips: [] };
+  const enabled = new Set();
+  let uploaded;
   const methods = {
+    enable: (capability) => enabled.add(capability),
+    disable: (capability) => enabled.delete(capability),
+    bufferData: (target, bytes) => (uploaded = bytes),
+    drawArrays: (mode, first, count) => {
+      drawn.arrays.push([mode, count]);
+      if (mode !== TRIANGLE_STRIP) return;
+      const floats = new Float32Array(uploaded.buffer, uploaded.byteOffset, uploaded.byteLength / 4);
+      const corners = [0, 1, 2, 3].map((corner) => [...floats.slice(corner * 5, corner * 5 + 3)]);
+      drawn.strips.push({ corners, among: enabled.has(DEPTH_TEST) && enabled.has(CULL_FACE) });
+    },
     getUniformLocation: (program, name) => ({ name }),
     uniform3fv: (location, value) => location?.name === 'ink' && drawn.inks.push([...value]),
     uniform1f: (location, value) => location?.name === 'opacity' && drawn.opacities.push(value),
@@ -1130,6 +1142,8 @@ function writing(steps) {
     steps(engine, clock, drawn);
   });
 }
+
+const [DEPTH_TEST, CULL_FACE] = [0x0b71, 0x0b44];
 
 /** What `run` adds to `drawn`'s lists. */
 const added = (drawn, run) => {
@@ -1172,6 +1186,23 @@ for (const axis of ['account', 'product', 'metric']) {
     });
   });
 }
+
+test('head on, each text lies on the face of its cell among the blocks', () => {
+  writing((engine, clock, drawn) => {
+    engine.setView({ mode: 'front', axis: 'metric', id: engine.cube.sliceable.metric[0] });
+    clock.run(3000);
+    const { strips } = added(drawn, () => clock.run(3450));
+
+    const { toward } = engine.cube.focus;
+    const face = (cell) => cell.at.map((c, i) => c / 20 + toward[i] * 0.404);
+    const middle = ({ corners }) => [0, 1, 2].map((i) => corners.reduce((sum, corner) => sum + corner[i], 0) / 4);
+    const unmatched = labelled(engine).filter((cell) => !strips.some((strip) => near(middle(strip), face(cell))));
+    assert.deepEqual(unmatched, [], 'a square on the face of every cell with a text');
+    assert.ok(strips.every(({ among }) => among), 'hidden behind blocks and seen only from the front');
+    const side = ({ corners: [low, right] }) => Math.hypot(...low.map((c, i) => c - right[i]));
+    assert.ok(strips.every((strip) => Math.abs(side(strip) - 0.8) < 1e-4), 'as wide as the face of a block');
+  });
+});
 
 test('head on, the footnote numbers of a cell are written after its text', () => {
   writing((engine, clock, drawn) => {
