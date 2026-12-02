@@ -1,11 +1,23 @@
 mod support;
 
-use matrix_query::{DataProblem, DatasetText, IdKind, Matrix, Place};
+use matrix_query::{DataProblem, DatasetText, IdKind, Matrix, Origin, Place};
 use serde_json::json;
+
+/// The origin of the input named `name`: the taxonomy, the sources, or a
+/// rule file of that label.
+fn origin(name: &str) -> Origin {
+    match name {
+        "taxonomy" => Origin::Taxonomy,
+        "sources" => Origin::Sources,
+        label => Origin::Rules {
+            label: label.to_owned(),
+        },
+    }
+}
 
 fn malformed(input: &str, place: Place) -> DataProblem {
     DataProblem::MalformedFile {
-        input: input.to_owned(),
+        origin: origin(input),
         place,
     }
 }
@@ -24,7 +36,7 @@ fn every_problem_of_every_input_is_reported_in_the_same_order_whatever_the_rule_
     let b = r#"{"schema_version": 1}"#;
     let expected = vec![
         DataProblem::UnsupportedVersion {
-            input: "taxonomy".to_owned(),
+            origin: origin("taxonomy"),
         },
         malformed("sources", Place::File),
         malformed("a.json", item("rules", 0)),
@@ -52,7 +64,7 @@ fn duplicate(kind: IdKind, id: &str, inputs: &[&str]) -> DataProblem {
     DataProblem::DuplicateId {
         kind,
         id: id.to_owned(),
-        inputs: inputs.iter().map(|input| (*input).to_owned()).collect(),
+        origins: inputs.iter().map(|input| origin(input)).collect(),
     }
 }
 
@@ -143,7 +155,7 @@ fn a_rule_whose_component_the_taxonomy_lacks_is_reported() {
     assert_eq!(
         problems_of(&input),
         vec![DataProblem::UnknownComponent {
-            input: "a.json".to_owned(),
+            origin: origin("a.json"),
             rule: "r".to_owned(),
             component: "no_such_component".to_owned(),
         }]
@@ -185,7 +197,7 @@ fn components_are_not_checked_against_a_taxonomy_that_could_not_be_read() {
     assert_eq!(
         problems_of(&input),
         vec![DataProblem::UnsupportedVersion {
-            input: "taxonomy".to_owned()
+            origin: origin("taxonomy")
         }]
     );
 }
@@ -218,12 +230,12 @@ fn a_component_that_is_not_a_string_is_unknown() {
         problems_of(&input),
         vec![
             DataProblem::UnknownComponent {
-                input: "a.json".to_owned(),
+                origin: origin("a.json"),
                 rule: "n".to_owned(),
                 component: "5".to_owned(),
             },
             DataProblem::UnknownComponent {
-                input: "a.json".to_owned(),
+                origin: origin("a.json"),
                 rule: "z".to_owned(),
                 component: "null".to_owned(),
             },
@@ -252,7 +264,7 @@ fn a_schema_version_near_but_not_1_is_unsupported() {
     assert_eq!(
         problems_of(&input),
         vec![DataProblem::UnsupportedVersion {
-            input: "a.json".to_owned()
+            origin: origin("a.json")
         }]
     );
 }
@@ -443,7 +455,7 @@ fn text_that_is_not_json_is_invalid_json() {
     let problems = problems_of(&input);
 
     assert!(
-        matches!(problems.as_slice(), [DataProblem::InvalidJson { input, .. }] if input == "broken.json"),
+        matches!(problems.as_slice(), [DataProblem::InvalidJson { origin: found, .. }] if *found == origin("broken.json")),
         "{problems:?}"
     );
 }
@@ -470,7 +482,7 @@ fn a_file_whose_schema_version_is_not_1_reports_only_that() {
         assert_eq!(
             problems_of(&input),
             vec![DataProblem::UnsupportedVersion {
-                input: name.to_owned()
+                origin: origin(name)
             }]
         );
     }
@@ -485,7 +497,7 @@ fn rate_rule(id: &str, rate: &str) -> serde_json::Value {
 
 fn unsupported_rate(input: &str, rule: &str) -> DataProblem {
     DataProblem::UnsupportedRate {
-        input: input.to_owned(),
+        origin: origin(input),
         rule: rule.to_owned(),
     }
 }

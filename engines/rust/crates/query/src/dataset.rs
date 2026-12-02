@@ -5,7 +5,7 @@ use serde_json::{Map, Value};
 use crate::cell::{CellQuery, CellResult, ValidCell, has_own_rule, resolve, select};
 use crate::decimal::{Decimal, RateSum};
 use crate::diff::{self, DiffQuery, DiffResult};
-use crate::error::{DataError, DataProblem, IdKind, Place, QueryError, QueryProblem};
+use crate::error::{DataError, DataProblem, IdKind, Origin, Place, QueryError, QueryProblem};
 use crate::grid::{self, GridQuery, GridResult, RuledMetricsQuery};
 use crate::rule::Rule;
 use crate::taxonomy::{Member, Metric, Taxonomy};
@@ -32,7 +32,7 @@ impl Matrix {
         let mut problems = Vec::new();
         let taxonomy = keep(read_taxonomy(input.taxonomy), &mut problems);
         let source_list = keep(
-            read_one("sources", input.sources, "sources", Record::read),
+            read_one(&Origin::Sources, input.sources, "sources", Record::read),
             &mut problems,
         );
         let mut rule_files: Vec<&(&str, &str)> = input.rules.iter().collect();
@@ -40,7 +40,10 @@ impl Matrix {
         let rule_lists: Vec<(&str, Vec<Rule>)> = rule_files
             .into_iter()
             .filter_map(|(name, text)| {
-                keep(read_one(name, text, "rules", Rule::read), &mut problems)
+                let origin = Origin::Rules {
+                    label: (*name).to_owned(),
+                };
+                keep(read_one(&origin, text, "rules", Rule::read), &mut problems)
                     .map(|rules| (*name, rules))
             })
             .collect();
@@ -54,20 +57,29 @@ impl Matrix {
                 ),
                 (IdKind::Component, member_ids(taxonomy.components())),
             ] {
-                problems.extend(duplicates(kind, ids.into_iter().map(|id| ("taxonomy", id))));
+                problems.extend(duplicates(
+                    kind,
+                    ids.into_iter().map(|id| (Origin::Taxonomy, id)),
+                ));
             }
         }
         if let Some(list) = &source_list {
             problems.extend(duplicates(
                 IdKind::Source,
-                list.iter().map(|record| ("sources", record.id.as_str())),
+                list.iter()
+                    .map(|record| (Origin::Sources, record.id.as_str())),
             ));
         }
         problems.extend(duplicates(
             IdKind::Rule,
-            rule_lists
-                .iter()
-                .flat_map(|(name, rules)| rules.iter().map(move |rule| (*name, rule.id.as_str()))),
+            rule_lists.iter().flat_map(|(name, rules)| {
+                rules.iter().map(move |rule| {
+                    let origin = Origin::Rules {
+                        label: (*name).to_owned(),
+                    };
+                    (origin, rule.id.as_str())
+                })
+            }),
         ));
         if let Some(taxonomy) = &taxonomy {
             problems.extend(unknown_components(taxonomy.components(), &rule_lists));
@@ -222,18 +234,18 @@ fn keep<T>(read: Result<T, Vec<DataProblem>>, problems: &mut Vec<DataProblem>) -
 
 /// Each ID that appears more than once among `ids`, with every input it
 /// appears in.
-fn duplicates<'a>(kind: IdKind, ids: impl Iterator<Item = (&'a str, &'a str)>) -> Vec<DataProblem> {
-    let mut inputs: BTreeMap<&str, Vec<String>> = BTreeMap::new();
-    for (input, id) in ids {
-        inputs.entry(id).or_default().push(input.to_owned());
+fn duplicates<'a>(kind: IdKind, ids: impl Iterator<Item = (Origin, &'a str)>) -> Vec<DataProblem> {
+    let mut origins: BTreeMap<&str, Vec<Origin>> = BTreeMap::new();
+    for (origin, id) in ids {
+        origins.entry(id).or_default().push(origin);
     }
-    inputs
+    origins
         .into_iter()
         .filter(|(_, found)| found.len() > 1)
-        .map(|(id, inputs)| DataProblem::DuplicateId {
+        .map(|(id, origins)| DataProblem::DuplicateId {
             kind,
             id: id.to_owned(),
-            inputs,
+            origins,
         })
         .collect()
 }
@@ -256,7 +268,9 @@ fn unknown_components(components: &[Member], rule_lists: &[(&str, Vec<Rule>)]) -
                 other => other.to_string(),
             };
             Some(DataProblem::UnknownComponent {
-                input: name.to_owned(),
+                origin: Origin::Rules {
+                    label: name.to_owned(),
+                },
                 rule: rule.id.clone(),
                 component,
             })
@@ -277,7 +291,9 @@ fn unsupported_rates(rule_lists: &[(&str, Vec<Rule>)]) -> Vec<DataProblem> {
     rules
         .into_iter()
         .map(|(name, rule)| DataProblem::UnsupportedRate {
-            input: name.to_owned(),
+            origin: Origin::Rules {
+                label: name.to_owned(),
+            },
             rule: rule.id.clone(),
         })
         .collect()
@@ -327,23 +343,23 @@ fn unsupported_rate_sums(rule_lists: &[(&str, Vec<Rule>)]) -> Vec<DataProblem> {
 
 /// Reads the taxonomy file, reporting the first unreadable item of each list.
 fn read_taxonomy(text: &str) -> Result<Taxonomy, Vec<DataProblem>> {
-    const INPUT: &str = "taxonomy";
-    let mut file = read_file(INPUT, text)?;
+    let origin = Origin::Taxonomy;
+    let mut file = read_file(&origin, text)?;
     let mut problems = Vec::new();
     let accounts = keep(
-        read_list(INPUT, &mut file, "accounts", Member::read),
+        read_list(&origin, &mut file, "accounts", Member::read),
         &mut problems,
     );
     let products = keep(
-        read_list(INPUT, &mut file, "products", Member::read),
+        read_list(&origin, &mut file, "products", Member::read),
         &mut problems,
     );
     let metrics = keep(
-        read_list(INPUT, &mut file, "metrics", Metric::read),
+        read_list(&origin, &mut file, "metrics", Metric::read),
         &mut problems,
     );
     let components = keep(
-        read_list(INPUT, &mut file, "components", Member::read),
+        read_list(&origin, &mut file, "components", Member::read),
         &mut problems,
     );
     match (accounts, products, metrics, components) {
@@ -356,28 +372,28 @@ fn read_taxonomy(text: &str) -> Result<Taxonomy, Vec<DataProblem>> {
 
 /// Reads a file that holds one list under `key`.
 fn read_one<T>(
-    input: &str,
+    origin: &Origin,
     text: &str,
     key: &str,
     read: fn(Value) -> Option<T>,
 ) -> Result<Vec<T>, Vec<DataProblem>> {
-    read_list(input, &mut read_file(input, text)?, key, read)
+    read_list(origin, &mut read_file(origin, text)?, key, read)
 }
 
 /// The file as a JSON object whose `schema_version` is 1.
-fn read_file(input: &str, text: &str) -> Result<Map<String, Value>, Vec<DataProblem>> {
+fn read_file(origin: &Origin, text: &str) -> Result<Map<String, Value>, Vec<DataProblem>> {
     let file: Value = serde_json::from_str(text).map_err(|parse| {
         vec![DataProblem::InvalidJson {
-            input: input.to_owned(),
+            origin: origin.clone(),
             message: parse.to_string(),
         }]
     })?;
     let Value::Object(file) = file else {
-        return Err(vec![malformed(input, Place::File)]);
+        return Err(vec![malformed(origin, Place::File)]);
     };
     if !file.get("schema_version").is_some_and(is_one) {
         return Err(vec![DataProblem::UnsupportedVersion {
-            input: input.to_owned(),
+            origin: origin.clone(),
         }]);
     }
     Ok(file)
@@ -386,14 +402,14 @@ fn read_file(input: &str, text: &str) -> Result<Map<String, Value>, Vec<DataProb
 /// Takes out the list under `key`, reading each item with `read`. The first
 /// item `read` rejects is the problem.
 fn read_list<T>(
-    input: &str,
+    origin: &Origin,
     file: &mut Map<String, Value>,
     key: &str,
     read: fn(Value) -> Option<T>,
 ) -> Result<Vec<T>, Vec<DataProblem>> {
     let Some(Value::Array(items)) = file.remove(key) else {
         return Err(vec![malformed(
-            input,
+            origin,
             Place::List {
                 key: key.to_owned(),
             },
@@ -405,7 +421,7 @@ fn read_list<T>(
         .map(|(index, item)| {
             read(item).ok_or_else(|| {
                 vec![malformed(
-                    input,
+                    origin,
                     Place::Item {
                         key: key.to_owned(),
                         index,
@@ -416,9 +432,9 @@ fn read_list<T>(
         .collect()
 }
 
-fn malformed(input: &str, place: Place) -> DataProblem {
+fn malformed(origin: &Origin, place: Place) -> DataProblem {
     DataProblem::MalformedFile {
-        input: input.to_owned(),
+        origin: origin.clone(),
         place,
     }
 }

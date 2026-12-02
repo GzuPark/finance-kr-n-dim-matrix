@@ -7,7 +7,8 @@ const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
 /// gives the value to JS as a number, so such a rule could only be answered
 /// wrong or not at all.
 pub(crate) struct UnsupportedNumber {
-    pub(crate) input: String,
+    /// The label the caller gave the rule file.
+    pub(crate) label: String,
     pub(crate) rule: String,
 }
 
@@ -16,7 +17,7 @@ pub(crate) struct UnsupportedNumber {
 /// merge, which reports it.
 pub(crate) fn unsupported_numbers(rules: &[(String, String)]) -> Vec<UnsupportedNumber> {
     let mut found = Vec::new();
-    for (input, text) in rules {
+    for (label, text) in rules {
         let Ok(file) = serde_json::from_str::<Value>(text) else {
             continue;
         };
@@ -28,7 +29,7 @@ pub(crate) fn unsupported_numbers(rules: &[(String, String)]) -> Vec<Unsupported
                 && holds_unsafe_number(value)
             {
                 found.push(UnsupportedNumber {
-                    input: input.clone(),
+                    label: label.clone(),
                     rule: id.to_owned(),
                 });
             }

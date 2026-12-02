@@ -27,10 +27,10 @@ test('a DataError lists every problem with its code and message', () => {
   const error = thrown(() => createMatrix({ ...valid, taxonomy: '{', sources: '[' }));
 
   assert.deepEqual(
-    error.problems.map(({ code, input }) => ({ code, input })),
+    error.problems.map(({ code, origin }) => ({ code, origin })),
     [
-      { code: 'malformed_file', input: 'taxonomy' },
-      { code: 'malformed_file', input: 'sources' },
+      { code: 'malformed_file', origin: { input: 'taxonomy' } },
+      { code: 'malformed_file', origin: { input: 'sources' } },
     ],
   );
   assert.ok(error.problems.every((problem) => typeof problem.message === 'string' && problem.message !== ''));

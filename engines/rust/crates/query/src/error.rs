@@ -25,37 +25,55 @@ impl fmt::Display for DataError {
 
 impl std::error::Error for DataError {}
 
-/// One problem, with the input it came from: `taxonomy`, `sources`, or the
-/// name the caller gave a rule file.
+/// Which input a problem came from: the taxonomy, the sources, or the rule
+/// file the caller gave `label`. The TypeScript engine's `Origin`.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Origin {
+    Taxonomy,
+    Sources,
+    Rules { label: String },
+}
+
+impl fmt::Display for Origin {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Origin::Taxonomy => formatter.write_str("taxonomy"),
+            Origin::Sources => formatter.write_str("sources"),
+            Origin::Rules { label } => formatter.write_str(label),
+        }
+    }
+}
+
+/// One problem, with the input it came from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DataProblem {
     InvalidJson {
-        input: String,
+        origin: Origin,
         message: String,
     },
     UnsupportedVersion {
-        input: String,
+        origin: Origin,
     },
     MalformedFile {
-        input: String,
+        origin: Origin,
         place: Place,
     },
-    /// The same ID more than once within one kind. `inputs` has one entry
+    /// The same ID more than once within one kind. `origins` has one entry
     /// per occurrence, so an ID repeated inside one file names it twice.
     DuplicateId {
         kind: IdKind,
         id: String,
-        inputs: Vec<String>,
+        origins: Vec<Origin>,
     },
     UnknownComponent {
-        input: String,
+        origin: Origin,
         rule: String,
         component: String,
     },
     /// A rate the engine cannot compute with exactly: more places than it
     /// keeps, too large to hold, or not written as a rate.
     UnsupportedRate {
-        input: String,
+        origin: Origin,
         rule: String,
     },
     /// Rates that could answer one cell together add up to more than the
@@ -71,37 +89,38 @@ pub enum DataProblem {
 impl fmt::Display for DataProblem {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            DataProblem::InvalidJson { input, message } => {
-                write!(formatter, "{input}: not JSON: {message}")
+            DataProblem::InvalidJson { origin, message } => {
+                write!(formatter, "{origin}: not JSON: {message}")
             }
-            DataProblem::UnsupportedVersion { input } => {
-                write!(formatter, "{input}: schema_version is not 1")
+            DataProblem::UnsupportedVersion { origin } => {
+                write!(formatter, "{origin}: schema_version is not 1")
             }
-            DataProblem::MalformedFile { input, place } => match place {
-                Place::File => write!(formatter, "{input}: not an object"),
-                Place::List { key } => write!(formatter, "{input}: {key} is not a list"),
+            DataProblem::MalformedFile { origin, place } => match place {
+                Place::File => write!(formatter, "{origin}: not an object"),
+                Place::List { key } => write!(formatter, "{origin}: {key} is not a list"),
                 Place::Item { key, index } => {
-                    write!(formatter, "{input}: {key}[{index}] cannot be read")
+                    write!(formatter, "{origin}: {key}[{index}] cannot be read")
                 }
             },
-            DataProblem::DuplicateId { kind, id, inputs } => {
+            DataProblem::DuplicateId { kind, id, origins } => {
+                let origins: Vec<String> = origins.iter().map(ToString::to_string).collect();
                 write!(
                     formatter,
                     "{}: {kind} id {id} appears more than once",
-                    inputs.join(", ")
+                    origins.join(", ")
                 )
             }
             DataProblem::UnknownComponent {
-                input,
+                origin,
                 rule,
                 component,
             } => write!(
                 formatter,
-                "{input}: rule {rule} uses component {component}, which the taxonomy lacks"
+                "{origin}: rule {rule} uses component {component}, which the taxonomy lacks"
             ),
-            DataProblem::UnsupportedRate { input, rule } => write!(
+            DataProblem::UnsupportedRate { origin, rule } => write!(
                 formatter,
-                "{input}: rule {rule} has a rate the engine cannot compute exactly"
+                "{origin}: rule {rule} has a rate the engine cannot compute exactly"
             ),
             DataProblem::UnsupportedRateSum {
                 account,

@@ -232,6 +232,7 @@ export interface QueryError extends Error {
             Change::decl(&config),
             Side::decl(&config),
             <serde_json::Value as TS>::decl(&config),
+            crate::error::OriginView::decl(&config),
             DataProblemView::decl(&config),
             QueryProblemView::decl(&config),
         ];
