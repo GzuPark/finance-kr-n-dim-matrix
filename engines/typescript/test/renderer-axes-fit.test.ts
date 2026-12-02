@@ -89,8 +89,49 @@ for (const [name, frame] of FRAMES) {
   }
 }
 
-/** How far a block's outline reaches from its centre at most: a box 0.8 on a side rounded by 0.07, seen along a diagonal of its core. */
-const OUTLINE = 0.33 * Math.sqrt(3) + 0.07;
+/** A block is a box 0.8 on a side rounded by 0.07: a core 0.33 from its centre each way, swept by a ball of 0.07. */
+const CORE = 0.33;
+const ROUND = 0.07;
+const DIRECTIONS = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => new Vector3(x, y, z)))).filter((d) => d.lengthSq() > 0).map((d) => d.normalize());
+/** Points on the surface of a block around `centre` whose hull is its outline. */
+const outlinePoints = (centre: Centre): Vector3[] =>
+  [-CORE, CORE].flatMap((x) => [-CORE, CORE].flatMap((y) => [-CORE, CORE].flatMap((z) => DIRECTIONS.map((d) => new Vector3(centre[0] + x, centre[1] + y, centre[2] + z).addScaledVector(d, ROUND)))));
+
+type Flat = readonly [number, number];
+
+/** Where `point` lands on the screen, in units equally long across and up. */
+const flat = (point: Vector3, camera: PerspectiveCamera): Flat => {
+  const { x, y } = point.clone().project(camera);
+  return [x * camera.aspect, y];
+};
+
+/** The convex hull of `points`, counter-clockwise. */
+function hull(points: readonly Flat[]): Flat[] {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: Flat, a: Flat, b: Flat) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (list: Flat[]): Flat[] => {
+    const out: Flat[] = [];
+    for (const point of list) {
+      while (out.length >= 2 && cross(out.at(-2)!, out.at(-1)!, point) <= 0) out.pop();
+      out.push(point);
+    }
+    return out.slice(0, -1);
+  };
+  return [...half(sorted), ...half([...sorted].reverse())];
+}
+
+/** Whether two convex polygons share any point: no edge of either separates them. */
+function overlaps(a: readonly Flat[], b: readonly Flat[]): boolean {
+  for (const polygon of [a, b]) {
+    for (let index = 0; index < polygon.length; index += 1) {
+      const [p, q] = [polygon[index]!, polygon[(index + 1) % polygon.length]!];
+      const axis: Flat = [q[1] - p[1], p[0] - q[0]];
+      const range = (list: readonly Flat[]) => list.map(([x, y]) => x * axis[0] + y * axis[1]);
+      if (Math.max(...range(a)) < Math.min(...range(b)) || Math.max(...range(b)) < Math.min(...range(a))) return false;
+    }
+  }
+  return true;
+}
 
 type Centre = readonly [number, number, number];
 
@@ -112,31 +153,26 @@ const CUBES: readonly (readonly [string, readonly Centre[]])[] = [
 ];
 
 for (const [name, blocks] of CUBES) {
-  test(`${name} 큐브를 시작 시점에서 한 바퀴 도는 동안 보이는 제목 배지는 블록의 윤곽에 닿지 않는다`, () => {
+  test(`${name} 큐브를 시작 시점과 그 반 거리에서 한 바퀴 도는 동안 보이는 제목 배지는 블록의 윤곽에 닿지 않는다`, () => {
     const axes = buildAxes(AXES, CUBE, blocks, 'dark');
     const start = startView(axes.extent, 1, FOV);
     const offset = start.position.clone().sub(start.target);
     const camera = new PerspectiveCamera(FOV, 1, 0.1, 1000);
-    for (let step = 0; step < 32; step += 1) {
-      camera.position.copy(start.target).add(offset.clone().applyAxisAngle(new Vector3(0, 1, 0), (step * Math.PI * 2) / 32));
+    for (let view = 0; view < 64; view += 1) {
+      const [step, near] = [view % 32, view < 32 ? 1 : 0.5];
+      camera.position.copy(start.target).add(offset.clone().multiplyScalar(near).applyAxisAngle(new Vector3(0, 1, 0), (step * Math.PI * 2) / 32));
       camera.lookAt(start.target);
       camera.updateMatrixWorld();
       camera.updateProjectionMatrix();
       axes.face(camera);
 
-      const across = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
       const pills = axes.group.children.filter((child): child is Sprite => child instanceof Sprite && child.material.depthTest === false && child.visible);
-      assert.ok(pills.length >= 2, `${step}번째 방향에서 배지가 ${pills.length}개만 보인다`);
+      assert.ok(pills.length >= 2, `거리 ${near}배의 ${step}번째 방향에서 배지가 ${pills.length}개만 보인다`);
       for (const pill of pills) {
-        const corners = screenCorners(pill, camera);
-        const [lowX, highX] = [Math.min(...corners.map(({ x }) => x)), Math.max(...corners.map(({ x }) => x))];
-        const [lowY, highY] = [Math.min(...corners.map(({ y }) => y)), Math.max(...corners.map(({ y }) => y))];
+        const box = hull(screenCorners(pill, camera).map((corner) => [corner.x * camera.aspect, corner.y] as const));
         for (const block of blocks) {
-          const centre = new Vector3(...block).project(camera);
-          const reach = new Vector3(...block).addScaledVector(across, OUTLINE).project(camera).distanceTo(centre);
-          const dx = Math.max(lowX - centre.x, 0, centre.x - highX);
-          const dy = Math.max(lowY - centre.y, 0, centre.y - highY);
-          assert.ok(Math.hypot(dx, dy) > reach, `${step}번째 방향에서 배지가 ${block.join(',')} 의 블록에 닿는다`);
+          const outline = hull(outlinePoints(block).map((point) => flat(point, camera)));
+          assert.ok(!overlaps(box, outline), `거리 ${near}배의 ${step}번째 방향에서 배지가 ${block.join(',')} 의 블록에 닿는다`);
         }
       }
     }
