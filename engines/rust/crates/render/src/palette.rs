@@ -87,3 +87,23 @@ pub fn clear(appearance: Appearance) -> [f32; 4] {
 fn srgb(channels: [u8; 3]) -> [f32; 3] {
     channels.map(|channel| f32::from(channel) / 255.0)
 }
+
+/// What colour a text takes: one fixed colour, or black or white,
+/// whichever reads on a block of the given sRGB colour as the camera sees
+/// it lit. RUST_ENGINE.md "정면의 칸 글자".
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Ink {
+    Fixed([f32; 3]),
+    On([f32; 3]),
+}
+
+impl Ink {
+    /// The colour of the text on the face with the unit `normal`, seen
+    /// from the unit direction `eye`.
+    pub fn seen(&self, normal: [f32; 3], eye: [f32; 3]) -> [f32; 3] {
+        match *self {
+            Ink::Fixed(ink) => ink,
+            Ink::On(block) => lettering(crate::light::LIGHT.lit(block, normal, eye)),
+        }
+    }
+}
