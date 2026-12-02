@@ -555,10 +555,13 @@ const paintedFlat = (calls, flat, theme) => {
 test("a context that cannot make the fade's program fills the canvas with the TypeScript engine's flat colour", () => {
   for (const [theme, flat] of [['dark', [0x11, 0x15, 0x1c]], ['light', [0xf3, 0xf6, 0xfa]]]) {
     const engine = new Engine(new Matrix(data), { date });
-    let programs = 0;
-    // The fade's program is the last the engine makes, after the blocks', the lit axes', the strokes' and the three
-    // texts'.
-    const { canvas, calls } = painting({ createProgram: () => (++programs === 7 ? null : {}) });
+    // A shader of the fade's program does not compile; it is known by the image it reads.
+    const sources = new Map();
+    const { canvas, calls } = painting({
+      createShader: () => ({}),
+      shaderSource: (shader, source) => sources.set(shader, source),
+      getShaderParameter: (shader) => !sources.get(shader)?.includes('sampler2D fade'),
+    });
 
     assert.deepEqual(engine.attach(canvas, { theme, background: 'filled' }), { ok: true });
 
