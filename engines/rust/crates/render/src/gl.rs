@@ -146,7 +146,9 @@ void main() {
   vec3 coat = vec3(0.0);
   for (int i = 0; i < 3; i++) {
     vec3 l = light_toward[i];
-    float nl = max(dot(n, l), 0.0);
+    float nl = dot(n, l);
+    // A light behind the face adds nothing, and its half vector can be 0.
+    if (nl <= 0.0) continue;
     vec3 h = normalize(l + v);
     float nh = max(dot(n, h), 0.0);
     float vh = max(dot(v, h), 0.0);
