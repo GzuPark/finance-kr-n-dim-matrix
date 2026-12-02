@@ -21,7 +21,7 @@ const CLEARANCE: f32 = 0.1;
 
 /// How far a block reaches from its centre on the screen, in cells: a
 /// little past its outline seen along a diagonal, which for a box 0.8 on a
-/// side rounded by 0.1 is 0.3 × √3 + 0.1 ≈ 0.62.
+/// side rounded by 0.07 is 0.33 × √3 + 0.07 ≈ 0.64.
 const BLOCK_REACH: f32 = 0.65;
 
 /// A bar shorter than this on the screen, in cells, is seen end on.

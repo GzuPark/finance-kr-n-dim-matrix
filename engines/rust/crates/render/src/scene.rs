@@ -18,14 +18,10 @@ use crate::gesture::{Change, Gesture, Press, Taps, WheelUnit, can_turn};
 use crate::gl::{self, Among, Frame, Instanced, Outline, Text};
 use crate::instances::Block;
 use crate::light::LIGHT;
+use crate::mesh::BLOCK;
 use crate::motion::{self, Heading, Key, Letter, Movement, Picture, Shown, Spot, Tag};
 use crate::spin::Spin;
 use crate::{camera, canvas, gesture, instances, mesh, palette, pick, text};
-
-/// The side of a block, in cells, and the radius of its rounded edges.
-const BLOCK: f32 = 0.8;
-const ROUNDING: f32 = 0.1;
-const ROUNDING_STEPS: u16 = 4;
 
 /// How high an axis title is written, in CSS pixels before the pixel
 /// ratio, so it stays sharp when it is seen larger than at the start.
@@ -235,7 +231,7 @@ pub fn attach(
     appearance: Appearance,
     tell: Tell,
 ) -> Result<Result<WebGlScene, Unavailable>, JsValue> {
-    let mesh = mesh::rounded_box(BLOCK, ROUNDING, ROUNDING_STEPS);
+    let mesh = mesh::block();
     let made = gl::context(canvas)?.and_then(|gl| {
         let blocks = Instanced::new(gl.clone(), &mesh)?;
         let strokes = gl::Strokes::new(gl.clone())?;

@@ -1,5 +1,3 @@
-use std::f32::consts::FRAC_PI_4;
-
 /// Triangles with a normal at each vertex. `indices` count three per
 /// triangle, counter-clockwise seen from outside.
 #[derive(Debug, Clone, PartialEq)]
@@ -9,17 +7,27 @@ pub struct Mesh {
     pub indices: Vec<u32>,
 }
 
+/// The side of a block, in cells.
+pub const BLOCK: f32 = 0.8;
+
+/// A block, rounded as the TypeScript engine's
+/// `RoundedBoxGeometry(0.8, 0.8, 0.8, 3, 0.07)`.
+pub fn block() -> Mesh {
+    rounded_box(BLOCK, 0.07, 3)
+}
+
 /// A cube of side `size` centred on the origin, its edges and corners
 /// rounded with `radius`. Each rounded edge turns through `2 × segments`
 /// steps.
 ///
-/// Each face is a grid whose lines bunch towards the edges so that the
-/// steps around a rounded edge are even; a grid point pushed onto the
-/// rounded surface becomes a vertex.
+/// Each face is a grid whose lines near an edge are `radius / segments`
+/// apart; a grid point pushed onto the rounded surface becomes a vertex.
+/// So the tangents of the steps around a rounded edge are even, as in
+/// Three.js's `RoundedBoxGeometry`.
 pub fn rounded_box(size: f32, radius: f32, segments: u16) -> Mesh {
     let flat = size / 2.0 - radius;
     let steps: Vec<f32> = (0..=segments)
-        .map(|k| radius * (FRAC_PI_4 * f32::from(k) / f32::from(segments)).tan())
+        .map(|k| radius * f32::from(k) / f32::from(segments))
         .collect();
     let lines: Vec<f32> = steps
         .iter()
