@@ -39,24 +39,42 @@ void main() {
 }
 ";
 
-/// Shades as `Light::shade` does, or fills with `flat_color` when its
+/// Lights as `Light::lit` does, or fills with `flat_color` when its
 /// alpha is not 0. The canvas's alpha is premultiplied.
 const FRAGMENT: &str = r"#version 300 es
 precision mediump float;
 in vec3 v_normal;
 in vec4 v_color;
 uniform vec3 light;
+uniform vec3 eye;
+uniform float key;
+uniform float head;
 uniform float ambient;
+uniform float shine;
+uniform float gloss;
 uniform vec4 flat_color;
 out vec4 out_color;
+vec3 to_linear(vec3 c) {
+  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+}
+vec3 to_srgb(vec3 c) {
+  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
 void main() {
   if (flat_color.a > 0.0) {
     out_color = vec4(flat_color.rgb * flat_color.a, flat_color.a);
     return;
   }
-  float diffuse = max(dot(normalize(v_normal), light), 0.0);
-  vec3 shaded = v_color.rgb * (ambient + (1.0 - ambient) * diffuse);
-  out_color = vec4(shaded * v_color.a, v_color.a);
+  vec3 n = normalize(v_normal);
+  float fixed_light = max(dot(light, n), 0.0);
+  float head_light = max(dot(eye, n), 0.0);
+  float diffuse = ambient + key * fixed_light + head * head_light;
+  float highlight = 0.0;
+  if (fixed_light > 0.0 && head_light > 0.0) {
+    highlight = shine * pow(max(dot(normalize(light + eye), n), 0.0), gloss);
+  }
+  vec3 lit = to_srgb(min(to_linear(v_color.rgb) * diffuse + highlight, 1.0));
+  out_color = vec4(lit * v_color.a, v_color.a);
 }
 ";
 
@@ -115,6 +133,8 @@ pub(crate) struct Frame<'a> {
     pub clear: [f32; 4],
     pub view_projection: [f32; 16],
     pub light: Light,
+    /// The unit direction towards the camera.
+    pub eye: [f32; 3],
     /// Per solid block, its centre, its colour and its alpha: seven floats.
     pub solid: &'a [f32],
     /// The same for each faint block, from the farthest to the nearest.
@@ -144,7 +164,12 @@ pub(crate) struct Instanced {
     index_count: i32,
     view_projection: Option<WebGlUniformLocation>,
     light: Option<WebGlUniformLocation>,
+    eye: Option<WebGlUniformLocation>,
+    key: Option<WebGlUniformLocation>,
+    head: Option<WebGlUniformLocation>,
     ambient: Option<WebGlUniformLocation>,
+    shine: Option<WebGlUniformLocation>,
+    gloss: Option<WebGlUniformLocation>,
     grow: Option<WebGlUniformLocation>,
     flat_color: Option<WebGlUniformLocation>,
 }
@@ -178,7 +203,12 @@ impl Instanced {
         let instanced = Instanced {
             view_projection: gl.get_uniform_location(&program, "view_projection"),
             light: gl.get_uniform_location(&program, "light"),
+            eye: gl.get_uniform_location(&program, "eye"),
+            key: gl.get_uniform_location(&program, "key"),
+            head: gl.get_uniform_location(&program, "head"),
             ambient: gl.get_uniform_location(&program, "ambient"),
+            shine: gl.get_uniform_location(&program, "shine"),
+            gloss: gl.get_uniform_location(&program, "gloss"),
             grow: gl.get_uniform_location(&program, "grow"),
             flat_color: gl.get_uniform_location(&program, "flat_color"),
             index_count,
@@ -244,7 +274,12 @@ impl Instanced {
             &frame.view_projection,
         );
         gl.uniform3fv_with_f32_array(self.light.as_ref(), &frame.light.toward);
+        gl.uniform3fv_with_f32_array(self.eye.as_ref(), &frame.eye);
+        gl.uniform1f(self.key.as_ref(), frame.light.key);
+        gl.uniform1f(self.head.as_ref(), frame.light.head);
         gl.uniform1f(self.ambient.as_ref(), frame.light.ambient);
+        gl.uniform1f(self.shine.as_ref(), frame.light.shine);
+        gl.uniform1f(self.gloss.as_ref(), frame.light.gloss);
         gl.bind_vertex_array(Some(&self.vertex_array));
         let [_, instances, _] = &self.buffers;
         gl.bind_buffer(Gl::ARRAY_BUFFER, Some(instances));
@@ -275,6 +310,8 @@ impl Instanced {
         gl.enable(Gl::BLEND);
         gl.blend_func(Gl::ONE, Gl::ONE_MINUS_SRC_ALPHA);
         gl.depth_mask(false);
+        // A faint block is matte, as the TypeScript engine's faint material.
+        gl.uniform1f(self.shine.as_ref(), 0.0);
         self.instances(frame.faint);
         gl.depth_mask(true);
         gl.disable(Gl::BLEND);
