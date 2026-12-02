@@ -15,7 +15,7 @@ use crate::axes::{self, Corner};
 use crate::camera::{Bounds, Camera, Face};
 use crate::fit::{self, Label};
 use crate::gesture::{Change, Gesture, WheelUnit, can_turn};
-use crate::gl::{self, Among, Frame, Instanced, Text};
+use crate::gl::{self, Among, Frame, Instanced, Outline, Text};
 use crate::instances::Block;
 use crate::light::LIGHT;
 use crate::motion::{self, Heading, Key, Letter, Movement, Picture, Shown, Spot, Tag};
@@ -38,6 +38,17 @@ const LETTERING_SIDE: f64 = 128.0;
 
 /// How far a hovered block's colour goes toward white.
 const LIT: f32 = 0.3;
+
+/// How much bigger than its block the hover outline is drawn.
+const HOVER_GROW: f32 = 1.06;
+
+/// How much bigger the selected cell's outline is: thicker than the hover
+/// outline, and outside it on the same block.
+const SELECTED_GROW: f32 = 1.16;
+
+/// Half the width of the bands outlining a selected cell with no block, in
+/// cells.
+const SELECTED_HALF_WIDTH: f32 = 0.025;
 
 /// What a scene tells of the pointer is told through. It is called once
 /// nothing of the scene is borrowed, so it may call the engine again.
@@ -136,6 +147,10 @@ struct Drawing {
     labels: Vec<Label>,
     /// The colour of the frame and the bars: the theme's ink.
     ink: [f32; 3],
+    /// The colour of the selected cell's outline.
+    selection: [f32; 3],
+    /// The cell the model has selected, and where it is.
+    selected: Option<(Key, [f32; 3])>,
     /// The corner the axes meet at, kept so a small turn does not move it.
     corner: Option<Corner>,
     /// The blocks of the last model applied, by their cell. With `camera`
@@ -237,6 +252,8 @@ pub fn attach(
         canvas: canvas.clone(),
         clear: palette::clear(appearance),
         ink: palette::ink(appearance.theme),
+        selection: palette::selected(appearance.theme),
+        selected: None,
         strokes,
         titles,
         letters,
@@ -929,6 +946,30 @@ impl Drawing {
             .as_ref()
             .and_then(|key| self.settled.get(key))
             .map(|shown| shown.at);
+        // The selected cell's outline goes with its block through a
+        // movement; a cell with no block has it where the cell is.
+        let selected = self
+            .selected
+            .as_ref()
+            .map(|(key, at)| match shown.get(key) {
+                Some(block) => Ok(block.at),
+                None => Err(*at),
+            });
+        let outlines: Vec<Outline> = [
+            selected.and_then(Result::ok).map(|at| Outline {
+                at,
+                grow: SELECTED_GROW,
+                color: self.selection,
+            }),
+            lit.map(|at| Outline {
+                at,
+                grow: HOVER_GROW,
+                color: self.ink,
+            }),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
         let floats = |blocks: &[Shown]| -> Vec<f32> {
             blocks
                 .iter()
@@ -974,7 +1015,7 @@ impl Drawing {
                 light: LIGHT,
                 solid: &floats(&layers.solid),
                 faint: &floats(&layers.faint),
-                outline: lit.map(|at| (at, self.ink)),
+                outlines: &outlines,
             },
             between,
         );
@@ -993,11 +1034,27 @@ impl Drawing {
         {
             names.draw(&view_projection, Among::Blocks, &named);
         }
+        let bands = selected.and_then(Result::err).map_or_else(Vec::new, |at| {
+            let half = BLOCK * SELECTED_GROW / 2.0;
+            let cell = Bounds {
+                low: at.map(|c| c - half),
+                high: at.map(|c| c + half),
+            };
+            axes::outlined(&cell, toward, SELECTED_HALF_WIDTH, self.selection)
+        });
         let Some(frame) = frame else {
+            if !bands.is_empty() {
+                let drawn = axes::Strokes {
+                    frame: Vec::new(),
+                    bars: bands,
+                };
+                self.strokes.draw(&view_projection, &drawn);
+            }
             return;
         };
         let corner = axes::choose_corner(toward, camera.right(), self.corner);
-        let drawn = axes::strokes(&frame, corner, toward, self.ink);
+        let mut drawn = axes::strokes(&frame, corner, toward, self.ink);
+        drawn.bars.extend(bands);
         self.strokes.draw(&view_projection, &drawn);
         let centres: Vec<[f32; 3]> = layers
             .solid
@@ -1150,6 +1207,12 @@ impl Scene for WebGlScene {
             high: frame.high().map(cells),
         });
         let mut drawing = self.drawing.borrow_mut();
+        drawing.selected = input
+            .model
+            .cells()
+            .iter()
+            .find(|cell| cell.selected())
+            .map(|cell| (key_of(cell), cell.at().map(cells)));
         let before = drawing.movement.as_ref().map_or_else(
             || Picture {
                 blocks: drawing.settled.clone(),

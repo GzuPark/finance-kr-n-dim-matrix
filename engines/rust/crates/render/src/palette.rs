@@ -35,6 +35,16 @@ pub fn ink(theme: Theme) -> [f32; 3] {
     })
 }
 
+/// The colour of the selected cell's outline in `theme`: a red that stands
+/// apart from the blocks' colours and from the hover outline's ink. As the
+/// TypeScript engine's `THEME_COLORS.selected`.
+pub fn selected(theme: Theme) -> [f32; 3] {
+    srgb(match theme {
+        Theme::Dark => [0xFF, 0x3B, 0x3B],
+        Theme::Light => [0xD4, 0x00, 0x1A],
+    })
+}
+
 /// The colour of text on `behind`: black or white, whichever stands out
 /// more against it by WCAG 2's contrast. One of the two is always at least
 /// 4.58 to 1, above the 4.5 text needs. RUST_ENGINE.md "정면의 칸 글자".

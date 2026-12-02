@@ -101,28 +101,49 @@ pub fn strokes(bounds: &Bounds, corner: Corner, toward: [f32; 3], ink: [f32; 3])
     let [near, far] = BAR_ALPHA;
     let bars = bars(bounds, corner)
         .into_iter()
-        .flat_map(|[from, to]| {
-            let side = across([from, to], toward).map(|c| c * BAR_HALF_WIDTH);
-            let shift = |point: [f32; 3], sign: f32| -> [f32; 3] {
-                std::array::from_fn(|i| at(point, i) + sign * at(side, i))
-            };
-            let (a, b, c, d) = (
-                shift(from, 1.0),
-                shift(from, -1.0),
-                shift(to, 1.0),
-                shift(to, -1.0),
-            );
-            [
-                colored(a, near),
-                colored(b, near),
-                colored(c, far),
-                colored(c, far),
-                colored(b, near),
-                colored(d, far),
-            ]
+        .flat_map(|line| {
+            band(
+                line,
+                toward,
+                BAR_HALF_WIDTH,
+                [colored(line[0], near), colored(line[1], far)],
+            )
         })
         .collect();
     Strokes { frame, bars }
+}
+
+/// A band `half` wide on each side along each of the twelve edges of
+/// `bounds`, across the line of sight `toward`, in `color`: an outline
+/// that needs no block inside it.
+pub fn outlined(bounds: &Bounds, toward: [f32; 3], half: f32, color: [f32; 3]) -> Vec<Vertex> {
+    let [r, g, b] = color;
+    let colored = |at| Vertex {
+        at,
+        color: [r, g, b, 1.0],
+    };
+    edges(bounds)
+        .into_iter()
+        .flat_map(|line| band(line, toward, half, [colored(line[0]), colored(line[1])]))
+        .collect()
+}
+
+/// Two triangles making a band `half` wide on each side of `line`, across
+/// the line of sight `toward`, each end in the colour of `ends`.
+fn band(line: Line, toward: [f32; 3], half: f32, ends: [Vertex; 2]) -> [Vertex; 6] {
+    let [from, to] = ends;
+    let side = across(line, toward).map(|c| c * half);
+    let shift = |end: &Vertex, sign: f32| Vertex {
+        at: std::array::from_fn(|i| at(end.at, i) + sign * at(side, i)),
+        color: end.color,
+    };
+    let (a, b, c, d) = (
+        shift(&from, 1.0),
+        shift(&from, -1.0),
+        shift(&to, 1.0),
+        shift(&to, -1.0),
+    );
+    [a, b, c, c, b, d]
 }
 
 /// A unit direction across `line` and across the line of sight `toward`.
