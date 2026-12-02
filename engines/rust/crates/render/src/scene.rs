@@ -10,13 +10,14 @@ use web_sys::{
     ResizeObserverBoxOptions, ResizeObserverEntry, ResizeObserverOptions, WheelEvent, Window,
 };
 
-use crate::appearance::Appearance;
+use crate::appearance::{Appearance, Theme};
 use crate::axes::{self, Corner};
 use crate::camera::{Bounds, Camera, Face};
 use crate::fit::{self, Label};
 use crate::gesture::{Change, Gesture, Press, Taps, WheelUnit, can_turn};
-use crate::gl::{self, Among, Frame, Instanced, Outline, Text};
+use crate::gl::{self, Among, Blend, Frame, Instanced, Outline, Sides, Text};
 use crate::instances::Block;
+use crate::light::Finish;
 use crate::mesh::BLOCK;
 use crate::motion::{self, Heading, Key, Letter, Movement, Picture, Shown, Spot, Tag};
 use crate::spin::Spin;
@@ -139,6 +140,11 @@ struct Drawing {
     labels: Vec<Label>,
     /// The colour of the frame and the bars: the theme's ink.
     ink: [f32; 3],
+    /// How opaque the frame and the bars are.
+    look: palette::AxesLook,
+    /// How the glow round the ball where the bars meet goes onto the
+    /// canvas: added to it on the dark theme, as the TypeScript engine's.
+    glow: Blend,
     /// The colour of the selected cell's outline.
     selection: [f32; 3],
     /// The cell the model has selected, and where it is.
@@ -246,6 +252,11 @@ pub fn attach(
         canvas: canvas.clone(),
         clear: palette::clear(appearance),
         ink: palette::ink(appearance.theme),
+        look: palette::axes(appearance.theme),
+        glow: match appearance.theme {
+            Theme::Dark => Blend::Add,
+            Theme::Light => Blend::Over,
+        },
         selection: palette::selected(appearance.theme),
         selected: None,
         strokes,
@@ -1082,19 +1093,32 @@ impl Drawing {
             axes::outlined(&cell, toward, SELECTED_HALF_WIDTH, self.selection)
         });
         let Some(frame) = frame else {
-            if !bands.is_empty() {
-                let drawn = axes::Strokes {
-                    frame: Vec::new(),
-                    bars: bands,
-                };
-                self.strokes.draw(&view_projection, &drawn);
-            }
+            self.strokes
+                .draw(&view_projection, &bands, Sides::Both, Blend::Over);
             return;
         };
         let corner = axes::choose_corner(toward, camera.right(), self.corner);
-        let mut drawn = axes::strokes(&frame, corner, toward, self.ink);
-        drawn.bars.extend(bands);
-        self.strokes.draw(&view_projection, &drawn);
+        let tubes = axes::frame(&frame, self.ink, self.look.frame);
+        self.strokes
+            .draw(&view_projection, &tubes, Sides::Front, Blend::Over);
+        let bars = axes::bars(&frame, corner);
+        let rods: Vec<axes::Lit> = bars
+            .into_iter()
+            .flat_map(|line| axes::rod(line, self.ink, self.look))
+            .collect();
+        let [[meet, _], _, _] = bars;
+        let ball = axes::joint(meet, self.ink, self.look.near);
+        self.blocks.pieces(
+            &view_projection,
+            camera.position(),
+            camera.headlight(),
+            &[(Finish::Bar, &rods), (Finish::Joint, &ball)],
+        );
+        let glow = axes::glow(meet, camera.right(), camera.up(), self.ink);
+        self.strokes
+            .draw(&view_projection, &glow, Sides::Both, self.glow);
+        self.strokes
+            .draw(&view_projection, &bands, Sides::Both, Blend::Over);
         let centres: Vec<[f32; 3]> = layers
             .solid
             .iter()

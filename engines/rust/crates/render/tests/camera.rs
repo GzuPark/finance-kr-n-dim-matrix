@@ -528,6 +528,19 @@ fn the_camera_looks_along_toward_and_right_is_the_right_of_the_screen() {
 }
 
 #[test]
+fn up_is_the_up_of_the_screen() {
+    let (camera, bounds) = started();
+    let camera = camera.dragged([70.0, -30.0], 400.0);
+    let matrix = camera.matrix(SQUARE, &bounds);
+    let target = camera.pose.target;
+    let up = camera.up();
+
+    let [x, y, _] = screen(matrix, std::array::from_fn(|i| target[i] + up[i]));
+    assert!(x.abs() < 1e-4 && y > 0.0, "up is up: {x} {y}");
+    assert!((up[0] * up[0] + up[1] * up[1] + up[2] * up[2] - 1.0).abs() < 1e-5);
+}
+
+#[test]
 fn a_corner_on_the_line_of_sight_and_the_bars_around_it_stay_inside_the_depth_range() {
     // A box as long on each axis as the start direction, so the line of
     // sight runs through its nearest and farthest corners.
@@ -537,7 +550,7 @@ fn a_corner_on_the_line_of_sight_and_the_bars_around_it_stay_inside_the_depth_ra
         high: half,
     };
     let matrix = fit(SQUARE, &bounds);
-    let reach = matrix_render::axes::BAR_HALF_WIDTH;
+    let reach = matrix_render::axes::REACH;
 
     for corner in [bounds.high, bounds.low] {
         for axis in 0..3 {

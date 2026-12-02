@@ -502,19 +502,27 @@ test('an invalid look leaves the canvas attached before as it was', () => {
   assert.equal(clears.length, cleared + 1, 'the first canvas still draws');
 });
 
-const LINES = 1;
 const TRIANGLES = 4;
 
-test('a framed cube draws the twelve edges of its frame and its three bars', () => {
+/**
+ * The points of the frame and the axes, two triangles a quad: twelve tubes of six sides; three bars of fourteen sides
+ * over thirteen bands, six rings in each round end and one between the ends; a ball of twenty-four sides over sixteen
+ * bands; and a glow of thirty-two sides over eight rings.
+ */
+const AXES = [
+  [TRIANGLES, 12 * 6 * 6],
+  [TRIANGLES, 3 * 14 * 13 * 6],
+  [TRIANGLES, 24 * 16 * 6],
+  [TRIANGLES, 32 * 8 * 6],
+];
+
+test('a framed cube draws the tubes of its frame, its three bars, the ball where they meet and its glow', () => {
   const engine = new Engine(new Matrix(data), { date });
   const arrays = [];
 
   engine.attach(fromAnotherRealm([], [], arrays));
 
-  assert.deepEqual(arrays, [
-    [LINES, 24],
-    [TRIANGLES, 18],
-  ]);
+  assert.deepEqual(arrays, AXES);
 });
 
 const TRIANGLE_STRIP = 5;
@@ -554,8 +562,7 @@ test('a framed cube on a page draws the title of each bar, written at the pixel 
   assert.equal(first.height, again.height * 2, 'twice as many pixels at a ratio of 2');
   assert.ok(first.width > first.height, 'as wide as its text');
   assert.deepEqual(arrays, [
-    [LINES, 24],
-    [TRIANGLES, 18],
+    ...AXES,
     [TRIANGLE_STRIP, 4],
     [TRIANGLE_STRIP, 4],
     [TRIANGLE_STRIP, 4],
@@ -566,15 +573,13 @@ test('a context that cannot make the program of the titles still draws the cube,
   const engine = new Engine(new Matrix(data), { date });
   const arrays = [];
   let programs = 0;
-  const canvas = fromAnotherRealm([], [], arrays, { createProgram: () => (++programs === 3 ? null : {}) });
+  // The blocks, the lit axes and the strokes come first.
+  const canvas = fromAnotherRealm([], [], arrays, { createProgram: () => (++programs === 4 ? null : {}) });
 
   const attached = inBrowser({ devicePixelRatio: 1, ...labelling([]) }, () => engine.attach(canvas));
 
   assert.deepEqual(attached, { ok: true });
-  assert.deepEqual(arrays, [
-    [LINES, 24],
-    [TRIANGLES, 18],
-  ]);
+  assert.deepEqual(arrays, AXES);
 });
 
 test('titles the context cannot put in textures keep no room around the cube', () => {
