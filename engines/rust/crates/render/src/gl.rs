@@ -6,6 +6,7 @@ use web_sys::{
     WebGlTexture, WebGlUniformLocation, WebGlVertexArrayObject,
 };
 
+use crate::appearance::Theme;
 use crate::axes::{Lit, Vertex};
 use crate::light::{self, Finish};
 use crate::mesh::Mesh;
@@ -268,6 +269,8 @@ pub(crate) struct Frame<'a> {
     pub faint: &'a [f32],
     /// The outlines to draw, the outermost first.
     pub outlines: &'a [Outline],
+    /// The fade and glow of a filled background, drawn first.
+    pub backdrop: Option<&'a Backdrop>,
 }
 
 /// An outline around a block: the block's back faces drawn `grow` times
@@ -576,7 +579,7 @@ impl Instanced {
         self.gl.drawing_buffer_width() as f32 / self.gl.drawing_buffer_height() as f32
     }
 
-    /// Clears the canvas to `frame.clear`, draws the outlines of `frame`,
+    /// Clears the canvas to `frame.clear`, draws its backdrop, the outlines,
     /// the solid blocks, runs `between`, then blends the faint ones over
     /// all. A faint block is hidden behind a solid one and hides nothing
     /// itself. Each kind is one call, and each outline one more.
@@ -586,6 +589,9 @@ impl Instanced {
         let [r, g, b, a] = frame.clear;
         gl.clear_color(r, g, b, a);
         gl.clear(Gl::COLOR_BUFFER_BIT | Gl::DEPTH_BUFFER_BIT);
+        if let Some(backdrop) = frame.backdrop {
+            backdrop.draw();
+        }
         gl.enable(Gl::DEPTH_TEST);
         gl.enable(Gl::CULL_FACE);
         gl.use_program(Some(&self.program));
@@ -835,6 +841,115 @@ impl Drop for Strokes {
     fn drop(&mut self) {
         self.gl.delete_buffer(Some(&self.buffer));
         self.gl.delete_vertex_array(Some(&self.vertex_array));
+        self.gl.delete_program(Some(&self.program));
+    }
+}
+
+/// A square over the whole canvas, from its four corners in the order
+/// left bottom, right bottom, left top, right top. The image's first row is
+/// the canvas's top.
+const BACKDROP_VERTEX: &str = r"#version 300 es
+out vec2 v_texel;
+void main() {
+  vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
+  v_texel = vec2(corner.x, 1.0 - corner.y);
+  gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
+}
+";
+
+const BACKDROP_FRAGMENT: &str = r"#version 300 es
+precision mediump float;
+in vec2 v_texel;
+uniform sampler2D fade;
+out vec4 out_color;
+void main() {
+  out_color = vec4(texture(fade, v_texel).rgb, 1.0);
+}
+";
+
+/// How many pixels the image of a filled background has each way. It is
+/// stretched over the canvas, as the TypeScript engine stretches its
+/// 512-pixel square.
+const BACKDROP_SIDE: usize = 256;
+
+/// A filled background's fade and glow, `palette::backdrop_at` painted
+/// into an image once and drawn over the whole canvas before anything else.
+pub(crate) struct Backdrop {
+    gl: Gl,
+    program: WebGlProgram,
+    texture: WebGlTexture,
+}
+
+impl Backdrop {
+    /// The program and the image of `theme`'s backdrop, or `None` when the
+    /// context cannot make them. On `None` it keeps nothing it made.
+    pub(crate) fn new(gl: Gl, theme: Theme) -> Option<Backdrop> {
+        let made = (
+            program(&gl, BACKDROP_VERTEX, BACKDROP_FRAGMENT),
+            gl.create_texture(),
+        );
+        let (Some(program), Some(texture)) = made else {
+            let (program, texture) = made;
+            gl.delete_texture(texture.as_ref());
+            gl.delete_program(program.as_ref());
+            return None;
+        };
+        let middle = |index: usize| (index as f32 + 0.5) / BACKDROP_SIDE as f32;
+        let pixels: Vec<u8> = (0..BACKDROP_SIDE)
+            .flat_map(|row| (0..BACKDROP_SIDE).map(move |column| [middle(column), middle(row)]))
+            .flat_map(|at| {
+                let [r, g, b] = palette::backdrop_at(theme, at).map(|c| (c * 255.0).round() as u8);
+                [r, g, b, u8::MAX]
+            })
+            .collect();
+        gl.bind_texture(Gl::TEXTURE_2D, Some(&texture));
+        for (name, value) in [
+            (Gl::TEXTURE_MIN_FILTER, Gl::LINEAR),
+            (Gl::TEXTURE_MAG_FILTER, Gl::LINEAR),
+            (Gl::TEXTURE_WRAP_S, Gl::CLAMP_TO_EDGE),
+            (Gl::TEXTURE_WRAP_T, Gl::CLAMP_TO_EDGE),
+        ] {
+            gl.tex_parameteri(Gl::TEXTURE_2D, name, value as i32);
+        }
+        let side = BACKDROP_SIDE as i32;
+        let _ = gl.tex_image_2d_with_i32_and_i32_and_i32_and_format_and_type_and_opt_u8_array(
+            Gl::TEXTURE_2D,
+            0,
+            Gl::RGBA as i32,
+            side,
+            side,
+            0,
+            Gl::RGBA,
+            Gl::UNSIGNED_BYTE,
+            Some(&pixels),
+        );
+        gl.bind_texture(Gl::TEXTURE_2D, None);
+        Some(Backdrop {
+            gl,
+            program,
+            texture,
+        })
+    }
+
+    /// Covers the whole canvas with the image. It sets every state it draws
+    /// with.
+    fn draw(&self) {
+        let gl = &self.gl;
+        gl.disable(Gl::DEPTH_TEST);
+        gl.disable(Gl::CULL_FACE);
+        gl.disable(Gl::BLEND);
+        gl.use_program(Some(&self.program));
+        gl.bind_vertex_array(None);
+        gl.active_texture(Gl::TEXTURE0);
+        gl.bind_texture(Gl::TEXTURE_2D, Some(&self.texture));
+        gl.draw_arrays(Gl::TRIANGLE_STRIP, 0, 4);
+        gl.bind_texture(Gl::TEXTURE_2D, None);
+    }
+}
+
+impl Drop for Backdrop {
+    fn drop(&mut self) {
+        self.gl.delete_texture(Some(&self.texture));
         self.gl.delete_program(Some(&self.program));
     }
 }
