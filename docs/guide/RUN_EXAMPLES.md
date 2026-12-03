@@ -72,7 +72,7 @@ Rust 소스가 바뀐 뒤에는 2번을 다시 합니다. 예를 들어 `git pul
 - 표가 없는 전체 보기 대신 첫 계좌의 단면 표로 시작합니다. 축 선택에 "전체"가 없습니다.
 - 정면 보기, 되돌리기, 시점 조작은 쓸 수 없습니다. 계좌, 축, 자리를 바꾸고 표의 칸을 고르는 것은 그대로 됩니다.
 
-Chrome에서 이 화면을 보려면 `--disable-3d-apis` 플래그로 Chrome을 띄워 예제를 엽니다.
+Chrome에서 이 화면을 보려면 `--disable-3d-apis` 플래그를 붙여 Chrome을 띄우고 예제를 엽니다. 다른 Chrome 창이 떠 있으면 플래그가 먹지 않으므로 `--user-data-dir`로 따로 띄웁니다.
 
 ## 정적 파일로 빌드하기
 
@@ -88,12 +88,18 @@ pnpm --filter example-rust preview       # dist를 로컬 서버로 띄워 보�
 
 | 보이는 것 | 할 일 |
 |---|---|
-| `engines/rust/target/package/matrix_wasm_bg.wasm is not built` | `pnpm run build:rust` |
-| `engines/rust/target/package is older than <파일>` | `pnpm run build:rust` |
+| `<저장소>/engines/rust/target/package/matrix_wasm_bg.wasm is not built.` | `pnpm run build:rust` |
+| `<저장소>/engines/rust/target/package is older than <파일>.` | `pnpm run build:rust` |
 | `pnpm run build:rust`가 Rust 버전이나 `wasm32-unknown-unknown`을 찾지 못함 | 위 "Rust 예제 띄우기"의 1번 |
 | `pnpm run build:rust`가 wasm-pack, wasm-bindgen, wasm-opt를 받지 못함 | 네트워크를 확인하고 다시 실행 |
 | 3D 큐브 대신 표만 보임 | 브라우저의 WebGL2와 하드웨어 가속 설정을 확인. 위 "3D를 쓸 수 없을 때" |
 
 ## 확인한 환경
 
-#57에서 GitHub의 `main`을 빈 폴더에 새로 받아, 이 문서의 명령만 차례로 실행해 두 예제를 띄웠습니다. macOS(Apple silicon), Node 26.14.0, pnpm 12.23.0, rustup 1.29.3, ego lite(Chromium 158)입니다. 처음 `pnpm run build:rust`는 약 14초 걸렸습니다(Rust 빌드 캐시 없음, wasm-pack이 받는 도구는 이미 받아 둠).
+#57에서 이 문서가 들어간 브랜치를 빈 폴더에 새로 받아, 이 문서의 명령만 차례로 실행했습니다. 환경은 macOS(Apple silicon), Node 26.14.0, pnpm 12.23.0, rustup 1.29.3입니다.
+
+- 두 예제의 `dev`를 함께 띄워 포트 5173과 5174를 받았고, ego lite(Chromium 158)에서 두 페이지가 같은 단면 표를 보였습니다.
+- `pnpm run build:rust` 전에는 Rust 예제의 명령이 "is not built" 안내를 내고 멈췄습니다.
+- 처음 `pnpm run build:rust`는 약 14초 걸렸습니다. Rust 빌드 캐시는 없었고, wasm-pack이 받는 도구는 이미 받아 둔 상태였습니다.
+- 두 예제의 `build`가 `dist`를 만들었고, Rust 예제의 `preview`는 `.wasm`을 `application/wasm`으로 보냈습니다.
+- Chrome 158을 `--disable-3d-apis`로 띄우면 표만 보이고, 플래그 없이 띄우면 3D 영역이 보였습니다.
