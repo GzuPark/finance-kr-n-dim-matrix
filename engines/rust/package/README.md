@@ -246,9 +246,15 @@ await init();
 const matrix = createMatrix(data);
 for (const root of document.querySelectorAll('.matrix')) {
   const engine = createEngine(matrix, { date: root.dataset.date });
-  engine.attach(root.querySelector('canvas'), { theme: 'light', background: 'filled' });
+  const attached = engine.attach(root.querySelector('canvas'), { theme: 'light', background: 'filled' });
+  if (!attached.ok) {
+    root.textContent = '이 브라우저에서는 3D 큐브를 보일 수 없습니다.';
+    engine.free();
+  }
 }
 ```
+
+- 브라우저가 WebGL2를 주지 않으면 `attach`가 `{ ok: false }`를 돌려줍니다. 위 예는 빈 canvas 대신 알림을 보입니다. 같은 자리에 표를 보이려면 위 "canvas에 붙이기"처럼 `engine.slice()`로 표를 그립니다.
 
 - Markdown으로 글을 쓰는 정적 사이트 생성기에서는 엔진을 쓰는 코드를 글 안의 `<script>`에 직접 넣지 않습니다. Markdown 처리기는 HTML 블록을 빈 줄에서 끝내므로, 스크립트 안에 빈 줄이 있으면 그 뒤가 글로 바뀌어 문법 오류가 납니다.
 
