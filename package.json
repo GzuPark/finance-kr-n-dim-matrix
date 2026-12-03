@@ -5,7 +5,7 @@
   "packageManager": "pnpm@12.23.0",
   "scripts": {
     "test": "pnpm run test:rust && pnpm --recursive test && node --test \"tests/**/*.test.mjs\"",
-    "test:rust": "cd engines/rust && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo clippy -p matrix-wasm --all-targets --locked --no-default-features -- -D warnings && cargo test --workspace --locked && node scripts/build-package.mjs && node --test \"test/**/*.test.mjs\"",
+    "test:rust": "(cd engines/rust && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo clippy -p matrix-wasm --all-targets --locked --no-default-features -- -D warnings && cargo test --workspace --locked) && pnpm run build:rust && node --test \"engines/rust/test/**/*.test.mjs\"",
     "build:rust": "node engines/rust/scripts/build-package.mjs",
     "check:rust": "pnpm run build:rust && vite engines/rust/check",
     "benchmark": "node tools/benchmark/run.mjs",

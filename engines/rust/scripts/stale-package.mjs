@@ -1,4 +1,5 @@
-// Whether target/package is older than the Rust sources it is built from. A
+// Whether target/package is older than the files it is built from: the Rust
+// sources, and the repository's data and notices that the package bundles. A
 // page or test that loads the package by its name runs whatever build is
 // there, so it stops on an old one instead of running the old engine.
 // `node stale-package.mjs [engine folder]` exits 1 with the reason.
@@ -6,7 +7,10 @@ import { glob, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SOURCES = ['crates/**', 'package/**', 'scripts/build-package.mjs', 'Cargo.*'];
+const SOURCES = [
+  'crates/**', 'package/**', 'scripts/build-package.mjs', 'Cargo.*',
+  '../../data/**', '../../LICENSE', '../../docs/data/THIRD_PARTY.md',
+];
 const BUILD = 'Run `pnpm run build:rust` at the repository root to build it.';
 
 /** Why the package in `engine` cannot be used as built, or `undefined` when it can. */

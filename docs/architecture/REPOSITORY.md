@@ -118,7 +118,7 @@ flowchart TD
 - 루트 패키지는 Rust 엔진의 JS 쪽 빌드와 검사에 쓰는 도구도 가집니다. `wasm-pack`은 wasm을 묶고, `vite`와 `typescript`는 설치한 패키지를 번들러로 빌드하고 타입을 검사합니다([RUST_PACKAGE.md](RUST_PACKAGE.md) "설치해 쓰는 검사"). `engines/rust`는 pnpm 패키지가 아니므로 루트에 둡니다. TypeScript 엔진에도 `vite`와 `typescript`가 있지만 빌려 쓰지 않습니다. 두 엔진은 도구를 공유하지 않기 때문입니다.
 - Cargo workspace의 루트는 `engines/rust`입니다. `target/`과 `node_modules/`가 서로 다른 폴더 아래에 생깁니다.
 - `examples/rust`는 pnpm 패키지입니다. Rust 엔진의 빌드 결과물을 브라우저에 올리는 페이지이고 Cargo workspace에는 넣지 않습니다. 예제에는 Rust 코드가 없습니다(#56).
-- Rust 예제는 엔진을 `link:../../engines/rust/target/package`로 의존합니다(#56). Rust 엔진의 빌드가 만드는 패키지를 설치한 패키지처럼 이름(`@gzupark/matrix-engine-rust`)으로 가져오고, 예제의 Vite가 wasm을 자산으로 내보냅니다. 패키지는 빌드해야 생기므로 처음에는 `pnpm run build:rust`를 먼저 합니다. 이 명령은 패키지만 만들고, `pnpm run test:rust`와 `pnpm test`도 같은 빌드를 합니다(#57). 링크는 `pnpm install` 때 대상이 없어도 만들어집니다. 예제의 `dev`, `build`, `test`는 먼저 `engines/rust/scripts/stale-package.mjs`를 돌려, 패키지가 없거나 Rust 소스보다 오래되었으면 그 명령을 적고 멈춥니다. 오래된 엔진으로 조용히 돌지 않게 하려는 것입니다. 루트의 공개 API 검사도 같은 스크립트로 확인합니다.
+- Rust 예제는 엔진을 `link:../../engines/rust/target/package`로 의존합니다(#56). Rust 엔진의 빌드가 만드는 패키지를 설치한 패키지처럼 이름(`@gzupark/matrix-engine-rust`)으로 가져오고, 예제의 Vite가 wasm을 자산으로 내보냅니다. 패키지는 빌드해야 생기므로 처음에는 `pnpm run build:rust`를 먼저 합니다. 이 명령은 패키지만 만들고, `pnpm run test:rust`와 `pnpm test`도 같은 빌드를 합니다(#57). 링크는 `pnpm install` 때 대상이 없어도 만들어집니다. 예제의 `dev`, `build`, `test`는 먼저 `engines/rust/scripts/stale-package.mjs`를 돌려, 패키지가 없거나, Rust 소스나 패키지에 담기는 `data/`, `LICENSE`, `docs/data/THIRD_PARTY.md`보다 오래되었으면 그 명령을 적고 멈춥니다(#57). 오래된 엔진이나 데이터로 조용히 돌지 않게 하려는 것입니다. 루트의 공개 API 검사도 같은 스크립트로 확인합니다.
 
 workspace 설정 파일은 패키지를 처음 만드는 이슈에서 만듭니다.
 
@@ -132,7 +132,7 @@ workspace 설정 파일은 패키지를 처음 만드는 이슈에서 만듭니�
 
 명령을 하나로 두는 이유는 "커밋하기 전에 전체 검사를 실행한다"는 규칙을 그대로 지킬 수 있어서입니다. 엔진 하나만 고칠 때 쓰는 패키지별 명령은 그 패키지의 구조 문서에 적습니다. 예제는 구조 문서가 따로 없으므로 여기에 적습니다. `pnpm --filter example-typescript test`, `pnpm --filter example-rust test`입니다. Rust 예제의 명령은 Rust 패키지를 빌드한 뒤에 돕니다(`pnpm run build:rust`).
 
-Rust 엔진의 테스트는 #95에서, workspace 패키지의 테스트는 #45에서 연결했습니다. Rust 엔진의 테스트가 Rust 패키지(`engines/rust/target/package`)를 빌드하고, Rust 예제의 타입 검사와 루트의 공개 API 검사가 그 패키지를 읽습니다. 그래서 Rust 엔진의 테스트를 맨 앞에(#56), 루트의 검사를 맨 뒤에(#228) 둡니다. 한 범위로 `tests/` 아래를 모두 돌려, 하위 폴더에 더한 검사가 빠지지 않게 합니다. 공개 API 검사만 돌리면 Rust 패키지가 Rust 소스보다 오래되었을 때 `pnpm run build:rust`를 먼저 하라며 실패합니다. `pnpm test`를 실행하려면 rustup이 필요합니다. 버전은 `engines/rust/rust-toolchain.toml`이 정합니다.
+Rust 엔진의 테스트는 #95에서, workspace 패키지의 테스트는 #45에서 연결했습니다. Rust 엔진의 테스트가 Rust 패키지(`engines/rust/target/package`)를 빌드하고, Rust 예제의 타입 검사와 루트의 공개 API 검사가 그 패키지를 읽습니다. 그래서 Rust 엔진의 테스트를 맨 앞에(#56), 루트의 검사를 맨 뒤에(#228) 둡니다. 한 범위로 `tests/` 아래를 모두 돌려, 하위 폴더에 더한 검사가 빠지지 않게 합니다. 공개 API 검사만 돌리면 Rust 패키지가 그 소스보다 오래되었을 때 `pnpm run build:rust`를 먼저 하라며 실패합니다. `pnpm test`를 실행하려면 rustup이 필요합니다. 버전은 `engines/rust/rust-toolchain.toml`이 정합니다.
 
 CI는 같은 `pnpm test`를 PR마다 실행합니다. 바뀐 경로에 따라 검사를 건너뛰지 않습니다. `main`의 필수 검사가 `test` 하나이고, 지금은 검사가 빨라 나눌 이유가 없습니다. 검사가 느려져서 나누려면 건너뛴 필수 검사가 병합을 막지 않는지 먼저 확인합니다.
 

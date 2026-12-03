@@ -22,7 +22,7 @@ docs/                설계, 데이터, 화면, 비교 결과, 실행 안내
 
 ## 사용 방법
 
-Node 26과 pnpm이 필요하고, Rust 예제에는 rustup이 더 필요합니다. 도구와 버전, 3D를 쓸 수 없을 때의 화면, 문제가 생길 때 할 일은 [docs/guide/RUN_EXAMPLES.md](docs/guide/RUN_EXAMPLES.md)에 있습니다.
+Node 26과 pnpm이 필요하고, Rust 예제에는 rustup 1.28 이상이 더 필요합니다. 도구와 버전, 3D를 쓸 수 없을 때의 화면, 문제가 생길 때 할 일은 [docs/guide/RUN_EXAMPLES.md](docs/guide/RUN_EXAMPLES.md)에 있습니다.
 
 ```sh
 pnpm install --frozen-lockfile
