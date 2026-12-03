@@ -22,8 +22,8 @@ test('the items are the modules in the items folder', async () => {
   assert.deepEqual(await itemNames(dir), ['loading', 'overhead']);
 });
 
-test('the command takes one known item and twenty trials unless told otherwise', () => {
-  assert.deepEqual(options(['overhead'], ['overhead']), { name: 'overhead', trials: 20 });
+test('the command takes one known item and a trial count only when told one', () => {
+  assert.deepEqual(options(['overhead'], ['overhead']), { name: 'overhead', trials: undefined });
   assert.deepEqual(options(['overhead', '--trials', '3'], ['overhead']), { name: 'overhead', trials: 3 });
 });
 

@@ -1,6 +1,9 @@
 // Production builds of both check pages, each with its own engine's Vite config. METHOD.md "측정 대상".
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { shareOfModule } from './size.mjs';
 
 const root = new URL('../../', import.meta.url);
 const path = (relative) => fileURLToPath(new URL(relative, root));
@@ -15,33 +18,58 @@ export function buildPages(out) {
   return pages;
 }
 
-/** The chunk each share goes to in `buildShares`. `size.mjs` reads the share back from the chunk's name. */
-const GROUPS = [
-  { name: 'data', test: /[\\/]data[\\/]/ },
-  { name: 'three', test: /[\\/]node_modules[\\/].*[\\/]three[\\/]/ },
-  { name: 'engine', test: /engines[\\/]typescript[\\/]src[\\/]|target[\\/]package[\\/](matrix_wasm\.js|snippets[\\/])/ },
-];
-
-/** The config file and the root of each page's own build. */
+/** The folder whose Vite builds each page, as `buildPages` runs it. */
 const PAGES = {
-  typescript: { configFile: path('engines/typescript/vite.config.ts'), root: path('engines/typescript/check') },
-  rust: { configFile: path('engines/rust/check/vite.config.mjs'), root: path('engines/rust/check') },
+  typescript: { from: 'engines/typescript/', configFile: path('engines/typescript/vite.config.ts'), root: path('engines/typescript/check') },
+  rust: { from: './', configFile: path('engines/rust/check/vite.config.mjs'), root: path('engines/rust/check') },
 };
+
+const viteIn = (from) => createRequire(path(`${from}package.json`));
+
+/** The version of the Vite that builds each page. */
+export const viteVersions = () =>
+  Object.fromEntries(Object.entries(PAGES).map(([engine, { from }]) => [engine, viteIn(from)('vite/package.json').version]));
+
+const importVite = (from) => import(pathToFileURL(viteIn(from).resolve('vite')).href);
+
+const repository = path('./');
+const shareOf = (id) => shareOfModule(id, repository);
+
+/** Fails the build unless every module of a chunk, or every source of an asset, holds one share. */
+const oneShare = (fileName, ids) => {
+  const shares = new Set(ids.map(shareOf));
+  if (shares.size !== 1) throw new Error(`${fileName} mixes the shares ${[...shares].join(', ') || '(none)'}`);
+  return [...shares][0];
+};
+
+/** Records the share of each file the build writes into `shareOfFile`. An asset's sources are relative to `root`. */
+const recordShares = (shareOfFile, root) => ({
+  name: 'benchmark-shares',
+  writeBundle(_, bundle) {
+    for (const file of Object.values(bundle)) {
+      const ids = file.type === 'chunk' ? file.moduleIds : file.originalFileNames.map((name) => resolve(root, name));
+      shareOfFile[file.fileName] = file.fileName.endsWith('.html') ? 'page' : oneShare(file.fileName, ids);
+    }
+  },
+});
 
 /**
  * The pages built again with each share (data, Three.js, engine) in a chunk of its own, into `<out>/<engine>`. Run
  * after `buildPages`, which builds the Rust package. The split adds the imports between chunks, so the download is
- * measured on `buildPages` and only the shares here.
+ * measured on `buildPages` and only the shares here. Resolves to each build's folder and the share of each file in it.
  */
 export async function buildShares(out) {
-  const { build } = await import('vite');
+  const groups = ['data', 'three', 'engine'].map((name) => ({ name, test: (id) => shareOf(id) === name }));
   const built = {};
-  for (const [engine, page] of Object.entries(PAGES)) {
-    built[engine] = `${out}/${engine}`;
+  for (const [engine, { from, ...page }] of Object.entries(PAGES)) {
+    const { build } = await importVite(from);
+    const shareOfFile = {};
+    built[engine] = { dir: `${out}/${engine}`, shareOfFile };
     await build({
       ...page,
       logLevel: 'warn',
-      build: { outDir: built[engine], emptyOutDir: true, rolldownOptions: { output: { codeSplitting: { groups: GROUPS } } } },
+      plugins: [recordShares(shareOfFile, page.root)],
+      build: { outDir: built[engine].dir, emptyOutDir: true, rolldownOptions: { output: { codeSplitting: { groups } } } },
     });
   }
   return built;
@@ -60,7 +88,7 @@ export { createView } from ${JSON.stringify(path('engines/typescript/src/view/in
 
 /** Each entry of `QUERY_ENTRIES` bundled and minified as a page would bundle it, into `<out>/<name>`. */
 export async function buildQueries(out) {
-  const { build } = await import('vite');
+  const { build } = await importVite('./');
   const { mkdir, writeFile } = await import('node:fs/promises');
   const built = {};
   for (const [name, source] of Object.entries(QUERY_ENTRIES)) {
@@ -70,6 +98,8 @@ export async function buildQueries(out) {
     built[name] = `${out}/${name}`;
     await build({
       configFile: false,
+      root: out,
+      publicDir: false,
       logLevel: 'warn',
       build: { outDir: built[name], emptyOutDir: true, rolldownOptions: { input: entry, preserveEntrySignatures: 'strict' } },
     });

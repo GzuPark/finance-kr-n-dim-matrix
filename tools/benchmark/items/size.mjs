@@ -1,6 +1,5 @@
 // What a user downloads from each engine, measured on the built files without a browser. METHOD.md "배포 크기".
-import { createRequire } from 'node:module';
-import { buildPages, buildQueries, buildShares } from '../build.mjs';
+import { buildPages, buildQueries, buildShares, viteVersions } from '../build.mjs';
 import { LEVELS, filesIn, sharesOf, totalOf } from '../size.mjs';
 
 export const conditions = {
@@ -10,12 +9,12 @@ export const conditions = {
   'query-from-index': { built: 'TypeScript의 src/index.ts에서 조회만 가져온 묶음' },
 };
 
-export const env = ['commit', 'node', 'zlib', 'brotli', 'vite', 'levels', 'trials', 'measuredAt'];
+export const env = ['commit', 'tree', 'node', 'zlib', 'brotli', 'vite', 'levels', 'trials', 'measuredAt'];
 
 export const environment = () => ({
   zlib: process.versions.zlib,
   brotli: process.versions.brotli,
-  vite: createRequire(import.meta.url)('vite/package.json').version,
+  vite: viteVersions(),
   levels: LEVELS,
 });
 
@@ -29,8 +28,8 @@ export async function measureBuilds(out) {
   for (const engine of ['typescript', 'rust']) {
     const page = await filesIn(pages[engine]);
     add(engine, 'page', { files: page, total: totalOf(page) });
-    const split = await filesIn(shares[engine]);
-    add(engine, 'shares', { files: split, shares: sharesOf(split), total: totalOf(split) });
+    const split = await filesIn(shares[engine].dir);
+    add(engine, 'shares', { files: split, shares: sharesOf(split, shares[engine].shareOfFile), total: totalOf(split) });
     const query = await filesIn(queries[engine]);
     add(engine, 'query', { files: query, total: totalOf(query) });
   }
