@@ -55,6 +55,15 @@ test('looking at a slice keeps it in the state and tells it once', () => {
   );
 });
 
+test('the cube holds the view it shows', () => {
+  const { engine } = watched();
+  const view = { mode: 'front', ...firstAccount(engine) };
+
+  assert.deepEqual(engine.cube.view, { mode: 'full' });
+  engine.setView(view);
+  assert.deepEqual(engine.cube.view, view);
+});
+
 test('looking at a slice pulls it out of the cube', () => {
   const { engine } = watched();
 

@@ -118,8 +118,29 @@ test('the state and the taxonomy have the same keys in both engines', () => {
   assert.deepEqual(rustKeys, typescriptKeys);
 });
 
-// When #237 adds `view`, this fails. Then assert `none` here.
-test('the Rust cube lacks only view, issue #237', () => {
+test('the cube has the same keys in both engines', () => {
   const [typescriptKeys, rustKeys] = both.map(({ engine }) => Object.keys(engine.cube).sort());
-  assert.deepEqual(differences(typescriptKeys, rustKeys, []), { onlyTypeScript: ['view'], onlyRust: [] });
+  assert.deepEqual(differences(typescriptKeys, rustKeys, []), none);
+});
+
+test('the cube of an engine holds the view it shows, the same in both engines', () => {
+  const engines = [typescript, rust].map((engine) => kept(engine.createEngine(matrixOf(engine), { date })));
+  const { sliceable } = engines[0].cube;
+  const views = [
+    { mode: 'slice', axis: 'product', id: sliceable.product[0] },
+    { mode: 'front', axis: 'metric', id: sliceable.metric[0] },
+    { mode: 'full' },
+  ];
+  for (const view of views) {
+    for (const engine of engines) engine.setView(view);
+    assert.deepEqual(engines.map((engine) => engine.cube.view), [view, view]);
+  }
+});
+
+test('a cube without accounts holds the whole view in both engines', () => {
+  const cubes = [typescript, rust].map((engine) => kept(engine.createView(matrixOf(engine))).cube({ date, accounts: [] }));
+  assert.deepEqual(
+    cubes.map((cube) => ({ cells: cube.cells.length, view: cube.view })),
+    [{ cells: 0, view: { mode: 'full' } }, { cells: 0, view: { mode: 'full' } }],
+  );
 });

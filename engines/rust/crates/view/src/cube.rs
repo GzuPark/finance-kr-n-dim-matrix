@@ -87,6 +87,7 @@ pub struct CubeModel {
     frame: Option<Frame>,
     /// The axes drawn along the frame, kept with the frame they follow.
     axes: Vec<Axis>,
+    view: CubeView,
 }
 
 /// The box the frame is drawn on, in units of `CELL`: the span of the
@@ -598,6 +599,7 @@ pub fn cube(matrix: &Matrix, query: &CubeQuery<'_>) -> Result<CubeModel, SliceEr
             None => Vec::new(),
         },
         frame,
+        view: query.view.clone(),
     })
 }
 
