@@ -83,8 +83,9 @@ test('a run in a condition the raw data does not list is not written', async () 
 });
 
 const window = { viewport: [1280, 800], dpr: 2 };
-const seen = (engine, fields = {}) => ({
+const seen = (engine, fields = {}, condition = 'default') => ({
   engine,
+  condition,
   page: { userAgent: 'Mozilla/5.0 Chrome/158.0.0.0', browser: 'Chromium 158.0.7000.1', viewport: [1280, 800], dpr: 2, canvas: [2560, 1600], crossOriginIsolated: true, ...fields },
 });
 
@@ -94,9 +95,15 @@ test('pages that agree give the browser, window, canvas, and isolation once for 
     browser: 'Chromium 158.0.7000.1',
     viewport: [1280, 800],
     dpr: 2,
-    canvas: [2560, 1600],
+    canvas: { default: [2560, 1600] },
     crossOriginIsolated: true,
   });
+});
+
+test('each condition may draw on a canvas of its own size, as long as both engines draw on the same one', () => {
+  const runs = [seen('typescript'), seen('rust'), seen('typescript', { canvas: [1630, 1328] }, 'slice'), seen('rust', { canvas: [1630, 1328] }, 'slice')];
+
+  assert.deepEqual(pagesSeen(runs, window).canvas, { default: [2560, 1600], slice: [1630, 1328] });
 });
 
 test('engines that drew on canvases of different sizes are not compared', () => {
@@ -124,4 +131,15 @@ test('raw data of files, not pages, needs only the environment fields it names',
 
 test('the browser environment names the tree that was measured', () => {
   assert.ok(BROWSER_ENV.includes('tree'));
+});
+
+test('a list of numbers takes one line of the file, so hundreds of frame times stay readable and small', async () => {
+  const dir = await scratch();
+  const frames = { ...raw, runs: [{ ...raw.runs[0], values: { durations: [0.5, 1.25, null], draws: [21, 21, 22], nested: [[1, 2]] } }] };
+
+  const text = await readFile(await writeRaw(dir, 'render', frames, BROWSER_ENV), 'utf8');
+
+  assert.match(text, /"durations": \[0\.5, 1\.25, null\]/);
+  assert.match(text, /"draws": \[21, 21, 22\]/);
+  assert.deepEqual(JSON.parse(text), frames);
 });

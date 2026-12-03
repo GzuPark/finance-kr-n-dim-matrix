@@ -33,6 +33,13 @@ export const browserFor = ({ cache = true, network, cpu = 1 }) => [
   ['Emulation.setCPUThrottlingRate', { rate: cpu }],
 ];
 
+/** The page's address with the query every run shares and the `params` its condition adds. */
+export function urlFor(page, query, { params = {} }) {
+  const url = new URL(`${page}${query}`);
+  for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
+  return url.href;
+}
+
 export async function drive(taskSpace, { space, pages, query, probe, item, order, viewport, dpr }) {
   const { conditions, measure } = await import(item);
   const task = await taskSpace(space);
@@ -50,7 +57,7 @@ export async function drive(taskSpace, { space, pages, query, probe, item, order
     for (const run of order) {
       const condition = conditions[run.condition];
       for (const [method, params] of browserFor(condition)) await page.cdp(method, params);
-      const url = `${pages[run.engine]}${query}`;
+      const url = urlFor(pages[run.engine], query, condition);
       for (let warmup = 0; warmup < (condition.warmups ?? 0); warmup += 1) await open(url);
       await open(url);
       runs.push({ ...run, page: await page.evaluate(seenOnPage), values: await measure(page) });

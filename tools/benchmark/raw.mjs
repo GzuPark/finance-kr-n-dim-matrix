@@ -12,6 +12,14 @@ export const runOrder = (conditions, engines, trials) =>
     Array.from({ length: trials }, (_, index) => engines.map((engine) => ({ condition, trial: index + 1, engine }))).flat(),
   );
 
+const NUMBER = String.raw`(?:-?\d[\d.eE+-]*|null)`;
+// JSON.stringify breaks a line only between values, never inside a string, so a list that starts with a line break
+// and holds only numbers is a list of the data.
+const NUMBERS = new RegExp(String.raw`\[\n\s*(${NUMBER}(?:,\n\s*${NUMBER})*)\n\s*\]`, 'g');
+
+/** `raw` as indented JSON, with each list of numbers on one line. */
+const format = (raw) => JSON.stringify(raw, null, 2).replace(NUMBERS, (_, items) => `[${items.split(/,\n\s*/).join(', ')}]`);
+
 const problems = ({ env, conditions, runs }, required) => [
   ...required.filter((key) => env?.[key] === undefined).map((key) => `env.${key}`),
   ...runs.flatMap((run, index) => [
@@ -33,7 +41,7 @@ export async function writeRaw(dir, item, raw, env) {
   for (let copy = 1; ; copy += 1) {
     const path = join(dir, copy === 1 ? `${base}.json` : `${base}-${copy}.json`);
     try {
-      await writeFile(path, `${JSON.stringify(raw, null, 2)}\n`, { flag: 'wx' });
+      await writeFile(path, `${format(raw)}\n`, { flag: 'wx' });
       return path;
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
@@ -43,15 +51,17 @@ export async function writeRaw(dir, item, raw, env) {
 
 /**
  * What every page of `runs` showed, once, after checking what METHOD.md "측정 대상" and "재는 코드" ask: the window
- * and pixel ratio that were set, isolation across origins, and the same canvas size for both engines.
+ * and pixel ratio that were set, isolation across origins, and the same canvas size for both engines in each condition.
  */
 export function pagesSeen(runs, { viewport, dpr }) {
-  const same = (key) => {
-    const values = new Set(runs.map((run) => JSON.stringify(run.page[key])));
+  const same = (key, of = runs) => {
+    const values = new Set(of.map((run) => JSON.stringify(run.page[key])));
     if (values.size !== 1) throw new Error(`the pages differ in ${key}: ${[...values].join(', ')}`);
-    return runs[0].page[key];
+    return of[0].page[key];
   };
-  const seen = Object.fromEntries(['userAgent', 'browser', 'viewport', 'dpr', 'canvas', 'crossOriginIsolated'].map((key) => [key, same(key)]));
+  const seen = Object.fromEntries(['userAgent', 'browser', 'viewport', 'dpr', 'crossOriginIsolated'].map((key) => [key, same(key)]));
+  // A view can give the canvas less room, so the size has to agree only between the runs of one condition.
+  seen.canvas = Object.fromEntries(Map.groupBy(runs, (run) => run.condition).entries().map(([condition, held]) => [condition, same('canvas', held)]));
   if (JSON.stringify(seen.viewport) !== JSON.stringify(viewport)) throw new Error(`the pages had the viewport ${seen.viewport}, not ${viewport}`);
   if (seen.dpr !== dpr) throw new Error(`the pages had the dpr ${seen.dpr}, not ${dpr}`);
   if (seen.crossOriginIsolated !== true) throw new Error('the pages were not crossOriginIsolated');
