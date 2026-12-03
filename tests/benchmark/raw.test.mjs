@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import { mkdtemp, readFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pagesSeen, runOrder, writeRaw } from '../../tools/benchmark/raw.mjs';
+import { BROWSER_ENV, pagesSeen, runOrder, writeRaw } from '../../tools/benchmark/raw.mjs';
 
 const env = {
   commit: 'abc1234',
+  tree: 'def5678',
   userAgent: 'Mozilla/5.0 Chrome/158.0.0.0',
   browser: 'Chrome/158.0.0.0',
   node: 'v26.14.0',
@@ -44,7 +45,7 @@ test('the engines take turns within every trial of every condition', () => {
 test('raw data goes to a file named after the item and the day it was measured', async () => {
   const dir = await scratch();
 
-  const written = await writeRaw(dir, 'loading', raw);
+  const written = await writeRaw(dir, 'loading', raw, BROWSER_ENV);
 
   assert.equal(written, join(dir, 'loading-2026-12-03.json'));
   assert.deepEqual(JSON.parse(await readFile(written, 'utf8')), raw);
@@ -53,9 +54,9 @@ test('raw data goes to a file named after the item and the day it was measured',
 test('measuring again on the same day leaves the earlier file and writes a new one', async () => {
   const dir = await scratch();
 
-  await writeRaw(dir, 'loading', raw);
-  await writeRaw(dir, 'loading', raw);
-  await writeRaw(dir, 'loading', raw);
+  await writeRaw(dir, 'loading', raw, BROWSER_ENV);
+  await writeRaw(dir, 'loading', raw, BROWSER_ENV);
+  await writeRaw(dir, 'loading', raw, BROWSER_ENV);
 
   assert.deepEqual((await readdir(dir)).sort(), ['loading-2026-12-03-2.json', 'loading-2026-12-03-3.json', 'loading-2026-12-03.json']);
 });
@@ -64,7 +65,7 @@ test('raw data without an environment field is not written', async () => {
   const dir = await scratch();
   const { power, ...rest } = env;
 
-  await assert.rejects(writeRaw(dir, 'loading', { ...raw, env: rest }), /env\.power/);
+  await assert.rejects(writeRaw(dir, 'loading', { ...raw, env: rest }, BROWSER_ENV), /env\.power/);
   assert.deepEqual(await readdir(dir), []);
 });
 
@@ -72,13 +73,13 @@ test('a run without its engine, trial, condition, or values is not written', asy
   const dir = await scratch();
   const { values, ...rest } = raw.runs[0];
 
-  await assert.rejects(writeRaw(dir, 'loading', { ...raw, runs: [rest] }), /runs\[0\]\.values/);
+  await assert.rejects(writeRaw(dir, 'loading', { ...raw, runs: [rest] }, BROWSER_ENV), /runs\[0\]\.values/);
 });
 
 test('a run in a condition the raw data does not list is not written', async () => {
   const dir = await scratch();
 
-  await assert.rejects(writeRaw(dir, 'loading', { ...raw, conditions: { warm: {} } }), /runs\[0\]\.condition/);
+  await assert.rejects(writeRaw(dir, 'loading', { ...raw, conditions: { warm: {} } }, BROWSER_ENV), /runs\[0\]\.condition/);
 });
 
 const window = { viewport: [1280, 800], dpr: 2 };
@@ -119,4 +120,8 @@ test('raw data of files, not pages, needs only the environment fields it names',
 
   assert.equal(written, join(dir, 'size-2026-12-03.json'));
   await assert.rejects(writeRaw(dir, 'size', { ...raw, env: { node: 'v26.14.0' } }, Object.keys(fileEnv)), /env\.commit/);
+});
+
+test('the browser environment names the tree that was measured', () => {
+  assert.ok(BROWSER_ENV.includes('tree'));
 });

@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { buildPages } from './build.mjs';
 import { serve } from './serve.mjs';
-import { pagesSeen, runOrder, writeRaw } from './raw.mjs';
+import { BROWSER_ENV, pagesSeen, runOrder, writeRaw } from './raw.mjs';
 import { MARKER, dirty, itemNames, options, powerSource, resultIn } from './cli.mjs';
 
 const ENGINES = ['typescript', 'rust'];
@@ -19,7 +19,8 @@ const { name, trials } = options(process.argv.slice(2), await itemNames(new URL(
 
 const item = new URL(`items/${name}.mjs`, import.meta.url);
 const { conditions, measureBuilds, environment, env: envKeys } = await import(item);
-const order = runOrder(Object.keys(conditions), ENGINES, trials);
+if (measureBuilds && trials !== undefined) throw new Error(`${name} measures builds, which give the same sizes each time, so it takes no --trials`);
+if (measureBuilds && !envKeys) throw new Error(`${name} measures builds, so it names the env it writes`);
 
 /** The script `ego-browser nodejs` runs. It prints the result as one line after `MARKER`. */
 const script = (config) => `
@@ -49,25 +50,29 @@ const inBrowser = (config) =>
     child.stdin.end(script(config));
   });
 
+const marked = dirty(execFileSync('git', ['-C', path('./'), 'status', '--porcelain'], { encoding: 'utf8' })) ? '-dirty' : '';
 const env = {
-  commit: `${sh('git', '-C', path('./'), 'rev-parse', '--short', 'HEAD')}${dirty(execFileSync('git', ['-C', path('./'), 'status', '--porcelain'], { encoding: 'utf8' })) ? '-dirty' : ''}`,
+  commit: `${sh('git', '-C', path('./'), 'rev-parse', '--short', 'HEAD')}${marked}`,
   // The tree outlives a rebase merge, which gives the commit a new hash.
-  tree: sh('git', '-C', path('./'), 'rev-parse', '--short', 'HEAD^{tree}'),
+  tree: `${sh('git', '-C', path('./'), 'rev-parse', '--short', 'HEAD^{tree}')}${marked}`,
   node: process.version,
   device: `${sh('sysctl', '-n', 'hw.model')}, ${sh('sysctl', '-n', 'machdep.cpu.brand_string')}, ${Number(sh('sysctl', '-n', 'hw.memsize')) / 2 ** 30}GB`,
   power: powerSource(sh('pmset', '-g', 'batt')),
 };
 
-const measuredAt = new Date().toISOString();
 if (measureBuilds) {
+  const measuredAt = new Date().toISOString();
   const runs = await measureBuilds(path('target/benchmark'));
   const raw = { env: { ...env, ...environment(), trials: 1, measuredAt }, conditions, runs };
   console.log(await writeRaw(path('docs/benchmark/raw'), name, raw, envKeys));
 } else {
   const built = buildPages(path('target/benchmark'));
+  const count = trials ?? 20;
+  const order = runOrder(Object.keys(conditions), ENGINES, count);
   const servers = {};
   try {
     for (const engine of ENGINES) servers[engine] = await serve(built[engine]);
+    const measuredAt = new Date().toISOString();
     const runs = await inBrowser({
       space: `benchmark ${name} ${measuredAt}`,
       pages: Object.fromEntries(ENGINES.map((engine) => [engine, servers[engine].url])),
@@ -79,11 +84,11 @@ if (measureBuilds) {
     });
     const seen = pagesSeen(runs, WINDOW);
     const raw = {
-      env: { ...env, ...seen, query: QUERY, trials, measuredAt },
+      env: { ...env, ...seen, query: QUERY, trials: count, measuredAt },
       conditions,
       runs: runs.map(({ page, ...run }) => run),
     };
-    console.log(await writeRaw(path('docs/benchmark/raw'), name, raw));
+    console.log(await writeRaw(path('docs/benchmark/raw'), name, raw, BROWSER_ENV));
   } finally {
     await Promise.all(Object.values(servers).map((server) => server.close()));
   }

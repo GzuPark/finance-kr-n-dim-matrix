@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /** What METHOD.md "환경" asks the head of every raw file to say. */
-export const BROWSER_ENV = ['commit', 'userAgent', 'browser', 'node', 'device', 'viewport', 'dpr', 'power', 'crossOriginIsolated', 'trials', 'measuredAt'];
+export const BROWSER_ENV = ['commit', 'tree', 'userAgent', 'browser', 'node', 'device', 'viewport', 'dpr', 'power', 'crossOriginIsolated', 'trials', 'measuredAt'];
 const RUN = ['engine', 'trial', 'condition', 'values'];
 
 /** Every run to make, the engines taking turns within each trial. METHOD.md "반복과 통계". */
@@ -25,7 +25,7 @@ const problems = ({ env, conditions, runs }, required) => [
  * the new one takes the next free `-2`, `-3`, …: raw data is never edited, only measured again. `env` names the
  * environment fields the item must give; a page item gives `BROWSER_ENV`.
  */
-export async function writeRaw(dir, item, raw, env = BROWSER_ENV) {
+export async function writeRaw(dir, item, raw, env) {
   const missing = problems(raw, env);
   if (missing.length > 0) throw new Error(`raw data lacks ${missing.join(', ')}`);
   await mkdir(dir, { recursive: true });

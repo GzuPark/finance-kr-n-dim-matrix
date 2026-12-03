@@ -19,11 +19,12 @@ export const itemNames = async (dir) =>
     .map((name) => name.slice(0, -'.mjs'.length))
     .sort();
 
-/** The item and the trial count `args` ask for. */
+/** The item and the trial count `args` ask for, the count `undefined` when they name none. */
 export function options(args, items) {
-  const { positionals, values } = parseArgs({ args, allowPositionals: true, options: { trials: { type: 'string', default: '20' } } });
+  const { positionals, values } = parseArgs({ args, allowPositionals: true, options: { trials: { type: 'string' } } });
   const [name] = positionals;
   if (!items.includes(name)) throw new Error(`name one item to measure: ${items.join(', ')}`);
+  if (values.trials === undefined) return { name, trials: undefined };
   const trials = Number(values.trials);
   if (!/^\d+$/.test(values.trials) || trials < 1) throw new Error('--trials takes a whole number of at least 1');
   return { name, trials };

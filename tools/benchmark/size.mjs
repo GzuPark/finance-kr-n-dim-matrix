@@ -23,14 +23,18 @@ export async function filesIn(dir) {
   return files.sort((a, b) => (a.path < b.path ? -1 : 1));
 }
 
-/**
- * The share a file of the split build holds: the group its chunk is named for, the wasm with the engine, and the
- * html and the entry chunk with the page. `build.mjs` names the groups.
- */
-export function shareOf(path) {
-  const name = path.split('/').at(-1);
-  if (name.endsWith('.wasm')) return 'engine';
-  return name.match(/^(data|engine|three)-/)?.[1] ?? 'page';
+/** Where each share's modules sit, relative to the repository. The first that holds a module names its share. */
+const SHARES = [
+  ['data', ['data/', 'engines/rust/target/package/data/']],
+  ['three', ['node_modules/.pnpm/three@']],
+  ['engine', ['engines/typescript/src/', 'engines/rust/target/package/matrix_wasm', 'engines/rust/target/package/snippets/']],
+];
+
+/** The share of the module at the absolute `id`, `root` being the repository's absolute path. Anything else is the page's. */
+export function shareOfModule(id, root) {
+  if (!id.startsWith(root)) return 'page';
+  const inRepository = id.slice(root.length).split('\\').join('/');
+  return SHARES.find(([, places]) => places.some((place) => inRepository.startsWith(place)))?.[0] ?? 'page';
 }
 
 const add = (sum, file) => ({ raw: sum.raw + file.raw, gzip: sum.gzip + file.gzip, brotli: sum.brotli + file.brotli });
@@ -39,5 +43,11 @@ const NONE = { raw: 0, gzip: 0, brotli: 0 };
 /** The sizes of all `files` added up. */
 export const totalOf = (files) => files.reduce(add, NONE);
 
-/** The sizes of each share, added up from its files. */
-export const sharesOf = (files) => Object.fromEntries(Map.groupBy(files, (file) => shareOf(file.path)).entries().map(([share, held]) => [share, totalOf(held)]));
+/** The sizes of each share, added up from its files. `shareOfFile` gives each file's share by its path. */
+export function sharesOf(files, shareOfFile) {
+  const shareOf = ({ path }) => {
+    if (!Object.hasOwn(shareOfFile, path)) throw new Error(`the split build did not place ${path} in a share`);
+    return shareOfFile[path];
+  };
+  return Object.fromEntries(Map.groupBy(files, shareOf).entries().map(([share, held]) => [share, totalOf(held)]));
+}
