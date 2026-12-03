@@ -21,3 +21,7 @@ test('고른 칸의 색은 테마마다 다르고, 테마를 주지 않으면 �
   assert.notEqual(colors('light').selected, colors('dark').selected);
   assert.equal(colors().selected, colors('dark').selected);
 });
+
+test('테마가 null 이면 어두운 테마의 색이다', () => {
+  assert.deepEqual(colors(null), colors('dark'));
+});

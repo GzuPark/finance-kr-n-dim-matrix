@@ -87,8 +87,8 @@ export type Colors = {
 
 const hex = (colour: number) => `#${colour.toString(16).padStart(6, '0')}`;
 
-/** The colours the cube draws with, for a legend or a table beside it. */
-export function colors(theme: Theme = 'dark'): Colors {
+/** The colours the cube draws with, for a legend or a table beside it. `null` and `undefined` are the dark theme. */
+export function colors(theme?: Theme | null): Colors {
   const tones = Object.fromEntries(Object.entries(TONE_COLOR).map(([tone, colour]) => [tone, hex(colour)])) as Record<CubeTone, string>;
-  return { tones, selected: THEME_COLORS[theme].selected };
+  return { tones, selected: THEME_COLORS[theme ?? 'dark'].selected };
 }

@@ -314,7 +314,7 @@ TypeScript 엔진의 `isPending`은 패키지의 진입점(`src/index.ts`)이 �
 | 쓰기 전에 `await init()`(또는 `initSync`)을 부름 | wasm 모듈을 받아 컴파일해야 함 |
 | `free()`와 `[Symbol.dispose]()`가 있음 | wasm 메모리는 JS의 가비지 수집이 풀어 준다고 보장되지 않음. 아래 "만들고 없애기" |
 | `engine.state`, `engine.cube`, `matrix.taxonomy`는 읽을 때마다 새 객체 | wasm 경계를 건너는 값은 복사본임 |
-| 인자 검사가 더 엄격함. 틀린 타입은 `invalid_argument` | wasm-bindgen은 타입이 틀린 값을 막지 않으므로 경계에서 모두 검사함. 위 "질의" |
+| 인자 검사가 더 엄격함. 틀린 타입은 `invalid_argument` | wasm-bindgen은 타입이 틀린 값을 막지 않으므로 경계에서 모두 검사함. 위 "질의". 예: `colors('blue')`는 `invalid_argument`이고 TypeScript 엔진은 `TypeError`를 던짐. `null`과 `undefined`는 두 엔진 모두 어두운 테마(#56) |
 | `DataError`의 문제에 `invalid_json`, `unsupported_rate`, `unsupported_number`, `unsupported_rate_sum`이 더 있음 | 위 "받는 데이터"와 아래 "소수", "금액의 범위" |
 | 오류 class가 진입점마다 따로 있음 | 두 진입점이 wasm 빌드를 따로 가짐. 아래 "오류" |
 | `Engine`, `Matrix`, `View` class를 값으로 내보냄 | wasm-bindgen이 내보내는 class를 진입점에 둠. 선언의 생성자는 `private`이고, `new`로 만든 객체는 메서드를 부르면 `null pointer passed to rust`로 실패함. TypeScript 엔진은 이 이름을 타입으로만 내보냄. #228에서 찾음 |
