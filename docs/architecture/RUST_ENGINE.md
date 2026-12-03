@@ -317,6 +317,7 @@ TypeScript 엔진의 `isPending`은 패키지의 진입점(`src/index.ts`)이 �
 | 인자 검사가 더 엄격함. 틀린 타입은 `invalid_argument` | wasm-bindgen은 타입이 틀린 값을 막지 않으므로 경계에서 모두 검사함. 위 "질의" |
 | `DataError`의 문제에 `invalid_json`, `unsupported_rate`, `unsupported_number`, `unsupported_rate_sum`이 더 있음 | 위 "받는 데이터"와 아래 "소수", "금액의 범위" |
 | 오류 class가 진입점마다 따로 있음 | 두 진입점이 wasm 빌드를 따로 가짐. 아래 "오류" |
+| `colors`가 없음 | TypeScript 엔진이 예제(#55)의 범례를 위해 더함. Rust 예제(#56)가 같은 색이 필요하므로 #56에서 더하고 이 줄을 지움 |
 | `Engine`, `Matrix`, `View` class를 값으로 내보냄 | wasm-bindgen이 내보내는 class를 진입점에 둠. 선언의 생성자는 `private`이고, `new`로 만든 객체는 메서드를 부르면 `null pointer passed to rust`로 실패함. TypeScript 엔진은 이 이름을 타입으로만 내보냄. #228에서 찾음 |
 
 ### 질의

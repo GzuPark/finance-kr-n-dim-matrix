@@ -1,3 +1,4 @@
 export { createRenderer } from './renderer.ts';
 export type { Hit, Renderer, RendererResult } from './renderer.ts';
-export type { Appearance } from './palette.ts';
+export { colors } from './palette.ts';
+export type { Appearance, Colors } from './palette.ts';
