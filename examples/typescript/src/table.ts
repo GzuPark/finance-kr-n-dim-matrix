@@ -1,4 +1,4 @@
-import type { CellRef, CubeAxisName, Slice } from 'matrix-engine-typescript';
+import type { CellRef, CubeAxisName, CubeView, Slice } from 'matrix-engine-typescript';
 
 export const AXIS_NAME: Record<CubeAxisName, string> = { account: '계좌', product: '상품', metric: '항목' };
 
@@ -62,4 +62,15 @@ export function moveFocus({ row, column }: Position, key: string, size: { readon
     default:
       return undefined;
   }
+}
+
+/** The cell of a table of `size` that Tab reaches: the remembered one moved inside the table, or the first. */
+export function tabStop(at: Position | undefined, size: { readonly rows: number; readonly columns: number }): Position {
+  return at === undefined ? { row: 0, column: 0 } : { row: clamp(at.row, size.rows), column: clamp(at.column, size.columns) };
+}
+
+/** The view a page without 3D asks for instead of `view`: the first account's slice in place of the whole cube, which has no table. Undefined when `view` can stay. */
+export function tableOnlyView(view: CubeView, sliceable: Readonly<Record<CubeAxisName, readonly string[]>>): CubeView | undefined {
+  const first = sliceable.account[0];
+  return view.mode === 'full' && first !== undefined ? { mode: 'slice', axis: 'account', id: first } : undefined;
 }
