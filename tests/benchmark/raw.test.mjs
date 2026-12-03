@@ -106,8 +106,8 @@ test('each condition may draw on a canvas of its own size, as long as both engin
   assert.deepEqual(pagesSeen(runs, window).canvas, { default: [2560, 1600], slice: [1630, 1328] });
 });
 
-test('engines that drew on canvases of different sizes are not compared', () => {
-  assert.throws(() => pagesSeen([seen('typescript'), seen('rust', { canvas: [1280, 800] })], window), /canvas/);
+test('engines that drew on canvases of different sizes are not compared, and the error names the condition', () => {
+  assert.throws(() => pagesSeen([seen('typescript'), seen('rust', { canvas: [1280, 800] })], window), /canvas in default/);
 });
 
 test('a page that was not isolated across origins is not measured', () => {
@@ -141,5 +141,6 @@ test('a list of numbers takes one line of the file, so hundreds of frame times s
 
   assert.match(text, /"durations": \[0\.5, 1\.25, null\]/);
   assert.match(text, /"draws": \[21, 21, 22\]/);
+  assert.match(text, /"nested": \[\n\s+\[1, 2\]\n\s+\]/);
   assert.deepEqual(JSON.parse(text), frames);
 });
