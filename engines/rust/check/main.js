@@ -1,13 +1,10 @@
-import init, { createEngine, createMatrix, createView, QueryError } from '@gzupark/matrix-engine-rust';
+import init, { colors, createEngine, createMatrix, createView, QueryError } from '@gzupark/matrix-engine-rust';
 import data from '@gzupark/matrix-engine-rust/data';
 
 // The page shows what the TypeScript check page shows, from the same URL args, so the two engines can be
 // compared side by side. RUST_ENGINE.md "확인 페이지".
 
 const TONE_NAME = { value: '값 있음', exempt: '비과세', deferred: '과세이연', allowed: '거래 가능', pending: '정부안' };
-// The package has no public colours, so these repeat the renderer's `palette::color` and `palette::selected`.
-const TONE_COLOR = { value: '#56b4e9', exempt: '#009e73', deferred: '#e69f00', allowed: '#9aa5b1', pending: '#cc79a7' };
-const SELECTED = { dark: '#ff3b3b', light: '#d4001a' };
 const AXIS_NAME = { account: '계좌', product: '상품', metric: '항목' };
 const TIP_OFFSET = 14;
 
@@ -53,10 +50,11 @@ function engineOn(matrix, date) {
 }
 
 function showLegend(theme) {
+  const { tones, selected } = colors(theme);
   element('legend').innerHTML = Object.entries(TONE_NAME)
-    .map(([tone, name]) => `<span><span class="swatch" style="background:${TONE_COLOR[tone]}"></span>${name}</span>`)
+    .map(([tone, name]) => `<span><span class="swatch" style="background:${tones[tone]}"></span>${name}</span>`)
     .join(' ');
-  document.documentElement.style.setProperty('--selected', SELECTED[theme]);
+  document.documentElement.style.setProperty('--selected', selected);
 }
 
 /** A checkbox per account of the data, checked for those in the cube, even after the engine refuses a change. */

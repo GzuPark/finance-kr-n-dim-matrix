@@ -29,7 +29,6 @@ rustQuery.initSync({ module: await readFile(new URL('query/matrix_wasm_bg.wasm',
  */
 const KEPT = {
   exports: ['default', 'initSync', 'Engine', 'Matrix', 'View'],
-  typescriptExports: ['colors'],
   objects: ['free()', '[Symbol.dispose]()'],
 };
 
@@ -63,8 +62,8 @@ const surface = (object) => {
 };
 
 /** The names in `rust` that `typescript` lacks and the other way round, but for those kept on each side. */
-const differences = (typescriptNames, rustNames, keptNames, keptTypeScript = []) => ({
-  onlyTypeScript: typescriptNames.filter((name) => !rustNames.includes(name) && !keptTypeScript.includes(name)),
+const differences = (typescriptNames, rustNames, keptNames) => ({
+  onlyTypeScript: typescriptNames.filter((name) => !rustNames.includes(name)),
   onlyRust: rustNames.filter((name) => !typescriptNames.includes(name) && !keptNames.includes(name)),
 });
 
@@ -73,12 +72,16 @@ const date = '2026-01-01';
 const matrixOf = (engine) => kept(engine.createMatrix(data));
 
 test('the main entries export the same names but for the differences kept', () => {
-  assert.deepEqual(differences(Object.keys(typescript).sort(), Object.keys(rust).sort(), KEPT.exports, KEPT.typescriptExports), none);
+  assert.deepEqual(differences(Object.keys(typescript).sort(), Object.keys(rust).sort(), KEPT.exports), none);
 });
 
-test('the query-only entry exports the names of the main entry but createEngine', () => {
-  const main = Object.keys(rust).filter((name) => name !== 'createEngine').sort();
+test('the query-only entry exports the names of the main entry but createEngine and colors', () => {
+  const main = Object.keys(rust).filter((name) => name !== 'createEngine' && name !== 'colors').sort();
   assert.deepEqual(Object.keys(rustQuery).sort(), main.filter((name) => name !== 'Engine'));
+});
+
+test('colors gives the same colours in both engines', () => {
+  for (const theme of [undefined, 'dark', 'light']) assert.deepEqual(rust.colors(theme), typescript.colors(theme), String(theme));
 });
 
 test('a Matrix has the same methods and getters in both engines but for the differences kept', () => {
