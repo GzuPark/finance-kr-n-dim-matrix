@@ -66,9 +66,11 @@ impl Itself {
 
     /// Holds the engine while its canvas is on the page. One taken off the
     /// page lets the garbage collector free the engine once nothing in JS
-    /// references it either.
+    /// references it either; one put back is held again.
     fn placed(&self, on_page: bool) {
-        if !on_page {
+        if on_page {
+            self.hold();
+        } else {
             self.release();
         }
     }
