@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { interactionValues, quietFor } from '../../tools/benchmark/items/interaction.mjs';
+import { answered, interactionValues, quietFor } from '../../tools/benchmark/items/interaction.mjs';
 
 const draw = (at, frame = null) => ({ at, method: 'drawElementsInstanced', target: 'canvas', frame });
 const marks = {
@@ -41,9 +41,12 @@ test('an operation without motion has no first changed frame', () => {
   assert.equal(values.firstFrameTime, null);
 });
 
-test('the tooltip is measured when it showed after the start, and is null when it did not', () => {
-  assert.equal(interactionValues({ ...marks, tips: [80, 104.5] }, { start: 'change', motion: false }, 97).tip, 4.5);
-  assert.equal(interactionValues(marks, { start: 'change', motion: false }, 97).tip, null);
+test('the tooltip is measured when the operation asks for it, from the start to when it showed', () => {
+  assert.equal(interactionValues({ ...marks, tips: [80, 104.5] }, { start: 'change', motion: false, tip: true }, 97).tip, 4.5);
+});
+
+test('an operation that does not ask for the tooltip has none, even when it showed', () => {
+  assert.equal(interactionValues({ ...marks, tips: [80, 104.5] }, { start: 'change', motion: false }, 97).tip, null);
 });
 
 test('an operation whose start event never came, or that drew nothing after it, is refused', () => {
@@ -58,4 +61,16 @@ test('the page has been quiet since its last draw or the end of its last frame',
 
 test('an operation that should show the tooltip and did not is refused, as when the pointer found no block', () => {
   assert.throws(() => interactionValues(marks, { start: 'change', motion: false, tip: true }, 97), /tooltip/);
+});
+
+test('a draw in the input handling is one outside any frame; an engine that first draws in a frame has none', () => {
+  const deferred = { ...marks, draws: [draw(50), draw(110, 0), draw(118, 1)] };
+
+  assert.equal(interactionValues(deferred, { start: 'change', motion: true }, 97).inHandler, null);
+});
+
+test('the page has answered an operation once its start event and a draw after it are recorded', () => {
+  assert.equal(answered(marks, { start: 'change' }, 97), true);
+  assert.equal(answered({ ...marks, draws: [draw(50)] }, { start: 'change' }, 97), false);
+  assert.equal(answered(marks, { start: 'click' }, 97), false);
 });
