@@ -60,7 +60,7 @@ export async function drive(taskSpace, { space, pages, query, probe, item, order
       const url = urlFor(pages[run.engine], query, condition);
       for (let warmup = 0; warmup < (condition.warmups ?? 0); warmup += 1) await open(url);
       await open(url);
-      runs.push({ ...run, page: await page.evaluate(seenOnPage), values: await measure(page) });
+      runs.push({ ...run, page: await page.evaluate(seenOnPage), values: await measure(page, condition) });
     }
     return runs;
   } finally {

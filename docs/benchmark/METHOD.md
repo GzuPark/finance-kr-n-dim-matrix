@@ -125,8 +125,8 @@
 - **처음 바뀐 그림.** 시작 뒤 첫 `requestAnimationFrame` 콜백 안의 그리기 호출입니다. 움직임이 있는 조작에만 씁니다.
 - **끝남.** 시작 뒤의 마지막 그리기 호출입니다. 이벤트를 처리하는 안의 그리기도 셉니다. 엔진이 250ms 동안 그리기도 `requestAnimationFrame`도 부르지 않으면 끝난 것으로 봅니다. 두 엔진 모두 쉬는 동안에는 프레임을 부르지 않습니다(탐침에서 0번).
 - **움직임이 없는 조작.** 칸 고르기와 가리키기는 움직임을 만들지 않습니다. TypeScript는 선택만 바뀌면 이벤트를 처리하는 안에서 바로 그리고 `requestAnimationFrame`을 부르지 않습니다(`engines/typescript/src/renderer/renderer.ts`의 `reselect`). 그래서 이 두 조작에는 "처음 바뀐 그림"과 "움직임을 뺀 값"이 없고, 끝남은 위의 정의대로 마지막 그리기 호출입니다. 가리키기는 `#tip`이 보인 때도 함께 남깁니다.
-- **움직임을 뺀 값.** 두 엔진의 움직임은 모두 450ms입니다(`engines/typescript/src/renderer/motion.ts`의 `MOVEMENT_MS`, `engines/rust/crates/render/src/motion.rs`의 `DURATION`). 다만 시계를 켜는 때가 다릅니다. TypeScript는 이벤트를 처리하는 안의 `performance.now()`에서, Rust는 첫 `requestAnimationFrame`의 시각에서 셉니다. 그래서 움직임이 있는 조작에서는 끝남에서 "처음 바뀐 그림"의 프레임 시각과 450ms를 뺀 값을 남기고, 시작점의 차이를 결과에 적습니다.
-- 조작은 아래와 같습니다. 각 조작 전에 페이지를 같은 상태로 되돌립니다.
+- **움직임을 뺀 값.** 두 엔진의 움직임은 모두 450ms입니다(`engines/typescript/src/renderer/motion.ts`의 `MOVEMENT_MS`, `engines/rust/crates/render/src/motion.rs`의 `DURATION`). 다만 시계를 켜는 때가 다릅니다. TypeScript는 이벤트를 처리하는 안의 `performance.now()`에서, Rust는 첫 `requestAnimationFrame`의 시각에서 셉니다. 도구는 이 값을 계산하지 않고 "처음 바뀐 그림"이 든 프레임의 시각(`firstFrameTime`)을 남깁니다. 결과에서 각 엔진의 시계가 켜진 때로 450ms를 뺍니다. 처음 정한 "끝남 − 프레임 시각 − 450ms"는 쓰지 않습니다(#233). 프레임 시각은 프레임이 시작한 때라서 이벤트보다 앞설 수 있습니다. Chromium은 입력을 프레임의 처음에 처리하고, 이벤트 처리가 길면 콜백이 늦게 돌아도 앞선 시각을 받습니다. 탐침에서 TypeScript의 단면 고르기는 이벤트 뒤 36ms에 돈 콜백이 이벤트보다 2.9ms 앞선 시각을 받았습니다.
+- 조작은 아래와 같습니다. 각 조작 전에 페이지를 같은 상태로 되돌립니다. 조작마다 페이지를 새로 열고, 준비한 보기는 URL 인수로 엽니다. 열린 보기가 URL과 같은지 확인한 뒤, 250ms 동안 그리기와 프레임이 없을 때까지 기다리고 조작합니다.
 
 | 조작 | 움직임 | 준비 | 시작 이벤트 |
 |---|---|---|---|
@@ -137,6 +137,9 @@
 | 칸 고르기 | 없음 | 첫 계좌의 정면 | 칸 하나를 누른 `pointerup` |
 | 가리키기 | 없음 | 첫 계좌의 정면 | 칸 위로 옮긴 `pointermove` |
 
+- 원자료의 조건 이름은 차례로 `slice`, `front`, `back`, `account`, `select`, `hover`입니다(`tools/benchmark/items/interaction.mjs`). 원자료의 `values`는 시작 이벤트의 시각(`start`)과, 시작 뒤의 ms인 `inHandler`(입력 처리 안의 그리기), `firstFrame`(처음 바뀐 그림), `firstFrameTime`(그 프레임의 시각), `end`(끝남), `tip`(가리키기에서 `#tip`이 보인 때)입니다. 해당하지 않는 값은 `null`입니다.
+- 단면 고르기는 ego의 `selectOption`으로 `#axis`를 바꿉니다. 체크박스와 `#back`은 ego의 `click`으로 누릅니다. 칸을 고르고 가리키는 포인터는 CDP `Input.dispatchMouseEvent`로 보냅니다.
+- 포인터는 매 조작 전에 `#axis` 위로 옮겨 canvas 밖에 둡니다. 칸은 canvas의 너비 40%, 높이 60% 자리입니다. 2026-01-01의 `general` 정면에서 두 엔진 모두 그 자리에 블록이 있습니다. canvas의 가운데는 블록이 없는 칸이라 두 엔진 모두 답하지 않습니다. 칸 고르기는 포인터를 먼저 그 자리에 두고 쉬게 한 뒤 누르고 뗍니다. 그때 `#tip`이 보이지 않으면 멈춥니다. 가리키기도 `#tip`이 보이지 않으면 멈춥니다.
 - 단면 고르기는 `#member`의 바꿈으로 재지 않습니다. `#axis`를 바꾸는 처리가 `#member`를 첫 계좌로 채우고 그 단면을 바로 부르므로(`engines/typescript/check/main.ts`, `engines/rust/check/main.js`의 `axisBox` 처리), 이어서 `#member`를 첫 계좌로 바꿔도 값이 같아 `change`가 나지 않습니다.
 - 계좌 체크박스의 `change`를 듣는 곳이 두 페이지에서 다릅니다. TypeScript 페이지는 체크박스마다 듣고, Rust 페이지는 `#accounts` 하나에서 듣습니다(`showAccounts`). 시작 시각은 capture 단계에서 `document`가 받은 체크박스의 `change`의 `timeStamp`이므로 두 쪽이 같은 이벤트를 씁니다. 듣는 곳의 차이는 결과에 적습니다.
 - Event Timing API는 쓰지 않습니다. 16ms보다 짧은 이벤트를 남기지 않아서, 탐침에서 단면 고르기가 하나도 남지 않았습니다.
@@ -210,7 +213,7 @@
 pnpm benchmark <항목> [--trials N]
 ```
 
-- `<항목>`은 `tools/benchmark/items/`의 파일 이름입니다. 지금은 `overhead`(아래 "재는 코드의 비용"), `size`(위 "배포 크기"), `loading`(위 "로딩"), `render`(위 "렌더링")입니다. 상호작용은 각 이슈가 이 폴더에 항목을 더합니다.
+- `<항목>`은 `tools/benchmark/items/`의 파일 이름입니다. 지금은 `overhead`(아래 "재는 코드의 비용"), `size`(위 "배포 크기"), `loading`(위 "로딩"), `render`(위 "렌더링"), `interaction`(위 "상호작용")입니다.
 - 명령은 두 확인 페이지를 `target/benchmark/`에 배포 빌드하고, 엔진마다 서버를 띄우고, ego lite에서 조건마다 두 엔진을 번갈아 `--trials`번(주지 않으면 20번) 잽니다. 끝나면 원자료의 경로를 찍습니다.
 - 원자료의 이름은 `<항목>-<YYYY-MM-DD>.json`이고 날짜는 UTC입니다. 같은 날 다시 재면 앞의 파일을 두고 `-2`, `-3`을 붙인 새 파일을 씁니다.
 - 원자료를 쓰기 전에 모든 페이지에서 창 크기, 픽셀 비율, 교차 출처 격리, 브라우저가 같은지, 조건마다 두 엔진의 canvas 크기가 같은지 확인합니다. 하나라도 어긋나면 쓰지 않고 멈춥니다.
@@ -222,7 +225,7 @@ pnpm benchmark <항목> [--trials N]
 
 브라우저 없이 빌드 결과만 재는 항목은 `conditions`, `env`(원자료에 꼭 있어야 할 환경 필드), `environment()`(그 항목이 더하는 환경), `measureBuilds(out)`를 내보냅니다. 도구는 `measureBuilds`에 빌드할 폴더를 주고, 돌려받은 runs를 원자료로 씁니다. 이 항목에 `--trials`를 주면 멈춥니다. `trials`는 1입니다. 크기는 같은 커밋에서 늘 같기 때문입니다.
 
-페이지를 재는 항목은 `conditions`와 `measure(page)`를 내보내는 모듈입니다. 조건에는 `cache`(기본 켬), `network`(기본 늦추지 않음), `cpu`(기본 1), `warmups`(재기 전에 같은 페이지를 연 횟수, 기본 0), `params`(페이지의 URL에 더할 인수)를 둘 수 있습니다. 도구는 조건대로 브라우저를 맞추고 페이지를 열고 엔진이 canvas에 블록을 처음 그릴 때까지 기다린 뒤 `measure`를 부릅니다. `measure`는 ego-browser의 Page를 받아 `values`를 돌려줍니다. 재는 코드가 남긴 기록은 페이지의 `window.__benchmark`에 있습니다.
+페이지를 재는 항목은 `conditions`와 `measure(page)`를 내보내는 모듈입니다. 조건에는 `cache`(기본 켬), `network`(기본 늦추지 않음), `cpu`(기본 1), `warmups`(재기 전에 같은 페이지를 연 횟수, 기본 0), `params`(페이지의 URL에 더할 인수)를 둘 수 있습니다. 도구는 `measure(page, condition)`처럼 그 실행의 조건도 넘깁니다. 도구는 조건대로 브라우저를 맞추고 페이지를 열고 엔진이 canvas에 블록을 처음 그릴 때까지 기다린 뒤 `measure`를 부릅니다. `measure`는 ego-browser의 Page를 받아 `values`를 돌려줍니다. 재는 코드가 남긴 기록은 페이지의 `window.__benchmark`에 있습니다.
 
 | `window.__benchmark`의 | 담는 것 |
 |---|---|
