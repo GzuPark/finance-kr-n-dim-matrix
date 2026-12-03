@@ -1,8 +1,9 @@
 // The steps of the release workflow that are not GitHub's: `version <tag>` refuses a tag that does not name the
 // package's version, and `pack <dir>` packs the built package into `dir` with the release notes that record its
-// size, and prints the tarball's path. RUST_PACKAGE.md "릴리스".
+// size, copies the tarball to a name without the version, and prints the tarball's path. GitHub serves the copy
+// of the newest release at `releases/latest/download/<name>`. RUST_PACKAGE.md "릴리스".
 import { execFileSync } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,6 +28,7 @@ if (command === 'version') {
   const [packed] = JSON.parse(execFileSync('npm', ['pack', built, '--json', '--pack-destination', argument], { encoding: 'utf8' }));
   const notes = [`묶음 \`${packed.filename}\`의 크기는 ${bytes(packed.size)}, 푼 크기는 ${bytes(packed.unpackedSize)}입니다.`, ''];
   await writeFile(join(argument, 'notes.md'), notes.join('\n'));
+  await copyFile(join(argument, packed.filename), join(argument, 'gzupark-matrix-engine-rust.tgz'));
   console.log(join(argument, packed.filename));
 } else {
   fail(`모르는 명령: ${command}`);
