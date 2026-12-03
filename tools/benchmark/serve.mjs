@@ -1,0 +1,63 @@
+// The local server METHOD.md "결정" asks for: gzip for html, js, and wasm, wasm as application/wasm, and the
+// headers that isolate the page across origins.
+import { createServer } from 'node:http';
+import { readFile, readdir } from 'node:fs/promises';
+import { extname, join, relative } from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+};
+const GZIPPED = new Set(['.html', '.js', '.wasm']);
+const ISOLATED = { 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' };
+
+/**
+ * Every file under `dir` by its URL path, read and compressed once here so that no request waits on the disk or on
+ * zlib while it is measured.
+ */
+async function load(dir) {
+  const files = new Map();
+  for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const path = join(entry.parentPath, entry.name);
+    const body = await readFile(path);
+    const type = extname(path);
+    files.set(`/${relative(dir, path).split('\\').join('/')}`, {
+      type: TYPES[type] ?? 'application/octet-stream',
+      body,
+      gzipped: GZIPPED.has(type) ? gzipSync(body, { level: 9 }) : undefined,
+    });
+  }
+  return files;
+}
+
+/** Serves `dir` on a free port of 127.0.0.1. Resolves to its `url` and `close()`. */
+export async function serve(dir) {
+  const files = await load(dir);
+  const server = createServer((request, response) => {
+    const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    const file = files.get(path.endsWith('/') ? `${path}index.html` : path);
+    if (!file) {
+      response.writeHead(404, ISOLATED).end();
+      return;
+    }
+    const gzip = file.gzipped && /\bgzip\b/.test(request.headers['accept-encoding'] ?? '');
+    response.writeHead(200, {
+      ...ISOLATED,
+      'content-type': file.type,
+      ...(gzip && { 'content-encoding': 'gzip' }),
+      vary: 'accept-encoding',
+    });
+    response.end(gzip ? file.gzipped : file.body);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return {
+    url: `http://127.0.0.1:${server.address().port}/`,
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+}

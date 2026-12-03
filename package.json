@@ -6,7 +6,8 @@
   "scripts": {
     "test": "pnpm --recursive test && pnpm run test:rust && node --test \"tests/**/*.test.mjs\"",
     "test:rust": "cd engines/rust && cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo clippy -p matrix-wasm --all-targets --locked --no-default-features -- -D warnings && cargo test --workspace --locked && node scripts/build-package.mjs && node --test \"test/**/*.test.mjs\"",
-    "check:rust": "node engines/rust/scripts/build-package.mjs && vite engines/rust/check"
+    "check:rust": "node engines/rust/scripts/build-package.mjs && vite engines/rust/check",
+    "benchmark": "node tools/benchmark/run.mjs"
   },
   "devDependencies": {
     "ajv": "^8.20.0",
