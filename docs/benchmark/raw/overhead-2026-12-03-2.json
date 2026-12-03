@@ -1,0 +1,428 @@
+{
+  "env": {
+    "commit": "2e6a0ab",
+    "node": "v26.14.0",
+    "device": "Mac17,6, Apple M5 Max, 128GB",
+    "power": "AC",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "browser": "Chromium 158.0.8127.89, Not.A/Brand 24.0.0.0, Google Chrome 158.0.8127.89",
+    "viewport": [
+      1280,
+      800
+    ],
+    "dpr": 2,
+    "canvas": [
+      2560,
+      1328
+    ],
+    "crossOriginIsolated": true,
+    "query": "?date=2026-01-01",
+    "trials": 20,
+    "measuredAt": "2026-12-03T03:02:22.394Z"
+  },
+  "conditions": {
+    "default": {}
+  },
+  "runs": [
+    {
+      "condition": "default",
+      "trial": 1,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.39500000048428774,
+        "wrappedMs": 1.9199999999254942
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 1,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.39500000048428774,
+        "wrappedMs": 2.059999999590218
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 2,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.38500000070780516,
+        "wrappedMs": 1.959999999962747
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 2,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.375,
+        "wrappedMs": 2.824999999254942
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 3,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.375,
+        "wrappedMs": 2.019999999552965
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 3,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.375,
+        "wrappedMs": 2.7149999998509884
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 4,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3849999997764826,
+        "wrappedMs": 2.0049999998882413
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 4,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.38500000070780516,
+        "wrappedMs": 2.699999999254942
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 5,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3899999996647239,
+        "wrappedMs": 1.9750000005587935
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 5,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.375,
+        "wrappedMs": 2.7850000001490116
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 6,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3799999998882413,
+        "wrappedMs": 1.9050000002607703
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 6,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3700000001117587,
+        "wrappedMs": 2.6749999998137355
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 7,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.375,
+        "wrappedMs": 1.9450000002980232
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 7,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3849999997764826,
+        "wrappedMs": 2.705000000074506
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 8,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3799999998882413,
+        "wrappedMs": 2.014999999664724
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 8,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3849999997764826,
+        "wrappedMs": 2.7800000002607703
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 9,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3849999997764826,
+        "wrappedMs": 2.014999999664724
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 9,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.39499999955296516,
+        "wrappedMs": 2.4500000001862645
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 10,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3799999998882413,
+        "wrappedMs": 1.9300000006332994
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 10,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.4050000002607703,
+        "wrappedMs": 2.7200000006705523
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 11,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.38500000070780516,
+        "wrappedMs": 2.0049999998882413
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 11,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3799999998882413,
+        "wrappedMs": 2.8450000006705523
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 12,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.38000000081956387,
+        "wrappedMs": 1.9850000003352761
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 12,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3799999998882413,
+        "wrappedMs": 1.9699999997392297
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 13,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3849999997764826,
+        "wrappedMs": 2.0049999998882413
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 13,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.375,
+        "wrappedMs": 2.8149999994784594
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 14,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3799999998882413,
+        "wrappedMs": 1.9850000003352761
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 14,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3799999998882413,
+        "wrappedMs": 2.724999999627471
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 15,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3799999998882413,
+        "wrappedMs": 1.9800000004470348
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 15,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3849999997764826,
+        "wrappedMs": 2.690000000409782
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 16,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.40999999921768904,
+        "wrappedMs": 1.9500000001862645
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 16,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.38000000081956387,
+        "wrappedMs": 2.7149999998509884
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 17,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.39000000059604645,
+        "wrappedMs": 1.9950000001117587
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 17,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3849999997764826,
+        "wrappedMs": 2.6200000001117587
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 18,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.39000000059604645,
+        "wrappedMs": 2.0899999998509884
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 18,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.38500000070780516,
+        "wrappedMs": 2.0249999994412065
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 19,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.4050000002607703,
+        "wrappedMs": 2.019999999552965
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 19,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3849999997764826,
+        "wrappedMs": 2.019999999552965
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 20,
+      "engine": "typescript",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.3899999996647239,
+        "wrappedMs": 2.040000000037253
+      }
+    },
+    {
+      "condition": "default",
+      "trial": 20,
+      "engine": "rust",
+      "values": {
+        "calls": 20000,
+        "bareMs": 0.38500000070780516,
+        "wrappedMs": 2.044999999925494
+      }
+    }
+  ]
+}
