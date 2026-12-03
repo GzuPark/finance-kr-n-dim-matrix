@@ -110,3 +110,13 @@ test('a page whose window is not the one set is not measured', () => {
   assert.throws(() => pagesSeen([seen('typescript'), seen('rust', { dpr: 1 })], window), /dpr/);
   assert.throws(() => pagesSeen([seen('typescript', { viewport: [1650, 954] }), seen('rust')], window), /viewport/);
 });
+
+test('raw data of files, not pages, needs only the environment fields it names', async () => {
+  const dir = await scratch();
+  const fileEnv = { commit: 'abc1234', node: 'v26.14.0', trials: 1, measuredAt: '2026-12-03T10:00:00.000Z' };
+
+  const written = await writeRaw(dir, 'size', { ...raw, env: fileEnv }, Object.keys(fileEnv));
+
+  assert.equal(written, join(dir, 'size-2026-12-03.json'));
+  await assert.rejects(writeRaw(dir, 'size', { ...raw, env: { node: 'v26.14.0' } }, Object.keys(fileEnv)), /env\.commit/);
+});
