@@ -147,3 +147,16 @@ test('an engine attached again to a canvas without WebGL2 is garbage-collected o
 
   assert.equal(weak.deref(), undefined);
 });
+
+test('an engine is made and attached where the browser has no WeakRef', (t) => {
+  const { WeakRef: kept } = globalThis;
+  delete globalThis.WeakRef;
+  t.after(() => {
+    globalThis.WeakRef = kept;
+  });
+
+  const engine = createEngine(matrix, { date: '2026-01-01' });
+
+  assert.equal(engine.attach(canvas()).ok, true);
+  engine.free();
+});
