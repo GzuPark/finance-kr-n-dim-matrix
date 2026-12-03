@@ -160,3 +160,14 @@ test('an engine is made and attached where the browser has no WeakRef', (t) => {
   assert.equal(engine.attach(canvas()).ok, true);
   engine.free();
 });
+
+test('an attached engine whose canvas left the page is garbage-collected once nothing references it', async () => {
+  const drawn = canvas();
+  const weak = attachedTo(drawn);
+  drawn.isConnected = false;
+  resize(drawn, 0, 0);
+
+  await collect();
+
+  assert.equal(weak.deref(), undefined);
+});
