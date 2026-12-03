@@ -79,3 +79,5 @@ export type Named = { id: string, name: string, };
 
 export type AttachResult = { ok: true } | { ok: false, reason: AttachReason };
 
+export type Colors = { tones: Record<Tone, string>, selected: string, };
+

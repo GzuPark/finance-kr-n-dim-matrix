@@ -4,10 +4,11 @@ use std::rc::{Rc, Weak};
 
 use js_sys::{Function, Reflect};
 use matrix_engine::{HoverPoint, Outcome, SceneEvent};
-use matrix_view::{CellRef, CubeView, SliceError, SliceRef};
+use matrix_view::{CellRef, CubeView, SliceError, SliceRef, Tone};
 use wasm_bindgen::prelude::*;
 
 use matrix_render::appearance::{Appearance, Background, Theme};
+use matrix_render::palette;
 
 use crate::argument::{Expected, Fields, Invalid, strings};
 use crate::js::to_js;
@@ -586,6 +587,65 @@ pub(crate) fn read_cell(value: &JsValue) -> Result<Option<CellRef>, Vec<Invalid>
         metric: fields.string("metric"),
     };
     fields.finish(read).map(Some).map_err(|_| invalid())
+}
+
+/// The colours a page shows next to the cube, as `#rrggbb`: each tone's,
+/// and the outline of the selected cell in `theme`, dark when absent. The
+/// TypeScript engine's `colors`.
+#[wasm_bindgen(unchecked_return_type = "Colors")]
+pub fn colors(
+    #[wasm_bindgen(unchecked_optional_param_type = "Theme | null")] theme: JsValue,
+) -> Result<JsValue, JsValue> {
+    let theme = read_theme(&theme).map_err(|invalid| error::invalid(&invalid))?;
+    let tone = |tone| hex(palette::color(tone));
+    to_js(&Colors {
+        tones: ToneColors {
+            value: tone(Tone::Value),
+            exempt: tone(Tone::Exempt),
+            deferred: tone(Tone::Deferred),
+            allowed: tone(Tone::Allowed),
+            pending: tone(Tone::Pending),
+        },
+        selected: hex(palette::selected(theme)),
+    })
+}
+
+/// What `colors` gives. Declared by hand in `cube.d.ts`, keyed by `Tone`.
+#[derive(serde::Serialize)]
+struct Colors {
+    tones: ToneColors,
+    selected: String,
+}
+
+#[derive(serde::Serialize)]
+struct ToneColors {
+    value: String,
+    exempt: String,
+    deferred: String,
+    allowed: String,
+    pending: String,
+}
+
+/// `#rrggbb` of a palette colour, whose channels are bytes over 255.
+fn hex(rgb: [f32; 3]) -> String {
+    let [r, g, b] = rgb.map(|channel| (channel * 255.0).round() as u8);
+    format!("#{r:02x}{g:02x}{b:02x}")
+}
+
+/// `null` and `undefined` are the default theme, as for `attach`.
+fn read_theme(value: &JsValue) -> Result<Theme, Vec<Invalid>> {
+    if value.is_null_or_undefined() {
+        return Ok(Theme::default());
+    }
+    value
+        .as_string()
+        .and_then(|name| Theme::parse(&name))
+        .ok_or_else(|| {
+            vec![Invalid {
+                key: "theme",
+                expected: Expected::Theme,
+            }]
+        })
 }
 
 /// What `attach` gives: `{ ok: true }`, or `{ ok: false, reason }`.

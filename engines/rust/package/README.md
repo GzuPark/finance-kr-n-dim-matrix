@@ -232,6 +232,7 @@ matrix.free();
 | 이름 | 하는 일 |
 |---|---|
 | `createEngine(matrix, { date })` | 상태를 가진 `Engine` |
+| `colors(theme?)` | 블록의 톤마다의 색과 그 테마에서 고른 칸의 테두리 색(`#rrggbb`). 범례를 큐브와 맞출 때 씀 |
 | `engine.state` | 날짜, 계좌, 보기, 선택, 자동 회전, 정면 회전 잠금 |
 | `engine.cube` | 지금 그리는 큐브의 모델 |
 | `engine.subscribe(listener)` | 상태가 바뀔 때마다 알림. 멈추는 함수를 돌려줌 |

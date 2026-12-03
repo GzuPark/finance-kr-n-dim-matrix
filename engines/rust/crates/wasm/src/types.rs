@@ -356,6 +356,7 @@ export class QueryError extends Error {
             .map(|decl| format!("export {decl}\n\n"))
             .collect();
         text.push_str(ATTACH);
+        text.push_str(COLORS);
         text
     }
 
@@ -364,6 +365,12 @@ export class QueryError extends Error {
     #[cfg(feature = "cube")]
     const ATTACH: &str =
         "export type AttachResult = { ok: true } | { ok: false, reason: AttachReason };\n\n";
+
+    /// What `colors` gives. Its tones are the fields of a Rust struct, which
+    /// ts-rs cannot key by `Tone`.
+    #[cfg(feature = "cube")]
+    const COLORS: &str =
+        "export type Colors = { tones: Record<Tone, string>, selected: string, };\n\n";
 
     /// Set `UPDATE_TYPES` to write the file from the Rust types.
     fn matches_the_committed(file: &str, made: &str) {

@@ -124,6 +124,8 @@ test('the engine declares its options, state, cube, and listener by type', () =>
   assert.match(main, /type Background = "transparent" \| "filled";/);
   assert.match(main, /type AttachResult = \{ ok: true \} \| \{ ok: false, reason: AttachReason \};/);
   assert.match(main, /type AttachReason = "webgl_unavailable";/);
+  assert.match(main, /export function colors\(theme\?: Theme \| null\): Colors;/);
+  assert.match(main, /export type Colors = \{ tones: Record<Tone, string>, selected: string, \};/);
   assert.doesNotMatch(main, /detach\(/, 'dispose lets go of drawing, as in the TypeScript engine');
   assert.match(main, /resetCamera\(\): void;/);
   assert.match(main, /setAutoRotate\(on: boolean\): void;/);
