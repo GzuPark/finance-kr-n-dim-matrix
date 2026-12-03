@@ -87,6 +87,7 @@ pub struct CubeModel {
     frame: Option<Frame>,
     /// The axes drawn along the frame, kept with the frame they follow.
     axes: Vec<Axis>,
+    /// The view the model was made for.
     view: CubeView,
 }
 
