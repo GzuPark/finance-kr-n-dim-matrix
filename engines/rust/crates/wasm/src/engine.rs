@@ -63,6 +63,15 @@ impl Itself {
     fn release(&self) {
         self.held.borrow_mut().take();
     }
+
+    /// Holds the engine while its canvas is on the page. One taken off the
+    /// page lets the garbage collector free the engine once nothing in JS
+    /// references it either.
+    fn placed(&self, on_page: bool) {
+        if !on_page {
+            self.release();
+        }
+    }
 }
 
 /// The engine of `matrix`. `options` is `{ date }`, the query date the
@@ -233,7 +242,9 @@ impl Engine {
         self.dispose();
         let pointing = Rc::clone(&self.pointing);
         let tell: matrix_render::Tell = Rc::new(move |event| pointing.heard(event));
-        let attached = matrix_render::attach(&canvas, appearance, tell)?;
+        let itself = Rc::clone(&self.itself);
+        let placed: matrix_render::Placed = Rc::new(move |on_page| itself.placed(on_page));
+        let attached = matrix_render::attach(&canvas, appearance, tell, placed)?;
         let outcome = match attached {
             Ok(scene) => {
                 self.with_engine_mut(|engine| engine.attach(Box::new(scene)));

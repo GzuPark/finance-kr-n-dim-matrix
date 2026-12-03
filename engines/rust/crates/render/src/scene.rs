@@ -51,6 +51,11 @@ const SELECTED_GROWS: [f32; 3] = [1.02, 1.04, 1.06];
 /// nothing of the scene is borrowed, so it may call the engine again.
 pub type Tell = Rc<dyn Fn(SceneEvent)>;
 
+/// What is told whether the canvas is on the page, at each change of its
+/// size: a canvas taken off the page is told as `false`, one hidden but on
+/// it as `true`. A canvas that does not say counts as on the page.
+pub type Placed = Rc<dyn Fn(bool)>;
+
 /// Where a mouse rests on the canvas: in CSS pixels from the canvas's top
 /// left, as it is told, and from its content box's, as the camera sees it.
 #[derive(Debug, Clone, Copy)]
@@ -244,6 +249,7 @@ pub fn attach(
     canvas: &HtmlCanvasElement,
     appearance: Appearance,
     tell: Tell,
+    placed: Placed,
 ) -> Result<Result<WebGlScene, Unavailable>, JsValue> {
     let mesh = mesh::block();
     let made = gl::context(canvas)?.and_then(|gl| {
@@ -321,7 +327,7 @@ pub fn attach(
     let window = web_sys::window();
     let size = window
         .as_ref()
-        .and_then(|_| SizeWatch::new(canvas, &drawing, &tell).ok());
+        .and_then(|_| SizeWatch::new(canvas, &drawing, &tell, placed).ok());
     let controls = window
         .as_ref()
         .and_then(|_| Controls::new(canvas, &drawing, &tell).ok());
@@ -355,11 +361,15 @@ impl SizeWatch {
         canvas: &HtmlCanvasElement,
         drawing: &Rc<RefCell<Drawing>>,
         tell: &Tell,
+        placed: Placed,
     ) -> Result<SizeWatch, JsValue> {
         let watched = Rc::clone(drawing);
         let drawing = Rc::clone(drawing);
         let tell = Rc::clone(tell);
+        let page = canvas.clone();
         let resized = Closure::<dyn FnMut(js_sys::Array)>::new(move |entries: js_sys::Array| {
+            let connected = js_sys::Reflect::get(&page, &JsValue::from_str("isConnected"));
+            placed(connected.ok().and_then(|on| on.as_bool()).unwrap_or(true));
             if let Some(entry) = entries.iter().last() {
                 drawing.borrow_mut().resize(entry.unchecked_ref());
                 tell_all(&drawing, &tell);
