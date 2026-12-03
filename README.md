@@ -18,11 +18,11 @@ tools/               데이터 검사, 비교 측정 도구
 docs/                설계, 데이터, 화면, 비교 결과, 실행 안내
 ```
 
-패키지 사이의 의존 규칙은 [docs/architecture/REPOSITORY.md](docs/architecture/REPOSITORY.md)에 있습니다. 두 엔진의 안쪽 구조는 [TYPESCRIPT_ENGINE.md](docs/architecture/TYPESCRIPT_ENGINE.md)와 [RUST_ENGINE.md](docs/architecture/RUST_ENGINE.md)에 있습니다.
+패키지 사이의 의존 규칙은 [REPOSITORY](docs/architecture/REPOSITORY.md)에 있습니다. 두 엔진의 안쪽 구조는 [TYPESCRIPT_ENGINE](docs/architecture/TYPESCRIPT_ENGINE.md)와 [RUST_ENGINE](docs/architecture/RUST_ENGINE.md)에 있습니다.
 
 ## 사용 방법
 
-Node 26과 pnpm이 필요하고, Rust 예제에는 rustup 1.28 이상이 더 필요합니다. 도구와 버전, 3D를 쓸 수 없을 때의 화면, 문제가 생길 때 할 일은 [docs/guide/RUN_EXAMPLES.md](docs/guide/RUN_EXAMPLES.md)에 있습니다.
+Node 26과 pnpm이 필요하고, Rust 예제에는 rustup 1.28 이상이 더 필요합니다. 도구와 버전, 3D를 쓸 수 없을 때의 화면, 문제가 생길 때 할 일은 [RUN_EXAMPLES](docs/guide/RUN_EXAMPLES.md)에 있습니다.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -38,7 +38,7 @@ pnpm --filter example-rust dev
 
 전체 테스트는 `pnpm test`입니다. 데이터 검사, 두 엔진과 예제의 테스트, 계약 사례, 동등성 검사를 모두 돌립니다. CI도 pull request마다 같은 명령을 돌립니다.
 
-다른 웹 프로젝트에서 Rust 엔진을 쓰려면 패키지를 설치합니다. 방법은 [engines/rust/package/README.md](engines/rust/package/README.md)에 있습니다.
+다른 웹 프로젝트에서 Rust 엔진을 쓰려면 패키지를 설치합니다. 방법은 [패키지 README](engines/rust/package/README.md)에 있습니다.
 
 ## 두 엔진 비교
 
@@ -50,7 +50,7 @@ pnpm --filter example-rust dev
 - **상호작용.** 움직임이 있는 조작에서는 Rust가 바뀐 그림을 먼저 보입니다. 칸을 고를 때의 tooltip만 TypeScript가 빠릅니다.
 - **개발 경험.** Rust 엔진이 소스와 테스트의 줄이 더 많고, 이슈와 PR도 더 많이 들었습니다.
 
-숫자와 재는 법은 [docs/benchmark/RESULTS.md](docs/benchmark/RESULTS.md)와 [METHOD.md](docs/benchmark/METHOD.md)에 있습니다. 표는 원자료에서 만들므로 이 문서에 옮겨 적지 않습니다.
+숫자와 재는 법은 [RESULTS](docs/benchmark/RESULTS.md)와 [METHOD](docs/benchmark/METHOD.md)에 있습니다. 표는 원자료에서 만들므로 이 문서에 옮겨 적지 않습니다.
 
 ## 배포
 
@@ -59,14 +59,14 @@ pnpm --filter example-rust dev
 Rust 엔진은 패키지 `@gzupark/matrix-engine-rust`로 냅니다. npm 레지스트리가 아니라 GitHub Releases에 묶음(tarball)을 붙이고, 쓰는 쪽은 그 URL로 설치합니다.
 
 ```sh
-npm install https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/rust-v<버전>/gzupark-matrix-engine-rust-<버전>.tgz
+npm install https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/rust-v0.1.0/gzupark-matrix-engine-rust-0.1.0.tgz
 ```
 
-낸 버전은 [Releases](https://github.com/GzuPark/finance-kr-n-dim-matrix/releases)에 있습니다.
+위 명령은 가장 최근에 낸 버전을 설치합니다. 그 릴리스는 [최신 릴리스](https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/latest)에, 앞서 낸 버전은 [Releases](https://github.com/GzuPark/finance-kr-n-dim-matrix/releases)에 있습니다. 다른 버전을 설치하려면 URL의 두 곳에 있는 버전을 바꿉니다.
 
 릴리스는 저장소 주인이 정할 때만 합니다. pull request를 합치거나 이슈를 닫는 것은 릴리스가 아닙니다. 그 전에는 `examples/`의 예제로 시험합니다.
 
-1. `engines/rust/package/package.json`의 `version`을 올리는 커밋을 `main`에 넣습니다.
+1. `engines/rust/package/package.json`의 `version`을 올리고 위 설치 명령의 버전을 같은 값으로 고친 커밋을 `main`에 넣습니다. 두 버전이 다르면 `pnpm test`가 실패합니다.
 2. 그 커밋에 태그를 달아 push합니다.
 
    ```sh
@@ -76,7 +76,7 @@ npm install https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download
 
 3. `.github/workflows/release.yml`이 태그와 버전을 비교하고, `pnpm test`를 돌리고, 묶음을 만들어 GitHub Release에 붙입니다.
 
-Release는 불변으로 설정되어 있습니다. 한 번 낸 묶음과 태그는 바꾸거나 지울 수 없습니다. 고칠 것이 있으면 버전을 올려 다시 냅니다. 자세한 규칙은 [docs/architecture/RUST_PACKAGE.md](docs/architecture/RUST_PACKAGE.md)의 "릴리스"에 있습니다.
+Release는 불변으로 설정되어 있습니다. 한 번 낸 묶음과 태그는 바꾸거나 지울 수 없습니다. 고칠 것이 있으면 버전을 올려 다시 냅니다. 자세한 규칙은 [RUST_PACKAGE](docs/architecture/RUST_PACKAGE.md)의 "릴리스"에 있습니다.
 
 ### TypeScript 엔진
 
@@ -84,13 +84,13 @@ TypeScript 엔진은 workspace 안에서만 쓰는 비공개 패키지이고, �
 
 ### 예제
 
-예제는 지금 어디에도 올리지 않습니다. `pnpm --filter <예제> build`가 `examples/<이름>/dist`에 정적 파일을 만들고, 이 폴더를 정적 파일 서버에 올리면 됩니다. Rust 예제는 서버가 `.wasm`을 `application/wasm`으로 보내야 합니다. 자세한 것은 [docs/guide/RUN_EXAMPLES.md](docs/guide/RUN_EXAMPLES.md)의 "정적 파일로 빌드하기"에 있습니다.
+예제는 지금 어디에도 올리지 않습니다. `pnpm --filter <예제> build`가 `examples/<이름>/dist`에 정적 파일을 만들고, 이 폴더를 정적 파일 서버에 올리면 됩니다. Rust 예제는 서버가 `.wasm`을 `application/wasm`으로 보내야 합니다. 자세한 것은 [RUN_EXAMPLES](docs/guide/RUN_EXAMPLES.md)의 "정적 파일로 빌드하기"에 있습니다.
 
 ## License
 
 [MIT](LICENSE)
 
-이 라이선스는 이 프로젝트가 만든 코드, 스키마, 문서, 데이터 파일의 구성과 직접 쓴 문장에 적용됩니다. 데이터는 법령, 정부 자료, 증권사 안내에서 사실만 가져와 직접 정리했고, 원문은 저장소에 넣지 않았습니다. 외부 자료에 대한 권리는 발행한 곳에 있습니다. 출처별 이용조건과 출처 표시는 [docs/data/THIRD_PARTY.md](docs/data/THIRD_PARTY.md)에 있습니다.
+이 라이선스는 이 프로젝트가 만든 코드, 스키마, 문서, 데이터 파일의 구성과 직접 쓴 문장에 적용됩니다. 데이터는 법령, 정부 자료, 증권사 안내에서 사실만 가져와 직접 정리했고, 원문은 저장소에 넣지 않았습니다. 외부 자료에 대한 권리는 발행한 곳에 있습니다. 출처별 이용조건과 출처 표시는 [THIRD_PARTY](docs/data/THIRD_PARTY.md)에 있습니다.
 
 ## Disclaimer
 
