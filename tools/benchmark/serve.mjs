@@ -3,6 +3,7 @@
 import { createServer } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { extname, join, relative } from 'node:path';
+import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 
 const TYPES = {
@@ -32,6 +33,7 @@ async function load(dir) {
     files.set(`/${relative(dir, path).split('\\').join('/')}`, {
       type: TYPES[type] ?? 'application/octet-stream',
       body,
+      etag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 16)}"`,
       gzipped: GZIPPED.has(type) ? gzipSync(body, { level: 9 }) : undefined,
     });
   }
@@ -55,14 +57,13 @@ export async function serve(dir) {
       response.writeHead(404, ISOLATED).end();
       return;
     }
+    const cached = { ...ISOLATED, 'cache-control': cacheFor(served), etag: file.etag, vary: 'accept-encoding' };
+    if (request.headers['if-none-match'] === file.etag) {
+      response.writeHead(304, cached).end();
+      return;
+    }
     const gzip = file.gzipped && /\bgzip\b/.test(request.headers['accept-encoding'] ?? '');
-    response.writeHead(200, {
-      ...ISOLATED,
-      'content-type': file.type,
-      'cache-control': cacheFor(served),
-      ...(gzip && { 'content-encoding': 'gzip' }),
-      vary: 'accept-encoding',
-    });
+    response.writeHead(200, { ...cached, 'content-type': file.type, ...(gzip && { 'content-encoding': 'gzip' }) });
     response.end(gzip ? file.gzipped : file.body);
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
