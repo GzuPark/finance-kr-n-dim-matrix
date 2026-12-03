@@ -97,9 +97,10 @@ const attachedTo = (on) => {
 
 test('an attached engine nothing references keeps sizing its canvas after garbage collection', async () => {
   const drawn = canvas();
-  attachedTo(drawn);
+  const weak = attachedTo(drawn);
   await collect();
 
+  assert.notEqual(weak.deref(), undefined, 'the attached engine is still reachable after collection');
   resize(drawn, 640, 320);
 
   assert.deepEqual([drawn.width, drawn.height], [640, 320]);
