@@ -1,0 +1,89 @@
+{
+  "env": {
+    "commit": "7e107c7",
+    "tree": "3931f3e",
+    "node": "v26.14.0",
+    "device": "Mac17,6, Apple M5 Max, 128GB",
+    "power": "AC Power",
+    "pnpm": "12.23.0",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "trials": 1,
+    "measuredAt": "2026-12-03T06:12:00.798Z"
+  },
+  "conditions": {
+    "default": {
+      "counted": "코드 줄, 테스트, 의존, 빌드와 테스트 시간, 이슈와 PR"
+    }
+  },
+  "runs": [
+    {
+      "engine": "typescript",
+      "trial": 1,
+      "condition": "default",
+      "values": {
+        "lines": {
+          "source": 4172,
+          "test": 5409,
+          "page": 405,
+          "tooling": 53
+        },
+        "tests": 922,
+        "dependencies": {
+          "npm": {
+            "direct": [
+              "@types/node",
+              "@types/three",
+              "oxc-parser",
+              "three",
+              "typescript",
+              "vite"
+            ],
+            "total": 93
+          }
+        },
+        "buildMs": [166.47054200000002, 156.136917, 164.17512500000004, 179.43991699999992],
+        "build": 164.17512500000004,
+        "testMs": [6763.087916, 6797.8193329999995, 6785.413499999999, 6785.439958999999],
+        "test": 6785.439958999999,
+        "issues": 16,
+        "pullRequests": 15
+      }
+    },
+    {
+      "engine": "rust",
+      "trial": 1,
+      "condition": "default",
+      "values": {
+        "lines": {
+          "source": 12199,
+          "test": 15246,
+          "page": 375,
+          "tooling": 237
+        },
+        "tests": 925,
+        "dependencies": {
+          "crates": {
+            "direct": [
+              "js-sys",
+              "proc-macro2",
+              "serde",
+              "serde_json",
+              "syn",
+              "ts-rs",
+              "wasm-bindgen",
+              "web-sys"
+            ],
+            "total": 38
+          }
+        },
+        "buildMs": [1271.357624999997, 1240.7423750000016, 1238.049708000006, 1228.901582999999],
+        "build": 1238.049708000006,
+        "testMs": [11766.535125000002, 11673.810749999997, 12038.685624999998, 11844.693249999997],
+        "test": 11844.693249999997,
+        "issues": 65,
+        "pullRequests": 65
+      }
+    }
+  ]
+}
