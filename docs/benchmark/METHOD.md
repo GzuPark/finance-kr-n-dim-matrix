@@ -1,0 +1,186 @@
+# 두 엔진을 재는 방법
+
+이슈 [#227](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/227)의 결과물입니다. #6(두 엔진 비교)의 측정이 따를 대상, 측정 항목의 시작과 끝, 환경, 반복, 원자료, 코드의 위치를 정합니다. 이 문서는 측정 결과를 담지 않습니다. 결과는 각 측정 이슈와 `RESULTS.md`(#235)에 남습니다.
+
+## 결정
+
+| 항목 | 결정 |
+|---|---|
+| 측정 대상 | 두 확인 페이지(`engines/typescript/check/`, `engines/rust/check/`)의 배포 빌드 |
+| 페이지의 인수 | `?date=2026-01-01`. 나머지는 기본값(기본 계좌, 어두운 테마, 투명 배경, 전체 보기) |
+| 재는 코드를 넣는 법 | CDP의 `Page.addScriptToEvaluateOnNewDocument`로 페이지의 스크립트보다 먼저 넣음. 페이지와 엔진은 고치지 않음 |
+| 브라우저 | ego lite(Chromium). 버전은 원자료에 적음 |
+| 창 | CSS 1280 × 800, 픽셀 비율 2. CDP `Emulation.setDeviceMetricsOverride`로 고정 |
+| 서버 | 측정 도구의 로컬 서버. 엔진마다 포트를 따로 둠. `.js`, `.wasm`, `.html`을 gzip으로 보내고 `.wasm`은 `application/wasm`으로 보냄. COOP와 COEP 헤더를 보냄 |
+| 반복 | 조건마다 엔진별 20번. 엔진을 번갈아 잼. 차이는 bootstrap 95% 신뢰 구간으로 판단 |
+| 보고하는 값 | 중앙값과 사분위 범위. 프레임처럼 값이 많은 것은 p95도. 모든 원값을 원자료에 남김 |
+| 원자료 | 측정 항목마다 JSON 파일 하나. `docs/benchmark/raw/` |
+| 측정 도구 | `tools/benchmark/` |
+| 결과 문서 | `docs/benchmark/RESULTS.md`(#235) |
+
+## 측정 대상
+
+두 확인 페이지는 #205부터 같은 URL 인수, 같은 배치, 같은 CSS를 씁니다. 같은 창에서 canvas의 CSS 크기가 같으므로 두 엔진이 같은 크기의 그림을 그립니다.
+
+- 각 페이지는 자기 엔진의 Vite 설정으로 `vite build`를 합니다. Rust 페이지는 먼저 `engines/rust/scripts/build-package.mjs`로 배포 빌드의 패키지를 만듭니다.
+- 날짜는 오늘이 아니라 `2026-01-01`로 고정합니다. 날마다 보이는 칸이 달라지면 측정을 되풀이할 수 없습니다. 데이터는 측정한 커밋의 `data/`입니다.
+- 예제(#5)는 기다리지 않습니다. 예제가 생겨도 엔진을 재는 대상은 확인 페이지입니다. 예제의 UI 코드가 두 쪽에서 다르면 엔진의 차이와 섞이기 때문입니다.
+- 확인 페이지에는 엔진 말고도 범례, 표, 조작 줄의 코드가 있습니다. 두 페이지의 이 코드는 같은 일을 하지만 같은 코드는 아닙니다(TypeScript와 JS). 배포 크기는 이 몫을 나눠 셉니다(아래 "배포 크기").
+
+## 재는 코드
+
+측정 도구가 페이지를 열기 전에 CDP로 스크립트 하나를 넣습니다. 스크립트는 브라우저의 함수를 감싸 시각을 남깁니다. 두 엔진의 코드와 두 페이지를 고치지 않으므로 두 쪽이 같은 코드로 재입니다.
+
+| 감싸는 것 | 남기는 것 |
+|---|---|
+| `HTMLCanvasElement.prototype.getContext`에 `'webgl2'` | 엔진이 canvas에 붙기 시작한 때 |
+| `WebGL2RenderingContext.prototype.bindFramebuffer` | 그리는 곳이 canvas(`null`)인지 다른 render target인지 |
+| `WebGL2RenderingContext.prototype`의 `drawArrays`, `drawElements`, `drawArraysInstanced`, `drawElementsInstanced` | 그리기 호출의 시각과 수 |
+| `window.requestAnimationFrame` | 콜백마다 시작과 끝의 시각 |
+| `document`의 capture 단계 입력 이벤트(`pointerdown`, `pointerup`, `click`, `input`, `change`, `pointermove`) | 이벤트의 `timeStamp` |
+| `#tip`의 `class`를 보는 `MutationObserver` | tooltip이 보인 때(`shown`이 붙은 때) |
+
+- 감싸는 함수는 시각을 적는 일만 합니다. 그리기 호출 하나에 `performance.now()` 하나가 더해집니다. 엔진마다 그리기 호출의 수가 다르므로(탐침에서 첫 프레임에 TypeScript 110번, Rust 16번) 이 몫은 두 쪽에 같지 않습니다. 측정 도구(#229)가 감싼 것과 감싸지 않은 것의 차이를 한 번 재서 원자료에 적습니다. 호출 하나에 수십 ns이므로 첫 프레임에서도 타이머의 해상도보다 작을 것으로 봅니다(재지 않은 추정).
+- 시각은 모두 페이지의 `performance.now()`입니다. 0은 탐색 시작입니다. 교차 출처 격리가 없으면 Chromium이 `performance.now()`를 약 100µs 단위로 거칠게 하므로, 서버가 COOP와 COEP 헤더를 보내고 원자료에 `crossOriginIsolated`를 적습니다.
+- CDP `Emulation.setEmulatedMedia`로 `prefers-reduced-motion`을 `no-preference`로 고정합니다. 두 엔진 모두 이 값이 `reduce`이면 움직임을 건너뜁니다.
+- 브라우저를 조작하는 입력은 실제 입력 이벤트(CDP `Input.dispatch*`)로 보냅니다. 요소의 `click()`을 부르면 브라우저가 입력을 처리하는 시간이 빠집니다.
+
+## 측정 항목
+
+### 배포 크기
+
+이슈 #230입니다. 브라우저 없이 빌드 결과의 파일로 잽니다.
+
+- 파일마다 원래 크기, gzip(수준 9), brotli(수준 11)를 잽니다. 압축은 Node의 `zlib`으로 하고 Node 버전을 적습니다.
+- 몫을 나눕니다. 엔진(Rust는 wasm과 JS glue, TypeScript는 엔진 소스와 Three.js), 데이터, 페이지의 코드입니다. 나누는 방법은 #230이 정하고 적습니다.
+- Rust의 조회만 쓰는 진입점(`./query`)도 잽니다.
+
+### 로딩
+
+이슈 #231입니다. 페이지를 연 때부터 큐브가 처음 그려진 때까지입니다.
+
+- **시작.** 탐색 시작(`performance.now()`의 0)입니다.
+- **끝.** canvas에 블록을 그린 첫 호출입니다. 그리는 곳이 canvas(`bindFramebuffer(…, null)`)일 때의 첫 인스턴스 그리기(`drawArraysInstanced`, `drawElementsInstanced`)입니다. 두 엔진 모두 블록을 인스턴스로 그립니다. 탐침에서 두 엔진 모두 `attach` 안에서 첫 프레임을 바로 그렸고 `requestAnimationFrame`을 기다리지 않았습니다.
+- 첫 그리기 호출을 끝으로 쓰지 않는 까닭입니다. TypeScript 엔진은 붙을 때 `PMREMGenerator.fromScene(RoomEnvironment)`로 환경 맵을 다른 render target에 그리고(`engines/typescript/src/renderer/scene.ts`), 블록 전에 배경만 그릴 수도 있습니다. 첫 그리기 호출은 나누어 남기는 때로만 씁니다.
+- GPU가 그림을 마친 때와 화면에 보인 때는 재지 않습니다.
+- **나누어 남기는 때.** 스크립트와 wasm을 받은 때(Resource Timing의 `responseEnd`), 엔진이 canvas에 붙기 시작한 때(`getContext`), 종류를 가리지 않은 첫 그리기 호출입니다. 받은 뒤부터 붙기 전까지에는 wasm 컴파일, 데이터 합치기, 엔진 만들기가 함께 듭니다. 이 셋을 더 나누려면 페이지에 표지가 있어야 합니다. 필요하면 #231이 두 페이지에 같은 이름의 `performance.mark`를 둡니다.
+- **조건.** 아래 넷을 각각 잽니다.
+
+| 조건 | 캐시 | 네트워크 | CPU |
+|---|---|---|---|
+| 처음 열기 | 끔 | 늦추지 않음 | 1배 |
+| 다시 열기 | 켬 | 늦추지 않음 | 1배 |
+| 느린 네트워크 | 끔 | 지연 150ms, 받기 1,638,400bit/s, 보내기 768,000bit/s | 1배 |
+| 느린 CPU | 끔 | 늦추지 않음 | 4배 |
+
+- 캐시는 CDP `Network.setCacheDisabled`, 네트워크는 `Network.emulateNetworkConditions`, CPU는 `Emulation.setCPUThrottlingRate`로 바꿉니다. 느린 네트워크의 수치는 이 문서가 정한 값이고, 특정 기기를 흉내 낸 것이 아닙니다.
+- 매번 새로 탐색합니다. "다시 열기"는 같은 페이지를 세 번 연 뒤에 잽니다. 스크립트와 wasm의 컴파일 캐시는 한 번 열어서는 다 차지 않을 수 있기 때문입니다(확인하지 않은 추정). 엔진마다 포트가 달라 한쪽의 캐시가 다른 쪽에 닿지 않습니다.
+
+### 렌더링
+
+이슈 #232입니다. 큐브를 한 번 그리는 데 든 CPU 시간입니다.
+
+- **값.** 자동 회전 중 `requestAnimationFrame` 콜백 하나의 시작부터 끝까지입니다. 엔진이 그 프레임에 한 계산과 WebGL 호출이 듭니다. GPU가 그리는 시간은 들지 않습니다.
+- 프레임 간격은 쓰지 않습니다. 탐침에서 두 엔진 모두 p50 8.3ms였습니다. 120Hz 화면의 vsync에 묶인 값이라 두 엔진을 가르지 못합니다. 간격은 원자료에만 남깁니다.
+- 자동 회전을 켜고 1초를 버린 뒤 5초 동안 잽니다. 프레임마다 그리기 호출의 수도 남깁니다.
+- 보기는 둘입니다. 전체와 계좌 `general`의 단면입니다. 정면에서는 두 엔진 모두 자동 회전을 멈추므로 잴 프레임이 없습니다(`engines/typescript/src/renderer/renderer.ts`의 `syncSpin`, `engines/rust/crates/render/src/scene.rs`의 `set_spinning`). 측정 도구는 보기마다 프레임이 있는지 확인합니다.
+- CPU는 1배와 4배입니다.
+- GPU 시간은 재지 않습니다. WebGL에서 GPU 시간을 재는 `EXT_disjoint_timer_query_webgl2`는 브라우저에 따라 없고, 있어도 두 엔진의 코드에 넣어야 합니다.
+
+### 상호작용
+
+이슈 #233입니다. 사용자의 입력부터 화면이 바뀔 때까지입니다.
+
+- **시작.** 조작마다 정한 입력 이벤트의 `timeStamp`입니다(아래 표). 체크박스 하나를 눌러도 `pointerdown`, `pointerup`, `click`, `input`, `change`가 차례로 나므로 하나를 정합니다. 페이지가 듣는 이벤트를 고릅니다.
+- **입력 처리 안의 그리기.** 시작 뒤의 첫 그리기 호출입니다. 두 엔진 모두 상태가 바뀌면 이벤트를 처리하는 안에서 움직임의 처음(바뀌기 전과 같은 그림)을 바로 그립니다. 그래서 이 값은 화면이 바뀐 때가 아니라 입력을 처리한 비용입니다.
+- **처음 바뀐 그림.** 시작 뒤 첫 `requestAnimationFrame` 콜백 안의 그리기 호출입니다.
+- **끝남.** 엔진이 250ms 동안 `requestAnimationFrame`을 부르지 않게 되기 전의 마지막 그리기 호출입니다. 두 엔진 모두 쉬는 동안에는 프레임을 부르지 않습니다(탐침에서 0번).
+- **움직임을 뺀 값.** 두 엔진의 움직임은 모두 450ms입니다(`engines/typescript/src/renderer/motion.ts`의 `MOVEMENT_MS`, `engines/rust/crates/render/src/motion.rs`의 `DURATION`). 다만 시계를 켜는 때가 다릅니다. TypeScript는 이벤트를 처리하는 안의 `performance.now()`에서, Rust는 첫 `requestAnimationFrame`의 시각에서 셉니다. 그래서 끝남에서 "처음 바뀐 그림"의 프레임 시각과 450ms를 뺀 값을 남기고, 시작점의 차이를 결과에 적습니다.
+- 조작은 아래와 같습니다. 각 조작 전에 페이지를 같은 상태로 되돌립니다.
+
+| 조작 | 준비 | 시작 이벤트 |
+|---|---|---|
+| 단면 고르기 | 전체 보기에서 `#axis`를 계좌로 둠 | `#member`를 `general`로 바꾼 `change` |
+| 정면 보기 | 계좌 `general`의 단면 | `#front`의 `change` |
+| 되돌리기 | 계좌 `general`의 정면 | `#back`의 `click` |
+| 계좌 빼기 | 전체 보기 | `#accounts`의 체크박스 하나를 끈 `change` |
+| 칸 고르기 | 계좌 `general`의 정면 | 칸 하나를 누른 `pointerup` |
+| 가리키기 | 계좌 `general`의 정면 | 칸 위로 옮긴 `pointermove`. 끝은 `#tip`에 `shown`이 붙은 때 |
+
+- 각 페이지가 어느 이벤트를 듣는지는 측정 도구(#229)가 확인하고, 위와 다르면 이 표를 고칩니다.
+- Event Timing API는 쓰지 않습니다. 16ms보다 짧은 이벤트를 남기지 않아서, 탐침에서 단면 고르기가 하나도 남지 않았습니다.
+- 두 엔진의 움직임 길이가 같은지 먼저 확인하고, 다르면 결과에 적습니다.
+
+### 기능 동등성
+
+이슈 #228입니다. 재지 않고 문서와 테스트로 정리합니다. 공개 API, 계약 사례, 화면, 확인 페이지의 차이를 근거와 함께 적습니다.
+
+### 개발 경험
+
+이슈 #234입니다.
+
+- 세는 값은 코드 줄 수(소스와 테스트를 나눔), 테스트 수, 의존 패키지와 crate 수, 빌드와 테스트 시간, 이슈와 PR 수입니다. 세는 명령을 함께 적습니다.
+- 시간은 3번 재서 중앙값을 씁니다. 처음 한 번은 버립니다. 캐시가 데워진 상태라는 것을 적습니다.
+- 어려웠던 점은 근거가 되는 이슈나 PR을 연결합니다.
+
+## 환경
+
+측정한 기기와 소프트웨어를 원자료의 머리에 적습니다. 지금 기기는 아래와 같습니다.
+
+| 항목 | 값 |
+|---|---|
+| 기기 | MacBook Pro(Mac17,6), Apple M5 Max, CPU 코어 18, GPU 코어 40, 메모리 128GB |
+| 화면 | 내장 Liquid Retina XDR. 탐침에서 `requestAnimationFrame` 간격이 8.3ms(120Hz) |
+| 브라우저 | ego lite(Chromium). 탐침의 user agent는 `Chrome/158.0.0.0` |
+
+- 전원에 연결하고 잽니다. 원자료에 전원 상태를 적습니다.
+- 측정하는 동안 다른 탭과 무거운 프로그램을 닫습니다. 닫지 못한 것은 적습니다.
+- 원자료의 머리에 적는 것입니다. 커밋, 브라우저의 user agent와 버전, Node 버전, 기기, 창 크기, 픽셀 비율, 전원, 조건, 반복 횟수, 측정한 날짜와 시각입니다.
+
+## 반복과 통계
+
+- 조건마다 엔진별 20번 잽니다. 두 엔진을 번갈아 잽니다(TypeScript, Rust, TypeScript, …). 시간이 지나며 기기가 데워지는 영향이 한쪽에 몰리지 않게 하려는 것입니다.
+- 값을 버리지 않습니다. 첫 번째 값이 달라 보여도 원자료에 남깁니다.
+- 결과에는 중앙값과 사분위 범위(25%와 75%)를 씁니다. 20번에서 p95는 19번째 값이라 최댓값과 거의 같고 흔들리므로 쓰지 않습니다. 최댓값은 따로 적습니다.
+- 렌더링은 반복마다 프레임이 수백 개입니다. 반복마다 프레임의 중앙값과 p95를 구한 뒤, 그 값들의 반복 사이 중앙값과 사분위 범위를 씁니다.
+- 두 엔진의 차이는 중앙값의 차이에 bootstrap 95% 신뢰 구간(다시 뽑기 10,000번)을 붙여 씁니다. 구간이 0을 품으면 차이가 있다고 쓰지 않습니다.
+
+## 원자료
+
+측정 항목마다 JSON 파일 하나를 `docs/benchmark/raw/`에 둡니다. 이름은 `<항목>-<YYYY-MM-DD>.json`입니다.
+
+```json
+{
+  "env": { "commit": "…", "userAgent": "…", "node": "…", "device": "…", "viewport": [1280, 800], "dpr": 2, "power": "AC", "measuredAt": "…" },
+  "conditions": { "…": "…" },
+  "runs": [
+    { "engine": "typescript", "trial": 1, "condition": "…", "values": { "…": 0 } }
+  ]
+}
+```
+
+- `values`의 이름과 단위(밀리초, 바이트)는 각 측정 이슈가 정하고 그 이슈의 comment와 결과 문서에 적습니다.
+- 원자료는 손으로 고치지 않습니다. 다시 재면 새 파일을 만듭니다.
+
+## 코드의 위치
+
+- 측정 도구는 `tools/benchmark/`에 둡니다. 도구는 두 엔진을 가져오지 않습니다. 각 엔진의 확인 페이지를 그 엔진의 설정으로 빌드하고, 브라우저로 띄워 잽니다. 그래서 "두 엔진은 서로 의존하지 않음"과 "예제는 엔진 하나에만 의존"에 닿지 않습니다([REPOSITORY.md](../architecture/REPOSITORY.md) "의존 방향").
+- 브라우저로 재는 일은 `pnpm test`에 넣지 않습니다. 브라우저가 있어야 하고, 값이 기기에 따라 달라 통과와 실패를 정할 수 없습니다. 도구 안의 계산(통계, 원자료의 모양)은 `pnpm test`가 검사합니다. 검사를 어디에 두는지는 #229가 정합니다.
+- 문서와 원자료는 `docs/benchmark/`에 둡니다. 이 문서, 원자료(`raw/`), 결과 문서(`RESULTS.md`)입니다.
+
+## 탐침
+
+#6을 나눌 때와 이 이슈에서, 두 페이지를 `vite build`로 빌드해 압축 없는 로컬 서버로 띄우고 ego lite에서 한 번씩 보았습니다. 창은 1650 × 954, 픽셀 비율 2였습니다. 한 번씩 본 값이라 결과로 쓰지 않습니다. 위의 결정에 쓴 사실만 적습니다.
+
+- 페이지의 `load`는 엔진이 준비된 때를 재지 못합니다. Rust 페이지는 `load`가 14ms였고 그때 wasm은 아직 띄우지 않았습니다.
+- 두 엔진 모두 첫 그리기 호출이 `requestAnimationFrame` 밖, `getContext` 뒤 십몇 ms 안에 있었습니다.
+- 자동 회전 중 프레임 간격은 두 엔진 모두 p50 8.3ms였습니다.
+- 자동 회전 중 `requestAnimationFrame` 콜백의 시간은 두 엔진 사이에 차이가 보였고, CPU를 6배 늦추면 두 쪽 모두 길어졌습니다. CDP의 CPU 늦추기가 ego lite에서 동작합니다.
+- 단면을 고른 뒤 Event Timing은 아무것도 남기지 않았습니다.
+- 쉬는 동안 두 엔진 모두 `requestAnimationFrame`을 부르지 않았습니다.
+- `Page.addScriptToEvaluateOnNewDocument`로 넣은 스크립트가 두 페이지의 스크립트보다 먼저 돌았습니다.
+
+## 지금 정하지 않은 것
+
+- **메모리.** JS 힙과 wasm 메모리를 잴지는 #232에서 정합니다. 두 엔진의 메모리는 놓인 곳이 달라(JS 힙과 wasm 선형 메모리) 같은 값으로 견주기 어렵습니다.
+- **다른 브라우저와 기기.** 지금은 위의 기기와 ego lite 하나입니다. 다른 환경을 더하면 원자료를 따로 둡니다.
