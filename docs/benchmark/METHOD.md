@@ -11,7 +11,7 @@
 | 재는 코드를 넣는 법 | CDP의 `Page.addScriptToEvaluateOnNewDocument`로 페이지의 스크립트보다 먼저 넣음. 페이지와 엔진은 고치지 않음 |
 | 브라우저 | ego lite(Chromium). 버전은 원자료에 적음 |
 | 창 | CSS 1280 × 800, 픽셀 비율 2. CDP `Emulation.setDeviceMetricsOverride`로 고정 |
-| 서버 | 측정 도구의 로컬 서버. 엔진마다 포트를 따로 둠. `.js`, `.wasm`, `.html`을 gzip으로 보내고 `.wasm`은 `application/wasm`으로 보냄. COOP와 COEP 헤더를 보냄. 배포처럼 `assets/`는 1년 `immutable`, 나머지는 `no-cache`로 캐시함 |
+| 서버 | 측정 도구의 로컬 서버. 엔진마다 포트를 따로 둠. `.js`, `.wasm`, `.html`을 gzip으로 보내고 `.wasm`은 `application/wasm`으로 보냄. COOP와 COEP 헤더를 보냄. 배포처럼 `assets/`는 1년 `immutable`, 나머지는 `no-cache`로 캐시하고, 파일마다 `ETag`를 보내 같으면 304로 답함 |
 | 반복 | 조건마다 엔진별 20번. 엔진을 번갈아 잼. 차이는 bootstrap 95% 신뢰 구간으로 판단 |
 | 보고하는 값 | 중앙값과 사분위 범위. 프레임처럼 값이 많은 것은 p95도. 모든 원값을 원자료에 남김 |
 | 원자료 | 측정 항목마다 JSON 파일 하나. `docs/benchmark/raw/` |
@@ -80,8 +80,8 @@
 
 | 값 | 때 |
 |---|---|
-| `downloaded` | 마지막 스크립트나 wasm을 다 받은 때(Resource Timing의 `responseEnd`) |
-| `wasm` | wasm을 띄우는 첫 호출이 끝난 때. wasm이 없는 TypeScript는 `null` |
+| `downloaded` | 블록을 그리기 전에 받은 마지막 스크립트나 wasm을 다 받은 때(Resource Timing의 `responseEnd`). 그런 파일이 없으면 멈춤 |
+| `wasm` | wasm을 띄우는 호출 가운데 처음 성공한 호출이 끝난 때. glue는 `instantiateStreaming`이 실패하면 `instantiate`로 다시 띄움. wasm이 없는 TypeScript는 `null` |
 | `context` | 엔진이 canvas에 붙기 시작한 때(`getContext`) |
 | `firstDraw` | 종류를 가리지 않은 첫 그리기 호출 |
 | `blocks` | 끝. canvas에 블록을 그린 첫 호출 |
@@ -99,6 +99,7 @@
 
 - 캐시는 CDP `Network.setCacheDisabled`, 네트워크는 `Network.emulateNetworkConditions`, CPU는 `Emulation.setCPUThrottlingRate`로 바꿉니다. 실행마다 셋을 모두 보내므로 앞 조건의 설정이 남지 않습니다(`tools/benchmark/drive.mjs`의 `browserFor`). 느린 네트워크의 수치는 이 문서가 정한 값이고, 특정 기기를 흉내 낸 것이 아닙니다.
 - 매번 새로 탐색합니다. "다시 열기"는 같은 페이지를 세 번 연 뒤에 잽니다. 스크립트와 wasm의 컴파일 캐시는 한 번 열어서는 다 차지 않을 수 있기 때문입니다(확인하지 않은 추정). 엔진마다 포트가 달라 한쪽의 캐시가 다른 쪽에 닿지 않습니다.
+- 실행 사이에 브라우저와 서버의 연결을 닫지 않습니다. 그래서 처음 열기도 앞 실행이 연 keep-alive 연결을 다시 쓸 수 있고, 연결을 여는 시간은 로딩에 들지 않습니다. 같은 기기 안의 연결이라 이 시간은 1ms보다 작을 것으로 봅니다(재지 않은 추정). 실제 배포에서 처음 여는 사용자는 DNS, TCP, TLS의 시간을 더 씁니다.
 - 캐시가 쓰였는지는 `resources`의 `transferSize`로 봅니다. 다시 열기에서 스크립트와 wasm은 0이어야 합니다. 서버가 캐시 헤더를 보내지 않던 때(#229)에는 다시 열기도 파일을 모두 다시 받았습니다(#231의 탐침).
 
 ### 렌더링

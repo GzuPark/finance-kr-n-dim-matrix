@@ -100,3 +100,19 @@ test('a file under assets/ is kept a year without asking again, because Vite nam
 test('the page itself is asked for again on every visit, so a new build reaches the browser', async () => {
   assert.equal((await get('/')).headers['cache-control'], 'no-cache');
 });
+
+test('a file the browser already has, named by its ETag, is answered 304 without a body', async () => {
+  const { headers } = await get('/');
+  const again = await get('/', { 'accept-encoding': 'gzip', 'if-none-match': headers.etag });
+
+  assert.match(headers.etag, /^"[^"]+"$/);
+  assert.equal(again.status, 304);
+  assert.equal(again.body.length, 0);
+});
+
+test('a file whose ETag the browser does not have is sent in full', async () => {
+  const response = await get('/', { 'accept-encoding': 'gzip', 'if-none-match': '"old"' });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.toString(), files['index.html']);
+});

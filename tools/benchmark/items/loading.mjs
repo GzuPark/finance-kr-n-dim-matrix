@@ -20,19 +20,22 @@ export function loadingValues({ contexts, draws, wasm }, resources) {
     end: responseEnd,
     transferSize,
   }));
+  const blocks = draws.find((draw) => draw.target === 'canvas' && draw.method.endsWith('Instanced')).at;
+  const arrived = fetched.filter(({ path, end }) => SCRIPT_OR_WASM.test(path) && end <= blocks).map(({ end }) => end);
+  if (arrived.length === 0) throw new Error('the resource timing has no script or wasm that arrived before the blocks');
   return {
-    downloaded: Math.max(...fetched.filter(({ path }) => SCRIPT_OR_WASM.test(path)).map(({ end }) => end)),
-    wasm: wasm[0]?.end ?? null,
+    downloaded: Math.max(...arrived),
+    wasm: wasm.find(({ end }) => end !== undefined)?.end ?? null,
     context: contexts[0],
     firstDraw: draws[0].at,
-    blocks: draws.find((draw) => draw.target === 'canvas' && draw.method.endsWith('Instanced')).at,
+    blocks,
     resources: fetched,
   };
 }
 
 export const measure = async (page) => {
   const { marks, resources } = await page.evaluate(() => ({
-    marks: window.__benchmark,
+    marks: { contexts: window.__benchmark.contexts, draws: window.__benchmark.draws, wasm: window.__benchmark.wasm },
     resources: performance.getEntriesByType('resource').map(({ name, startTime, responseEnd, transferSize }) => ({ name, startTime, responseEnd, transferSize })),
   }));
   return loadingValues(marks, resources);
