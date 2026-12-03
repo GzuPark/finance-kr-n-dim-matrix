@@ -104,3 +104,17 @@ test('an attached engine nothing references keeps sizing its canvas after garbag
 
   assert.deepEqual([drawn.width, drawn.height], [640, 320]);
 });
+
+test('a disposed engine nothing references is garbage-collected', async () => {
+  const start = () => {
+    const engine = createEngine(matrix, { date: '2026-01-01' });
+    engine.attach(canvas());
+    engine.dispose();
+    return new WeakRef(engine);
+  };
+  const weak = start();
+
+  await collect(weak);
+
+  assert.equal(weak.deref(), undefined);
+});
