@@ -1,8 +1,8 @@
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::VecDeque;
 use std::rc::{Rc, Weak};
 
-use js_sys::{Function, Reflect};
+use js_sys::{Function, Object, Reflect, WeakRef};
 use matrix_engine::{HoverPoint, Outcome, SceneEvent};
 use matrix_view::{CellRef, CubeView, SliceError, SliceRef, Tone};
 use wasm_bindgen::prelude::*;
@@ -42,16 +42,39 @@ pub struct Engine {
     states: Rc<States>,
     pointing: Rc<Pointing>,
     next_listener: Cell<u32>,
+    itself: Rc<Itself>,
+}
+
+/// The engine's own JS object: weakly always, and strongly while a canvas
+/// is attached. Without the strong hold the garbage collector frees an
+/// engine that draws but nothing in JS references, and the drawing stops.
+/// RUST_ENGINE.md "만들고 없애기".
+#[derive(Default)]
+struct Itself {
+    weak: OnceCell<WeakRef>,
+    held: RefCell<Option<Object>>,
+}
+
+impl Itself {
+    fn hold(&self) {
+        *self.held.borrow_mut() = self.weak.get().and_then(WeakRef::deref);
+    }
 }
 
 /// The engine of `matrix`. `options` is `{ date }`, the query date the
 /// engine keeps. The TypeScript engine's `createEngine`.
-#[wasm_bindgen(js_name = createEngine)]
+#[wasm_bindgen(js_name = createEngine, unchecked_return_type = "Engine")]
 pub fn create_engine(
     matrix: &Matrix,
     #[wasm_bindgen(unchecked_param_type = "EngineOptions")] options: JsValue,
-) -> Result<Engine, JsValue> {
-    Engine::new(matrix, options)
+) -> Result<JsValue, JsValue> {
+    let engine = Engine::new(matrix, options)?;
+    let itself = Rc::clone(&engine.itself);
+    let object = JsValue::from(engine);
+    let _ = itself
+        .weak
+        .set(WeakRef::new(object.unchecked_ref::<Object>()));
+    Ok(object)
 }
 
 #[wasm_bindgen]
@@ -67,6 +90,7 @@ impl Engine {
             states,
             inner,
             next_listener: Cell::new(0),
+            itself: Rc::default(),
         })
     }
 
@@ -205,6 +229,7 @@ impl Engine {
         let outcome = match attached {
             Ok(scene) => {
                 self.with_engine_mut(|engine| engine.attach(Box::new(scene)));
+                self.itself.hold();
                 self.pointing.tell();
                 AttachOutcome {
                     ok: true,
