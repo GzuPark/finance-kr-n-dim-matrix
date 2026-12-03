@@ -59,6 +59,10 @@ impl Itself {
     fn hold(&self) {
         *self.held.borrow_mut() = self.weak.get().and_then(WeakRef::deref);
     }
+
+    fn release(&self) {
+        self.held.borrow_mut().take();
+    }
 }
 
 /// The engine of `matrix`. `options` is `{ date }`, the query date the
@@ -282,6 +286,7 @@ impl Engine {
     /// does nothing. `free` frees the engine itself.
     pub fn dispose(&self) {
         self.with_engine_mut(matrix_engine::Engine::detach);
+        self.itself.release();
         self.pointing.ended();
     }
 }
