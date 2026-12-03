@@ -1,7 +1,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cp, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,11 +74,28 @@ test('the package holds exactly the files a release needs', (t) => {
 });
 
 test('both entries of the installed package run, init finding each wasm next to its glue', async () => {
-  const { cell, accounts } = JSON.parse(run('node', ['cell.mjs'], project));
+  const { cell, accounts } = JSON.parse(run('node', ['--import', './browser.mjs', 'cell.mjs'], project));
 
   assert.equal(cell.status, 'resolved');
   assert.ok(cell.entries.length > 0);
   assert.ok(accounts.length > 0, 'the engine of the main entry starts');
+});
+
+test('every js example in the README of the installed package runs', async () => {
+  const readme = await readFile(join(project, 'node_modules', '@gzupark', 'matrix-engine-rust', 'README.md'), 'utf8');
+  const examples = [...readme.matchAll(/^```js\n([\s\S]*?)^```$/gm)].map((match) => match[1]);
+  assert.ok(examples.length > 0, 'the README has examples');
+
+  for (const [index, code] of examples.entries()) {
+    const file = join(project, `example-${index}.mjs`);
+    await writeFile(file, code);
+    try {
+      run('node', ['--import', './browser.mjs', file], project);
+    } catch (error) {
+      error.message = `example ${index} of the README failed:\n${code}\n${error.message}\n${error.stderr ?? ''}`;
+      throw error;
+    }
+  }
 });
 
 test('a bundler build of the installed package emits the wasm of each entry and points the glue at it', async () => {

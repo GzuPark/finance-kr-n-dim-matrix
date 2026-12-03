@@ -1,10 +1,3 @@
-// Reads files for `fetch`, as a server would, so `init()` with no argument
-// looks for the wasm next to the glue the way a browser does.
-import { readFile } from 'node:fs/promises';
-
-globalThis.fetch = async (url) =>
-  new Response(await readFile(new URL(url)), { headers: { 'content-type': 'application/wasm' } });
-
 const query = await import('@gzupark/matrix-engine-rust/query');
 const main = await import('@gzupark/matrix-engine-rust');
 const { default: data } = await import('@gzupark/matrix-engine-rust/data');
