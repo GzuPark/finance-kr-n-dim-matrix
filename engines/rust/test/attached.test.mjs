@@ -171,3 +171,18 @@ test('an attached engine whose canvas left the page is garbage-collected once no
 
   assert.equal(weak.deref(), undefined);
 });
+
+test('an attached engine whose canvas came back to the page keeps sizing it after garbage collection', async () => {
+  const drawn = canvas();
+  const weak = attachedTo(drawn);
+  drawn.isConnected = false;
+  resize(drawn, 0, 0);
+  drawn.isConnected = true;
+  resize(drawn, 800, 400);
+
+  await collect();
+
+  assert.notEqual(weak.deref(), undefined, 'the attached engine is still reachable after collection');
+  resize(drawn, 640, 320);
+  assert.deepEqual([drawn.width, drawn.height], [640, 320]);
+});
