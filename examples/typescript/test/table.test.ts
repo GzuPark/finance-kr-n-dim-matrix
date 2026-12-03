@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Slice } from 'matrix-engine-typescript';
 
-import { moveFocus, tableView } from '../src/table.ts';
+import { moveFocus, tableOnlyView, tableView, tabStop } from '../src/table.ts';
 
 const slice: Slice = {
   axis: 'account',
@@ -110,4 +110,27 @@ test('Home 과 End 는 그 줄의 처음과 끝으로 간다', () => {
 
 test('칸을 옮기지 않는 키에는 갈 자리가 없다', () => {
   assert.equal(moveFocus({ row: 1, column: 2 }, 'a', size), undefined);
+});
+
+test('기억한 칸이 줄어든 표 밖이면 표 안의 가장 가까운 칸이 Tab 자리가 된다', () => {
+  assert.deepEqual(tabStop({ row: 3, column: 0 }, { rows: 2, columns: 4 }), { row: 1, column: 0 });
+  assert.deepEqual(tabStop({ row: 0, column: 5 }, { rows: 2, columns: 4 }), { row: 0, column: 3 });
+});
+
+test('기억한 칸이 없으면 첫 칸이 Tab 자리가 된다', () => {
+  assert.deepEqual(tabStop(undefined, size), { row: 0, column: 0 });
+});
+
+const sliceable = { account: ['general', 'isa'], product: ['stock'], metric: ['sell'] };
+
+test('표만 쓰는 화면은 전체 보기 대신 첫 계좌의 단면을 본다', () => {
+  assert.deepEqual(tableOnlyView({ mode: 'full' }, sliceable), { mode: 'slice', axis: 'account', id: 'general' });
+});
+
+test('표만 쓰는 화면은 단면을 보고 있으면 그대로 둔다', () => {
+  assert.equal(tableOnlyView({ mode: 'slice', axis: 'product', id: 'stock' }, sliceable), undefined);
+});
+
+test('표만 쓰는 화면은 단면을 낼 자리가 없으면 전체 보기에 머문다', () => {
+  assert.equal(tableOnlyView({ mode: 'full' }, { account: [], product: [], metric: [] }), undefined);
 });

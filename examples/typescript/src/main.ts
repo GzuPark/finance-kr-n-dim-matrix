@@ -1,7 +1,7 @@
 import { colors, createEngine, createMatrix, createView, QueryError } from 'matrix-engine-typescript';
 import type { CellRef, CubeAxisName, CubeHover, CubeTone, CubeView } from 'matrix-engine-typescript';
 
-import { AXIS_NAME, moveFocus, tableView } from './table.ts';
+import { AXIS_NAME, moveFocus, tableOnlyView, tableView, tabStop } from './table.ts';
 import type { Position, TablePart, TableView } from './table.ts';
 
 const taxonomy = import.meta.glob('../../../data/taxonomy.json', { eager: true, import: 'default' });
@@ -27,10 +27,6 @@ const date = today();
 const engine = createEngine(matrix, { date });
 const values = createView(matrix);
 
-const theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-const palette = colors(theme);
-document.documentElement.dataset.theme = theme;
-document.documentElement.style.setProperty('--selected', palette.selected);
 element('date').textContent = `${date} 기준`;
 
 const names = {
@@ -40,20 +36,30 @@ const names = {
 };
 const nameOf = (axis: CubeAxisName, id: string) => names[axis].get(id) ?? id;
 
-const attached = engine.attach(element<HTMLCanvasElement>('canvas'), { theme });
-const has3d = attached.ok;
+const lightScheme = matchMedia('(prefers-color-scheme: light)');
+
+/** Paints the page and the cube in the system's light or dark, and returns whether the cube could be drawn. */
+function applyTheme(): boolean {
+  const theme = lightScheme.matches ? 'light' : 'dark';
+  const palette = colors(theme);
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.setProperty('--selected', palette.selected);
+  element('legend').replaceChildren(
+    ...(Object.entries(TONE_NAME) as [CubeTone, string][]).map(([tone, name]) => {
+      const item = document.createElement('span');
+      const swatch = Object.assign(document.createElement('span'), { className: 'swatch' });
+      swatch.style.background = palette.tones[tone];
+      item.append(swatch, name);
+      return item;
+    }),
+  );
+  return engine.attach(element<HTMLCanvasElement>('canvas'), { theme }).ok;
+}
+
+const has3d = applyTheme();
 element('stage').hidden = !has3d;
 element('no-3d').hidden = has3d;
-
-element('legend').replaceChildren(
-  ...(Object.entries(TONE_NAME) as [CubeTone, string][]).map(([tone, name]) => {
-    const item = document.createElement('span');
-    const swatch = Object.assign(document.createElement('span'), { className: 'swatch' });
-    swatch.style.background = palette.tones[tone];
-    item.append(swatch, name);
-    return item;
-  }),
-);
+if (has3d) lightScheme.addEventListener('change', applyTheme);
 
 const checked = new Set(engine.state.accounts);
 for (const { id, name } of matrix.taxonomy.accounts) {
@@ -134,7 +140,7 @@ function tableElement(part: TablePart, table: TableView): HTMLElement {
   for (const name of table.columns) head.append(Object.assign(document.createElement('th'), { textContent: name, scope: 'col' }));
   const body = grid.createTBody();
   const size = { rows: table.rows.length, columns: table.columns.length };
-  const at = focus?.part === part ? focus.at : { row: 0, column: 0 };
+  const at = tabStop(focus?.part === part ? focus.at : undefined, size);
   table.rows.forEach(({ name, cells }, row) => {
     const line = body.insertRow();
     line.append(Object.assign(document.createElement('th'), { textContent: name, scope: 'row' }));
@@ -172,6 +178,7 @@ function tableElement(part: TablePart, table: TableView): HTMLElement {
     });
   });
   const box = document.createElement('div');
+  box.dataset.part = part;
   const scroll = Object.assign(document.createElement('div'), { className: 'scroll' });
   scroll.append(grid);
   box.append(Object.assign(document.createElement('h3'), { textContent: PART_NAME[part] }), scroll);
@@ -181,6 +188,7 @@ function tableElement(part: TablePart, table: TableView): HTMLElement {
 let transposed = false;
 transposeButton.addEventListener('click', () => {
   transposed = !transposed;
+  if (focus !== undefined) focus = { part: focus.part, at: { row: focus.at.column, column: focus.at.row } };
   transposeButton.setAttribute('aria-pressed', String(transposed));
   showTables();
 });
@@ -206,7 +214,7 @@ function showTables(): void {
   });
   element('tables').replaceChildren(...parts);
   element('footnotes').replaceChildren(...slice.footnotes.map((text) => Object.assign(document.createElement('li'), { textContent: text })));
-  if (hadFocus) element('tables').querySelector<HTMLElement>('td[tabindex="0"]')?.focus();
+  if (hadFocus) element('tables').querySelector<HTMLElement>(`[data-part="${focus?.part ?? 'combination'}"] td[tabindex="0"]`)?.focus();
 }
 
 function showPicked(): void {
@@ -223,6 +231,9 @@ function showPicked(): void {
 
 function syncView(): void {
   const { view } = engine.state;
+  // Without 3D the whole cube has no table to show, so the page asks for a slice, and the engine calls this again.
+  const instead = has3d ? undefined : tableOnlyView(view, engine.cube.sliceable);
+  if (instead !== undefined) return engine.setView(instead);
   axisBox.value = view.mode === 'full' ? '' : view.axis;
   memberBox.replaceChildren(...(view.mode === 'full' ? [] : membersOf(view.axis)));
   memberBox.disabled = view.mode === 'full';
@@ -234,13 +245,15 @@ function syncView(): void {
   showPicked();
 }
 
+/** A change reaches `syncView` through `subscribe`. A refused or unchanged view does not, so the controls are put back here. */
 function request(view: CubeView): void {
+  const before = engine.state;
   try {
     engine.setView(view);
   } catch (error) {
     if (!(error instanceof QueryError)) throw error;
   }
-  syncView();
+  if (engine.state === before) syncView();
 }
 
 function chosen(): CubeView {
@@ -259,7 +272,4 @@ frontBox.addEventListener('change', () => request(chosen()));
 backButton.addEventListener('click', () => engine.back());
 engine.subscribe(syncView);
 
-// Without 3D the table is the only view, so the page opens on the first account's slice instead of an empty full view.
-const first = engine.cube.sliceable.account[0];
-if (!has3d && first !== undefined) request({ mode: 'slice', axis: 'account', id: first });
 syncView();
