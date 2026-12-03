@@ -176,8 +176,43 @@
 ## 코드의 위치
 
 - 측정 도구는 `tools/benchmark/`에 둡니다. 도구는 두 엔진을 가져오지 않습니다. 각 엔진의 확인 페이지를 그 엔진의 설정으로 빌드하고, 브라우저로 띄워 잽니다. 그래서 "두 엔진은 서로 의존하지 않음"과 "예제는 엔진 하나에만 의존"에 닿지 않습니다([REPOSITORY.md](../architecture/REPOSITORY.md) "의존 방향").
-- 브라우저로 재는 일은 `pnpm test`에 넣지 않습니다. 브라우저가 있어야 하고, 값이 기기에 따라 달라 통과와 실패를 정할 수 없습니다. 도구 안의 계산(통계, 원자료의 모양)은 `pnpm test`가 검사합니다. 검사를 어디에 두는지는 #229가 정합니다.
+- 브라우저로 재는 일은 `pnpm test`에 넣지 않습니다. 브라우저가 있어야 하고, 값이 기기에 따라 달라 통과와 실패를 정할 수 없습니다. 도구 안의 계산(통계, 원자료의 모양)은 `pnpm test`가 검사합니다.
+- 그 검사는 `tests/benchmark/`에 둡니다(#229). 루트의 `tests/` 아래 검사는 모두 `pnpm test`가 돌립니다([REPOSITORY.md](../architecture/REPOSITORY.md) "테스트와 CI"). 서버의 헤더와 압축, 재는 코드(가짜 WebGL과 DOM 위에서), 실행 순서, 원자료의 모양과 파일 이름, 페이지 확인을 봅니다.
 - 문서와 원자료는 `docs/benchmark/`에 둡니다. 이 문서, 원자료(`raw/`), 결과 문서(`RESULTS.md`)입니다.
+
+## 도구 쓰기
+
+측정 항목 하나를 재려면 저장소의 루트에서 아래를 실행합니다. ego lite가 열려 있고 `ego-browser`가 설치되어 있어야 합니다.
+
+```sh
+pnpm benchmark <항목> [--trials 20]
+```
+
+- `<항목>`은 `tools/benchmark/items/`의 파일 이름입니다. 지금은 `overhead`(아래 "재는 코드의 비용") 하나입니다. 로딩, 렌더링, 상호작용은 각 이슈가 이 폴더에 항목을 더합니다.
+- 명령은 두 확인 페이지를 `target/benchmark/`에 배포 빌드하고, 엔진마다 서버를 띄우고, ego lite에서 조건마다 두 엔진을 번갈아 `--trials`번 잽니다. 끝나면 원자료의 경로를 찍습니다.
+- 원자료의 이름은 `<항목>-<YYYY-MM-DD>.json`이고 날짜는 UTC입니다. 같은 날 다시 재면 앞의 파일을 두고 `-2`, `-3`을 붙인 새 파일을 씁니다.
+- 원자료를 쓰기 전에 모든 페이지에서 창 크기, 픽셀 비율, 교차 출처 격리, 브라우저가 같은지, 두 엔진의 canvas 크기가 같은지 확인합니다. 하나라도 어긋나면 쓰지 않고 멈춥니다.
+- 커밋하지 않은 변경이 있으면 원자료의 `commit`에 `-dirty`가 붙습니다. 남길 원자료는 커밋한 트리에서 잽니다.
+
+### 항목의 모양
+
+항목은 `conditions`와 `measure(page)`를 내보내는 모듈입니다. 도구는 페이지를 열고 엔진이 canvas에 블록을 처음 그릴 때까지 기다린 뒤 `measure`를 부릅니다. `measure`는 ego-browser의 Page를 받아 `values`를 돌려줍니다. 재는 코드가 남긴 기록은 페이지의 `window.__benchmark`에 있습니다.
+
+| `window.__benchmark`의 | 담는 것 |
+|---|---|
+| `contexts` | `getContext('webgl2')`를 부른 시각 |
+| `draws` | 그리기 호출마다 `{ at, method, target, frame }`. `target`은 `canvas` 또는 `framebuffer`, `frame`은 그 호출이 든 `frames`의 번호(밖이면 `null`) |
+| `frames` | `requestAnimationFrame` 콜백마다 `{ time, start, end }`. `time`은 브라우저가 콜백에 준 시각 |
+| `inputs` | capture 단계의 입력 이벤트마다 `{ type, at }`. `at`은 `timeStamp` |
+| `tips` | `#tip`에 `shown`이 붙은 시각 |
+| `bare` | 감싸기 전의 함수. 재는 코드 자신의 비용을 잴 때 씀 |
+
+- 브라우저의 버전은 ego lite가 CDP의 `Browser.getVersion`을 받지 않아 페이지의 `navigator.userAgentData`에서 읽습니다.
+- 서버는 캐시 헤더를 보내지 않습니다. "다시 열기"(#231)에 캐시 헤더가 필요하면 그 이슈가 정합니다.
+
+### 재는 코드의 비용
+
+`overhead` 항목은 감싼 `drawArrays`와 감싸기 전의 `drawArrays`를 각각 20,000번 불러 걸린 시간을 남깁니다(`calls`, `bareMs`, `wrappedMs`). 그리기는 따로 만든 canvas에서 점 0개를 그리므로, 차이는 감싼 함수가 더한 일(`performance.now()`와 기록 하나)입니다. 잰 값은 원자료와 #229의 comment에 있습니다.
 
 ## 탐침
 
