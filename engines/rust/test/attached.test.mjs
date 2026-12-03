@@ -77,16 +77,15 @@ const resize = (on, width, height) =>
   observed.get(on)([{ contentRect: { width, height }, devicePixelContentBoxSize: [{ inlineSize: width, blockSize: height }] }]);
 
 /**
- * Collects garbage until `weak` is gone or the tries run out, then once more, so the finalizers of what was collected
- * have run. A `WeakRef` empties at collection; the finalizer that frees the wasm side runs in a later task.
+ * Collects garbage a few times, waiting between, so the finalizers of what was collected have run. A `WeakRef` empties
+ * at collection; the finalizer that frees the wasm side runs in a later task. `deref()` is not called here: it keeps
+ * its target alive until the current job ends.
  */
-const collect = async (weak) => {
-  for (let tries = 0; tries < 10 && weak.deref() !== undefined; tries += 1) {
+const collect = async () => {
+  for (let round = 0; round < 3; round += 1) {
     gc();
-    await later(10);
+    await later(20);
   }
-  gc();
-  await later(50);
 };
 
 /** An engine made here and attached to `on`, which nothing outside references. */
@@ -98,7 +97,8 @@ const attachedTo = (on) => {
 
 test('an attached engine nothing references keeps sizing its canvas after garbage collection', async () => {
   const drawn = canvas();
-  await collect(attachedTo(drawn));
+  attachedTo(drawn);
+  await collect();
 
   resize(drawn, 640, 320);
 
@@ -114,7 +114,7 @@ test('a disposed engine nothing references is garbage-collected', async () => {
   };
   const weak = start();
 
-  await collect(weak);
+  await collect();
 
   assert.equal(weak.deref(), undefined);
 });
@@ -128,7 +128,7 @@ test('a freed engine that was attached is garbage-collected once nothing referen
   };
   const weak = start();
 
-  await collect(weak);
+  await collect();
 
   assert.equal(weak.deref(), undefined);
 });
@@ -142,7 +142,7 @@ test('an engine attached again to a canvas without WebGL2 is garbage-collected o
   };
   const weak = start();
 
-  await collect(weak);
+  await collect();
 
   assert.equal(weak.deref(), undefined);
 });
