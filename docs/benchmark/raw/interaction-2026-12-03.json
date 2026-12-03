@@ -1,0 +1,3202 @@
+{
+  "env": {
+    "commit": "fea51a3",
+    "tree": "d8efeab",
+    "node": "v26.14.0",
+    "device": "Mac17,6, Apple M5 Max, 128GB",
+    "power": "AC Power",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "browser": "Chromium 158.0.8127.89, Not.A/Brand 24.0.0.0, Google Chrome 158.0.8127.89",
+    "viewport": [1280, 800],
+    "dpr": 2,
+    "crossOriginIsolated": true,
+    "canvas": {
+      "slice": [2560, 1328],
+      "front": [1630, 1328],
+      "back": [1630, 1328],
+      "account": [2560, 1328],
+      "select": [1630, 1328],
+      "hover": [1630, 1328]
+    },
+    "query": "?date=2026-01-01",
+    "trials": 20,
+    "measuredAt": "2026-12-03T05:09:45.862Z"
+  },
+  "conditions": {
+    "slice": {
+      "operation": "axis",
+      "params": {},
+      "start": "change",
+      "motion": true
+    },
+    "front": {
+      "operation": "front",
+      "params": {
+        "view": "slice",
+        "axis": "account",
+        "id": "general"
+      },
+      "start": "change",
+      "motion": true
+    },
+    "back": {
+      "operation": "back",
+      "params": {
+        "view": "front",
+        "axis": "account",
+        "id": "general"
+      },
+      "start": "click",
+      "motion": true
+    },
+    "account": {
+      "operation": "account",
+      "params": {},
+      "start": "change",
+      "motion": true
+    },
+    "select": {
+      "operation": "cell",
+      "params": {
+        "view": "front",
+        "axis": "account",
+        "id": "general"
+      },
+      "start": "pointerup",
+      "motion": false
+    },
+    "hover": {
+      "operation": "hover",
+      "params": {
+        "view": "front",
+        "axis": "account",
+        "id": "general"
+      },
+      "start": "pointermove",
+      "motion": false,
+      "tip": true
+    }
+  },
+  "runs": [
+    {
+      "condition": "slice",
+      "trial": 1,
+      "engine": "typescript",
+      "values": {
+        "start": 454.47499999962747,
+        "inHandler": 11.630000000819564,
+        "firstFrame": 34.02500000037253,
+        "end": 459.21000000089407,
+        "firstFrameTime": -8.43499999962745,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 1,
+      "engine": "rust",
+      "values": {
+        "start": 364.28499999828637,
+        "inHandler": 2.6100000012665987,
+        "firstFrame": 6.350000001490116,
+        "end": 443.93500000052154,
+        "firstFrameTime": -7.51999999828638,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 2,
+      "engine": "typescript",
+      "values": {
+        "start": 422.06000000052154,
+        "inHandler": 11.299999998882413,
+        "firstFrame": 33.81999999843538,
+        "end": 458.20499999821186,
+        "firstFrameTime": -0.950000000521527,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 2,
+      "engine": "rust",
+      "values": {
+        "start": 366.8850000016391,
+        "inHandler": 2.6149999983608723,
+        "firstFrame": 6.5599999986588955,
+        "end": 449.8649999983609,
+        "firstFrameTime": -2.230000001639155,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 3,
+      "engine": "typescript",
+      "values": {
+        "start": 422.7949999999255,
+        "inHandler": 12.180000001564622,
+        "firstFrame": 33.09000000171363,
+        "end": 458.5300000011921,
+        "firstFrameTime": -0.46999999992550556,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 3,
+      "engine": "rust",
+      "values": {
+        "start": 367.85500000044703,
+        "inHandler": 3.25,
+        "firstFrame": 7.144999999552965,
+        "end": 457.0750000011176,
+        "firstFrameTime": -3.8300000004470576,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 4,
+      "engine": "typescript",
+      "values": {
+        "start": 432.4550000000745,
+        "inHandler": 13.375,
+        "firstFrame": 33.98499999940395,
+        "end": 460.035000000149,
+        "firstFrameTime": -6.6800000000745285,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 4,
+      "engine": "rust",
+      "values": {
+        "start": 366.75,
+        "inHandler": 4.344999998807907,
+        "firstFrame": 9.919999999925494,
+        "end": 458.49499999918044,
+        "firstFrameTime": -1.3450000000000273,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 5,
+      "engine": "typescript",
+      "values": {
+        "start": 426.92500000074506,
+        "inHandler": 10.955000000074506,
+        "firstFrame": 33.50999999977648,
+        "end": 456.02999999932945,
+        "firstFrameTime": -3.2850000007450717,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 5,
+      "engine": "rust",
+      "values": {
+        "start": 365.80000000074506,
+        "inHandler": 4.549999998882413,
+        "firstFrame": 8.60499999858439,
+        "end": 457.89499999955297,
+        "firstFrameTime": -1.2500000007450467,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 6,
+      "engine": "typescript",
+      "values": {
+        "start": 418.9900000002235,
+        "inHandler": 11.584999999031425,
+        "firstFrame": 33.5,
+        "end": 456.68999999947846,
+        "firstFrameTime": -2.8900000002234947,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 6,
+      "engine": "rust",
+      "values": {
+        "start": 368.65000000037253,
+        "inHandler": 3.650000000372529,
+        "firstFrame": 7.505000000819564,
+        "end": 445.15000000037253,
+        "firstFrameTime": -7.520000000372534,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 7,
+      "engine": "typescript",
+      "values": {
+        "start": 427.84999999962747,
+        "inHandler": 12.700000001117587,
+        "firstFrame": 34.80500000156462,
+        "end": 460.9550000000745,
+        "firstFrameTime": -6.369999999627453,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 7,
+      "engine": "rust",
+      "values": {
+        "start": 369.00500000081956,
+        "inHandler": 3.6149999983608723,
+        "firstFrame": 7.429999999701977,
+        "end": 456.7649999987334,
+        "firstFrameTime": -3.470000000819539,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 8,
+      "engine": "typescript",
+      "values": {
+        "start": 432.18500000052154,
+        "inHandler": 12.764999998733401,
+        "firstFrame": 34.33999999985099,
+        "end": 457.64499999955297,
+        "firstFrameTime": -1.7700000005215202,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 8,
+      "engine": "rust",
+      "values": {
+        "start": 370,
+        "inHandler": 3.2099999990314245,
+        "firstFrame": 7.310000000521541,
+        "end": 445.40000000037253,
+        "firstFrameTime": -6.055000000000007,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 9,
+      "engine": "typescript",
+      "values": {
+        "start": 425.07499999925494,
+        "inHandler": 12.105000000447035,
+        "firstFrame": 39.794999999925494,
+        "end": 455.179999999702,
+        "firstFrameTime": -4.13999999925494,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 9,
+      "engine": "rust",
+      "values": {
+        "start": 383.84999999962747,
+        "inHandler": 2.6850000005215406,
+        "firstFrame": 6.884999999776483,
+        "end": 446.179999999702,
+        "firstFrameTime": -5.08999999962748,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 10,
+      "engine": "typescript",
+      "values": {
+        "start": 425.41499999910593,
+        "inHandler": 11.755000000819564,
+        "firstFrame": 34.66000000014901,
+        "end": 456.35500000044703,
+        "firstFrameTime": -3.0299999991059394,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 10,
+      "engine": "rust",
+      "values": {
+        "start": 367.84500000067055,
+        "inHandler": 2.6599999982863665,
+        "firstFrame": 6.5,
+        "end": 454.03499999828637,
+        "firstFrameTime": -5.045000000670541,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 11,
+      "engine": "typescript",
+      "values": {
+        "start": 476.3650000002235,
+        "inHandler": 12.660000000149012,
+        "firstFrame": 37.644999999552965,
+        "end": 462.0849999990314,
+        "firstFrameTime": -5.27000000022349,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 11,
+      "engine": "rust",
+      "values": {
+        "start": 387.8300000000745,
+        "inHandler": 4.120000001043081,
+        "firstFrame": 8.070000000298023,
+        "end": 450.4199999999255,
+        "firstFrameTime": -0.9690000000745158,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 12,
+      "engine": "typescript",
+      "values": {
+        "start": 421.7700000014156,
+        "inHandler": 11.695000000298023,
+        "firstFrame": 34.5,
+        "end": 457.8549999985844,
+        "firstFrameTime": -1.2250000014155944,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 12,
+      "engine": "rust",
+      "values": {
+        "start": 367.65000000037253,
+        "inHandler": 3.6950000002980232,
+        "firstFrame": 7.504999998956919,
+        "end": 446.9199999999255,
+        "firstFrameTime": -5.70000000037254,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 13,
+      "engine": "typescript",
+      "values": {
+        "start": 422.56000000052154,
+        "inHandler": 12.219999998807907,
+        "firstFrame": 35.06999999843538,
+        "end": 458.0499999988824,
+        "firstFrameTime": -0.4600000005215179,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 13,
+      "engine": "rust",
+      "values": {
+        "start": 369.1149999983609,
+        "inHandler": 4.02000000141561,
+        "firstFrame": 7.9150000009685755,
+        "end": 446.33500000089407,
+        "firstFrameTime": -5.449999998360852,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 14,
+      "engine": "typescript",
+      "values": {
+        "start": 419.0949999988079,
+        "inHandler": 11.115000000223517,
+        "firstFrame": 32.99500000104308,
+        "end": 456.785000000149,
+        "firstFrameTime": -2.6549999988079094,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 14,
+      "engine": "rust",
+      "values": {
+        "start": 367.4550000000745,
+        "inHandler": 3.5149999987334013,
+        "firstFrame": 7.35499999858439,
+        "end": 450.964999999851,
+        "firstFrameTime": -8.105000000074483,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 15,
+      "engine": "typescript",
+      "values": {
+        "start": 440.464999999851,
+        "inHandler": 11.434999998658895,
+        "firstFrame": 33.23499999940395,
+        "end": 457.125,
+        "firstFrameTime": -2.334999999850993,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 15,
+      "engine": "rust",
+      "values": {
+        "start": 379.17500000074506,
+        "inHandler": 5.509999999776483,
+        "firstFrame": 12.469999998807907,
+        "end": 450.78999999910593,
+        "firstFrameTime": -0.6200000007450512,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 16,
+      "engine": "typescript",
+      "values": {
+        "start": 436.39000000059605,
+        "inHandler": 18.619999999180436,
+        "firstFrame": 45.82499999925494,
+        "end": 461.65499999932945,
+        "firstFrameTime": -5.75000000059606,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 16,
+      "engine": "rust",
+      "values": {
+        "start": 378.0400000009686,
+        "inHandler": 4.695000000298023,
+        "firstFrame": 10.919999999925494,
+        "end": 456.804999999702,
+        "firstFrameTime": -3.250000000968555,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 17,
+      "engine": "typescript",
+      "values": {
+        "start": 440.2450000010431,
+        "inHandler": 19.470000000670552,
+        "firstFrame": 46.67499999888241,
+        "end": 462.6299999989569,
+        "firstFrameTime": -4.885000001043068,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 17,
+      "engine": "rust",
+      "values": {
+        "start": 381.32499999925494,
+        "inHandler": 2.7900000009685755,
+        "firstFrame": 6.544999999925494,
+        "end": 454.26500000059605,
+        "firstFrameTime": -5.494999999254958,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 18,
+      "engine": "typescript",
+      "values": {
+        "start": 428.67000000178814,
+        "inHandler": 12.214999999850988,
+        "firstFrame": 33.5,
+        "end": 461.35999999940395,
+        "firstFrameTime": -6.125000001788123,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 18,
+      "engine": "rust",
+      "values": {
+        "start": 365.1699999999255,
+        "inHandler": 3.380000000819564,
+        "firstFrame": 7.070000000298023,
+        "end": 452.43500000052154,
+        "firstFrameTime": -7.4349999999254806,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 19,
+      "engine": "typescript",
+      "values": {
+        "start": 434.52999999932945,
+        "inHandler": 12.644999999552965,
+        "firstFrame": 37.730000000447035,
+        "end": 458.22000000067055,
+        "firstFrameTime": -0.8999999993294523,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 19,
+      "engine": "rust",
+      "values": {
+        "start": 377.5099999997765,
+        "inHandler": 2.7149999998509884,
+        "firstFrame": 6.5849999990314245,
+        "end": 444.4699999988079,
+        "firstFrameTime": -8.274999999776469,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 20,
+      "engine": "typescript",
+      "values": {
+        "start": 433.820000000298,
+        "inHandler": 13.544999999925494,
+        "firstFrame": 41.75999999977648,
+        "end": 454.52500000037253,
+        "firstFrameTime": -4.370000000298035,
+        "tip": null
+      }
+    },
+    {
+      "condition": "slice",
+      "trial": 20,
+      "engine": "rust",
+      "values": {
+        "start": 385.7749999985099,
+        "inHandler": 5.580000000074506,
+        "firstFrame": 12.31000000052154,
+        "end": 445.0800000000745,
+        "firstFrameTime": -6.3849999985098975,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 1,
+      "engine": "typescript",
+      "values": {
+        "start": 946.4900000002235,
+        "inHandler": 18.875,
+        "firstFrame": 41.294999999925494,
+        "end": 457.35500000044703,
+        "firstFrameTime": 32.40699999977653,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 1,
+      "engine": "rust",
+      "values": {
+        "start": 820.1699999999255,
+        "inHandler": 19.700000001117587,
+        "firstFrame": 23.71499999985099,
+        "end": 473.695000000298,
+        "firstFrameTime": 14.816000000074496,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 2,
+      "engine": "typescript",
+      "values": {
+        "start": 930.535000000149,
+        "inHandler": 18.044999999925494,
+        "firstFrame": 40.80000000074506,
+        "end": 458.7350000012666,
+        "firstFrameTime": 32.16199999985099,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 2,
+      "engine": "rust",
+      "values": {
+        "start": 874.429999999702,
+        "inHandler": 17.06499999947846,
+        "firstFrame": 21.220000000670552,
+        "end": 466.9550000000745,
+        "firstFrameTime": 15.446000000298,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 3,
+      "engine": "typescript",
+      "values": {
+        "start": 922.8650000002235,
+        "inHandler": 22.65000000037253,
+        "firstFrame": 44.455000000074506,
+        "end": 457.17500000074506,
+        "firstFrameTime": 31.241999999776453,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 3,
+      "engine": "rust",
+      "values": {
+        "start": 827.7949999999255,
+        "inHandler": 18.169999999925494,
+        "firstFrame": 22.130000000819564,
+        "end": 466.28999999910593,
+        "firstFrameTime": 15.50600000007455,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 4,
+      "engine": "typescript",
+      "values": {
+        "start": 909.8899999987334,
+        "inHandler": 24.300000000745058,
+        "firstFrame": 45.4850000012666,
+        "end": 457.58500000089407,
+        "firstFrameTime": 31.357000001266556,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 4,
+      "engine": "rust",
+      "values": {
+        "start": 825.4350000005215,
+        "inHandler": 17.81499999947846,
+        "firstFrame": 21.769999999552965,
+        "end": 474.2800000011921,
+        "firstFrameTime": 15.515999999478481,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 5,
+      "engine": "typescript",
+      "values": {
+        "start": 927.9550000000745,
+        "inHandler": 24.83500000089407,
+        "firstFrame": 47.02500000037253,
+        "end": 456.30000000074506,
+        "firstFrameTime": 30.676999999925442,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 5,
+      "engine": "rust",
+      "values": {
+        "start": 827.6750000007451,
+        "inHandler": 17.634999999776483,
+        "firstFrame": 21.615000000223517,
+        "end": 473.6699999999255,
+        "firstFrameTime": 14.455999999254914,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 6,
+      "engine": "typescript",
+      "values": {
+        "start": 933.0300000011921,
+        "inHandler": 22.774999998509884,
+        "firstFrame": 44.584999999031425,
+        "end": 457.4799999985844,
+        "firstFrameTime": 31.641999998807933,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 6,
+      "engine": "rust",
+      "values": {
+        "start": 832.3249999992549,
+        "inHandler": 18.519999999552965,
+        "firstFrame": 22.640000000596046,
+        "end": 474.14000000059605,
+        "firstFrameTime": 15.226000000745103,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 7,
+      "engine": "typescript",
+      "values": {
+        "start": 928.7999999988824,
+        "inHandler": 21.24500000104308,
+        "firstFrame": 43.87000000104308,
+        "end": 456.4150000009686,
+        "firstFrameTime": 31.017000001117594,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 7,
+      "engine": "rust",
+      "values": {
+        "start": 830.660000000149,
+        "inHandler": 19.6100000012666,
+        "firstFrame": 24.065000001341105,
+        "end": 465.60500000044703,
+        "firstFrameTime": 14.785999999851015,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 8,
+      "engine": "typescript",
+      "values": {
+        "start": 921.2549999989569,
+        "inHandler": 21.72499999962747,
+        "firstFrame": 43.790000000968575,
+        "end": 458.2800000011921,
+        "firstFrameTime": 32.077000001043075,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 8,
+      "engine": "rust",
+      "values": {
+        "start": 827.984999999404,
+        "inHandler": 18.58999999985099,
+        "firstFrame": 22.66000000014901,
+        "end": 475.5099999997765,
+        "firstFrameTime": 15.291000000596,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 9,
+      "engine": "typescript",
+      "values": {
+        "start": 927.5749999992549,
+        "inHandler": 23.740000000223517,
+        "firstFrame": 46.57500000111759,
+        "end": 456.9050000011921,
+        "firstFrameTime": 30.992000000745065,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 9,
+      "engine": "rust",
+      "values": {
+        "start": 819.8699999991804,
+        "inHandler": 18.490000000223517,
+        "firstFrame": 22.555000001564622,
+        "end": 473.89000000059605,
+        "firstFrameTime": 15.181000000819608,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 10,
+      "engine": "typescript",
+      "values": {
+        "start": 921.5649999994785,
+        "inHandler": 23.705000000074506,
+        "firstFrame": 45.77500000037253,
+        "end": 458.27999999932945,
+        "firstFrameTime": 32.09200000052158,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 10,
+      "engine": "rust",
+      "values": {
+        "start": 828.4949999991804,
+        "inHandler": 18.990000000223517,
+        "firstFrame": 23.070000000298023,
+        "end": 472.3650000002235,
+        "firstFrameTime": 14.176000000819613,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 11,
+      "engine": "typescript",
+      "values": {
+        "start": 921.894999999553,
+        "inHandler": 19.805000001564622,
+        "firstFrame": 42.68000000156462,
+        "end": 456.96500000171363,
+        "firstFrameTime": 31.172000000447042,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 11,
+      "engine": "rust",
+      "values": {
+        "start": 833.179999999702,
+        "inHandler": 11.074999999254942,
+        "firstFrame": 14.06499999947846,
+        "end": 459.625,
+        "firstFrameTime": 7.535000000298055,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 12,
+      "engine": "typescript",
+      "values": {
+        "start": 925.070000000298,
+        "inHandler": 23.240000000223517,
+        "firstFrame": 44.61500000022352,
+        "end": 458.0400000009686,
+        "firstFrameTime": 32.201999999702025,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 12,
+      "engine": "rust",
+      "values": {
+        "start": 824.6750000007451,
+        "inHandler": 18.015000000596046,
+        "firstFrame": 22.074999999254942,
+        "end": 465.56499999947846,
+        "firstFrameTime": 14.575999999254918,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 13,
+      "engine": "typescript",
+      "values": {
+        "start": 929.75,
+        "inHandler": 23.200000001117587,
+        "firstFrame": 44.65500000119209,
+        "end": 457.81499999947846,
+        "firstFrameTime": 31.886999999999944,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 13,
+      "engine": "rust",
+      "values": {
+        "start": 827.480000000447,
+        "inHandler": 18.524999998509884,
+        "firstFrame": 22.544999999925494,
+        "end": 474.53999999910593,
+        "firstFrameTime": 15.520999999552942,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 14,
+      "engine": "typescript",
+      "values": {
+        "start": 932.9500000011176,
+        "inHandler": 26.10499999858439,
+        "firstFrame": 48.27999999932945,
+        "end": 463.14499999955297,
+        "firstFrameTime": 46.94299999888244,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 14,
+      "engine": "rust",
+      "values": {
+        "start": 838.734999999404,
+        "inHandler": 19.97499999962747,
+        "firstFrame": 24.230000000447035,
+        "end": 473.570000000298,
+        "firstFrameTime": 14.671000000595996,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 15,
+      "engine": "typescript",
+      "values": {
+        "start": 914.5550000015646,
+        "inHandler": 25.419999999925494,
+        "firstFrame": 48.80499999970198,
+        "end": 457.14499999955297,
+        "firstFrameTime": 48.03299999843534,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 15,
+      "engine": "rust",
+      "values": {
+        "start": 879.1200000010431,
+        "inHandler": 18.759999999776483,
+        "firstFrame": 22.875,
+        "end": 466.4199999999255,
+        "firstFrameTime": 15.270999998956881,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 16,
+      "engine": "typescript",
+      "values": {
+        "start": 924.0950000006706,
+        "inHandler": 24.365000000223517,
+        "firstFrame": 46.49000000022352,
+        "end": 458.09999999962747,
+        "firstFrameTime": 31.95699999932947,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 16,
+      "engine": "rust",
+      "values": {
+        "start": 826.554999999702,
+        "inHandler": 17.7649999987334,
+        "firstFrame": 21.78999999910593,
+        "end": 466.52999999932945,
+        "firstFrameTime": 14.736000000298077,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 17,
+      "engine": "typescript",
+      "values": {
+        "start": 923.8699999991804,
+        "inHandler": 24.59999999962747,
+        "firstFrame": 46.44500000029802,
+        "end": 457.34999999962747,
+        "firstFrameTime": 31.172000000819594,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 17,
+      "engine": "rust",
+      "values": {
+        "start": 829.8099999986589,
+        "inHandler": 17.600000001490116,
+        "firstFrame": 21.575000001117587,
+        "end": 465.535000000149,
+        "firstFrameTime": 14.746000001341145,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 18,
+      "engine": "typescript",
+      "values": {
+        "start": 915.714999999851,
+        "inHandler": 17.794999999925494,
+        "firstFrame": 39.07499999925494,
+        "end": 458.7999999988824,
+        "firstFrameTime": 32.562000000149055,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 18,
+      "engine": "rust",
+      "values": {
+        "start": 878.0449999999255,
+        "inHandler": 17.455000000074506,
+        "firstFrame": 21.549999998882413,
+        "end": 466.214999999851,
+        "firstFrameTime": 15.486000000074455,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 19,
+      "engine": "typescript",
+      "values": {
+        "start": 916.519999999553,
+        "inHandler": 13.950000001117587,
+        "firstFrame": 32.09000000171363,
+        "end": 458.2450000010431,
+        "firstFrameTime": 15.821000000447043,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 19,
+      "engine": "rust",
+      "values": {
+        "start": 828.140000000596,
+        "inHandler": 18.08999999985099,
+        "firstFrame": 22.449999999254942,
+        "end": 466.410000000149,
+        "firstFrameTime": 15.80599999940398,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 20,
+      "engine": "typescript",
+      "values": {
+        "start": 914.3149999994785,
+        "inHandler": 13.625,
+        "firstFrame": 30.71000000089407,
+        "end": 458.1699999999255,
+        "firstFrameTime": 15.896000000521553,
+        "tip": null
+      }
+    },
+    {
+      "condition": "front",
+      "trial": 20,
+      "engine": "rust",
+      "values": {
+        "start": 820.234999999404,
+        "inHandler": 12.035000000149012,
+        "firstFrame": 15.529999999329448,
+        "end": 458.48499999940395,
+        "firstFrameTime": 7.325000000595992,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 1,
+      "engine": "typescript",
+      "values": {
+        "start": 916.875,
+        "inHandler": 17.10499999858439,
+        "firstFrame": 39.02500000037253,
+        "end": 464.2949999999255,
+        "firstFrameTime": 37.662000000000035,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 1,
+      "engine": "rust",
+      "values": {
+        "start": 822.4150000009686,
+        "inHandler": 8.584999999031425,
+        "firstFrame": 14.344999998807907,
+        "end": 465.0499999988824,
+        "firstFrameTime": 12.904999999031475,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 2,
+      "engine": "typescript",
+      "values": {
+        "start": 915.945000000298,
+        "inHandler": 26.515000000596046,
+        "firstFrame": 58.08999999985099,
+        "end": 464.22499999962747,
+        "firstFrameTime": 54.99799999970196,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 2,
+      "engine": "rust",
+      "values": {
+        "start": 820.8650000002235,
+        "inHandler": 7.900000000372529,
+        "firstFrame": 13.515000000596046,
+        "end": 464.6349999997765,
+        "firstFrameTime": 12.434999999776437,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 3,
+      "engine": "typescript",
+      "values": {
+        "start": 907.929999999702,
+        "inHandler": 21.609999999403954,
+        "firstFrame": 47.65000000037253,
+        "end": 462.75,
+        "firstFrameTime": 36.73700000029805,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 3,
+      "engine": "rust",
+      "values": {
+        "start": 814.9699999988079,
+        "inHandler": 9.910000000149012,
+        "firstFrame": 14.150000000372529,
+        "end": 466.18500000052154,
+        "firstFrameTime": 13.945000001192057,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 4,
+      "engine": "typescript",
+      "values": {
+        "start": 920.3650000002235,
+        "inHandler": 26.570000000298023,
+        "firstFrame": 55.77500000037253,
+        "end": 463.4500000011176,
+        "firstFrameTime": 54.11799999977643,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 4,
+      "engine": "rust",
+      "values": {
+        "start": 872.5149999987334,
+        "inHandler": 8.589999999850988,
+        "firstFrame": 14.505000000819564,
+        "end": 464.410000000149,
+        "firstFrameTime": 12.285000001266553,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 5,
+      "engine": "typescript",
+      "values": {
+        "start": 910.945000000298,
+        "inHandler": 23.28500000014901,
+        "firstFrame": 50.03500000014901,
+        "end": 464.13000000081956,
+        "firstFrameTime": 38.23699999970199,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 5,
+      "engine": "rust",
+      "values": {
+        "start": 873.859999999404,
+        "inHandler": 8.154999999329448,
+        "firstFrame": 13.984999999403954,
+        "end": 464.09999999962747,
+        "firstFrameTime": 11.970000000596087,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 6,
+      "engine": "typescript",
+      "values": {
+        "start": 921.2050000000745,
+        "inHandler": 22.730000000447035,
+        "firstFrame": 48.91499999910593,
+        "end": 461.6399999987334,
+        "firstFrameTime": 35.95699999992553,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 6,
+      "engine": "rust",
+      "values": {
+        "start": 829.144999999553,
+        "inHandler": 8.91499999910593,
+        "firstFrame": 14.959999999031425,
+        "end": 464.82499999925494,
+        "firstFrameTime": 12.300000000447085,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 7,
+      "engine": "typescript",
+      "values": {
+        "start": 921.339999999851,
+        "inHandler": 21.554999999701977,
+        "firstFrame": 49.82499999925494,
+        "end": 462.09999999962747,
+        "firstFrameTime": 34.947000000149046,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 7,
+      "engine": "rust",
+      "values": {
+        "start": 825.5600000005215,
+        "inHandler": 6.5,
+        "firstFrame": 12.93999999947846,
+        "end": 462.51500000059605,
+        "firstFrameTime": 10.25999999947851,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 8,
+      "engine": "typescript",
+      "values": {
+        "start": 905.855000000447,
+        "inHandler": 24.08999999985099,
+        "firstFrame": 52.87000000104308,
+        "end": 463.679999999702,
+        "firstFrameTime": 37.83199999955298,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 8,
+      "engine": "rust",
+      "values": {
+        "start": 827.714999999851,
+        "inHandler": 7.939999999478459,
+        "firstFrame": 13.580000000074506,
+        "end": 464.3099999986589,
+        "firstFrameTime": 12.27500000014902,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 9,
+      "engine": "typescript",
+      "values": {
+        "start": 926.910000000149,
+        "inHandler": 19.945000000298023,
+        "firstFrame": 45.78500000014901,
+        "end": 463.18500000052154,
+        "firstFrameTime": 37.46699999985094,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 9,
+      "engine": "rust",
+      "values": {
+        "start": 824.769999999553,
+        "inHandler": 8.699999999254942,
+        "firstFrame": 15.31000000052154,
+        "end": 464.99499999918044,
+        "firstFrameTime": 11.220000000447044,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 10,
+      "engine": "typescript",
+      "values": {
+        "start": 919.1349999997765,
+        "inHandler": 23.144999999552965,
+        "firstFrame": 49.2649999987334,
+        "end": 462.43999999947846,
+        "firstFrameTime": 36.672000000223534,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 10,
+      "engine": "rust",
+      "values": {
+        "start": 817.2949999999255,
+        "inHandler": 7.6099999994039536,
+        "firstFrame": 13.134999999776483,
+        "end": 464.09999999962747,
+        "firstFrameTime": 11.865000000074474,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 11,
+      "engine": "typescript",
+      "values": {
+        "start": 925.8600000012666,
+        "inHandler": 21.364999998360872,
+        "firstFrame": 47.02999999932945,
+        "end": 462.68999999947846,
+        "firstFrameTime": 37.02199999873335,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 11,
+      "engine": "rust",
+      "values": {
+        "start": 873.8000000007451,
+        "inHandler": 10.519999999552965,
+        "firstFrame": 16.33999999985099,
+        "end": 474.1349999997765,
+        "firstFrameTime": 13.309999999254956,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 12,
+      "engine": "typescript",
+      "values": {
+        "start": 935.8849999997765,
+        "inHandler": 19.100000001490116,
+        "firstFrame": 45.225000001490116,
+        "end": 460.339999999851,
+        "firstFrameTime": 34.602000000223484,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 12,
+      "engine": "rust",
+      "values": {
+        "start": 878.8450000006706,
+        "inHandler": 9.889999998733401,
+        "firstFrame": 15.66499999910593,
+        "end": 465.839999999851,
+        "firstFrameTime": 13.719999999329502,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 13,
+      "engine": "typescript",
+      "values": {
+        "start": 922.519999999553,
+        "inHandler": 22.62999999895692,
+        "firstFrame": 48.80000000074506,
+        "end": 463.695000000298,
+        "firstFrameTime": 37.842000000447,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 13,
+      "engine": "rust",
+      "values": {
+        "start": 821.8300000000745,
+        "inHandler": 8.740000000223517,
+        "firstFrame": 14.220000000670552,
+        "end": 464.195000000298,
+        "firstFrameTime": 11.989999999925544,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 14,
+      "engine": "typescript",
+      "values": {
+        "start": 916.4550000000745,
+        "inHandler": 24.71499999985099,
+        "firstFrame": 49.455000000074506,
+        "end": 463.035000000149,
+        "firstFrameTime": 37.33199999992553,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 14,
+      "engine": "rust",
+      "values": {
+        "start": 819.820000000298,
+        "inHandler": 9.294999999925494,
+        "firstFrame": 15.025000000372529,
+        "end": 464.72499999962747,
+        "firstFrameTime": 12.509999999702018,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 15,
+      "engine": "typescript",
+      "values": {
+        "start": 924.980000000447,
+        "inHandler": 25.294999999925494,
+        "firstFrame": 51.21499999985099,
+        "end": 462.33500000089407,
+        "firstFrameTime": 37.366999999552945,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 15,
+      "engine": "rust",
+      "values": {
+        "start": 826.1549999993294,
+        "inHandler": 6.480000000447035,
+        "firstFrame": 12.269999999552965,
+        "end": 462.9900000002235,
+        "firstFrameTime": 10.970000000670552,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 16,
+      "engine": "typescript",
+      "values": {
+        "start": 908.3349999990314,
+        "inHandler": 24.990000000223517,
+        "firstFrame": 52.21499999985099,
+        "end": 464.1350000016391,
+        "firstFrameTime": 38.39200000096855,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 16,
+      "engine": "rust",
+      "values": {
+        "start": 884.609999999404,
+        "inHandler": 9.620000001043081,
+        "firstFrame": 15.470000000670552,
+        "end": 464.2900000009686,
+        "firstFrameTime": 12.24000000059607,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 17,
+      "engine": "typescript",
+      "values": {
+        "start": 918.8700000010431,
+        "inHandler": 20.194999998435378,
+        "firstFrame": 46.375,
+        "end": 462.14499999955297,
+        "firstFrameTime": 36.33699999895691,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 17,
+      "engine": "rust",
+      "values": {
+        "start": 836.285000000149,
+        "inHandler": 7.549999998882413,
+        "firstFrame": 13.18999999947846,
+        "end": 464.14499999955297,
+        "firstFrameTime": 12.039999999851034,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 18,
+      "engine": "typescript",
+      "values": {
+        "start": 914.035000000149,
+        "inHandler": 21.505000000819564,
+        "firstFrame": 48.39000000059605,
+        "end": 462.51999999955297,
+        "firstFrameTime": 36.691999999850964,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 18,
+      "engine": "rust",
+      "values": {
+        "start": 823.7999999988824,
+        "inHandler": 7.595000000670552,
+        "firstFrame": 12.970000000670552,
+        "end": 464.25500000081956,
+        "firstFrameTime": 12.005000001117537,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 19,
+      "engine": "typescript",
+      "values": {
+        "start": 913.6749999988824,
+        "inHandler": 23.480000000447035,
+        "firstFrame": 50.43500000052154,
+        "end": 463.31000000052154,
+        "firstFrameTime": 38.392000001117594,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 19,
+      "engine": "rust",
+      "values": {
+        "start": 869.6849999986589,
+        "inHandler": 7.125,
+        "firstFrame": 13.140000000596046,
+        "end": 465.06000000052154,
+        "firstFrameTime": 12.930000001341114,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 20,
+      "engine": "typescript",
+      "values": {
+        "start": 917.6750000007451,
+        "inHandler": 21,
+        "firstFrame": 47.90000000037253,
+        "end": 460.570000000298,
+        "firstFrameTime": 35.39199999925495,
+        "tip": null
+      }
+    },
+    {
+      "condition": "back",
+      "trial": 20,
+      "engine": "rust",
+      "values": {
+        "start": 828.2599999997765,
+        "inHandler": 7.439999999478459,
+        "firstFrame": 13.220000000670552,
+        "end": 463.77500000037253,
+        "firstFrameTime": 11.570000000223558,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 1,
+      "engine": "typescript",
+      "values": {
+        "start": 454.3150000013411,
+        "inHandler": 14.219999998807907,
+        "firstFrame": 36.705000000074506,
+        "end": 458.1749999988824,
+        "firstFrameTime": 32.41199999865887,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 1,
+      "engine": "rust",
+      "values": {
+        "start": 403.75,
+        "inHandler": 3.3200000002980232,
+        "firstFrame": 7.625,
+        "end": 458.81000000052154,
+        "firstFrameTime": 7.144999999999982,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 2,
+      "engine": "typescript",
+      "values": {
+        "start": 469.4550000000745,
+        "inHandler": 18.690000001341105,
+        "firstFrame": 42.99500000104308,
+        "end": 457.8300000000745,
+        "firstFrameTime": 32.066999999925486,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 2,
+      "engine": "rust",
+      "values": {
+        "start": 405.160000000149,
+        "inHandler": 3.730000000447035,
+        "firstFrame": 7.0150000005960464,
+        "end": 457.7700000014156,
+        "firstFrameTime": 6.189999999851011,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 3,
+      "engine": "typescript",
+      "values": {
+        "start": 461.46000000089407,
+        "inHandler": 16.78500000014901,
+        "firstFrame": 40.91000000014901,
+        "end": 458.19999999925494,
+        "firstFrameTime": 32.23699999910593,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 3,
+      "engine": "rust",
+      "values": {
+        "start": 401.02999999932945,
+        "inHandler": 3.1600000001490116,
+        "firstFrame": 7.740000000223517,
+        "end": 458.695000000298,
+        "firstFrameTime": 7.290000000670545,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 4,
+      "engine": "typescript",
+      "values": {
+        "start": 467.05000000074506,
+        "inHandler": 17.719999998807907,
+        "firstFrame": 42.16499999910593,
+        "end": 458.125,
+        "firstFrameTime": 32.22199999925493,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 4,
+      "engine": "rust",
+      "values": {
+        "start": 402.785000000149,
+        "inHandler": 3.0549999997019768,
+        "firstFrame": 7.384999999776483,
+        "end": 458.52999999932945,
+        "firstFrameTime": 6.98499999985097,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 5,
+      "engine": "typescript",
+      "values": {
+        "start": 462.75,
+        "inHandler": 17.08999999985099,
+        "firstFrame": 40.44999999925494,
+        "end": 458.4599999990314,
+        "firstFrameTime": 32.391999999999996,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 5,
+      "engine": "rust",
+      "values": {
+        "start": 407.8999999985099,
+        "inHandler": 3.7150000017136335,
+        "firstFrame": 7.060000000521541,
+        "end": 466.0100000016391,
+        "firstFrameTime": 6.520000001490132,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 6,
+      "engine": "typescript",
+      "values": {
+        "start": 458.17500000074506,
+        "inHandler": 16.304999999701977,
+        "firstFrame": 40.34500000067055,
+        "end": 457.4199999999255,
+        "firstFrameTime": 31.11199999925492,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 6,
+      "engine": "rust",
+      "values": {
+        "start": 404.3799999989569,
+        "inHandler": 2.8700000010430813,
+        "firstFrame": 7.680000001564622,
+        "end": 458.964999999851,
+        "firstFrameTime": 7.23500000104309,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 7,
+      "engine": "typescript",
+      "values": {
+        "start": 460.48000000044703,
+        "inHandler": 16.324999999254942,
+        "firstFrame": 42.459999999031425,
+        "end": 458.90499999932945,
+        "firstFrameTime": 32.39199999955298,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 7,
+      "engine": "rust",
+      "values": {
+        "start": 410.7199999988079,
+        "inHandler": 3.6799999997019768,
+        "firstFrame": 7.030000001192093,
+        "end": 457.89499999955297,
+        "firstFrameTime": 6.560000001192066,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 8,
+      "engine": "typescript",
+      "values": {
+        "start": 462.77500000037253,
+        "inHandler": 16.515000000596046,
+        "firstFrame": 39.06000000052154,
+        "end": 458.76500000059605,
+        "firstFrameTime": 32.296999999627474,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 8,
+      "engine": "rust",
+      "values": {
+        "start": 407.8050000015646,
+        "inHandler": 3.2149999998509884,
+        "firstFrame": 6.78999999910593,
+        "end": 457.6749999988824,
+        "firstFrameTime": 6.1999999984353735,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 9,
+      "engine": "typescript",
+      "values": {
+        "start": 458.28999999910593,
+        "inHandler": 16.06499999947846,
+        "firstFrame": 39.625,
+        "end": 458.33500000089407,
+        "firstFrameTime": 32.40200000089408,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 9,
+      "engine": "rust",
+      "values": {
+        "start": 398.64000000059605,
+        "inHandler": 3.1549999993294477,
+        "firstFrame": 7.599999999627471,
+        "end": 458.945000000298,
+        "firstFrameTime": 7.1999999994039285,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 10,
+      "engine": "typescript",
+      "values": {
+        "start": 457.44999999925494,
+        "inHandler": 17.28500000014901,
+        "firstFrame": 41.544999999925494,
+        "end": 457.96000000089407,
+        "firstFrameTime": 32.29700000074507,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 10,
+      "engine": "rust",
+      "values": {
+        "start": 403.09999999962747,
+        "inHandler": 2.9700000006705523,
+        "firstFrame": 7.800000000745058,
+        "end": 459.06499999947846,
+        "firstFrameTime": 7.370000000372556,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 11,
+      "engine": "typescript",
+      "values": {
+        "start": 460.77500000037253,
+        "inHandler": 17.84999999962747,
+        "firstFrame": 43.369999999180436,
+        "end": 457.054999999702,
+        "firstFrameTime": 31.596999999627485,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 11,
+      "engine": "rust",
+      "values": {
+        "start": 401.01999999955297,
+        "inHandler": 3.2100000008940697,
+        "firstFrame": 6.529999999329448,
+        "end": 458.52500000037253,
+        "firstFrameTime": 6.120000000447021,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 12,
+      "engine": "typescript",
+      "values": {
+        "start": 457.8050000015646,
+        "inHandler": 10.56499999947846,
+        "firstFrame": 28.074999999254942,
+        "end": 458.36999999918044,
+        "firstFrameTime": 15.955999998435402,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 12,
+      "engine": "rust",
+      "values": {
+        "start": 404.8950000014156,
+        "inHandler": 3.5049999989569187,
+        "firstFrame": 7.169999999925494,
+        "end": 458.35999999940395,
+        "firstFrameTime": 6.799999998584383,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 13,
+      "engine": "typescript",
+      "values": {
+        "start": 458.13000000081956,
+        "inHandler": 18.299999998882413,
+        "firstFrame": 43.894999999552965,
+        "end": 458.2199999988079,
+        "firstFrameTime": 32.341999999180416,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 13,
+      "engine": "rust",
+      "values": {
+        "start": 408.25,
+        "inHandler": 3.3849999997764826,
+        "firstFrame": 7.674999998882413,
+        "end": 458.8199999984354,
+        "firstFrameTime": 7.259999999999991,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 14,
+      "engine": "typescript",
+      "values": {
+        "start": 467.93500000052154,
+        "inHandler": 16.369999999180436,
+        "firstFrame": 37.90499999932945,
+        "end": 458.070000000298,
+        "firstFrameTime": 32.156999999478444,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 14,
+      "engine": "rust",
+      "values": {
+        "start": 400.7350000012666,
+        "inHandler": 1.7699999995529652,
+        "firstFrame": 7.474999999627471,
+        "end": 458.77999999932945,
+        "firstFrameTime": 7.08999999873339,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 15,
+      "engine": "typescript",
+      "values": {
+        "start": 456.2949999999255,
+        "inHandler": 17.044999999925494,
+        "firstFrame": 41.22499999962747,
+        "end": 458.22499999962747,
+        "firstFrameTime": 32.43700000007453,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 15,
+      "engine": "rust",
+      "values": {
+        "start": 405.1949999984354,
+        "inHandler": 1.75,
+        "firstFrame": 7.9400000013411045,
+        "end": 459.01500000059605,
+        "firstFrameTime": 7.570000001564608,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 16,
+      "engine": "typescript",
+      "values": {
+        "start": 464.61999999918044,
+        "inHandler": 17.005000000819564,
+        "firstFrame": 40.919999999925494,
+        "end": 457.9599999990314,
+        "firstFrameTime": 32.38200000081957,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 16,
+      "engine": "rust",
+      "values": {
+        "start": 402.820000000298,
+        "inHandler": 1.7200000006705523,
+        "firstFrame": 7.769999999552965,
+        "end": 459,
+        "firstFrameTime": 7.3699999997019745,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 17,
+      "engine": "typescript",
+      "values": {
+        "start": 458.30000000074506,
+        "inHandler": 12.339999999850988,
+        "firstFrame": 35.94999999925494,
+        "end": 457.4599999990314,
+        "firstFrameTime": 31.38199999925496,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 17,
+      "engine": "rust",
+      "values": {
+        "start": 410.39499999955297,
+        "inHandler": 3.1400000005960464,
+        "firstFrame": 8.220000000670552,
+        "end": 467.56000000052154,
+        "firstFrameTime": 7.6800000004470235,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 18,
+      "engine": "typescript",
+      "values": {
+        "start": 455.89000000059605,
+        "inHandler": 15.375,
+        "firstFrame": 39.81000000052154,
+        "end": 458.06000000052154,
+        "firstFrameTime": 32.421999999403965,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 18,
+      "engine": "rust",
+      "values": {
+        "start": 412.31499999947846,
+        "inHandler": 2.4100000001490116,
+        "firstFrame": 7.935000000521541,
+        "end": 467.2599999997765,
+        "firstFrameTime": 7.400000000521516,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 19,
+      "engine": "typescript",
+      "values": {
+        "start": 471.1100000012666,
+        "inHandler": 17.21499999985099,
+        "firstFrame": 41.72999999858439,
+        "end": 458.18999999947846,
+        "firstFrameTime": 32.296999998733384,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 19,
+      "engine": "rust",
+      "values": {
+        "start": 415.14000000059605,
+        "inHandler": 3.049999998882413,
+        "firstFrame": 6.990000000223517,
+        "end": 458.089999999851,
+        "firstFrameTime": 6.479999999403958,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 20,
+      "engine": "typescript",
+      "values": {
+        "start": 457.8500000014901,
+        "inHandler": 16.864999998360872,
+        "firstFrame": 39.73499999940395,
+        "end": 457.5499999988824,
+        "firstFrameTime": 32.38699999850991,
+        "tip": null
+      }
+    },
+    {
+      "condition": "account",
+      "trial": 20,
+      "engine": "rust",
+      "values": {
+        "start": 407.9850000012666,
+        "inHandler": 3.0049999989569187,
+        "firstFrame": 7.799999998882413,
+        "end": 467.1399999987334,
+        "firstFrameTime": 7.324999998733404,
+        "tip": null
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 1,
+      "engine": "typescript",
+      "values": {
+        "start": 895.2249999996275,
+        "inHandler": 0.9350000005215406,
+        "firstFrame": null,
+        "end": 5.240000000223517,
+        "firstFrameTime": null,
+        "tip": 1.6650000009685755
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 1,
+      "engine": "rust",
+      "values": {
+        "start": 809.2249999996275,
+        "inHandler": 0.3799999989569187,
+        "firstFrame": null,
+        "end": 3.625,
+        "firstFrameTime": null,
+        "tip": 5.125
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 2,
+      "engine": "typescript",
+      "values": {
+        "start": 892.1500000003725,
+        "inHandler": 0.8399999998509884,
+        "firstFrame": null,
+        "end": 5.029999999329448,
+        "firstFrameTime": null,
+        "tip": 1.7549999989569187
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 2,
+      "engine": "rust",
+      "values": {
+        "start": 795.6699999999255,
+        "inHandler": 0.40499999932944775,
+        "firstFrame": null,
+        "end": 2.955000000074506,
+        "firstFrameTime": null,
+        "tip": 4.169999999925494
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 3,
+      "engine": "typescript",
+      "values": {
+        "start": 899.359999999404,
+        "inHandler": 0.8450000006705523,
+        "firstFrame": null,
+        "end": 4.635000001639128,
+        "firstFrameTime": null,
+        "tip": 1.3800000008195639
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 3,
+      "engine": "rust",
+      "values": {
+        "start": 808.6150000002235,
+        "inHandler": 0.5499999988824129,
+        "firstFrame": null,
+        "end": 4.7099999990314245,
+        "firstFrameTime": null,
+        "tip": 6.054999999701977
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 4,
+      "engine": "typescript",
+      "values": {
+        "start": 904.3899999987334,
+        "inHandler": 1.0050000008195639,
+        "firstFrame": null,
+        "end": 8.175000000745058,
+        "firstFrameTime": null,
+        "tip": 1.9150000009685755
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 4,
+      "engine": "rust",
+      "values": {
+        "start": 861.3849999997765,
+        "inHandler": 0.4900000002235174,
+        "firstFrame": null,
+        "end": 4.625,
+        "firstFrameTime": null,
+        "tip": 6.7349999994039536
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 5,
+      "engine": "typescript",
+      "values": {
+        "start": 911.4449999984354,
+        "inHandler": 0.7450000010430813,
+        "firstFrame": null,
+        "end": 7.170000001788139,
+        "firstFrameTime": null,
+        "tip": 1.3200000002980232
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 5,
+      "engine": "rust",
+      "values": {
+        "start": 813.140000000596,
+        "inHandler": 0.6499999985098839,
+        "firstFrame": null,
+        "end": 5.509999999776483,
+        "firstFrameTime": null,
+        "tip": 8.304999999701977
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 6,
+      "engine": "typescript",
+      "values": {
+        "start": 922.6349999997765,
+        "inHandler": 1.1950000002980232,
+        "firstFrame": null,
+        "end": 8.240000000223517,
+        "firstFrameTime": null,
+        "tip": 2.0850000008940697
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 6,
+      "engine": "rust",
+      "values": {
+        "start": 812.625,
+        "inHandler": 0.5499999988824129,
+        "firstFrame": null,
+        "end": 4.674999998882413,
+        "firstFrameTime": null,
+        "tip": 6.949999999254942
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 7,
+      "engine": "typescript",
+      "values": {
+        "start": 912.929999999702,
+        "inHandler": 1.0050000008195639,
+        "firstFrame": null,
+        "end": 8.015000000596046,
+        "firstFrameTime": null,
+        "tip": 1.7350000012665987
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 7,
+      "engine": "rust",
+      "values": {
+        "start": 808.75,
+        "inHandler": 0.375,
+        "firstFrame": null,
+        "end": 3.7799999993294477,
+        "firstFrameTime": null,
+        "tip": 5.119999999180436
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 8,
+      "engine": "typescript",
+      "values": {
+        "start": 928.1150000002235,
+        "inHandler": 0.7299999985843897,
+        "firstFrame": null,
+        "end": 6.449999999254942,
+        "firstFrameTime": null,
+        "tip": 1.2949999999254942
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 8,
+      "engine": "rust",
+      "values": {
+        "start": 811.695000000298,
+        "inHandler": 0.6649999991059303,
+        "firstFrame": null,
+        "end": 5.33500000089407,
+        "firstFrameTime": null,
+        "tip": 6.759999999776483
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 9,
+      "engine": "typescript",
+      "values": {
+        "start": 916.0950000006706,
+        "inHandler": 1.075000001117587,
+        "firstFrame": null,
+        "end": 6.214999999850988,
+        "firstFrameTime": null,
+        "tip": 1.7300000004470348
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 9,
+      "engine": "rust",
+      "values": {
+        "start": 877.2949999999255,
+        "inHandler": 0.6150000002235174,
+        "firstFrame": null,
+        "end": 5.375,
+        "firstFrameTime": null,
+        "tip": 7.8150000013411045
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 10,
+      "engine": "typescript",
+      "values": {
+        "start": 927.5400000009686,
+        "inHandler": 0.6950000002980232,
+        "firstFrame": null,
+        "end": 5.8349999990314245,
+        "firstFrameTime": null,
+        "tip": 1.2649999987334013
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 10,
+      "engine": "rust",
+      "values": {
+        "start": 808.8450000006706,
+        "inHandler": 0.40499999932944775,
+        "firstFrame": null,
+        "end": 4.629999998956919,
+        "firstFrameTime": null,
+        "tip": 6.314999999478459
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 11,
+      "engine": "typescript",
+      "values": {
+        "start": 914.1349999997765,
+        "inHandler": 1.0800000000745058,
+        "firstFrame": null,
+        "end": 8.91499999910593,
+        "firstFrameTime": null,
+        "tip": 2.0649999994784594
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 11,
+      "engine": "rust",
+      "values": {
+        "start": 818.7400000002235,
+        "inHandler": 0.8350000008940697,
+        "firstFrame": null,
+        "end": 5.755000000819564,
+        "firstFrameTime": null,
+        "tip": 8.195000000298023
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 12,
+      "engine": "typescript",
+      "values": {
+        "start": 918.4799999985844,
+        "inHandler": 0.7550000008195639,
+        "firstFrame": null,
+        "end": 6.850000001490116,
+        "firstFrameTime": null,
+        "tip": 1.3600000012665987
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 12,
+      "engine": "rust",
+      "values": {
+        "start": 812.6699999999255,
+        "inHandler": 0.7599999997764826,
+        "firstFrame": null,
+        "end": 5.169999999925494,
+        "firstFrameTime": null,
+        "tip": 7.274999998509884
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 13,
+      "engine": "typescript",
+      "values": {
+        "start": 914.410000000149,
+        "inHandler": 1.0150000005960464,
+        "firstFrame": null,
+        "end": 8.109999999403954,
+        "firstFrameTime": null,
+        "tip": 1.8550000004470348
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 13,
+      "engine": "rust",
+      "values": {
+        "start": 810.390000000596,
+        "inHandler": 0.5549999997019768,
+        "firstFrame": null,
+        "end": 3.769999999552965,
+        "firstFrameTime": null,
+        "tip": 5.630000000819564
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 14,
+      "engine": "typescript",
+      "values": {
+        "start": 905.160000000149,
+        "inHandler": 0.7650000005960464,
+        "firstFrame": null,
+        "end": 7.830000000074506,
+        "firstFrameTime": null,
+        "tip": 1.4199999999254942
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 14,
+      "engine": "rust",
+      "values": {
+        "start": 820.0300000011921,
+        "inHandler": 0.2549999989569187,
+        "firstFrame": null,
+        "end": 3.0649999994784594,
+        "firstFrameTime": null,
+        "tip": 4.469999998807907
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 15,
+      "engine": "typescript",
+      "values": {
+        "start": 904.734999999404,
+        "inHandler": 1.099999999627471,
+        "firstFrame": null,
+        "end": 8.890000000596046,
+        "firstFrameTime": null,
+        "tip": 2.005000000819564
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 15,
+      "engine": "rust",
+      "values": {
+        "start": 815.5800000000745,
+        "inHandler": 0.7200000006705523,
+        "firstFrame": null,
+        "end": 5.439999999478459,
+        "firstFrameTime": null,
+        "tip": 7.939999999478459
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 16,
+      "engine": "typescript",
+      "values": {
+        "start": 914.6100000012666,
+        "inHandler": 0.9899999983608723,
+        "firstFrame": null,
+        "end": 8.03999999910593,
+        "firstFrameTime": null,
+        "tip": 1.8699999991804361
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 16,
+      "engine": "rust",
+      "values": {
+        "start": 813.125,
+        "inHandler": 0.6449999995529652,
+        "firstFrame": null,
+        "end": 5.599999999627471,
+        "firstFrameTime": null,
+        "tip": 7.964999999850988
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 17,
+      "engine": "typescript",
+      "values": {
+        "start": 903.5850000008941,
+        "inHandler": 0.8899999987334013,
+        "firstFrame": null,
+        "end": 7.894999999552965,
+        "firstFrameTime": null,
+        "tip": 1.674999998882413
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 17,
+      "engine": "rust",
+      "values": {
+        "start": 805.7249999996275,
+        "inHandler": 0.40000000037252903,
+        "firstFrame": null,
+        "end": 5,
+        "firstFrameTime": null,
+        "tip": 7.185000000521541
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 18,
+      "engine": "typescript",
+      "values": {
+        "start": 906.8450000006706,
+        "inHandler": 0.8450000006705523,
+        "firstFrame": null,
+        "end": 5.21000000089407,
+        "firstFrameTime": null,
+        "tip": 1.5050000008195639
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 18,
+      "engine": "rust",
+      "values": {
+        "start": 804.015000000596,
+        "inHandler": 0.6099999994039536,
+        "firstFrame": null,
+        "end": 4.685000000521541,
+        "firstFrameTime": null,
+        "tip": 6.634999999776483
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 19,
+      "engine": "typescript",
+      "values": {
+        "start": 910.5950000006706,
+        "inHandler": 1.0449999999254942,
+        "firstFrame": null,
+        "end": 8.095000000670552,
+        "firstFrameTime": null,
+        "tip": 1.8949999995529652
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 19,
+      "engine": "rust",
+      "values": {
+        "start": 820.2550000008196,
+        "inHandler": 0.5599999986588955,
+        "firstFrame": null,
+        "end": 4.759999999776483,
+        "firstFrameTime": null,
+        "tip": 7
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 20,
+      "engine": "typescript",
+      "values": {
+        "start": 916.160000000149,
+        "inHandler": 0.9550000000745058,
+        "firstFrame": null,
+        "end": 7.720000000670552,
+        "firstFrameTime": null,
+        "tip": 1.7799999993294477
+      }
+    },
+    {
+      "condition": "select",
+      "trial": 20,
+      "engine": "rust",
+      "values": {
+        "start": 811.054999999702,
+        "inHandler": 0.6750000007450581,
+        "firstFrame": null,
+        "end": 5.580000000074506,
+        "firstFrameTime": null,
+        "tip": 8.18999999947846
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 1,
+      "engine": "typescript",
+      "values": {
+        "start": 896.179999999702,
+        "inHandler": 5.074999999254942,
+        "firstFrame": null,
+        "end": 5.365000000223517,
+        "firstFrameTime": null,
+        "tip": 6.564999999478459
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 1,
+      "engine": "rust",
+      "values": {
+        "start": 803.75,
+        "inHandler": 1.7349999994039536,
+        "firstFrame": null,
+        "end": 1.925000000745058,
+        "firstFrameTime": null,
+        "tip": 3.3650000002235174
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 2,
+      "engine": "typescript",
+      "values": {
+        "start": 892.7400000002235,
+        "inHandler": 5.044999999925494,
+        "firstFrame": null,
+        "end": 5.509999999776483,
+        "firstFrameTime": null,
+        "tip": 7
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 2,
+      "engine": "rust",
+      "values": {
+        "start": 802.5250000003725,
+        "inHandler": 1.525000000372529,
+        "firstFrame": null,
+        "end": 1.7099999990314245,
+        "firstFrameTime": null,
+        "tip": 3.3100000005215406
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 3,
+      "engine": "typescript",
+      "values": {
+        "start": 893.6150000002235,
+        "inHandler": 5.904999999329448,
+        "firstFrame": null,
+        "end": 6.240000000223517,
+        "firstFrameTime": null,
+        "tip": 7.509999999776483
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 3,
+      "engine": "rust",
+      "values": {
+        "start": 800,
+        "inHandler": 1.3949999995529652,
+        "firstFrame": null,
+        "end": 1.5649999994784594,
+        "firstFrameTime": null,
+        "tip": 2.849999999627471
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 4,
+      "engine": "typescript",
+      "values": {
+        "start": 891.625,
+        "inHandler": 5.925000000745058,
+        "firstFrame": null,
+        "end": 6.275000000372529,
+        "firstFrameTime": null,
+        "tip": 7.599999999627471
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 4,
+      "engine": "rust",
+      "values": {
+        "start": 801.9350000005215,
+        "inHandler": 1.5649999994784594,
+        "firstFrame": null,
+        "end": 1.7349999994039536,
+        "firstFrameTime": null,
+        "tip": 3.094999998807907
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 5,
+      "engine": "typescript",
+      "values": {
+        "start": 893.125,
+        "inHandler": 6.4150000009685755,
+        "firstFrame": null,
+        "end": 6.675000000745058,
+        "firstFrameTime": null,
+        "tip": 7.89500000141561
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 5,
+      "engine": "rust",
+      "values": {
+        "start": 820.1999999992549,
+        "inHandler": 1.7200000006705523,
+        "firstFrame": null,
+        "end": 2.355000000447035,
+        "firstFrameTime": null,
+        "tip": 3.794999999925494
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 6,
+      "engine": "typescript",
+      "values": {
+        "start": 903.5300000011921,
+        "inHandler": 7.254999998956919,
+        "firstFrame": null,
+        "end": 7.544999999925494,
+        "firstFrameTime": null,
+        "tip": 8.799999998882413
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 6,
+      "engine": "rust",
+      "values": {
+        "start": 814.1850000005215,
+        "inHandler": 1.8049999997019768,
+        "firstFrame": null,
+        "end": 2.369999999180436,
+        "firstFrameTime": null,
+        "tip": 4.08500000089407
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 7,
+      "engine": "typescript",
+      "values": {
+        "start": 897.7799999993294,
+        "inHandler": 6.044999999925494,
+        "firstFrame": null,
+        "end": 6.400000000372529,
+        "firstFrameTime": null,
+        "tip": 7.675000000745058
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 7,
+      "engine": "rust",
+      "values": {
+        "start": 799.339999999851,
+        "inHandler": 1.650000000372529,
+        "firstFrame": null,
+        "end": 2.3100000005215406,
+        "firstFrameTime": null,
+        "tip": 4.0150000005960464
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 8,
+      "engine": "typescript",
+      "values": {
+        "start": 897.3050000015646,
+        "inHandler": 6.224999999627471,
+        "firstFrame": null,
+        "end": 6.569999998435378,
+        "firstFrameTime": null,
+        "tip": 7.66499999910593
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 8,
+      "engine": "rust",
+      "values": {
+        "start": 851.8849999997765,
+        "inHandler": 1.900000000372529,
+        "firstFrame": null,
+        "end": 2.6950000002980232,
+        "firstFrameTime": null,
+        "tip": 4.105000000447035
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 9,
+      "engine": "typescript",
+      "values": {
+        "start": 893.7749999985099,
+        "inHandler": 5.280000001192093,
+        "firstFrame": null,
+        "end": 5.58500000089407,
+        "firstFrameTime": null,
+        "tip": 6.480000000447035
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 9,
+      "engine": "rust",
+      "values": {
+        "start": 820.1549999993294,
+        "inHandler": 1.9900000002235174,
+        "firstFrame": null,
+        "end": 2.794999999925494,
+        "firstFrameTime": null,
+        "tip": 4.314999999478459
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 10,
+      "engine": "typescript",
+      "values": {
+        "start": 899.109999999404,
+        "inHandler": 6.1900000013411045,
+        "firstFrame": null,
+        "end": 6.5400000009685755,
+        "firstFrameTime": null,
+        "tip": 7.855000000447035
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 10,
+      "engine": "rust",
+      "values": {
+        "start": 799.015000000596,
+        "inHandler": 1.4100000001490116,
+        "firstFrame": null,
+        "end": 2,
+        "firstFrameTime": null,
+        "tip": 3.294999999925494
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 11,
+      "engine": "typescript",
+      "values": {
+        "start": 892.980000000447,
+        "inHandler": 6.41499999910593,
+        "firstFrame": null,
+        "end": 6.78999999910593,
+        "firstFrameTime": null,
+        "tip": 8.160000000149012
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 11,
+      "engine": "rust",
+      "values": {
+        "start": 797.7400000002235,
+        "inHandler": 1.1299999989569187,
+        "firstFrame": null,
+        "end": 1.574999999254942,
+        "firstFrameTime": null,
+        "tip": 2.580000000074506
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 12,
+      "engine": "typescript",
+      "values": {
+        "start": 895.4900000002235,
+        "inHandler": 6.105000000447035,
+        "firstFrame": null,
+        "end": 6.470000000670552,
+        "firstFrameTime": null,
+        "tip": 7.7900000009685755
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 12,
+      "engine": "rust",
+      "values": {
+        "start": 800.269999999553,
+        "inHandler": 1.450000001117587,
+        "firstFrame": null,
+        "end": 2.075000001117587,
+        "firstFrameTime": null,
+        "tip": 3.355000000447035
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 13,
+      "engine": "typescript",
+      "values": {
+        "start": 892.839999999851,
+        "inHandler": 5.7650000005960464,
+        "firstFrame": null,
+        "end": 6.080000000074506,
+        "firstFrameTime": null,
+        "tip": 7.200000001117587
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 13,
+      "engine": "rust",
+      "values": {
+        "start": 802.8199999984354,
+        "inHandler": 1.450000001117587,
+        "firstFrame": null,
+        "end": 1.6150000002235174,
+        "firstFrameTime": null,
+        "tip": 3.1349999997764826
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 14,
+      "engine": "typescript",
+      "values": {
+        "start": 889.1650000009686,
+        "inHandler": 6.154999999329448,
+        "firstFrame": null,
+        "end": 6.425000000745058,
+        "firstFrameTime": null,
+        "tip": 7.355000000447035
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 14,
+      "engine": "rust",
+      "values": {
+        "start": 802.9350000005215,
+        "inHandler": 1.7400000002235174,
+        "firstFrame": null,
+        "end": 2.3650000002235174,
+        "firstFrameTime": null,
+        "tip": 3.544999999925494
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 15,
+      "engine": "typescript",
+      "values": {
+        "start": 886.0950000006706,
+        "inHandler": 5.8349999990314245,
+        "firstFrame": null,
+        "end": 6.150000000372529,
+        "firstFrameTime": null,
+        "tip": 7.455000000074506
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 15,
+      "engine": "rust",
+      "values": {
+        "start": 800.820000000298,
+        "inHandler": 1.844999998807907,
+        "firstFrame": null,
+        "end": 2.544999999925494,
+        "firstFrameTime": null,
+        "tip": 3.8349999990314245
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 16,
+      "engine": "typescript",
+      "values": {
+        "start": 889.5999999996275,
+        "inHandler": 6.39500000141561,
+        "firstFrame": null,
+        "end": 6.685000000521541,
+        "firstFrameTime": null,
+        "tip": 8.040000000968575
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 16,
+      "engine": "rust",
+      "values": {
+        "start": 812.5299999993294,
+        "inHandler": 1.574999999254942,
+        "firstFrame": null,
+        "end": 2.3100000005215406,
+        "firstFrameTime": null,
+        "tip": 3.955000000074506
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 17,
+      "engine": "typescript",
+      "values": {
+        "start": 896.8499999996275,
+        "inHandler": 6.224999999627471,
+        "firstFrame": null,
+        "end": 6.595000000670552,
+        "firstFrameTime": null,
+        "tip": 7.990000000223517
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 17,
+      "engine": "rust",
+      "values": {
+        "start": 799.1900000013411,
+        "inHandler": 1.849999999627471,
+        "firstFrame": null,
+        "end": 2.469999998807907,
+        "firstFrameTime": null,
+        "tip": 3.8149999994784594
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 18,
+      "engine": "typescript",
+      "values": {
+        "start": 901.910000000149,
+        "inHandler": 6.03999999910593,
+        "firstFrame": null,
+        "end": 6.384999999776483,
+        "firstFrameTime": null,
+        "tip": 7.740000000223517
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 18,
+      "engine": "rust",
+      "values": {
+        "start": 847.8350000008941,
+        "inHandler": 1.3599999994039536,
+        "firstFrame": null,
+        "end": 1.974999999627471,
+        "firstFrameTime": null,
+        "tip": 3.4049999993294477
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 19,
+      "engine": "typescript",
+      "values": {
+        "start": 892.2400000002235,
+        "inHandler": 4.800000000745058,
+        "firstFrame": null,
+        "end": 5.230000000447035,
+        "firstFrameTime": null,
+        "tip": 6.490000000223517
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 19,
+      "engine": "rust",
+      "values": {
+        "start": 859.464999999851,
+        "inHandler": 1.9350000005215406,
+        "firstFrame": null,
+        "end": 2.8399999998509884,
+        "firstFrameTime": null,
+        "tip": 5.089999999850988
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 20,
+      "engine": "typescript",
+      "values": {
+        "start": 900.359999999404,
+        "inHandler": 7.189999999478459,
+        "firstFrame": null,
+        "end": 7.724999999627471,
+        "firstFrameTime": null,
+        "tip": 9.419999999925494
+      }
+    },
+    {
+      "condition": "hover",
+      "trial": 20,
+      "engine": "rust",
+      "values": {
+        "start": 802.2099999990314,
+        "inHandler": 1.6349999997764826,
+        "firstFrame": null,
+        "end": 2.3100000005215406,
+        "firstFrameTime": null,
+        "tip": 4.1099999994039536
+      }
+    }
+  ]
+}
