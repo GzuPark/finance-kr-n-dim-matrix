@@ -31,4 +31,4 @@ jobs:
       - run: pnpm test
       - id: pack
         run: echo "tarball=$(node engines/rust/scripts/release.mjs pack "$RUNNER_TEMP")" >> "$GITHUB_OUTPUT"
-      - run: gh release create "$TAG" "${{ steps.pack.outputs.tarball }}" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+      - run: gh release create "$TAG" "${{ steps.pack.outputs.tarball }}" "$RUNNER_TEMP/gzupark-matrix-engine-rust.tgz" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"

@@ -230,8 +230,10 @@ import data from '@gzupark/matrix-engine-rust/data';
 git tag rust-v<버전> <커밋>
 git push origin rust-v<버전>
 ```
-- 저장소의 `README.md`와 패키지의 `engines/rust/package/README.md`는 `<버전>` 자리 없이 실제 버전의 설치 명령을 적습니다(#250). 복사해 그대로 실행할 수 있게 하려는 것입니다. 버전을 올리는 커밋에서 두 문서의 명령도 같이 고칩니다. `tests/readme.test.mjs`가 `pnpm test`에서 명령의 버전과 `package.json`의 버전이 같은지 확인하므로, 고치지 않은 커밋은 `main`에 들어가지 못합니다. 버전을 올린 커밋이 `main`에 들어간 뒤 릴리스가 끝나기 전에는 그 URL이 없습니다.
-- 버전 없이 최신을 가리키는 것은 GitHub가 주는 `releases/latest` 페이지뿐입니다. `latest` 태그나 버전이 없는 묶음 URL은 만들지 않습니다. 태그를 옮기는 것은 위 규칙과 불변 릴리스에 어긋나고, 내용이 바뀌는 URL은 lockfile의 무결성 값과 달라져 설치가 실패합니다.
+- 릴리스마다 같은 묶음을 버전이 없는 이름 `gzupark-matrix-engine-rust.tgz`로도 붙입니다(#250). GitHub는 `releases/latest/download/<이름>`을 가장 최근 릴리스의 그 파일로 보내므로, `https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/latest/download/gzupark-matrix-engine-rust.tgz`가 언제나 최신 버전의 묶음입니다. 저장소의 `README.md`와 패키지의 `README.md`는 이 URL의 설치 명령을 적고, 버전이 올라도 고치지 않습니다. `tests/readme.test.mjs`와 `release.test.mjs`가 두 문서의 URL과 붙이는 파일의 이름이 맞는지 `pnpm test`에서 확인합니다.
+- 태그를 옮기거나 낸 묶음을 바꾸지 않으므로 위의 규칙과 불변 릴리스에 어긋나지 않습니다. 릴리스마다 제 파일이 따로 있고, 바뀌는 것은 GitHub가 `latest`를 어느 릴리스로 보내는지뿐입니다.
+- 이 URL로 설치한 쪽의 lockfile은 이 URL과 그때 받은 묶음의 무결성 값을 적습니다. 새 버전이 나온 뒤에 캐시가 빈 곳에서 lockfile대로 설치하면 무결성 검사에서 멈춘다고 봅니다. "배포 위치"에서 같은 URL의 파일을 바꿔 확인한 것과 같은 경우이고, 이 URL로 직접 해 보지는 않았습니다. 버전을 고정해야 하는 쪽은 버전이 있는 URL을 씁니다.
+- `rust-v0.1.0`에는 버전 없는 이름의 파일이 없고, 불변이라 더할 수 없습니다. 이 URL은 그다음 릴리스부터 됩니다.
 - 같은 태그의 Release가 이미 있으면 워크플로는 실패하고 아무것도 바꾸지 않습니다. 한 번 낸 묶음을 덮어쓰면 lockfile의 무결성 값과 달라져, 캐시가 빈 쪽은 설치가 실패하고 캐시가 있는 쪽은 앞의 묶음을 계속 씁니다. 고칠 것이 있으면 버전을 올립니다. 태그를 지우고 다시 push하지 않습니다.
 - 저장소 설정에서 GitHub의 불변 릴리스(immutable releases)를 켰습니다(#123, 2026-12-03). 낸 Release의 묶음과 태그를 바꾸지 않는다는 위의 규칙을 약속이 아니라 GitHub가 지키게 하려는 것입니다. 켜지 않으면 쓰기 권한이 있는 사람이나 토큰이 묶음을 바꾸거나 태그를 옮길 수 있고, 그러면 쓰는 쪽의 설치가 무결성 검사에서 실패하거나 사람마다 다른 묶음을 씁니다. 켜서 잃는 것은 잘못 낸 묶음을 고칠 수 없다는 것이고, 그때는 버전을 올려 다시 냅니다. 상태는 `gh api repos/GzuPark/finance-kr-n-dim-matrix/immutable-releases`로 봅니다.
 - 묶음은 `npm pack`으로 만듭니다. 파일 이름은 `gzupark-matrix-engine-rust-<버전>.tgz`입니다.

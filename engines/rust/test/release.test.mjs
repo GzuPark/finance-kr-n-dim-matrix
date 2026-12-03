@@ -46,3 +46,15 @@ test('pack makes the release tarball and notes that record its size', async (t) 
   const notes = await readFile(join(dest, 'notes.md'), 'utf8');
   assert.match(notes, new RegExp(`${size.toLocaleString('en-US')}바이트`));
 });
+
+test('pack copies the tarball to a name without the version, for the latest-release URL', async (t) => {
+  const dest = await mkdtemp(join(tmpdir(), 'matrix-engine-rust-release-'));
+  t.after(() => rm(dest, { recursive: true, force: true }));
+
+  const { status, stderr } = release('pack', dest);
+
+  assert.equal(status, 0, stderr);
+  const versioned = await readFile(join(dest, `gzupark-matrix-engine-rust-${version}.tgz`));
+  const latest = await readFile(join(dest, 'gzupark-matrix-engine-rust.tgz'));
+  assert.ok(latest.equals(versioned));
+});

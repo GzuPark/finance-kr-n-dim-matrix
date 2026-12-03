@@ -71,14 +71,14 @@ pnpm test
 Rust 엔진은 패키지 `@gzupark/matrix-engine-rust`로 냅니다. npm 레지스트리가 아니라 GitHub Releases에 묶음(tarball)을 붙이고, 쓰는 쪽은 그 URL로 설치합니다.
 
 ```sh
-npm install https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/rust-v0.1.0/gzupark-matrix-engine-rust-0.1.0.tgz
+npm install https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/latest/download/gzupark-matrix-engine-rust.tgz
 ```
 
-위 명령은 가장 최근에 낸 버전을 설치합니다. 그 릴리스는 [최신 릴리스](https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/latest)에, 앞서 낸 버전은 [Releases](https://github.com/GzuPark/finance-kr-n-dim-matrix/releases)에 있습니다. 다른 버전을 설치하려면 URL의 두 곳에 있는 버전을 바꿉니다.
+이 URL은 언제나 가장 최근에 낸 버전을 줍니다. 그 릴리스는 [최신 릴리스](https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/latest)에 있습니다. 버전을 고정하려면 [Releases](https://github.com/GzuPark/finance-kr-n-dim-matrix/releases)에서 고른 버전의 묶음 URL로 설치합니다. 차이는 [패키지 README](engines/rust/package/README.md)의 "설치"에 있습니다.
 
 릴리스는 저장소 주인이 정할 때만 합니다. pull request를 합치거나 이슈를 닫는 것은 릴리스가 아닙니다. 그 전에는 `examples/`의 예제로 시험합니다.
 
-1. `engines/rust/package/package.json`의 `version`을 올리고, 위 설치 명령과 [패키지 README](engines/rust/package/README.md)의 설치 명령을 같은 버전으로 고친 커밋을 `main`에 넣습니다. 두 버전이 다르면 `pnpm test`가 실패합니다.
+1. `engines/rust/package/package.json`의 `version`을 올리는 커밋을 `main`에 넣습니다.
 2. 그 커밋에 태그를 달아 push합니다. 아래 명령은 `package.json`의 버전을 읽어 `main`의 맨 위 커밋에 태그를 답니다. 버전을 올린 뒤에 다른 커밋이 `main`에 들어왔으면 `origin/main` 대신 버전을 올린 커밋을 적습니다.
 
    ```sh
@@ -88,7 +88,7 @@ npm install https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download
    git push origin "rust-v$version"
    ```
 
-3. `.github/workflows/release.yml`이 태그와 버전을 비교하고, `pnpm test`를 돌리고, 묶음을 만들어 GitHub Release에 붙입니다.
+3. `.github/workflows/release.yml`이 태그와 버전을 비교하고, `pnpm test`를 돌리고, 묶음을 만들어 GitHub Release에 붙입니다. 버전이 없는 이름으로도 붙이므로 위 설치 명령은 고치지 않아도 새 버전을 줍니다.
 
 Release는 불변으로 설정되어 있습니다. 한 번 낸 묶음과 태그는 바꾸거나 지울 수 없습니다. 고칠 것이 있으면 버전을 올려 다시 냅니다. 자세한 규칙은 [RUST_PACKAGE](docs/architecture/RUST_PACKAGE.md)의 "릴리스"에 있습니다.
 
