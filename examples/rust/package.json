@@ -1,0 +1,20 @@
+{
+  "name": "example-rust",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "tsc -p . && tsc -p test && node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@gzupark/matrix-engine-rust": "link:../../engines/rust/target/package"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "oxc-parser": "^0.160.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}
