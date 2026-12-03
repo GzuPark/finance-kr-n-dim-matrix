@@ -62,7 +62,7 @@ Both engines must return the results in `tests/contract/cases.json` when they qu
 
 - Release only when the repository owner says so. Merging a pull request or closing an issue is not a release. Until then, test with the examples under `examples/`.
 - Only the Rust engine is released, as the package `@gzupark/matrix-engine-rust` attached to a GitHub Release. The TypeScript engine is a private workspace package and is not released.
-- To release, commit a new `version` in `engines/rust/package/package.json`, and the same version in the install command of `README.md`, to `main`, then push the tag `rust-v<version>` on that commit. `.github/workflows/release.yml` checks the tag against the version, runs `pnpm test`, and attaches the tarball. The rules are in "릴리스" of `docs/architecture/RUST_PACKAGE.md`.
+- To release, commit a new `version` in `engines/rust/package/package.json`, and the same version in the install commands of `README.md` and `engines/rust/package/README.md`, to `main`, then push the tag `rust-v<version>` on that commit. `.github/workflows/release.yml` checks the tag against the version, runs `pnpm test`, and attaches the tarball. The rules are in "릴리스" of `docs/architecture/RUST_PACKAGE.md`.
 - Releases are immutable. Never move, delete, or re-push a tag, and never replace a released tarball. To fix a release, bump the version and release again.
 - The examples are not deployed anywhere. `pnpm --filter <example> build` writes a static site to `examples/<name>/dist`.
 

@@ -6,14 +6,21 @@
 
 ## 설치
 
-GitHub Releases에 붙은 묶음을 URL로 설치합니다. `<버전>`을 설치할 버전으로 바꿉니다.
+GitHub Releases에 붙은 묶음을 URL로 설치합니다.
+
+npm으로 설치합니다.
 
 ```sh
-npm install https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/rust-v<버전>/gzupark-matrix-engine-rust-<버전>.tgz
-pnpm add https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/rust-v<버전>/gzupark-matrix-engine-rust-<버전>.tgz
+npm install https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/rust-v0.1.0/gzupark-matrix-engine-rust-0.1.0.tgz
 ```
 
-버전은 URL에 있고, lockfile이 묶음의 무결성 값을 적습니다. 버전을 올리려면 URL을 바꿉니다.
+pnpm으로 설치합니다.
+
+```sh
+pnpm add https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/rust-v0.1.0/gzupark-matrix-engine-rust-0.1.0.tgz
+```
+
+버전은 URL의 두 곳에 있고, lockfile이 묶음의 무결성 값을 적습니다. 다른 버전을 쓰려면 URL의 버전을 바꿉니다.
 
 ## 진입점
 
