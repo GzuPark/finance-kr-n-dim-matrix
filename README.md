@@ -11,6 +11,10 @@
 
 두 엔진은 독립적으로 만들고, 각 엔진을 사용하는 예제를 함께 둡니다. 대상 환경은 웹 브라우저입니다.
 
+## 패키지
+
+Rust 엔진은 패키지 `@gzupark/matrix-engine-rust`로 냅니다. 설치와 쓰는 방법은 [engines/rust/package/README.md](engines/rust/package/README.md)에 있습니다.
+
 ## License
 
 [MIT](LICENSE)

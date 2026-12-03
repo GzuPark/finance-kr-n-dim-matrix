@@ -239,21 +239,22 @@ git push origin rust-v<버전>
 
 이슈 [#122](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/122)에서 만들었습니다. `engines/rust/test/package.test.mjs`가 `pnpm test`에서 돕니다.
 
-- `npm pack`으로 `target/package`를 릴리스와 같은 tarball로 묶고, 저장소의 workspace 밖인 임시 폴더에 `engines/rust/test/consumer/`를 복사한 프로젝트를 만들어 그 tarball을 `npm install --offline`으로 설치합니다. 임시 폴더는 테스트가 끝나면 지웁니다. 저장소에 둔 것은 그 프로젝트의 틀인 파일 여섯뿐입니다.
+- `npm pack`으로 `target/package`를 릴리스와 같은 tarball로 묶고, 저장소의 workspace 밖인 임시 폴더에 `engines/rust/test/consumer/`를 복사한 프로젝트를 만들어 그 tarball을 `npm install --offline`으로 설치합니다. 임시 폴더는 테스트가 끝나면 지웁니다. 저장소에 둔 것은 그 프로젝트의 틀인 파일 일곱뿐입니다.
 - 묶음의 파일 목록이 위 "패키지에 담기는 것"과 정확히 같은지 봅니다. 빠진 파일도, 더 담긴 파일도 실패입니다.
-- 설치한 패키지의 두 진입점을 띄웁니다. `./query`로 칸 조회 하나를 부르고, `.`으로 `Engine`을 만듭니다. 이때 `fetch`가 파일을 읽게 하고 진입점마다 인자 없는 `init()`을 부릅니다. 브라우저가 번들러 없이 쓸 때처럼 wasm을 JS glue 옆에서 `import.meta.url`로 찾는지 보려는 것입니다. 실제 브라우저와 import map으로 띄우는 것은 이 검사에 없습니다.
+- 설치한 패키지의 두 진입점을 띄웁니다. `./query`로 칸 조회 하나를 부르고, `.`으로 `Engine`을 만듭니다. 진입점마다 인자 없는 `init()`을 부릅니다. `consumer/browser.mjs`가 먼저 돌아 `fetch`가 파일을 읽게 하므로, 브라우저가 번들러 없이 쓸 때처럼 wasm을 JS glue 옆에서 `import.meta.url`로 찾는지 봅니다.
+- 설치한 패키지의 `README.md`에서 `js` 코드 블록을 모두 꺼내 블록마다 파일 하나로 실행합니다(#140). 문서의 예와 검사가 부르는 것이 같게 하려는 것입니다. `browser.mjs`는 `document.querySelector`가 WebGL2가 없는 canvas를 돌려주게도 하므로, canvas의 예는 표로 넘어가는 길을 돕니다. 실제 브라우저와 import map으로 띄우는 것은 이 검사에 없습니다. #140에서 Chrome 158로 따로 확인했습니다.
 - 두 진입점을 가져오는 프로젝트를 Vite로 빌드해, 진입점마다 wasm이 자산 하나로 나오고 JS가 그 이름을 가리키는지 봅니다.
 - 설치한 프로젝트의 `check.ts`를 `tsc`로 검사합니다. `moduleResolution`은 `bundler`, `lib`은 `esnext`와 `dom`입니다.
 - 묶음의 크기(`npm pack`의 `size`와 `unpackedSize`)를 테스트 출력에 남깁니다. 아래 "크기"의 기록입니다.
 - `vite`와 `typescript`는 이 검사를 위해 루트의 devDependencies에 둡니다. TypeScript 엔진의 것을 빌려 쓰지 않는 것은 두 엔진이 도구를 공유하지 않기 때문입니다([REPOSITORY.md](REPOSITORY.md)).
 - 네트워크 없이 돕니다. `npm pack`, 의존이 없는 로컬 tarball의 `npm install --offline`, Vite 빌드, `tsc` 모두 내려받는 것이 없음을 확인했습니다. 루트의 `pnpm install`은 처음 한 번 네트워크가 필요합니다.
-- 묶음에서 `matrix_wasm_bg.wasm`이나 `query/matrix_wasm_bg.wasm`을 빼면 어느 쪽이든 파일 목록, 두 진입점 띄우기, 번들러 빌드의 세 검사가 실패하고, `check.ts`에 틀린 타입을 넣으면 타입 검사가 실패하며 그 진단이 테스트 출력에 나오는 것을 확인했습니다.
+- 묶음에서 `matrix_wasm_bg.wasm`이나 `query/matrix_wasm_bg.wasm`을 빼면 어느 쪽이든 파일 목록, 두 진입점 띄우기, README의 예 실행, 번들러 빌드의 네 검사가 실패하고, `check.ts`에 틀린 타입을 넣으면 타입 검사가 실패하며 그 진단이 테스트 출력에 나오는 것을 확인했습니다.
 
 ## 고지
 
 - 저장소의 `LICENSE`(MIT)를 담습니다.
 - 데이터를 함께 담으므로 `docs/data/THIRD_PARTY.md`를 `THIRD_PARTY.md`로 담습니다. 이 문서는 데이터가 가져온 외부 자료의 이용조건과, 이 프로젝트의 라이선스가 외부 자료의 권리에 닿지 않는다는 것을 적습니다. 패키지로 받은 쪽도 같은 내용을 읽어야 합니다.
-- `README.md`에 설치 명령, `init()`, TypeScript의 `lib` 요구, 저장소 주소를 적습니다. `engines/rust/package/README.md`에 있습니다.
+- `README.md`는 패키지를 처음 쓰는 사람이 이 문서 없이 설치해 표와 큐브를 띄우게 합니다. 설치, 진입점, 조회, 표, canvas에 붙이기와 3D를 쓸 수 없을 때의 표, 없애기, 오류, 공개 API, 확인한 환경, 데이터의 출처와 라이선스를 적습니다(#140). `engines/rust/package/README.md`에 있습니다.
 
 ## 크기
 
