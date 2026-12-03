@@ -41,7 +41,7 @@ test('a package older than a source fails, naming the source and the command tha
 
   assert.notEqual(status, 0);
   assert.match(stderr, /lib\.rs/);
-  assert.match(stderr, /pnpm run test:rust/);
+  assert.match(stderr, /pnpm run build:rust/);
 });
 
 test('a package not built yet fails, naming the command that builds it', async (t) => {
@@ -50,5 +50,5 @@ test('a package not built yet fails, naming the command that builds it', async (
   const { status, stderr } = check(engine);
 
   assert.notEqual(status, 0);
-  assert.match(stderr, /pnpm run test:rust/);
+  assert.match(stderr, /pnpm run build:rust/);
 });
