@@ -307,7 +307,7 @@ engine.free();
 
 TypeScript 엔진의 `isPending`은 패키지의 진입점(`src/index.ts`)이 내보내지 않으므로 공개 API가 아니어서 더하지 않았습니다.
 
-남긴 차이는 아래 하나의 표에 모읍니다. 이 표에 없는 차이는 고칠 일입니다.
+남긴 차이는 아래 하나의 표에 모읍니다. 이 표에 없는 차이는 고칠 일입니다. 두 엔진의 공개 이름은 `tests/parity/api.test.mjs`가 견주고, 이 표의 차이만 허용합니다(#228).
 
 | 차이 | 남긴 까닭 |
 |---|---|
@@ -317,6 +317,7 @@ TypeScript 엔진의 `isPending`은 패키지의 진입점(`src/index.ts`)이 �
 | 인자 검사가 더 엄격함. 틀린 타입은 `invalid_argument` | wasm-bindgen은 타입이 틀린 값을 막지 않으므로 경계에서 모두 검사함. 위 "질의" |
 | `DataError`의 문제에 `invalid_json`, `unsupported_rate`, `unsupported_number`, `unsupported_rate_sum`이 더 있음 | 위 "받는 데이터"와 아래 "소수", "금액의 범위" |
 | 오류 class가 진입점마다 따로 있음 | 두 진입점이 wasm 빌드를 따로 가짐. 아래 "오류" |
+| `Engine`, `Matrix`, `View` class를 값으로 내보냄 | wasm-bindgen이 내보내는 class를 진입점에 둠. 선언의 생성자는 `private`이고, `new`로 만든 객체는 메서드를 부르면 `null pointer passed to rust`로 실패함. TypeScript 엔진은 이 이름을 타입으로만 내보냄. #228에서 찾음 |
 
 ### 질의
 
