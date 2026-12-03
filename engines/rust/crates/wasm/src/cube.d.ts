@@ -36,7 +36,11 @@ export type CubeModel = { accounts: Array<string>, cells: Array<CubeCell>, slice
 /**
  * The axes drawn along the frame, kept with the frame they follow.
  */
-axes: Array<Axis>, view: CubeView, };
+axes: Array<Axis>, 
+/**
+ * The view the model was made for.
+ */
+view: CubeView, };
 
 export type CubeCell = { account: string, product?: string, metric: string, at: [number, number, number], look: Look, dimmed: boolean, 
 /**

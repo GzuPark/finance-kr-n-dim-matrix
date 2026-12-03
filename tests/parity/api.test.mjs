@@ -126,6 +126,7 @@ test('the cube has the same keys in both engines', () => {
 test('the cube of an engine holds the view it shows, the same in both engines', () => {
   const engines = [typescript, rust].map((engine) => kept(engine.createEngine(matrixOf(engine), { date })));
   const { sliceable } = engines[0].cube;
+  assert.ok(sliceable.product.length > 0 && sliceable.metric.length > 0, 'the contract data has a product and a metric to slice');
   const views = [
     { mode: 'slice', axis: 'product', id: sliceable.product[0] },
     { mode: 'front', axis: 'metric', id: sliceable.metric[0] },

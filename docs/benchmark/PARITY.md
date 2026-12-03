@@ -17,9 +17,9 @@
 
 - **견주는 것.** 진입점이 내보내는 이름, 계약 데이터로 만든 `Matrix`, `View`, `Engine`의 메서드와 getter, `engine.state`와 `matrix.taxonomy`와 `engine.cube`의 키입니다. 메서드와 getter는 이름과 함께 그 둘 중 무엇인지도 견줍니다. 한 엔진에서 getter가 메서드로 바뀌면 실패합니다. 이름이 `__`로 시작하는 것은 wasm-bindgen이 안에서 쓰는 것이라 견주지 않습니다.
 - **허용하는 차이.** [RUST_ENGINE.md](../architecture/RUST_ENGINE.md) "TypeScript 엔진과 같은 공개 API"의 남긴 차이 표에 있는 것만 허용합니다. 이 표에 없는 차이가 생기면 테스트가 실패합니다.
-- **이 이슈에서 찾은 차이 둘.**
+- **#228에서 찾은 차이 둘.**
   - Rust의 `.` 진입점은 `Engine`, `Matrix`, `View` class를 값으로 내보냅니다. wasm-bindgen이 만드는 것이라 남긴 차이 표에 더했습니다.
-  - TypeScript의 큐브 모델에는 `view`가 있고 Rust에는 없었습니다. 버그로 보고 #237로 나눠 고쳤습니다. 이제 같은 테스트가 두 엔진의 `engine.cube.view`가 같은 보기에서 같은 값인지, 계좌가 없는 큐브도 전체 보기를 담는지 봅니다.
+  - TypeScript의 큐브 모델에는 `view`가 있고 Rust에는 없었습니다. 버그로 보고 #237로 나눠 고쳤습니다. 이제 "the cube has the same keys in both engines"가 큐브 모델의 키에 차이가 없다고 단언합니다. 값은 #237에서 더한 두 테스트가 봅니다. "the cube of an engine holds the view it shows, the same in both engines"는 같은 보기에서 두 엔진의 `engine.cube.view`가 같은지 봅니다. "a cube without accounts holds the whole view in both engines"는 계좌가 없는 큐브도 전체 보기를 담는지 봅니다.
 - **견주지 않는 것.** 인자와 결과의 타입은 이 테스트가 보지 않습니다. 결과의 값은 아래 계약 사례가 봅니다. Rust 선언의 모양은 `engines/rust/test/types.test.mjs`가 봅니다.
 - Rust의 조회만 쓰는 진입점(`./query`)은 `.`에서 `createEngine`과 `Engine`을 뺀 이름을 내보냅니다. 그 진입점의 `Matrix`도 TypeScript와 견주고, `View`는 큐브 모델이 없으므로 `cube()`만 없어야 합니다. 같은 테스트가 확인합니다.
 - 테스트는 만든 Rust 객체를 끝에서 `free()`로 풉니다([RUST_ENGINE.md](../architecture/RUST_ENGINE.md) "만들고 없애기").
