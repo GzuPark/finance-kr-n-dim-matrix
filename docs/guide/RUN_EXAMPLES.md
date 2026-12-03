@@ -9,7 +9,7 @@
 | Git | 아무 버전 | 저장소 받기 |
 | Node | 26 | 두 예제. CI가 쓰는 버전 |
 | pnpm | 루트 `package.json`의 `packageManager`에 적힌 버전 | 두 예제 |
-| rustup | 아무 버전 | Rust 예제만. Rust의 버전은 `engines/rust/rust-toolchain.toml`이 정함 |
+| rustup | 1.28 이상 | Rust 예제만. Rust의 버전은 `engines/rust/rust-toolchain.toml`이 정함 |
 | 브라우저 | WebGL2를 쓰는 브라우저 | 3D 큐브. 없으면 표만 보임(아래 "3D를 쓸 수 없을 때") |
 
 처음 설치하고 처음 Rust 패키지를 빌드할 때 네트워크가 필요합니다. `pnpm install`은 npm 패키지를 받고, 첫 Rust 빌드는 wasm-pack이 쓰는 wasm-bindgen과 wasm-opt를 GitHub에서 받습니다.
@@ -34,7 +34,7 @@ Vite가 출력하는 주소(보통 `http://localhost:5173/`)를 브라우저로 
 
 ## Rust 예제 띄우기
 
-1. Rust의 버전을 설치합니다. `engines/rust`에서 실행해야 `rust-toolchain.toml`의 버전과 wasm 대상이 설치됩니다.
+1. Rust의 버전을 설치합니다. `engines/rust`에서 실행해야 `rust-toolchain.toml`의 버전과 wasm 대상이 설치됩니다. 이름 없이 부르는 `rustup toolchain install`이 이 파일을 읽는 것은 rustup 1.28부터입니다. `rustup --version`으로 확인하고, 낮으면 `rustup self update`로 올립니다.
 
    ```sh
    (cd engines/rust && rustup toolchain install)
@@ -54,7 +54,7 @@ Vite가 출력하는 주소(보통 `http://localhost:5173/`)를 브라우저로 
 
 Vite가 출력하는 주소를 브라우저로 엽니다. TypeScript 예제를 띄워 둔 채라면 Vite가 다음 포트(보통 `5174`)를 씁니다.
 
-Rust 소스가 바뀐 뒤에는 2번을 다시 합니다. 예를 들어 `git pull`로 Rust 엔진의 변경을 받은 경우입니다. 패키지가 없거나 Rust 소스보다 오래되었으면, 예제의 명령이 그 이유와 `pnpm run build:rust`를 적고 멈춥니다. 오래된 엔진으로 조용히 띄우지 않게 하려는 것입니다.
+`git pull` 등으로 Rust 엔진이나 `data/`가 바뀐 뒤에는 2번을 다시 합니다. 패키지는 빌드할 때의 데이터를 담으므로, 데이터만 바뀌어도 다시 빌드해야 Rust 예제가 새 값을 보입니다. 패키지가 없거나 Rust 소스, `data/`, `LICENSE`, `docs/data/THIRD_PARTY.md`보다 오래되었으면, 예제의 명령이 오래된 까닭이 된 파일과 `pnpm run build:rust`를 적고 멈춥니다. 오래된 엔진이나 데이터로 조용히 띄우지 않게 하려는 것입니다.
 
 ## 보이는 화면
 
@@ -91,6 +91,7 @@ pnpm --filter example-rust preview       # dist를 로컬 서버로 띄워 보�
 | `<저장소>/engines/rust/target/package/matrix_wasm_bg.wasm is not built.` | `pnpm run build:rust` |
 | `<저장소>/engines/rust/target/package is older than <파일>.` | `pnpm run build:rust` |
 | `pnpm run build:rust`가 Rust 버전이나 `wasm32-unknown-unknown`을 찾지 못함 | 위 "Rust 예제 띄우기"의 1번 |
+| `rustup toolchain install`이 툴체인 이름이 없다며 실패함 | `rustup self update`로 rustup을 1.28 이상으로 올리고 1번을 다시 실행 |
 | `pnpm run build:rust`가 wasm-pack, wasm-bindgen, wasm-opt를 받지 못함 | 네트워크를 확인하고 다시 실행 |
 | 3D 큐브 대신 표만 보임 | 브라우저의 WebGL2와 하드웨어 가속 설정을 확인. 위 "3D를 쓸 수 없을 때" |
 

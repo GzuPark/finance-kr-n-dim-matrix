@@ -1287,7 +1287,7 @@ engine.attach(canvas, { theme: 'light', background: 'filled' });
 | 하는 일 | 명령 |
 |---|---|
 | 전체 검사 | 루트에서 `pnpm test`. 데이터 검사, pnpm 패키지, Rust 검사의 차례 |
-| Rust 엔진만 검사 | 루트에서 `pnpm run test:rust`. `engines/rust`에서 `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, 조회만 있는 빌드의 `cargo clippy -p matrix-wasm --all-targets --locked --no-default-features -- -D warnings`, `cargo test --workspace --locked`, `node scripts/build-package.mjs`, `node --test "test/**/*.test.mjs"`를 차례로 실행 |
+| Rust 엔진만 검사 | 루트에서 `pnpm run test:rust`. `engines/rust`에서 `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, 조회만 있는 빌드의 `cargo clippy -p matrix-wasm --all-targets --locked --no-default-features -- -D warnings`, `cargo test --workspace --locked`를 차례로 실행한 뒤, 루트에서 `pnpm run build:rust`와 `node --test "engines/rust/test/**/*.test.mjs"`를 실행. 사용자가 쓰는 빌드 명령을 검사가 함께 돌게 함(#57) |
 | wasm 패키지 빌드 | `engines/rust`에서 `node scripts/build-package.mjs`. 루트에서는 `pnpm run build:rust`(#57). 결과는 `target/package`. 루트의 `pnpm install`이 npm의 `wasm-pack` 패키지를 두고, 그 패키지가 처음 불릴 때 wasm-pack을 GitHub에서 받음. wasm-pack은 다시 wasm-bindgen CLI와 wasm-opt를 받음. 그래서 처음 빌드할 때는 네트워크가 필요함. CI는 이 셋을 캐시함(아래). 설치 스크립트는 `pnpm-workspace.yaml`의 `allowBuilds`로 돌리지 않음 |
 | 선언 파일 다시 만들기 | `engines/rust`에서 `UPDATE_TYPES=1 cargo test -p matrix-wasm --lib` |
 
