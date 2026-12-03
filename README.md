@@ -6,17 +6,17 @@
 
 ## 구조
 
-```text
-data/                규칙 데이터(JSON). 값의 원본
-schemas/             데이터의 JSON Schema
-engines/typescript/  TypeScript와 Three.js로 만든 엔진
-engines/rust/        Rust와 WebAssembly로 만든 엔진. 패키지로 냄
-examples/typescript/ TypeScript 엔진을 쓰는 예제 페이지
-examples/rust/       Rust 엔진을 쓰는 예제 페이지
-tests/               계약 사례, 두 엔진의 동등성 검사, 데이터와 측정 도구의 테스트
-tools/               데이터 검사, 비교 측정 도구
-docs/                설계, 데이터, 화면, 비교 결과, 실행 안내
-```
+| 폴더 | 담긴 것 |
+|---|---|
+| `data/` | 규칙 데이터(JSON). 값의 원본 |
+| `schemas/` | 데이터의 JSON Schema |
+| `engines/typescript/` | TypeScript와 Three.js로 만든 엔진 |
+| `engines/rust/` | Rust와 WebAssembly로 만든 엔진. 패키지로 냄 |
+| `examples/typescript/` | TypeScript 엔진을 쓰는 예제 페이지 |
+| `examples/rust/` | Rust 엔진을 쓰는 예제 페이지 |
+| `tests/` | 계약 사례, 두 엔진의 동등성 검사, 데이터와 측정 도구의 테스트 |
+| `tools/` | 데이터 검사, 비교 측정 도구 |
+| `docs/` | 설계, 데이터, 화면, 비교 결과, 실행 안내 |
 
 패키지 사이의 의존 규칙은 [REPOSITORY](docs/architecture/REPOSITORY.md)에 있습니다. 두 엔진의 안쪽 구조는 [TYPESCRIPT_ENGINE](docs/architecture/TYPESCRIPT_ENGINE.md)와 [RUST_ENGINE](docs/architecture/RUST_ENGINE.md)에 있습니다.
 
@@ -24,19 +24,31 @@ docs/                설계, 데이터, 화면, 비교 결과, 실행 안내
 
 Node 26과 pnpm이 필요하고, Rust 예제에는 rustup 1.28 이상이 더 필요합니다. 도구와 버전, 3D를 쓸 수 없을 때의 화면, 문제가 생길 때 할 일은 [RUN_EXAMPLES](docs/guide/RUN_EXAMPLES.md)에 있습니다.
 
+의존성을 설치합니다.
+
 ```sh
 pnpm install --frozen-lockfile
+```
 
-# TypeScript 예제
+TypeScript 예제를 띄웁니다.
+
+```sh
 pnpm --filter example-typescript dev
+```
 
-# Rust 예제
+Rust 예제는 toolchain을 설치하고 패키지를 빌드한 뒤에 띄웁니다.
+
+```sh
 (cd engines/rust && rustup toolchain install)
 pnpm run build:rust
 pnpm --filter example-rust dev
 ```
 
-전체 테스트는 `pnpm test`입니다. 데이터 검사, 두 엔진과 예제의 테스트, 계약 사례, 동등성 검사를 모두 돌립니다. CI도 pull request마다 같은 명령을 돌립니다.
+전체 테스트를 돌립니다. 데이터 검사, 두 엔진과 예제의 테스트, 계약 사례, 동등성 검사가 모두 들어 있습니다. CI도 pull request마다 같은 명령을 돌립니다.
+
+```sh
+pnpm test
+```
 
 다른 웹 프로젝트에서 Rust 엔진을 쓰려면 패키지를 설치합니다. 방법은 [패키지 README](engines/rust/package/README.md)에 있습니다.
 
@@ -66,12 +78,14 @@ npm install https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download
 
 릴리스는 저장소 주인이 정할 때만 합니다. pull request를 합치거나 이슈를 닫는 것은 릴리스가 아닙니다. 그 전에는 `examples/`의 예제로 시험합니다.
 
-1. `engines/rust/package/package.json`의 `version`을 올리고 위 설치 명령의 버전을 같은 값으로 고친 커밋을 `main`에 넣습니다. 두 버전이 다르면 `pnpm test`가 실패합니다.
-2. 그 커밋에 태그를 달아 push합니다.
+1. `engines/rust/package/package.json`의 `version`을 올리고, 위 설치 명령과 [패키지 README](engines/rust/package/README.md)의 설치 명령을 같은 버전으로 고친 커밋을 `main`에 넣습니다. 두 버전이 다르면 `pnpm test`가 실패합니다.
+2. 그 커밋에 태그를 달아 push합니다. 아래 명령은 `package.json`의 버전을 읽어 `main`의 맨 위 커밋에 태그를 답니다. 버전을 올린 뒤에 다른 커밋이 `main`에 들어왔으면 `origin/main` 대신 버전을 올린 커밋을 적습니다.
 
    ```sh
-   git tag rust-v<버전> <커밋>
-   git push origin rust-v<버전>
+   git fetch origin main
+   version=$(node -p "require('./engines/rust/package/package.json').version")
+   git tag "rust-v$version" origin/main
+   git push origin "rust-v$version"
    ```
 
 3. `.github/workflows/release.yml`이 태그와 버전을 비교하고, `pnpm test`를 돌리고, 묶음을 만들어 GitHub Release에 붙입니다.
