@@ -1,0 +1,99 @@
+# 두 예제 실행하기
+
+이슈 [#57](https://github.com/GzuPark/finance-kr-n-dim-matrix/issues/57)의 결과물입니다. 새로 받은 저장소에서 TypeScript 예제(`examples/typescript`)와 Rust 예제(`examples/rust`)를 브라우저에 띄우는 방법입니다. 두 예제는 같은 화면이고, 쓰는 엔진만 다릅니다.
+
+## 필요한 도구
+
+| 도구 | 버전 | 쓰는 곳 |
+|---|---|---|
+| Git | 아무 버전 | 저장소 받기 |
+| Node | 26 | 두 예제. CI가 쓰는 버전 |
+| pnpm | 루트 `package.json`의 `packageManager`에 적힌 버전 | 두 예제 |
+| rustup | 아무 버전 | Rust 예제만. Rust의 버전은 `engines/rust/rust-toolchain.toml`이 정함 |
+| 브라우저 | WebGL2를 쓰는 브라우저 | 3D 큐브. 없으면 표만 보임(아래 "3D를 쓸 수 없을 때") |
+
+처음 설치하고 처음 Rust 패키지를 빌드할 때 네트워크가 필요합니다. `pnpm install`은 npm 패키지를 받고, 첫 Rust 빌드는 wasm-pack이 쓰는 wasm-bindgen과 wasm-opt를 GitHub에서 받습니다.
+
+## 받고 설치하기
+
+```sh
+git clone https://github.com/GzuPark/finance-kr-n-dim-matrix.git
+cd finance-kr-n-dim-matrix
+pnpm install --frozen-lockfile
+```
+
+이 문서의 명령은 모두 저장소 루트에서 실행합니다. 따로 적은 곳만 예외입니다.
+
+## TypeScript 예제 띄우기
+
+```sh
+pnpm --filter example-typescript dev
+```
+
+Vite가 출력하는 주소(보통 `http://localhost:5173/`)를 브라우저로 엽니다. 엔진의 소스를 예제와 함께 묶으므로 엔진을 따로 빌드하지 않습니다.
+
+## Rust 예제 띄우기
+
+1. Rust의 버전을 설치합니다. `engines/rust`에서 실행해야 `rust-toolchain.toml`의 버전과 wasm 대상이 설치됩니다.
+
+   ```sh
+   (cd engines/rust && rustup toolchain install)
+   ```
+
+2. Rust 엔진의 패키지를 빌드합니다. 결과는 `engines/rust/target/package`이고, 예제가 이 폴더를 패키지로 가져옵니다.
+
+   ```sh
+   pnpm run build:rust
+   ```
+
+3. 예제를 띄웁니다.
+
+   ```sh
+   pnpm --filter example-rust dev
+   ```
+
+Vite가 출력하는 주소를 브라우저로 엽니다. TypeScript 예제를 띄워 둔 채라면 Vite가 다음 포트(보통 `5174`)를 씁니다.
+
+Rust 소스가 바뀐 뒤에는 2번을 다시 합니다. 예를 들어 `git pull`로 Rust 엔진의 변경을 받은 경우입니다. 패키지가 없거나 Rust 소스보다 오래되었으면, 예제의 명령이 그 이유와 `pnpm run build:rust`를 적고 멈춥니다. 오래된 엔진으로 조용히 띄우지 않게 하려는 것입니다.
+
+## 보이는 화면
+
+- 위에는 큐브에 넣을 계좌, 보기(축, 자리, 정면 보기, 되돌리기), 시점(시점 초기화, 자동 회전)이 있습니다.
+- 처음에는 큐브 전체가 보입니다. 축과 자리를 고르면 그 단면이 큐브에서 나오고, 오른쪽(좁은 화면에서는 아래)에 그 단면의 표가 나옵니다.
+- 블록이나 표의 칸을 누르면 그 칸을 고르고, 큐브와 표가 함께 표시합니다. 표의 칸은 화살표 키로 옮기고 Enter로 고릅니다. "행과 열 바꾸기"로 표를 뒤집습니다.
+- 값은 페이지를 연 날의 제도입니다. 날짜를 바꾸는 UI는 없습니다.
+- 색은 운영체제의 밝은 테마와 어두운 테마를 따릅니다.
+
+## 3D를 쓸 수 없을 때
+
+브라우저가 WebGL2를 주지 않으면 두 예제는 표만으로 보입니다.
+
+- 3D 영역과 범례가 없고, "이 브라우저에서는 3D를 쓸 수 없어 표로만 보입니다."라는 안내가 나옵니다.
+- 표가 없는 전체 보기 대신 첫 계좌의 단면 표로 시작합니다. 축 선택에 "전체"가 없습니다.
+- 정면 보기, 되돌리기, 시점 조작은 쓸 수 없습니다. 계좌, 축, 자리를 바꾸고 표의 칸을 고르는 것은 그대로 됩니다.
+
+Chrome에서 이 화면을 보려면 `--disable-3d-apis` 플래그로 Chrome을 띄워 예제를 엽니다.
+
+## 정적 파일로 빌드하기
+
+```sh
+pnpm --filter example-typescript build   # examples/typescript/dist
+pnpm --filter example-rust build         # examples/rust/dist
+pnpm --filter example-rust preview       # dist를 로컬 서버로 띄워 보기
+```
+
+`dist` 폴더를 정적 파일 서버에 그대로 올리면 됩니다. Rust 예제의 `dist`에는 wasm 파일이 있습니다. 서버는 `.wasm`을 `application/wasm` 형식으로 보내야 합니다. Rust 예제의 빌드도 `pnpm run build:rust`가 먼저 필요합니다.
+
+## 문제가 생길 때
+
+| 보이는 것 | 할 일 |
+|---|---|
+| `engines/rust/target/package/matrix_wasm_bg.wasm is not built` | `pnpm run build:rust` |
+| `engines/rust/target/package is older than <파일>` | `pnpm run build:rust` |
+| `pnpm run build:rust`가 Rust 버전이나 `wasm32-unknown-unknown`을 찾지 못함 | 위 "Rust 예제 띄우기"의 1번 |
+| `pnpm run build:rust`가 wasm-pack, wasm-bindgen, wasm-opt를 받지 못함 | 네트워크를 확인하고 다시 실행 |
+| 3D 큐브 대신 표만 보임 | 브라우저의 WebGL2와 하드웨어 가속 설정을 확인. 위 "3D를 쓸 수 없을 때" |
+
+## 확인한 환경
+
+#57에서 GitHub의 `main`을 빈 폴더에 새로 받아, 이 문서의 명령만 차례로 실행해 두 예제를 띄웠습니다. macOS(Apple silicon), Node 26.14.0, pnpm 12.23.0, rustup 1.29.3, ego lite(Chromium 158)입니다. 처음 `pnpm run build:rust`는 약 14초 걸렸습니다(Rust 빌드 캐시 없음, wasm-pack이 받는 도구는 이미 받아 둠).

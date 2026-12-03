@@ -4,11 +4,9 @@
 
 This repository builds an engine for exploring Korean investment rules (accounts, products, taxes, fees, and year-by-year changes) as a 3D matrix.
 
-## Initial plan
-
-- Build the same engine two ways. One uses TypeScript and Three.js. The other uses Rust and WebAssembly.
-- The two engines do not depend on each other. Build each one separately.
-- Provide an example that uses each engine.
+- The same engine exists twice: `engines/typescript` uses TypeScript and Three.js, and `engines/rust` uses Rust and WebAssembly.
+- The two engines do not depend on each other. Change each one separately.
+- Each engine has an example page under `examples/`. Run them as `docs/guide/RUN_EXAMPLES.md` describes.
 - Target web browsers only.
 
 Data is stored as JSON under `data/`. The data files are the source of truth, so do not repeat their values in documents. See `docs/data/STORAGE.md`.
@@ -52,13 +50,21 @@ Use test-driven development for all code, schemas, and data checks.
 
 Changes that touch only documents do not need tests.
 
-Run the tests with `pnpm test`. Install dependencies with `pnpm install`.
+Run the tests with `pnpm test`. Install dependencies with `pnpm install`. `pnpm run build:rust` builds only the Rust package that `examples/rust` uses.
 
 `pnpm test` at the repository root is the whole suite. When a package is added, connect its tests to that command in the same issue. The command for one package is in the architecture document of that package.
 
 Both engines must return the results in `tests/contract/cases.json` when they query the fixed dataset in `tests/contract/data/`. The query rules are in `docs/data/QUERY.md`. Write expected results by hand from those rules. Do not paste engine output into the cases file.
 
 `pnpm test` also checks every file under `data/` against the schemas and the cross-file rules in `tools/check-dataset.mjs`. GitHub Actions runs the same command on every pull request.
+
+## Release
+
+- Release only when the repository owner says so. Merging a pull request or closing an issue is not a release. Until then, test with the examples under `examples/`.
+- Only the Rust engine is released, as the package `@gzupark/matrix-engine-rust` attached to a GitHub Release. The TypeScript engine is a private workspace package and is not released.
+- To release, commit a new `version` in `engines/rust/package/package.json` to `main`, then push the tag `rust-v<version>` on that commit. `.github/workflows/release.yml` checks the tag against the version, runs `pnpm test`, and attaches the tarball. The rules are in "릴리스" of `docs/architecture/RUST_PACKAGE.md`.
+- Releases are immutable. Never move, delete, or re-push a tag, and never replace a released tarball. To fix a release, bump the version and release again.
+- The examples are not deployed anywhere. `pnpm --filter <example> build` writes a static site to `examples/<name>/dist`.
 
 ## Commit messages
 
