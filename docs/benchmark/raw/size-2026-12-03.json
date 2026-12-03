@@ -1,0 +1,285 @@
+{
+  "env": {
+    "commit": "5b6cff3",
+    "tree": "2976ee5",
+    "node": "v26.14.0",
+    "device": "Mac17,6, Apple M5 Max, 128GB",
+    "power": "AC Power",
+    "zlib": "1.3.2.1-motley-9f9f52c",
+    "brotli": "1.2.1",
+    "vite": "8.4.0",
+    "levels": {
+      "gzip": 9,
+      "brotli": 11
+    },
+    "trials": 1,
+    "measuredAt": "2026-12-03T03:21:42.828Z"
+  },
+  "conditions": {
+    "page": {
+      "built": "확인 페이지의 배포 빌드. 페이지가 받는 파일 전부"
+    },
+    "shares": {
+      "built": "같은 페이지를 몫(data, three, engine, page)마다 청크로 나눈 빌드"
+    },
+    "query": {
+      "built": "조회만 쓰는 묶음. TypeScript는 src/query와 src/view, Rust는 ./query 진입점에서 가져옴"
+    },
+    "query-from-index": {
+      "built": "TypeScript의 src/index.ts에서 조회만 가져온 묶음"
+    }
+  },
+  "runs": [
+    {
+      "engine": "typescript",
+      "trial": 1,
+      "condition": "page",
+      "values": {
+        "files": [
+          {
+            "path": "assets/index-CAMRtrzs.js",
+            "raw": 783532,
+            "gzip": 184882,
+            "brotli": 152288
+          },
+          {
+            "path": "index.html",
+            "raw": 3790,
+            "gzip": 1674,
+            "brotli": 1265
+          }
+        ],
+        "total": {
+          "raw": 787322,
+          "gzip": 186556,
+          "brotli": 153553
+        }
+      }
+    },
+    {
+      "engine": "typescript",
+      "trial": 1,
+      "condition": "shares",
+      "values": {
+        "files": [
+          {
+            "path": "assets/data-CgMdQ0Wt.js",
+            "raw": 133120,
+            "gzip": 18104,
+            "brotli": 14804
+          },
+          {
+            "path": "assets/engine-Ba9SE7UI.js",
+            "raw": 59703,
+            "gzip": 21986,
+            "brotli": 19735
+          },
+          {
+            "path": "assets/index-CQ95JYe4.js",
+            "raw": 7344,
+            "gzip": 3052,
+            "brotli": 2646
+          },
+          {
+            "path": "assets/three-B8FYeInx.js",
+            "raw": 583934,
+            "gzip": 142411,
+            "brotli": 116641
+          },
+          {
+            "path": "index.html",
+            "raw": 4018,
+            "gzip": 1743,
+            "brotli": 1335
+          }
+        ],
+        "shares": {
+          "data": {
+            "raw": 133120,
+            "gzip": 18104,
+            "brotli": 14804
+          },
+          "engine": {
+            "raw": 59703,
+            "gzip": 21986,
+            "brotli": 19735
+          },
+          "page": {
+            "raw": 11362,
+            "gzip": 4795,
+            "brotli": 3981
+          },
+          "three": {
+            "raw": 583934,
+            "gzip": 142411,
+            "brotli": 116641
+          }
+        },
+        "total": {
+          "raw": 788119,
+          "gzip": 187296,
+          "brotli": 155161
+        }
+      }
+    },
+    {
+      "engine": "typescript",
+      "trial": 1,
+      "condition": "query",
+      "values": {
+        "files": [
+          {
+            "path": "assets/typescript-bzXfflw8.js",
+            "raw": 28292,
+            "gzip": 9962,
+            "brotli": 8929
+          }
+        ],
+        "total": {
+          "raw": 28292,
+          "gzip": 9962,
+          "brotli": 8929
+        }
+      }
+    },
+    {
+      "engine": "rust",
+      "trial": 1,
+      "condition": "page",
+      "values": {
+        "files": [
+          {
+            "path": "assets/index-DGUxUmqe.js",
+            "raw": 162624,
+            "gzip": 28239,
+            "brotli": 23126
+          },
+          {
+            "path": "assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "raw": 695036,
+            "gzip": 316644,
+            "brotli": 254449
+          },
+          {
+            "path": "index.html",
+            "raw": 4853,
+            "gzip": 2014,
+            "brotli": 1563
+          }
+        ],
+        "total": {
+          "raw": 862513,
+          "gzip": 346897,
+          "brotli": 279138
+        }
+      }
+    },
+    {
+      "engine": "rust",
+      "trial": 1,
+      "condition": "shares",
+      "values": {
+        "files": [
+          {
+            "path": "assets/data-Ch6D7CD5.js",
+            "raw": 133278,
+            "gzip": 18127,
+            "brotli": 14835
+          },
+          {
+            "path": "assets/engine-D3zoMek6.js",
+            "raw": 21781,
+            "gzip": 6577,
+            "brotli": 5729
+          },
+          {
+            "path": "assets/index-DagmMKF3.js",
+            "raw": 7691,
+            "gzip": 3217,
+            "brotli": 2764
+          },
+          {
+            "path": "assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "raw": 695036,
+            "gzip": 316644,
+            "brotli": 254449
+          },
+          {
+            "path": "index.html",
+            "raw": 5005,
+            "gzip": 2061,
+            "brotli": 1601
+          }
+        ],
+        "shares": {
+          "data": {
+            "raw": 133278,
+            "gzip": 18127,
+            "brotli": 14835
+          },
+          "engine": {
+            "raw": 716817,
+            "gzip": 323221,
+            "brotli": 260178
+          },
+          "page": {
+            "raw": 12696,
+            "gzip": 5278,
+            "brotli": 4365
+          }
+        },
+        "total": {
+          "raw": 862791,
+          "gzip": 346626,
+          "brotli": 279378
+        }
+      }
+    },
+    {
+      "engine": "rust",
+      "trial": 1,
+      "condition": "query",
+      "values": {
+        "files": [
+          {
+            "path": "assets/matrix_wasm_bg-CazdnQcA.wasm",
+            "raw": 271757,
+            "gzip": 114557,
+            "brotli": 93090
+          },
+          {
+            "path": "assets/rust-BEDfZamT.js",
+            "raw": 7597,
+            "gzip": 2684,
+            "brotli": 2397
+          }
+        ],
+        "total": {
+          "raw": 279354,
+          "gzip": 117241,
+          "brotli": 95487
+        }
+      }
+    },
+    {
+      "engine": "typescript",
+      "trial": 1,
+      "condition": "query-from-index",
+      "values": {
+        "files": [
+          {
+            "path": "assets/typescript-index-UbWCHZCI.js",
+            "raw": 112214,
+            "gzip": 33960,
+            "brotli": 28891
+          }
+        ],
+        "total": {
+          "raw": 112214,
+          "gzip": 33960,
+          "brotli": 28891
+        }
+      }
+    }
+  ]
+}
