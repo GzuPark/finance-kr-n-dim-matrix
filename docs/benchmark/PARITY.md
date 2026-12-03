@@ -6,22 +6,23 @@
 
 | 영역 | 같은 것 | 다른 것 | 근거 |
 |---|---|---|---|
-| 공개 API | 진입점의 이름, `Matrix`, `View`, `Engine`의 메서드와 getter, 상태와 taxonomy의 키 | 남긴 차이 표의 것. 큐브 모델의 `view`가 Rust에 없음(#237) | `tests/parity/api.test.mjs` |
+| 공개 API | 진입점의 이름, `Matrix`, `View`, `Engine`의 메서드와 getter, 상태와 taxonomy의 키 | 남긴 차이 표의 것. 큐브 모델의 `view`가 Rust에 없음(#237). `./query`의 `View`에 `cube()`가 없음 | `tests/parity/api.test.mjs` |
 | 조회 결과 | 계약 사례 140개 모두 | 없음 | 두 엔진의 계약 테스트 |
 | 화면 | 블록, 틀, 막대, 흐린 블록, 정면의 글자, 처음 시점 | 축 제목의 굵기와 1 CSS 픽셀쯤의 자리 | #194, `RUST_ENGINE.md` "축의 제목" |
 | 확인 페이지 | 조작, 범례, 계좌, 단면 26개의 표와 각주 | Rust 페이지의 덧층 `#rust` | 아래 "확인 페이지" |
 
 ## 공개 API
 
-`tests/parity/api.test.mjs`가 두 엔진을 함께 가져와 견줍니다. `pnpm test`의 마지막 단계에서 돕니다([REPOSITORY.md](../architecture/REPOSITORY.md) "테스트와 CI").
+`tests/parity/api.test.mjs`가 두 엔진을 함께 가져와 견줍니다. `pnpm test`에서 Rust 패키지를 빌드한 뒤에 돕니다([REPOSITORY.md](../architecture/REPOSITORY.md) "테스트와 CI").
 
-- **견주는 것.** 진입점이 내보내는 이름, 계약 데이터로 만든 `Matrix`, `View`, `Engine`의 메서드와 getter, `engine.state`와 `matrix.taxonomy`와 `engine.cube`의 키입니다. 이름이 `__`로 시작하는 것은 wasm-bindgen이 안에서 쓰는 것이라 견주지 않습니다.
+- **견주는 것.** 진입점이 내보내는 이름, 계약 데이터로 만든 `Matrix`, `View`, `Engine`의 메서드와 getter, `engine.state`와 `matrix.taxonomy`와 `engine.cube`의 키입니다. 메서드와 getter는 이름과 함께 그 둘 중 무엇인지도 견줍니다. 한 엔진에서 getter가 메서드로 바뀌면 실패합니다. 이름이 `__`로 시작하는 것은 wasm-bindgen이 안에서 쓰는 것이라 견주지 않습니다.
 - **허용하는 차이.** [RUST_ENGINE.md](../architecture/RUST_ENGINE.md) "TypeScript 엔진과 같은 공개 API"의 남긴 차이 표에 있는 것만 허용합니다. 이 표에 없는 차이가 생기면 테스트가 실패합니다.
 - **이 이슈에서 찾은 차이 둘.**
   - Rust의 `.` 진입점은 `Engine`, `Matrix`, `View` class를 값으로 내보냅니다. wasm-bindgen이 만드는 것이라 남긴 차이 표에 더했습니다.
-  - TypeScript의 큐브 모델에는 `view`가 있고 Rust에는 없습니다. 버그로 보고 #237로 나눴습니다. 테스트는 이 비교를 todo로 두고, #237을 고치면 todo를 풉니다.
+  - TypeScript의 큐브 모델에는 `view`가 있고 Rust에는 없습니다. 버그로 보고 #237로 나눴습니다. 테스트는 이 차이 하나만 있다고 단언합니다. #237을 고치면 테스트가 실패하고, 그때 차이가 없다고 단언하게 고칩니다.
 - **견주지 않는 것.** 인자와 결과의 타입은 이 테스트가 보지 않습니다. 결과의 값은 아래 계약 사례가 봅니다. Rust 선언의 모양은 `engines/rust/test/types.test.mjs`가 봅니다.
-- Rust의 조회만 쓰는 진입점(`./query`)은 `.`에서 `createEngine`과 `Engine`을 뺀 이름을 내보냅니다. 같은 테스트가 확인합니다.
+- Rust의 조회만 쓰는 진입점(`./query`)은 `.`에서 `createEngine`과 `Engine`을 뺀 이름을 내보냅니다. 그 진입점의 `Matrix`도 TypeScript와 견주고, `View`는 큐브 모델이 없으므로 `cube()`만 없어야 합니다. 같은 테스트가 확인합니다.
+- 테스트는 만든 Rust 객체를 끝에서 `free()`로 풉니다([RUST_ENGINE.md](../architecture/RUST_ENGINE.md) "만들고 없애기").
 
 ## 조회 결과
 

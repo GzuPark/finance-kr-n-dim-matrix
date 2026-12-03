@@ -1,11 +1,23 @@
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
+import { glob, readFile, readdir, stat } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
-// Runs after `pnpm run test:rust`, which builds the Rust package. docs/benchmark/PARITY.md "공개 API".
+// docs/benchmark/PARITY.md "공개 API".
 const root = new URL('../../', import.meta.url);
-const typescript = await import(new URL('engines/typescript/src/index.ts', root));
 const built = new URL('engines/rust/target/package/', root);
+
+// `pnpm run test:rust` builds the package this file reads. Run alone, the file would read a build older than the code.
+const sources = ['crates/**', 'package/**', 'scripts/build-package.mjs', 'Cargo.*'];
+const engine = fileURLToPath(new URL('engines/rust/', root));
+const builtAt = (await stat(new URL('matrix_wasm_bg.wasm', built))).mtimeMs;
+for await (const file of glob(sources, { cwd: engine, withFileTypes: true })) {
+  if (file.isFile() && (await stat(`${file.parentPath}/${file.name}`)).mtimeMs > builtAt) {
+    throw new Error(`engines/rust/target/package is older than ${file.name}. Run \`pnpm run test:rust\` first.`);
+  }
+}
+
+const typescript = await import(new URL('engines/typescript/src/index.ts', root));
 const rust = await import(new URL('matrix_wasm.js', built));
 const rustQuery = await import(new URL('query/matrix_wasm.js', built));
 rust.initSync({ module: await readFile(new URL('matrix_wasm_bg.wasm', built)) });
@@ -17,7 +29,7 @@ rustQuery.initSync({ module: await readFile(new URL('query/matrix_wasm_bg.wasm',
  */
 const KEPT = {
   exports: ['default', 'initSync', 'Engine', 'Matrix', 'View'],
-  objects: ['free', 'Symbol(Symbol.dispose)'],
+  objects: ['free()', '[Symbol.dispose]()'],
 };
 
 const contract = new URL('tests/contract/data/', root);
@@ -26,24 +38,38 @@ const rules = {};
 for (const name of (await readdir(new URL('rules/', contract))).sort()) rules[`rules/${name}`] = await parsed(`rules/${name}`);
 const data = { taxonomy: await parsed('taxonomy.json'), sources: await parsed('sources.json'), rules };
 
-/** The methods and getters a caller sees on `object`, without the `__` names wasm-bindgen keeps for itself. */
+/** Every object the tests make. RUST_ENGINE.md "만들고 없애기": the Rust ones need `free()`. */
+const made = [];
+const kept = (object) => (made.push(object), object);
+after(() => {
+  for (const object of made.reverse()) object.free?.();
+});
+
+/**
+ * The methods and getters a caller sees on `object`, as `name()` or `get name`, without the `__` names wasm-bindgen
+ * keeps for itself.
+ */
 const surface = (object) => {
   const names = new Set();
   for (let level = object; level && level !== Object.prototype; level = Object.getPrototypeOf(level)) {
-    for (const key of Reflect.ownKeys(level)) names.add(typeof key === 'symbol' ? key.toString() : key);
+    for (const key of Reflect.ownKeys(level)) {
+      const name = typeof key === 'symbol' ? `[${key.description}]` : key;
+      if (name === 'constructor' || name.startsWith('__')) continue;
+      names.add(Object.getOwnPropertyDescriptor(level, key).get ? `get ${name}` : `${name}()`);
+    }
   }
-  names.delete('constructor');
-  return [...names].filter((name) => !name.startsWith('__')).sort();
+  return [...names].sort();
 };
 
 /** The names in `rust` that `typescript` lacks and the other way round, but for `kept`. */
-const differences = (typescriptNames, rustNames, kept) => ({
+const differences = (typescriptNames, rustNames, keptNames) => ({
   onlyTypeScript: typescriptNames.filter((name) => !rustNames.includes(name)),
-  onlyRust: rustNames.filter((name) => !typescriptNames.includes(name) && !kept.includes(name)),
+  onlyRust: rustNames.filter((name) => !typescriptNames.includes(name) && !keptNames.includes(name)),
 });
 
 const none = { onlyTypeScript: [], onlyRust: [] };
 const date = '2026-01-01';
+const matrixOf = (engine) => kept(engine.createMatrix(data));
 
 test('the main entries export the same names but for the differences kept', () => {
   assert.deepEqual(differences(Object.keys(typescript).sort(), Object.keys(rust).sort(), KEPT.exports), none);
@@ -55,34 +81,45 @@ test('the query-only entry exports the names of the main entry but createEngine'
 });
 
 test('a Matrix has the same methods and getters in both engines but for the differences kept', () => {
-  const names = [typescript, rust].map((engine) => surface(engine.createMatrix(data)));
+  const names = [typescript, rust].map((engine) => surface(matrixOf(engine)));
+  assert.deepEqual(differences(...names, KEPT.objects), none);
+});
+
+test('a Matrix from the query-only entry has the same methods and getters but for the differences kept', () => {
+  const names = [typescript, rustQuery].map((engine) => surface(matrixOf(engine)));
   assert.deepEqual(differences(...names, KEPT.objects), none);
 });
 
 test('a View has the same methods and getters in both engines but for the differences kept', () => {
-  const names = [typescript, rust].map((engine) => surface(engine.createView(engine.createMatrix(data))));
+  const names = [typescript, rust].map((engine) => surface(kept(engine.createView(matrixOf(engine)))));
   assert.deepEqual(differences(...names, KEPT.objects), none);
+});
+
+test('a View from the query-only entry lacks only cube', () => {
+  const names = [typescript, rustQuery].map((engine) => surface(kept(engine.createView(matrixOf(engine)))));
+  assert.deepEqual(differences(...names, KEPT.objects), { onlyTypeScript: ['cube()'], onlyRust: [] });
 });
 
 test('an Engine has the same methods and getters in both engines but for the differences kept', () => {
-  const names = [typescript, rust].map((engine) => surface(engine.createEngine(engine.createMatrix(data), { date })));
+  const names = [typescript, rust].map((engine) => surface(kept(engine.createEngine(matrixOf(engine), { date }))));
   assert.deepEqual(differences(...names, KEPT.objects), none);
 });
 
-const made = [typescript, rust].map((engine) => {
-  const matrix = engine.createMatrix(data);
-  return { matrix, engine: engine.createEngine(matrix, { date }) };
+const both = [typescript, rust].map((engine) => {
+  const matrix = matrixOf(engine);
+  return { matrix, engine: kept(engine.createEngine(matrix, { date })) };
 });
 
 test('the state and the taxonomy have the same keys in both engines', () => {
-  const [typescriptKeys, rustKeys] = made.map(({ matrix, engine }) => ({
+  const [typescriptKeys, rustKeys] = both.map(({ matrix, engine }) => ({
     state: Object.keys(engine.state).sort(),
     taxonomy: Object.keys(matrix.taxonomy).sort(),
   }));
   assert.deepEqual(rustKeys, typescriptKeys);
 });
 
-test('the cube has the same keys in both engines', { todo: 'the Rust cube has no view, issue #237' }, () => {
-  const [typescriptKeys, rustKeys] = made.map(({ engine }) => Object.keys(engine.cube).sort());
-  assert.deepEqual(rustKeys, typescriptKeys);
+// When #237 adds `view`, this fails. Then assert `none` here.
+test('the Rust cube lacks only view, issue #237', () => {
+  const [typescriptKeys, rustKeys] = both.map(({ engine }) => Object.keys(engine.cube).sort());
+  assert.deepEqual(differences(typescriptKeys, rustKeys, []), { onlyTypeScript: ['view'], onlyRust: [] });
 });
