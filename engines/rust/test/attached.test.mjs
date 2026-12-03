@@ -118,3 +118,31 @@ test('a disposed engine nothing references is garbage-collected', async () => {
 
   assert.equal(weak.deref(), undefined);
 });
+
+test('a freed engine that was attached is garbage-collected once nothing references it', async () => {
+  const start = () => {
+    const engine = createEngine(matrix, { date: '2026-01-01' });
+    engine.attach(canvas());
+    engine.free();
+    return new WeakRef(engine);
+  };
+  const weak = start();
+
+  await collect(weak);
+
+  assert.equal(weak.deref(), undefined);
+});
+
+test('an engine attached again to a canvas without WebGL2 is garbage-collected once nothing references it', async () => {
+  const start = () => {
+    const engine = createEngine(matrix, { date: '2026-01-01' });
+    engine.attach(canvas());
+    assert.equal(engine.attach(canvas(false)).ok, false);
+    return new WeakRef(engine);
+  };
+  const weak = start();
+
+  await collect(weak);
+
+  assert.equal(weak.deref(), undefined);
+});
