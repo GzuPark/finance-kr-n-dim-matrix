@@ -2,6 +2,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { pageBuilds } from '../build.mjs';
 
 export const conditions = {
   default: { counted: '코드 줄, 테스트, 의존, 빌드와 테스트 시간, 이슈와 PR' },
@@ -18,10 +19,19 @@ export const environment = () => ({ pnpm: sh('pnpm', ['--version']), rustc: sh('
 /** The lines of `text` that hold anything but white space. */
 export const countLines = (text) => text.split('\n').filter((line) => line.trim() !== '').length;
 
-/** A Rust file's lines, those from its `#[cfg(test)]` module to its end being test. */
+/**
+ * A Rust file's lines, those from its `#[cfg(test)]` module to its end being test. Fails on any other `#[cfg(test)]`,
+ * which this split would miscount.
+ */
 export function rustLines(text) {
   const at = text.search(/^#\[cfg\(test\)\]/m);
-  return at === -1 ? { source: countLines(text), test: 0 } : { source: countLines(text.slice(0, at)), test: countLines(text.slice(at)) };
+  if (at === -1) return { source: countLines(text), test: 0 };
+  const [, module, ...rest] = text.slice(at).trimEnd().split('\n');
+  const flush = rest.filter((line) => /^\S/.test(line));
+  if (!/^mod \w+ \{$/.test(module ?? '') || flush.length !== 1 || flush[0] !== '}' || rest.at(-1) !== '}') {
+    throw new Error('a #[cfg(test)] is counted only as an inline module that ends the file');
+  }
+  return { source: countLines(text.slice(0, at)), test: countLines(text.slice(at)) };
 }
 
 /** The tests the output of a test command reports: node --test's count and each cargo test binary's result. */
@@ -36,20 +46,33 @@ export function testCount(output) {
 
 /** The crates the workspace `members` name directly, not by path, and how many the lockfile pulls in from outside. */
 export function cargoDependencies(members, lock) {
-  const direct = new Set();
+  // Each crate a member names, and whether it names it by path.
+  const named = new Map();
+  const name = (crate, byPath) => named.set(crate, (named.get(crate) ?? false) || byPath);
   for (const toml of members) {
     let section = '';
+    let table;
     for (const line of toml.split('\n')) {
       const header = line.match(/^\[(.+)\]\s*$/);
-      if (header) section = header[1];
-      else if (/(^|\.)(dev-|build-)?dependencies$/.test(section)) {
-        const entry = line.match(/^([\w-]+)\s*=\s*(.*)$/);
-        if (entry && !/\bpath\s*=/.test(entry[2])) direct.add(entry[1]);
+      if (header) {
+        section = header[1];
+        table = section.match(/(?:^|\.)(?:dev-|build-)?dependencies\.([\w-]+)$/)?.[1];
+        if (table) name(table, false);
+        continue;
+      }
+      const entry = line.match(/^([\w-]+)(?:\.([\w-]+))?\s*=\s*(.*)$/);
+      if (!entry) continue;
+      const [, key, subkey, value] = entry;
+      if (table) {
+        if (key === 'path') name(table, true);
+      } else if (/(^|\.)(dev-|build-)?dependencies$/.test(section)) {
+        name(key, subkey === 'path' || (!subkey && /\bpath\s*=/.test(value)));
       }
     }
   }
+  const direct = [...named].filter(([, byPath]) => !byPath).map(([crate]) => crate);
   const total = lock.split('[[package]]').filter((block) => /^source = /m.test(block)).length;
-  return { direct: [...direct].sort(), total };
+  return { direct: direct.sort(), total };
 }
 
 /** The packages `pnpm list --json --depth Infinity` shows: those named directly, and every name and version in the tree. */
@@ -73,18 +96,17 @@ export function settledMs([, ...runs]) {
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-/** The issues under a parent, the parent left out, and the pull requests that closed them, each counted once. */
+/** The issues under a parent and the merged pull requests that closed them, each counted once, the parent's left out. */
 export function issueCounts(tree) {
   const issues = [];
   const prs = new Set();
   const walk = ({ children }) => {
     for (const child of children) {
       issues.push(child.number);
-      for (const pr of child.prs) prs.add(pr);
+      for (const { number, state } of child.prs) if (state === 'MERGED') prs.add(number);
       walk(child);
     }
   };
-  for (const pr of tree.prs) prs.add(pr);
   walk(tree);
   return { issues: issues.length, pullRequests: prs.size };
 }
@@ -107,7 +129,7 @@ const FILES = {
       ['source', /^engines\/rust\/crates\/wasm\/js\//],
       ['test', /^engines\/rust\/(crates\/[^/]+\/tests|test)\//],
       ['page', /^engines\/rust\/check\//],
-      ['tooling', /^engines\/rust\/(scripts\/.*\.mjs|(crates\/[^/]+\/)?Cargo\.toml|package\/package\.json|rust-toolchain\.toml|clippy\.toml)$/],
+      ['tooling', /^engines\/rust\/(scripts\/build-package\.mjs|(crates\/[^/]+\/)?Cargo\.toml|package\/package\.json|rust-toolchain\.toml|clippy\.toml)$/],
     ],
   },
 };
@@ -140,40 +162,44 @@ function timed(command, args, cwd) {
   const start = performance.now();
   const run = spawnSync(command, args, { cwd: path(cwd), encoding: 'utf8', maxBuffer: 1 << 28 });
   const ms = performance.now() - start;
+  if (run.error) throw new Error(`${command} ${args.join(' ')} did not start`, { cause: run.error });
   if (run.status !== 0) throw new Error(`${command} ${args.join(' ')} failed:\n${run.stdout}\n${run.stderr}`);
   return { ms, output: `${run.stdout}\n${run.stderr}` };
 }
 
 const RUNS = 4;
 
-/** The commands that build each engine's check page and that test each engine, as the repository runs them. */
-const COMMANDS = (out) => ({
-  typescript: {
-    build: [['node_modules/.bin/vite', ['build', '--outDir', `${out}/typescript`, '--emptyOutDir', '--logLevel', 'warn'], 'engines/typescript/']],
-    test: [['pnpm', ['test'], 'engines/typescript/']],
-  },
-  rust: {
-    build: [
-      [process.execPath, ['scripts/build-package.mjs'], 'engines/rust/'],
-      ['node_modules/.bin/vite', ['build', 'engines/rust/check', '--outDir', `${out}/rust`, '--emptyOutDir', '--logLevel', 'warn'], './'],
-    ],
-    test: [['pnpm', ['run', 'test:rust'], './']],
-  },
-});
+/** The commands that build each engine's check page, as the other items build it, and that test each engine. */
+const COMMANDS = (out) => {
+  const builds = pageBuilds(out);
+  return {
+    typescript: { build: builds.typescript, test: [['pnpm', ['test'], 'engines/typescript/']] },
+    rust: { build: builds.rust, test: [['pnpm', ['run', 'test:rust'], './']] },
+  };
+};
 
 const runAll = (steps) =>
   steps.reduce(
     (sum, [command, args, cwd]) => {
-      const { ms, output } = timed(command.startsWith('node_modules') ? path(`${cwd}${command}`) : command, args, cwd);
+      const { ms, output } = timed(command, args, cwd);
       return { ms: sum.ms + ms, output: sum.output + output };
     },
     { ms: 0, output: '' },
   );
 
-/** The sub-issues under `number`, each with the pull requests that closed it, read from GitHub with gh. */
+const CLOSED_BY = `query($owner: String!, $repo: String!, $number: Int!) {
+  repository(owner: $owner, name: $repo) {
+    issue(number: $number) { closedByPullRequestsReferences(first: 100, includeClosedPrs: true) { nodes { number state } } }
+  }
+}`;
+
+/** The sub-issues under `number`, every page of them, each with the pull requests that close it and their state. */
 function issueTree(number) {
-  const children = JSON.parse(sh('gh', ['api', `repos/{owner}/{repo}/issues/${number}/sub_issues?per_page=100`]));
-  const prs = JSON.parse(sh('gh', ['issue', 'view', String(number), '--json', 'closedByPullRequestsReferences'])).closedByPullRequestsReferences.map(({ number: pr }) => pr);
+  const children = JSON.parse(sh('gh', ['api', '--paginate', '--slurp', `repos/{owner}/{repo}/issues/${number}/sub_issues?per_page=100`])).flat();
+  const { data } = JSON.parse(
+    sh('gh', ['api', 'graphql', '-F', 'owner={owner}', '-F', 'repo={repo}', '-F', `number=${number}`, '-f', `query=${CLOSED_BY}`]),
+  );
+  const prs = data.repository.issue.closedByPullRequestsReferences.nodes;
   return { number, prs, children: children.map((child) => issueTree(child.number)) };
 }
 

@@ -155,12 +155,12 @@
 이슈 #234입니다.
 
 - 세는 값은 코드 줄 수(소스와 테스트를 나눔), 테스트 수, 의존 패키지와 crate 수, 빌드와 테스트 시간, 이슈와 PR 수입니다. `pnpm benchmark dev`가 모두 세고, 세는 법은 `tools/benchmark/items/dev.mjs`에 있습니다.
-- 줄 수는 `git ls-files`에 든 파일의 빈 줄이 아닌 줄입니다. 엔진마다 소스, 테스트, 확인 페이지, 도구(설정 파일과 빌드 스크립트)로 나눕니다. Rust 파일 안의 `#[cfg(test)]`부터 끝까지는 테스트로 셉니다.
+- 줄 수는 `git ls-files`에 든 파일의 빈 줄이 아닌 줄입니다. 엔진마다 소스, 테스트, 확인 페이지, 도구(설정 파일과 빌드 스크립트)로 나눕니다. 릴리스 스크립트(`engines/rust/scripts/release.mjs`)는 TypeScript 쪽에 짝이 없어 세지 않습니다. Rust 파일 안의 `#[cfg(test)]`부터 끝까지는 테스트로 셉니다. 이 `#[cfg(test)]`가 파일을 끝내는 inline 모듈이 아니면 잘못 셀 수 있어 멈춥니다.
 - 테스트 수는 엔진의 테스트 명령(TypeScript는 엔진 폴더의 `pnpm test`, Rust는 루트의 `pnpm run test:rust`)이 찍은 `node --test`의 `ℹ tests`와 `cargo test`의 passed, failed, ignored를 더한 값입니다.
 - 의존은 TypeScript가 엔진 폴더의 `pnpm list --json --depth Infinity`, Rust가 crate의 `Cargo.toml`과 `Cargo.lock`입니다. 직접 쓰는 것의 이름과, 모두 몇 개를 받는지를 적습니다. Rust 페이지를 만드는 npm 도구(wasm-pack, Vite)는 루트에 있어 따로 세지 않습니다.
 - 빌드 시간은 확인 페이지의 배포 빌드입니다. Rust는 `build-package.mjs`와 `vite build`를 더합니다. 테스트 시간은 위의 테스트 명령입니다.
 - 시간은 4번 재서 처음 한 번을 버리고 나머지 3번의 중앙값을 씁니다. 처음 한 번이 캐시를 데우므로 중앙값은 캐시가 데워진 상태의 시간입니다. 4번 모두 원자료에 남깁니다.
-- 이슈 수는 #3과 #4 아래 sub-issue를 끝까지 따라가 센 것입니다(부모는 빼고). PR 수는 그 이슈들을 닫은 PR(병합된 것)을 한 번씩 센 것입니다. 병합하지 않고 닫은 PR은 세지 않습니다. `gh`로 읽습니다.
+- 이슈 수는 #3과 #4 아래 sub-issue를 끝까지 따라가 센 것입니다(부모는 빼고). PR 수는 그 이슈들을 닫은 PR(병합된 것)을 한 번씩 센 것입니다. 병합하지 않은 PR과 부모만 닫은 PR은 세지 않습니다. `gh`로 읽습니다.
 - 어려웠던 점은 #3, #4와 그 sub-issue의 comment에서 결정이 바뀌거나 되돌린 일을 모아 이슈 #234의 comment에 적고, 근거가 되는 이슈나 PR을 연결합니다.
 
 ## 환경
