@@ -11,6 +11,7 @@ test('a Rust file counts as test from its #[cfg(test)] module to its end, and as
 
   assert.deepEqual(rustLines(text), { source: 2, test: 5 });
   assert.deepEqual(rustLines('fn a() {}\n'), { source: 1, test: 0 });
+  assert.deepEqual(rustLines('fn a() {}\n#[cfg(test)]\nmod tests {\n    const TEXT: &str = "\nexport type A = {};\n";\n}\n'), { source: 1, test: 6 });
 });
 
 test('a #[cfg(test)] that is not an inline module ending the file is refused rather than miscounted', () => {
