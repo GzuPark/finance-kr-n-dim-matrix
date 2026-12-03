@@ -27,8 +27,9 @@ export function rustLines(text) {
   const at = text.search(/^#\[cfg\(test\)\]/m);
   if (at === -1) return { source: countLines(text), test: 0 };
   const [, module, ...rest] = text.slice(at).trimEnd().split('\n');
-  const flush = rest.filter((line) => /^\S/.test(line));
-  if (!/^mod \w+ \{$/.test(module ?? '') || flush.length !== 1 || flush[0] !== '}' || rest.at(-1) !== '}') {
+  // A line at the left edge that starts an item is source after the module. Other such lines sit in string literals.
+  const itemAfter = rest.some((line) => /^(pub|fn|impl|struct|enum|mod|use|const|static|trait|type|macro_rules!|#\[)/.test(line));
+  if (!/^mod \w+ \{$/.test(module ?? '') || itemAfter || rest.at(-1) !== '}') {
     throw new Error('a #[cfg(test)] is counted only as an inline module that ends the file');
   }
   return { source: countLines(text.slice(0, at)), test: countLines(text.slice(at)) };
