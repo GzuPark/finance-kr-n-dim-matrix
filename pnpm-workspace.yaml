@@ -1,5 +1,6 @@
 packages:
   - engines/typescript
+  - examples/*
 
 allowBuilds:
   wasm-pack: false

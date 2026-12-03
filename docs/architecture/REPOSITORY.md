@@ -108,11 +108,12 @@ flowchart TD
 
 엔진은 스키마 검사를 다시 하지 않습니다. 조회는 검증을 통과한 데이터를 받는다는 것이 [QUERY.md](../data/QUERY.md)의 전제입니다.
 
-브라우저는 폴더의 파일 목록을 읽을 수 없습니다. `data/rules/` 아래의 파일 목록을 예제가 어떻게 얻는지는 예제 이슈에서 정합니다.
+브라우저는 폴더의 파일 목록을 읽을 수 없습니다. TypeScript 예제는 Vite의 `import.meta.glob`으로 빌드할 때 `data/rules/*.json`을 모아 번들에 넣습니다(#55). 규칙 파일을 더해도 예제의 코드를 고치지 않습니다. 저장소 루트의 `data/`는 예제 폴더 밖이므로 개발 서버가 그 폴더를 읽도록 `vite.config.ts`에서 허용합니다.
 
 ## pnpm과 Cargo의 범위
 
-- pnpm workspace의 루트는 저장소 루트입니다. `engines/typescript`와 `examples/*`를 넣습니다. 예제는 예제 패키지를 만드는 이슈에서 `pnpm-workspace.yaml`에 더합니다.
+- pnpm workspace의 루트는 저장소 루트입니다. `engines/typescript`와 `examples/*`를 넣습니다. `examples/*`는 #55에서 더했습니다.
+- TypeScript 예제는 엔진을 `workspace:*`로 의존하고, 엔진의 `package.json` `exports`가 가리키는 `src/index.ts`를 예제의 Vite가 함께 번들합니다. 엔진을 따로 빌드해 배포하는 단계는 없습니다.
 - 루트 패키지는 지금처럼 데이터 검사를 가집니다.
 - 루트 패키지는 Rust 엔진의 JS 쪽 빌드와 검사에 쓰는 도구도 가집니다. `wasm-pack`은 wasm을 묶고, `vite`와 `typescript`는 설치한 패키지를 번들러로 빌드하고 타입을 검사합니다([RUST_PACKAGE.md](RUST_PACKAGE.md) "설치해 쓰는 검사"). `engines/rust`는 pnpm 패키지가 아니므로 루트에 둡니다. TypeScript 엔진에도 `vite`와 `typescript`가 있지만 빌려 쓰지 않습니다. 두 엔진은 도구를 공유하지 않기 때문입니다.
 - Cargo workspace의 루트는 `engines/rust`입니다. `target/`과 `node_modules/`가 서로 다른 폴더 아래에 생깁니다.
@@ -128,7 +129,7 @@ workspace 설정 파일은 패키지를 처음 만드는 이슈에서 만듭니�
 2. Rust 엔진의 테스트
 3. 루트의 검사(`tests/` 아래의 모든 `*.test.mjs`). 데이터 검사와 두 엔진의 공개 API를 견주는 검사(`tests/parity/`)
 
-명령을 하나로 두는 이유는 "커밋하기 전에 전체 검사를 실행한다"는 규칙을 그대로 지킬 수 있어서입니다. 엔진 하나만 고칠 때 쓰는 패키지별 명령은 그 패키지의 구조 문서에 적습니다.
+명령을 하나로 두는 이유는 "커밋하기 전에 전체 검사를 실행한다"는 규칙을 그대로 지킬 수 있어서입니다. 엔진 하나만 고칠 때 쓰는 패키지별 명령은 그 패키지의 구조 문서에 적습니다. TypeScript 예제는 구조 문서가 따로 없으므로 여기에 적습니다. `pnpm --filter example-typescript test`입니다.
 
 1번은 #45에서, 2번은 #95에서 연결했습니다. 공개 API 검사는 2번이 만든 Rust 패키지를 읽으므로 루트의 검사를 맨 뒤에 둡니다(#228). 한 범위로 `tests/` 아래를 모두 돌려, 하위 폴더에 더한 검사가 빠지지 않게 합니다. 공개 API 검사만 돌리면 Rust 패키지가 Rust 소스보다 오래되었을 때 `pnpm run test:rust`를 먼저 하라며 실패합니다. `pnpm test`를 실행하려면 rustup이 필요합니다. 버전은 `engines/rust/rust-toolchain.toml`이 정합니다.
 
@@ -144,7 +145,7 @@ CI는 같은 `pnpm test`를 PR마다 실행합니다. 바뀐 경로에 따라 �
 | 지금 단면의 값을 돌려주는 API | 그 값으로 만드는 HTML 표 |
 | 3D를 쓸 수 없다는 오류 알림 | 3D 없이 표만으로 조회하는 화면 |
 
-날짜를 바꾸는 API는 없습니다. 이슈 #53에서 만들었다가 보류했고, 예제가 날짜를 어떻게 다룰지는 이슈 #55에서 정합니다.
+날짜를 바꾸는 API는 없습니다. 이슈 #53에서 만들었다가 보류했습니다. TypeScript 예제는 페이지를 연 날의 날짜로 엔진을 만들고 날짜를 바꾸는 UI를 두지 않습니다(#55).
 
 엔진에는 브라우저에서 확인하는 최소 페이지만 둡니다. 이 페이지는 개발할 때 쓰는 것이고 예제가 아닙니다.
 
@@ -182,5 +183,5 @@ TypeScript와 Rust는 서로의 소스를 가져올 수 없어서 두 엔진이 
 
 - TypeScript 엔진의 모듈 구조, 번들러, 테스트 실행기. 이슈 #45
 - Rust 엔진의 렌더러. 이슈 #124
-- 예제의 빌드 방법과 `data/rules/`의 파일 목록을 얻는 방법. 이슈 #55, #56
+- Rust 예제의 빌드 방법과 `data/rules/`의 파일 목록을 얻는 방법. 이슈 #56
 - 임의 N차원 축 선택 같은 범용화와 저장소 분리. 범위 밖

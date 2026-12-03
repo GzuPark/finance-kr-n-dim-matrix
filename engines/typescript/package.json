@@ -2,6 +2,9 @@
   "name": "matrix-engine-typescript",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "check": "vite",
     "test": "tsc -p . && tsc -p tsconfig.browser.json && tsc -p test && node --test \"test/**/*.test.ts\" && tsc -p check"
