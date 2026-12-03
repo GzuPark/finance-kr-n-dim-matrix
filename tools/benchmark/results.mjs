@@ -36,14 +36,21 @@ const ENGINES = ['typescript', 'rust'];
 const ENGINE = { typescript: 'TypeScript', rust: 'Rust' };
 
 const number = (value, digits) => value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-const signed = (value, digits) => `${value < 0 ? '−' : '+'}${number(Math.abs(value), digits)}`;
+const signed = (value, digits) => {
+  const shown = number(Math.abs(value), digits);
+  return Number(shown.replace(/,/g, '')) === 0 ? shown : `${value < 0 ? '−' : '+'}${shown}`;
+};
 const spread = (values, digits) => `${number(median(values), digits)} [${number(quantile(values, 0.25), digits)}–${number(quantile(values, 0.75), digits)}]`;
 const interval = ({ diff, low, high }, digits) => `${signed(diff, digits)} [${signed(low, digits)}, ${signed(high, digits)}]`;
 const bytes = ({ raw, gzip, brotli }) => `${number(raw, 0)} / ${number(gzip, 0)} / ${number(brotli, 0)}`;
 
-/** The values of one condition and engine, in trial order. */
-const valuesOf = (raw, condition, engine) =>
-  raw.runs.filter((run) => run.condition === condition && run.engine === engine).sort((a, b) => a.trial - b.trial).map((run) => run.values);
+/** The values of each engine in one condition, in trial order. Fails unless both engines ran the same trials. */
+function enginesOf(raw, condition) {
+  const runs = ENGINES.map((engine) => raw.runs.filter((run) => run.condition === condition && run.engine === engine).sort((a, b) => a.trial - b.trial));
+  const [ts, rust] = runs.map((list) => list.map((run) => run.trial).join(','));
+  if (ts !== rust) throw new Error(`the engines ran different trials in ${condition}: ${ts} and ${rust}`);
+  return runs.map((list) => list.map((run) => run.values));
+}
 
 const LOADING = { cold: '처음 열기', warm: '다시 열기', 'slow-network': '느린 네트워크', 'slow-cpu': '느린 CPU' };
 const RENDER = { full: '전체', 'full-slow-cpu': '전체, CPU 4배', slice: '`general` 단면', 'slice-slow-cpu': '단면, CPU 4배' };
@@ -55,7 +62,7 @@ const diffRows = (files, labels, metrics, digits) =>
   Object.entries(labels).flatMap(([condition, label]) =>
     metrics.flatMap(([name, of]) =>
       files.flatMap(({ file, raw }) => {
-        const [ts, rust] = ENGINES.map((engine) => valuesOf(raw, condition, engine).map(of).filter((value) => value !== null));
+        const [ts, rust] = enginesOf(raw, condition).map((values) => values.map(of).filter((value) => value !== null));
         if (ts.length === 0 || rust.length === 0) return [];
         return [[label, name, file, number(median(ts), digits), number(median(rust), digits), interval(bootstrapDiff(ts, rust), digits)]];
       }),
@@ -100,10 +107,15 @@ export const BLOCKS = {
   loading: (files) => ({
     head: ['조건', '엔진', '원자료', '받기 끝', 'wasm 준비', 'canvas에 붙음', '첫 그리기', '블록을 그림'],
     rows: Object.entries(LOADING).flatMap(([condition, label]) =>
-      ENGINES.flatMap((engine) =>
+      ENGINES.flatMap((engine, side) =>
         files.map(({ file, raw }) => {
-          const values = valuesOf(raw, condition, engine);
-          const at = (name) => (values[0][name] === null ? '-' : number(median(values.map((value) => value[name])), 1));
+          const values = enginesOf(raw, condition)[side];
+          const at = (name) => {
+            const missing = values.filter((value) => value[name] === null).length;
+            if (missing === values.length) return '-';
+            if (missing > 0) throw new Error(`${name} is null in ${missing} of the ${condition} trials of ${file}`);
+            return number(median(values.map((value) => value[name])), 1);
+          };
           return [label, ENGINE[engine], file, at('downloaded'), at('wasm'), at('context'), at('firstDraw'), spread(values.map((value) => value.blocks), 1)];
         }),
       ),
@@ -115,9 +127,9 @@ export const BLOCKS = {
   render: (files) => ({
     head: ['조건', '엔진', '원자료', '콜백 중앙값', '콜백 p95', '프레임 간격 중앙값', '그리기 호출/프레임'],
     rows: Object.entries(RENDER).flatMap(([condition, label]) =>
-      ENGINES.flatMap((engine) =>
+      ENGINES.flatMap((engine, side) =>
         files.map(({ file, raw }) => {
-          const values = valuesOf(raw, condition, engine);
+          const values = enginesOf(raw, condition)[side];
           const draws = values.flatMap((value) => value.draws);
           const intervals = values.flatMap((value) => value.intervals.filter((gap) => gap !== null));
           const [fewest, most] = [Math.min(...draws), Math.max(...draws)];
@@ -143,7 +155,7 @@ export const BLOCKS = {
         ['콜백 p95', (value) => value.p95],
       ].flatMap(([name, of]) =>
         files.map(({ file, raw }) => {
-          const [ts, rust] = ENGINES.map((engine) => valuesOf(raw, condition, engine).map(of));
+          const [ts, rust] = enginesOf(raw, condition).map((values) => values.map(of));
           const slower = rust.filter((value, i) => value > ts[i]).length;
           return [
             label,
@@ -180,8 +192,9 @@ export const BLOCKS = {
     head: ['조작', '원자료', 'TypeScript', 'Rust'],
     rows: Object.entries(INTERACTION).flatMap(([condition, label]) =>
       files.flatMap(({ file, raw }) => {
-        const [ts, rust] = ENGINES.map((engine) => valuesOf(raw, condition, engine));
+        const [ts, rust] = enginesOf(raw, condition);
         if (ts.length === 0 || ts[0].firstFrame === null) return [];
+        if (rust.some((value) => value.firstFrameTime === null)) throw new Error(`a Rust run of ${condition} in ${file} has no firstFrameTime`);
         return [
           [label, file, spread(ts.map((value) => value.end - MOVEMENT_MS), 1), spread(rust.map((value) => value.end - value.firstFrameTime - MOVEMENT_MS), 1)],
         ];
@@ -191,9 +204,9 @@ export const BLOCKS = {
 
   overhead: (files) => ({
     head: ['엔진의 페이지', '원자료', '감싸기가 호출 하나에 더한 시간(ns)', '감싸기 전 호출 하나(ns)'],
-    rows: ENGINES.flatMap((engine) =>
+    rows: ENGINES.flatMap((engine, side) =>
       files.map(({ file, raw }) => {
-        const values = valuesOf(raw, 'default', engine);
+        const values = enginesOf(raw, 'default')[side];
         const perCall = (ms, { calls }) => (ms * 1e6) / calls;
         return [
           ENGINE[engine],
@@ -206,7 +219,7 @@ export const BLOCKS = {
   }),
 
   dev: ([{ raw }]) => {
-    const [ts, rust] = ENGINES.map((engine) => valuesOf(raw, 'default', engine)[0]);
+    const [[ts], [rust]] = enginesOf(raw, 'default');
     const both = (label, cell) => [label, cell(ts), cell(rust)];
     const packages = ({ dependencies }) => dependencies.npm ?? dependencies.crates;
     const kind = ({ dependencies }) => (dependencies.npm ? 'npm' : 'crate');
@@ -234,6 +247,7 @@ const markdown = ({ head, rows }) => [line(head), `|${head.map(() => '---').join
 
 const OPEN = /<!-- results:(\w+)((?: [\w.-]+)*) -->\n/g;
 const CLOSE = '<!-- /results -->';
+const count = (doc, text) => doc.split(text).length - 1;
 
 /** `doc` with every marked block made again from the raw files it names, read with `rawOf(file)`. */
 export function fillResults(doc, rawOf, blocks = BLOCKS) {
@@ -244,10 +258,15 @@ export function fillResults(doc, rawOf, blocks = BLOCKS) {
     const [marker, name, names] = open;
     if (!blocks[name]) throw new Error(`no table is named ${name}`);
     const end = doc.indexOf(CLOSE, open.index + marker.length);
-    if (end === -1) throw new Error(`the block ${name} is not closed with ${CLOSE}`);
+    const next = doc.indexOf('<!-- results:', open.index + marker.length);
+    if (end === -1 || (next !== -1 && next < end)) throw new Error(`the block ${name} is not closed with ${CLOSE}`);
     const files = names.trim().split(' ').map((file) => ({ file, raw: rawOf(file) }));
     out += doc.slice(from, open.index) + marker + markdown(blocks[name](files));
     from = end;
+  }
+  const read = [...doc.matchAll(OPEN)].length;
+  if (count(doc, '<!-- results:') !== read || count(doc, `${CLOSE}\n`) !== read || count(doc, CLOSE) !== read) {
+    throw new Error(`a results marker is not in the form <!-- results:<table> <raw file>… --> and ${CLOSE}, each on its own line`);
   }
   return out + doc.slice(from);
 }
@@ -259,7 +278,7 @@ export async function rawIn(dir) {
   return (file) => raws[file] ?? (() => { throw new Error(`no raw file ${file}`); })();
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const doc = new URL('../../docs/benchmark/RESULTS.md', import.meta.url);
   await writeFile(doc, fillResults(await readFile(doc, 'utf8'), await rawIn(new URL('../../docs/benchmark/raw/', import.meta.url))));
   console.log(fileURLToPath(doc));
