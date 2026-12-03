@@ -75,9 +75,13 @@ pub fn create_engine(
     let engine = Engine::new(matrix, options)?;
     let itself = Rc::clone(&engine.itself);
     let object = JsValue::from(engine);
-    let _ = itself
-        .weak
-        .set(WeakRef::new(object.unchecked_ref::<Object>()));
+    // A browser without `WeakRef` has no `FinalizationRegistry` either, so
+    // nothing frees the engine there and there is nothing to hold.
+    if Reflect::has(&js_sys::global(), &JsValue::from_str("WeakRef")).unwrap_or(false) {
+        let _ = itself
+            .weak
+            .set(WeakRef::new(object.unchecked_ref::<Object>()));
+    }
     Ok(object)
 }
 

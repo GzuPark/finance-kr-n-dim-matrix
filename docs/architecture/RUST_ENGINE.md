@@ -382,7 +382,7 @@ TypeScript 엔진의 `isPending`은 패키지의 진입점(`src/index.ts`)이 �
 - 붙어 있는 엔진은 `dispose()`나 `free()`를 부를 때까지 가비지 수집이 풀지 않습니다(#252). `createEngine`이 엔진의 JS 객체를 `WeakRef`로 알아 두고, `attach`가 성공하면 그 객체를 강하게 붙잡고, `dispose()`가 놓습니다. 다시 `attach`하면 먼저 `dispose()`하므로 붙잡음은 하나뿐입니다. `free()`는 Rust의 엔진과 함께 붙잡음을 버립니다.
 - 이것이 없으면 쓰는 쪽이 엔진을 함수 안의 지역 변수로만 둘 때, 또는 모듈 맨 위의 변수에 두었어도 어느 closure도 그 변수를 쓰지 않을 때 가비지 수집이 엔진을 풉니다. 그러면 `Scene`의 `Drop`이 canvas의 크기 감시와 이벤트 처리를 떼어 그리기가 오류 없이 멈춥니다. canvas의 이벤트 처리는 Rust의 closure만 가리키고 JS의 엔진 객체를 붙잡지 않기 때문입니다.
 - 붙잡는 동안은 Rust가 JS의 엔진 객체를 붙잡고 그 객체가 Rust의 엔진을 가지는 고리입니다. 위의 `Weak`와 달리 일부러 만든 고리이고, `dispose()`와 `free()`가 끊습니다. `engines/rust/test/attached.test.mjs`가 붙은 엔진이 가비지 수집 뒤에도 canvas의 크기를 맞추는 것과, `dispose()`, `free()`, WebGL2가 없는 canvas로 다시 붙인 뒤에는 풀리는 것을 확인합니다.
-- `WeakRef`가 없는 브라우저에서는 `createEngine`이 실패합니다. `WeakRef`는 `FinalizationRegistry`와 함께 ES2021에 들어왔습니다.
+- `WeakRef`가 없는 브라우저에서는 붙잡지 않습니다. `WeakRef`는 `FinalizationRegistry`와 함께 ES2021에 들어왔으므로, 그런 브라우저에는 엔진을 푸는 가비지 수집도 없습니다. 그대로 만들고 붙입니다.
 
 ### 조회만 쓰는 빌드
 
