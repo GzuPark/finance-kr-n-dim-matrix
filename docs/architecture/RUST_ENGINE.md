@@ -851,7 +851,7 @@ engine.free();
 |---|---|---|
 | `createEngine(matrix, { date })` | 기본 계좌로 엔진을 만듦(#204 전에는 `new Engine`). `Matrix`는 `Rc`로 함께 가지므로 JS에서 `Matrix`를 먼저 없애도 됨 | 날짜가 틀리면 `QueryError` |
 | `engine.state` | `EngineState`(`date`, `accounts`, `view`, 있으면 `selection`, `autoRotate`, `frontLocked`). 읽을 때마다 새 객체. `autoRotate`, `frontLocked`는 TypeScript 엔진과 같은 이름 | 없음 |
-| `engine.cube` | `CubeModel`. 지금 큐브의 화면 모델. 읽을 때마다 새 객체 | 없음 |
+| `engine.cube` | `CubeModel`. 지금 큐브의 화면 모델. 읽을 때마다 새 객체. `view`는 TypeScript 엔진처럼 그 모델을 만든 보기(#237) | 없음 |
 | `engine.setAccounts(accounts)` | 넣을 계좌를 바꿈. 분류의 순서로 겹치지 않게. 단면이 더 성립하지 않으면 같은 알림 안에서 전체 보기로 돌아감 | 문자열 목록이 아니거나 없는 계좌면 `QueryError`. 상태는 그대로 |
 | `engine.setView(view)` | 보기를 바꿈(#118). `view`는 `CubeView` | 모양이 틀리면 `invalid_argument`(`expected`가 `CubeView`), 큐브에 없는 단면이면 `not_in_cube`의 `QueryError`. 상태는 그대로 |
 | `engine.select(cell)` | 칸을 고름(#119). `cell`은 `CellRef`이고 `null`이나 `undefined`면 선택을 지움. 빈 곳을 누른 처리가 둘 중 하나를 넘기기 때문. 계좌나 보기가 바뀌어 더 고를 수 없게 되면 같은 알림 안에서 지워짐 | 모양이 틀리면 `invalid_argument`(`key`가 `cell`, `expected`가 `CellRef`), 고를 수 없는 칸이면 `not_selectable`(`account`, 있으면 `product`, `metric`)의 `QueryError`. 상태는 그대로 |
