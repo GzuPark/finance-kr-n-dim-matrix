@@ -1,0 +1,3739 @@
+{
+  "env": {
+    "commit": "6f4f065",
+    "tree": "f2b6849",
+    "node": "v26.14.0",
+    "device": "Mac17,6, Apple M5 Max, 128GB",
+    "power": "AC Power",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "browser": "Chromium 158.0.8127.89, Not.A/Brand 24.0.0.0, Google Chrome 158.0.8127.89",
+    "viewport": [
+      1280,
+      800
+    ],
+    "dpr": 2,
+    "canvas": [
+      2560,
+      1328
+    ],
+    "crossOriginIsolated": true,
+    "query": "?date=2026-01-01",
+    "trials": 20,
+    "measuredAt": "2026-12-03T04:09:10.133Z"
+  },
+  "conditions": {
+    "cold": {
+      "cache": false
+    },
+    "warm": {
+      "cache": true,
+      "warmups": 3
+    },
+    "slow-network": {
+      "cache": false,
+      "network": {
+        "latencyMs": 150,
+        "downloadBitsPerSecond": 1638400,
+        "uploadBitsPerSecond": 768000
+      }
+    },
+    "slow-cpu": {
+      "cache": false,
+      "cpu": 4
+    }
+  },
+  "runs": [
+    {
+      "condition": "cold",
+      "trial": 1,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 49.919999999925494,
+        "wasm": null,
+        "context": 65.82500000111759,
+        "firstDraw": 83.9199999999255,
+        "blocks": 145.93000000156462,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 36.77500000037253,
+            "end": 49.919999999925494,
+            "transferSize": 185182
+          },
+          {
+            "path": "/favicon.ico",
+            "start": 193.7949999999255,
+            "end": 195.1550000011921,
+            "transferSize": 300
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 1,
+      "engine": "rust",
+      "values": {
+        "downloaded": 58.61500000022352,
+        "wasm": 69.16499999910593,
+        "context": 78.76500000059605,
+        "firstDraw": 95.80499999970198,
+        "blocks": 95.80499999970198,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 36.355000000447035,
+            "end": 43.93500000052154,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 54.57499999925494,
+            "end": 58.61500000022352,
+            "transferSize": 316944
+          },
+          {
+            "path": "/favicon.ico",
+            "start": 114.48000000044703,
+            "end": 116.58999999985099,
+            "transferSize": 300
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 2,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 39.33999999985099,
+        "wasm": null,
+        "context": 56.94500000029802,
+        "firstDraw": 71.22000000067055,
+        "blocks": 116.91000000014901,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 33.89000000059605,
+            "end": 39.33999999985099,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 2,
+      "engine": "rust",
+      "values": {
+        "downloaded": 45.830000000074506,
+        "wasm": 56.18999999947846,
+        "context": 66.15499999932945,
+        "firstDraw": 82.11999999918044,
+        "blocks": 82.11999999918044,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 33.25,
+            "end": 38.05499999970198,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 42.80000000074506,
+            "end": 45.830000000074506,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 3,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 42.630000000819564,
+        "wasm": null,
+        "context": 60.68999999947846,
+        "firstDraw": 77.98499999940395,
+        "blocks": 124.99000000022352,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 36.69500000029802,
+            "end": 42.630000000819564,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 3,
+      "engine": "rust",
+      "values": {
+        "downloaded": 47.869999999180436,
+        "wasm": 58.5149999987334,
+        "context": 68.44499999843538,
+        "firstDraw": 85.3099999986589,
+        "blocks": 85.3099999986589,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 35.00499999895692,
+            "end": 39.58999999985099,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 44.830000000074506,
+            "end": 47.869999999180436,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 4,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 42.08500000089407,
+        "wasm": null,
+        "context": 60.1100000012666,
+        "firstDraw": 76.5,
+        "blocks": 121.17500000074506,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 36.34500000067055,
+            "end": 42.08500000089407,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 4,
+      "engine": "rust",
+      "values": {
+        "downloaded": 56.9850000012666,
+        "wasm": 59.794999999925494,
+        "context": 69.92999999970198,
+        "firstDraw": 87.47000000067055,
+        "blocks": 87.47000000067055,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 35.00999999977648,
+            "end": 42.665000000968575,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 53.58500000089407,
+            "end": 56.9850000012666,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 5,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 43.955000000074506,
+        "wasm": null,
+        "context": 60.22000000067055,
+        "firstDraw": 76.48499999940395,
+        "blocks": 126.03500000014901,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 35.005000000819564,
+            "end": 43.955000000074506,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 5,
+      "engine": "rust",
+      "values": {
+        "downloaded": 51.15999999828637,
+        "wasm": 61.88499999977648,
+        "context": 71.69999999925494,
+        "firstDraw": 87.94999999925494,
+        "blocks": 87.94999999925494,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 37.17499999888241,
+            "end": 43.10499999858439,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 47.919999999925494,
+            "end": 51.15999999828637,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 6,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 42.584999999031425,
+        "wasm": null,
+        "context": 56.899999998509884,
+        "firstDraw": 71.85499999858439,
+        "blocks": 118.4349999986589,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 33.619999999180436,
+            "end": 42.584999999031425,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 6,
+      "engine": "rust",
+      "values": {
+        "downloaded": 58.14000000059605,
+        "wasm": 68.66000000014901,
+        "context": 77.98000000044703,
+        "firstDraw": 92.5800000000745,
+        "blocks": 92.5800000000745,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 36.230000000447035,
+            "end": 44.205000000074506,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 54.66000000014901,
+            "end": 58.14000000059605,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 7,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 44.15500000119209,
+        "wasm": null,
+        "context": 59.815000001341105,
+        "firstDraw": 74.76999999955297,
+        "blocks": 117.74000000022352,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 35.77500000037253,
+            "end": 44.15500000119209,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 7,
+      "engine": "rust",
+      "values": {
+        "downloaded": 56.3899999987334,
+        "wasm": 57.84499999880791,
+        "context": 67.48999999836087,
+        "firstDraw": 84.125,
+        "blocks": 84.125,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 34.044999999925494,
+            "end": 42.149999998509884,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 52.08999999985099,
+            "end": 56.3899999987334,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 8,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 43.96000000089407,
+        "wasm": null,
+        "context": 59.81499999947846,
+        "firstDraw": 75.16500000096858,
+        "blocks": 123.72000000067055,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 35.669999999925494,
+            "end": 43.96000000089407,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 8,
+      "engine": "rust",
+      "values": {
+        "downloaded": 61.19500000029802,
+        "wasm": 71.93500000052154,
+        "context": 81.13500000163913,
+        "firstDraw": 97.00500000081956,
+        "blocks": 97.00500000081956,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 39.03500000014901,
+            "end": 47.44500000029802,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 57.55000000074506,
+            "end": 61.19500000029802,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 9,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 40.375,
+        "wasm": null,
+        "context": 57.64000000059605,
+        "firstDraw": 72.75500000081956,
+        "blocks": 119.56000000052154,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 33.72499999962747,
+            "end": 40.375,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 9,
+      "engine": "rust",
+      "values": {
+        "downloaded": 53.03500000014901,
+        "wasm": 55.52500000037253,
+        "context": 64.97000000067055,
+        "firstDraw": 79.91500000096858,
+        "blocks": 79.91500000096858,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 32.419999999925494,
+            "end": 40.06000000052154,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 49.69500000029802,
+            "end": 53.03500000014901,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 10,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 45.875,
+        "wasm": null,
+        "context": 61.744999999180436,
+        "firstDraw": 77.45999999903142,
+        "blocks": 123.80499999970198,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 36.85999999940395,
+            "end": 45.875,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 10,
+      "engine": "rust",
+      "values": {
+        "downloaded": 50.72999999858439,
+        "wasm": 61.31499999947846,
+        "context": 71.08499999903142,
+        "firstDraw": 87.3300000000745,
+        "blocks": 87.3300000000745,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 37.75,
+            "end": 43.81499999947846,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 47.06499999947846,
+            "end": 50.72999999858439,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 11,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 44.99500000104308,
+        "wasm": null,
+        "context": 59.33999999985099,
+        "firstDraw": 77.47499999962747,
+        "blocks": 128.05499999970198,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 35.09500000067055,
+            "end": 44.99500000104308,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 11,
+      "engine": "rust",
+      "values": {
+        "downloaded": 55.080000000074506,
+        "wasm": 56.86500000022352,
+        "context": 67.03999999910593,
+        "firstDraw": 82.52999999932945,
+        "blocks": 82.52999999932945,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 32.94500000029802,
+            "end": 41.62999999895692,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 50.82000000029802,
+            "end": 55.080000000074506,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 12,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 40.43999999947846,
+        "wasm": null,
+        "context": 56.66000000014901,
+        "firstDraw": 70.97499999962747,
+        "blocks": 117.57000000029802,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 33.92500000074506,
+            "end": 40.43999999947846,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 12,
+      "engine": "rust",
+      "values": {
+        "downloaded": 45.084999999031425,
+        "wasm": 55.78500000014901,
+        "context": 65.26999999955297,
+        "firstDraw": 80.48000000044703,
+        "blocks": 80.48000000044703,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 32.080000000074506,
+            "end": 37.75999999977648,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 42.36500000022352,
+            "end": 45.084999999031425,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 13,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 43.375,
+        "wasm": null,
+        "context": 59.919999999925494,
+        "firstDraw": 76.5800000000745,
+        "blocks": 120.41000000014901,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 36.49500000104308,
+            "end": 43.375,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 13,
+      "engine": "rust",
+      "values": {
+        "downloaded": 46.90999999828637,
+        "wasm": 55.934999998658895,
+        "context": 65.39999999850988,
+        "firstDraw": 80.02499999850988,
+        "blocks": 80.02499999850988,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 32.50499999895692,
+            "end": 40.69999999925494,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 42.98999999836087,
+            "end": 46.90999999828637,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 14,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 41.78000000119209,
+        "wasm": null,
+        "context": 60.31000000052154,
+        "firstDraw": 74.3150000013411,
+        "blocks": 122.33999999985099,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 35.290000000968575,
+            "end": 41.78000000119209,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 14,
+      "engine": "rust",
+      "values": {
+        "downloaded": 58.709999999031425,
+        "wasm": 60.78500000014901,
+        "context": 70.12999999895692,
+        "firstDraw": 85.28500000014901,
+        "blocks": 85.28500000014901,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 36.59500000067055,
+            "end": 44.494999999180436,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 54.67499999888241,
+            "end": 58.709999999031425,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 15,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 41.480000000447035,
+        "wasm": null,
+        "context": 60.419999999925494,
+        "firstDraw": 76.66500000096858,
+        "blocks": 126.87000000104308,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 34.67999999970198,
+            "end": 41.480000000447035,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 15,
+      "engine": "rust",
+      "values": {
+        "downloaded": 51.544999999925494,
+        "wasm": 62.23499999940395,
+        "context": 72.23999999836087,
+        "firstDraw": 88.75499999895692,
+        "blocks": 88.75499999895692,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 38.32999999821186,
+            "end": 44.644999999552965,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 48.15999999828637,
+            "end": 51.544999999925494,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 16,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 44.019999999552965,
+        "wasm": null,
+        "context": 59.125,
+        "firstDraw": 74.17499999888241,
+        "blocks": 121.51999999955297,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 35.32000000029802,
+            "end": 44.019999999552965,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 16,
+      "engine": "rust",
+      "values": {
+        "downloaded": 51.52500000037253,
+        "wasm": 62.55500000156462,
+        "context": 72.1100000012666,
+        "firstDraw": 86.52500000037253,
+        "blocks": 86.52500000037253,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 37.65000000037253,
+            "end": 43.70000000111759,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 48.68000000156462,
+            "end": 51.52500000037253,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 17,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 42.850000001490116,
+        "wasm": null,
+        "context": 60.24500000104308,
+        "firstDraw": 76.16500000096858,
+        "blocks": 123.14000000059605,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 35.91000000014901,
+            "end": 42.850000001490116,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 17,
+      "engine": "rust",
+      "values": {
+        "downloaded": 53.77000000141561,
+        "wasm": 63.86500000022352,
+        "context": 72.86500000022352,
+        "firstDraw": 89.4850000012666,
+        "blocks": 89.4850000012666,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 32.294999999925494,
+            "end": 39.90500000119209,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 50.044999999925494,
+            "end": 53.77000000141561,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 18,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 44.46000000089407,
+        "wasm": null,
+        "context": 59.90000000037253,
+        "firstDraw": 75.09500000067055,
+        "blocks": 119.18500000052154,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 35.144999999552965,
+            "end": 44.46000000089407,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 18,
+      "engine": "rust",
+      "values": {
+        "downloaded": 47.20000000111759,
+        "wasm": 57.44500000029802,
+        "context": 67.09500000067055,
+        "firstDraw": 83.21500000171363,
+        "blocks": 83.21500000171363,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 33.25,
+            "end": 40.8600000012666,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 43.53500000014901,
+            "end": 47.20000000111759,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 19,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 45.63499999977648,
+        "wasm": null,
+        "context": 61.394999999552965,
+        "firstDraw": 78.52999999932945,
+        "blocks": 130,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 36.32000000029802,
+            "end": 45.63499999977648,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 19,
+      "engine": "rust",
+      "values": {
+        "downloaded": 51.41000000014901,
+        "wasm": 62.375,
+        "context": 72.2050000000745,
+        "firstDraw": 87.38500000163913,
+        "blocks": 87.38500000163913,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 37.75,
+            "end": 43.71000000089407,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 48.42500000074506,
+            "end": 51.41000000014901,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 20,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 40.22499999962747,
+        "wasm": null,
+        "context": 55.519999999552965,
+        "firstDraw": 71.21000000089407,
+        "blocks": 121.25500000081956,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 31.83500000089407,
+            "end": 40.22499999962747,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "cold",
+      "trial": 20,
+      "engine": "rust",
+      "values": {
+        "downloaded": 44.17999999970198,
+        "wasm": 54.38499999977648,
+        "context": 64.0800000000745,
+        "firstDraw": 80.26999999955297,
+        "blocks": 80.26999999955297,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 31.695000000298023,
+            "end": 37.35999999940395,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 40.85499999858439,
+            "end": 44.17999999970198,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 1,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 6.1099999994039536,
+        "wasm": null,
+        "context": 15.734999999403954,
+        "firstDraw": 30.740000000223517,
+        "blocks": 73.19999999925494,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 6.1099999994039536,
+            "end": 6.1099999994039536,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 1,
+      "engine": "rust",
+      "values": {
+        "downloaded": 19.755000000819564,
+        "wasm": 23.384999999776483,
+        "context": 27.56000000052154,
+        "firstDraw": 39.880000000819564,
+        "blocks": 39.880000000819564,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 7.419999999925494,
+            "end": 7.419999999925494,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 12.160000000149012,
+            "end": 19.755000000819564,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 2,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 6.724999999627471,
+        "wasm": null,
+        "context": 16.279999999329448,
+        "firstDraw": 32.82000000029802,
+        "blocks": 74.71499999985099,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 6.724999999627471,
+            "end": 6.724999999627471,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 2,
+      "engine": "rust",
+      "values": {
+        "downloaded": 16.9850000012666,
+        "wasm": 20.565000001341105,
+        "context": 24.77000000141561,
+        "firstDraw": 36.46000000089407,
+        "blocks": 36.46000000089407,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 6.2650000005960464,
+            "end": 6.2650000005960464,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 10.660000000149012,
+            "end": 16.9850000012666,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 3,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 4.910000000149012,
+        "wasm": null,
+        "context": 13.705000000074506,
+        "firstDraw": 26.205000000074506,
+        "blocks": 60.040000000968575,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 4.910000000149012,
+            "end": 4.910000000149012,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 3,
+      "engine": "rust",
+      "values": {
+        "downloaded": 16.369999999180436,
+        "wasm": 19.81000000052154,
+        "context": 24.009999999776483,
+        "firstDraw": 36.06499999947846,
+        "blocks": 36.06499999947846,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 5.740000000223517,
+            "end": 5.740000000223517,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 10.084999999031425,
+            "end": 16.369999999180436,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 4,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 6.449999999254942,
+        "wasm": null,
+        "context": 15.379999998956919,
+        "firstDraw": 30.21499999985099,
+        "blocks": 73.08999999985099,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 6.449999999254942,
+            "end": 6.449999999254942,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 4,
+      "engine": "rust",
+      "values": {
+        "downloaded": 14.904999999329448,
+        "wasm": 17.890000000596046,
+        "context": 21.53999999910593,
+        "firstDraw": 32.78999999910593,
+        "blocks": 32.78999999910593,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 5.535000000149012,
+            "end": 5.535000000149012,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 9.169999999925494,
+            "end": 14.904999999329448,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 5,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 6.865000000223517,
+        "wasm": null,
+        "context": 16.904999999329448,
+        "firstDraw": 31.699999999254942,
+        "blocks": 76.57499999925494,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 6.865000000223517,
+            "end": 6.865000000223517,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 5,
+      "engine": "rust",
+      "values": {
+        "downloaded": 20.450000001117587,
+        "wasm": 23.695000000298023,
+        "context": 27.804999999701977,
+        "firstDraw": 39.46499999985099,
+        "blocks": 39.46499999985099,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 7.224999999627471,
+            "end": 7.224999999627471,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 12.384999999776483,
+            "end": 20.450000001117587,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 6,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 4.855000000447035,
+        "wasm": null,
+        "context": 12.320000000298023,
+        "firstDraw": 25.799999998882413,
+        "blocks": 63.21499999985099,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 4.855000000447035,
+            "end": 4.855000000447035,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 6,
+      "engine": "rust",
+      "values": {
+        "downloaded": 12.595000000670552,
+        "wasm": 15.570000000298023,
+        "context": 19.005000000819564,
+        "firstDraw": 28.320000000298023,
+        "blocks": 28.320000000298023,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 4.125,
+            "end": 4.125,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 7.615000000223517,
+            "end": 12.595000000670552,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 7,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 6.605000000447035,
+        "wasm": null,
+        "context": 15.804999999701977,
+        "firstDraw": 30.429999999701977,
+        "blocks": 72.68999999947846,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 6.605000000447035,
+            "end": 6.605000000447035,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 7,
+      "engine": "rust",
+      "values": {
+        "downloaded": 18.4850000012666,
+        "wasm": 21.144999999552965,
+        "context": 24.615000000223517,
+        "firstDraw": 36.92999999970198,
+        "blocks": 36.92999999970198,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 7.700000001117587,
+            "end": 7.700000001117587,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 11.169999999925494,
+            "end": 18.4850000012666,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 8,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 6.75,
+        "wasm": null,
+        "context": 17.81499999947846,
+        "firstDraw": 30.97499999962747,
+        "blocks": 74.8899999987334,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 6.75,
+            "end": 6.75,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 8,
+      "engine": "rust",
+      "values": {
+        "downloaded": 17.62999999895692,
+        "wasm": 21.029999999329448,
+        "context": 25.199999999254942,
+        "firstDraw": 35.77999999932945,
+        "blocks": 35.77999999932945,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 6.754999998956919,
+            "end": 6.754999998956919,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 11.230000000447035,
+            "end": 17.62999999895692,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 9,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 6.649999998509884,
+        "wasm": null,
+        "context": 16.43999999947846,
+        "firstDraw": 30.509999999776483,
+        "blocks": 72.85499999858439,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 6.649999998509884,
+            "end": 6.649999998509884,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 9,
+      "engine": "rust",
+      "values": {
+        "downloaded": 18.105000000447035,
+        "wasm": 21.56000000052154,
+        "context": 25.68500000052154,
+        "firstDraw": 37.42499999888241,
+        "blocks": 37.42499999888241,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 6.634999999776483,
+            "end": 6.634999999776483,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 11.299999998882413,
+            "end": 18.105000000447035,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 10,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 7.804999999701977,
+        "wasm": null,
+        "context": 17.419999999925494,
+        "firstDraw": 32.21499999985099,
+        "blocks": 77.34500000067055,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 7.804999999701977,
+            "end": 7.804999999701977,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 10,
+      "engine": "rust",
+      "values": {
+        "downloaded": 14.344999998807907,
+        "wasm": 18.194999998435378,
+        "context": 22.774999998509884,
+        "firstDraw": 35.60999999940395,
+        "blocks": 35.60999999940395,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 5.649999998509884,
+            "end": 5.649999998509884,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 10.009999999776483,
+            "end": 14.344999998807907,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 11,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 6.955000000074506,
+        "wasm": null,
+        "context": 16.595000000670552,
+        "firstDraw": 31.700000001117587,
+        "blocks": 76.92500000074506,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 6.955000000074506,
+            "end": 6.955000000074506,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 11,
+      "engine": "rust",
+      "values": {
+        "downloaded": 17.324999999254942,
+        "wasm": 20.740000000223517,
+        "context": 25.18999999947846,
+        "firstDraw": 39.41499999910593,
+        "blocks": 39.41499999910593,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 6.399999998509884,
+            "end": 6.399999998509884,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 11.03999999910593,
+            "end": 17.324999999254942,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 12,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 9.369999999180436,
+        "wasm": null,
+        "context": 18.5,
+        "firstDraw": 33.044999999925494,
+        "blocks": 72.32499999925494,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 9.369999999180436,
+            "end": 9.369999999180436,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 12,
+      "engine": "rust",
+      "values": {
+        "downloaded": 17.640000000596046,
+        "wasm": 20.824999999254942,
+        "context": 24.984999999403954,
+        "firstDraw": 37.02500000037253,
+        "blocks": 37.02500000037253,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 6.845000000670552,
+            "end": 6.845000000670552,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 11.31499999947846,
+            "end": 17.640000000596046,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 13,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 5.970000000670552,
+        "wasm": null,
+        "context": 16.175000000745058,
+        "firstDraw": 31.16000000014901,
+        "blocks": 73.91000000014901,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 5.970000000670552,
+            "end": 5.970000000670552,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 13,
+      "engine": "rust",
+      "values": {
+        "downloaded": 20.669999999925494,
+        "wasm": 24.46499999985099,
+        "context": 28.834999999031425,
+        "firstDraw": 39.309999998658895,
+        "blocks": 39.309999998658895,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 6.569999998435378,
+            "end": 6.569999998435378,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 12.049999998882413,
+            "end": 20.669999999925494,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 14,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 6.399999998509884,
+        "wasm": null,
+        "context": 15.309999998658895,
+        "firstDraw": 29.740000000223517,
+        "blocks": 77.00999999977648,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 6.399999998509884,
+            "end": 6.399999998509884,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 14,
+      "engine": "rust",
+      "values": {
+        "downloaded": 14.5,
+        "wasm": 18.155000001192093,
+        "context": 22.455000000074506,
+        "firstDraw": 35.24500000104308,
+        "blocks": 35.24500000104308,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 5.705000000074506,
+            "end": 5.705000000074506,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 10.33500000089407,
+            "end": 14.5,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 15,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 6.795000001788139,
+        "wasm": null,
+        "context": 15.925000000745058,
+        "firstDraw": 30.91000000014901,
+        "blocks": 76.63500000163913,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 6.795000001788139,
+            "end": 6.795000001788139,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 15,
+      "engine": "rust",
+      "values": {
+        "downloaded": 15.780000001192093,
+        "wasm": 18.600000001490116,
+        "context": 22.190000001341105,
+        "firstDraw": 33.68000000156462,
+        "blocks": 33.68000000156462,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 5.575000001117587,
+            "end": 5.575000001117587,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 9.18500000052154,
+            "end": 15.780000001192093,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 16,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 5.509999999776483,
+        "wasm": null,
+        "context": 15.240000000223517,
+        "firstDraw": 32.544999999925494,
+        "blocks": 74.11999999918044,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 5.509999999776483,
+            "end": 5.509999999776483,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 16,
+      "engine": "rust",
+      "values": {
+        "downloaded": 16.43999999947846,
+        "wasm": 19.534999998286366,
+        "context": 23.43999999947846,
+        "firstDraw": 35.8899999987334,
+        "blocks": 35.8899999987334,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 6.029999999329448,
+            "end": 6.029999999329448,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 9.879999998956919,
+            "end": 16.43999999947846,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 17,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 5.9849999994039536,
+        "wasm": null,
+        "context": 16.18999999947846,
+        "firstDraw": 33.60999999940395,
+        "blocks": 79.14499999955297,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 5.9849999994039536,
+            "end": 5.9849999994039536,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 17,
+      "engine": "rust",
+      "values": {
+        "downloaded": 15.08500000089407,
+        "wasm": 19.21000000089407,
+        "context": 22.780000001192093,
+        "firstDraw": 35.52500000037253,
+        "blocks": 35.52500000037253,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 5.8900000005960464,
+            "end": 5.8900000005960464,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 9.900000000372529,
+            "end": 15.08500000089407,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 18,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 4.654999999329448,
+        "wasm": null,
+        "context": 12.025000000372529,
+        "firstDraw": 26.115000000223517,
+        "blocks": 73.2050000000745,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 4.654999999329448,
+            "end": 4.654999999329448,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 18,
+      "engine": "rust",
+      "values": {
+        "downloaded": 12.834999999031425,
+        "wasm": 16.22499999962747,
+        "context": 19.91000000014901,
+        "firstDraw": 32.084999999031425,
+        "blocks": 32.084999999031425,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 5.514999998733401,
+            "end": 5.514999998733401,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 9.35499999858439,
+            "end": 12.834999999031425,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 19,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 6.5349999982863665,
+        "wasm": null,
+        "context": 15.029999999329448,
+        "firstDraw": 31.554999999701977,
+        "blocks": 79.0149999987334,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 6.5349999982863665,
+            "end": 6.5349999982863665,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 19,
+      "engine": "rust",
+      "values": {
+        "downloaded": 15.319999998435378,
+        "wasm": 19.46499999985099,
+        "context": 23.794999999925494,
+        "firstDraw": 36.21499999985099,
+        "blocks": 36.21499999985099,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 7.134999999776483,
+            "end": 7.134999999776483,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 11.709999999031425,
+            "end": 15.319999998435378,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 20,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 7.814999999478459,
+        "wasm": null,
+        "context": 17.240000000223517,
+        "firstDraw": 33.04999999888241,
+        "blocks": 79.40000000037253,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 7.814999999478459,
+            "end": 7.814999999478459,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "warm",
+      "trial": 20,
+      "engine": "rust",
+      "values": {
+        "downloaded": 15.56499999947846,
+        "wasm": 18.34999999962747,
+        "context": 21.81499999947846,
+        "firstDraw": 32.769999999552965,
+        "blocks": 32.769999999552965,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 5.435000000521541,
+            "end": 5.435000000521541,
+            "transferSize": 0
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 9.075000001117587,
+            "end": 15.56499999947846,
+            "transferSize": 0
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 1,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1236.269999999553,
+        "wasm": null,
+        "context": 1258.6949999984354,
+        "firstDraw": 1281.679999999702,
+        "blocks": 1333.719999998808,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 168.0449999999255,
+            "end": 1236.269999999553,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 1,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2175.510000001639,
+        "wasm": 2176.7350000012666,
+        "context": 2189.050000000745,
+        "firstDraw": 2210.5200000014156,
+        "blocks": 2210.5200000014156,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 168.84000000171363,
+            "end": 468.5800000000745,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 471.3850000016391,
+            "end": 2175.510000001639,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 2,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1236.3250000011176,
+        "wasm": null,
+        "context": 1253.5449999999255,
+        "firstDraw": 1275.1300000008196,
+        "blocks": 1330.780000001192,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 168.30000000074506,
+            "end": 1236.3250000011176,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 2,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2176.6549999993294,
+        "wasm": 2178.7949999999255,
+        "context": 2195.3100000005215,
+        "firstDraw": 2217.8450000006706,
+        "blocks": 2217.8450000006706,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 170.964999999851,
+            "end": 470.89499999955297,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 474.2949999999255,
+            "end": 2176.6549999993294,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 3,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1233.8650000002235,
+        "wasm": null,
+        "context": 1254.9150000009686,
+        "firstDraw": 1277.6549999993294,
+        "blocks": 1330.7200000006706,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 173.0449999999255,
+            "end": 1233.8650000002235,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 3,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2187.3499999996275,
+        "wasm": 2188.6399999987334,
+        "context": 2205.8149999994785,
+        "firstDraw": 2227.519999999553,
+        "blocks": 2227.519999999553,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 168.35999999940395,
+            "end": 474.8300000000745,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 478.26999999955297,
+            "end": 2187.3499999996275,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 4,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1240.894999999553,
+        "wasm": null,
+        "context": 1257.0299999993294,
+        "firstDraw": 1277.714999999851,
+        "blocks": 1333.1549999993294,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 172.2649999987334,
+            "end": 1240.894999999553,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 4,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2191.1150000002235,
+        "wasm": 2193.625,
+        "context": 2209.8450000006706,
+        "firstDraw": 2231.035000000149,
+        "blocks": 2231.035000000149,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 171.1699999999255,
+            "end": 477.2050000000745,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 480.679999999702,
+            "end": 2191.1150000002235,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 5,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1241.589999999851,
+        "wasm": null,
+        "context": 1256.289999999106,
+        "firstDraw": 1273.1699999999255,
+        "blocks": 1325.0149999987334,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 173.9550000000745,
+            "end": 1241.589999999851,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 5,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2180.75,
+        "wasm": 2182.8650000002235,
+        "context": 2204.125,
+        "firstDraw": 2230.2050000000745,
+        "blocks": 2230.2050000000745,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 167.51999999955297,
+            "end": 473.85500000044703,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 477.14499999955297,
+            "end": 2180.75,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 6,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1240.375,
+        "wasm": null,
+        "context": 1263.844999998808,
+        "firstDraw": 1286.949999999255,
+        "blocks": 1339.4550000000745,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 173.66499999910593,
+            "end": 1240.375,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 6,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2178.7949999999255,
+        "wasm": 2180.730000000447,
+        "context": 2199.2550000008196,
+        "firstDraw": 2219.9199999999255,
+        "blocks": 2219.9199999999255,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 165.98000000044703,
+            "end": 472.88000000081956,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 476,
+            "end": 2178.7949999999255,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 7,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1235.0250000003725,
+        "wasm": null,
+        "context": 1256.4900000002235,
+        "firstDraw": 1277.9199999999255,
+        "blocks": 1330.210000000894,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 166.93999999947846,
+            "end": 1235.0250000003725,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 7,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2189.7249999996275,
+        "wasm": 2191.625,
+        "context": 2209.890000000596,
+        "firstDraw": 2230.925000000745,
+        "blocks": 2230.925000000745,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 171.5449999999255,
+            "end": 475.93999999947846,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 480.179999999702,
+            "end": 2189.7249999996275,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 8,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1238.0800000000745,
+        "wasm": null,
+        "context": 1259.7350000012666,
+        "firstDraw": 1282.2550000008196,
+        "blocks": 1334.3950000014156,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 170.76500000059605,
+            "end": 1238.0800000000745,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 8,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2183.3699999991804,
+        "wasm": 2186.984999999404,
+        "context": 2206.344999998808,
+        "firstDraw": 2229.864999998361,
+        "blocks": 2229.864999998361,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 170.875,
+            "end": 476.39499999955297,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 480.1149999983609,
+            "end": 2183.3699999991804,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 9,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1235.5250000003725,
+        "wasm": null,
+        "context": 1256.6500000003725,
+        "firstDraw": 1277.7599999997765,
+        "blocks": 1331.1650000009686,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 167.57499999925494,
+            "end": 1235.5250000003725,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 9,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2188.105000000447,
+        "wasm": 2190.730000000447,
+        "context": 2211.0999999996275,
+        "firstDraw": 2233.859999999404,
+        "blocks": 2233.859999999404,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 168.51500000059605,
+            "end": 474.51999999955297,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 478.23000000044703,
+            "end": 2188.105000000447,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 10,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1238.2249999996275,
+        "wasm": null,
+        "context": 1257.074999999255,
+        "firstDraw": 1278.449999999255,
+        "blocks": 1331.019999999553,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 170.44999999925494,
+            "end": 1238.2249999996275,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 10,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2183.0449999999255,
+        "wasm": 2185.5800000000745,
+        "context": 2204.824999999255,
+        "firstDraw": 2227.824999999255,
+        "blocks": 2227.824999999255,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 171.17500000074506,
+            "end": 476.1349999997765,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 479.81499999947846,
+            "end": 2183.0449999999255,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 11,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1234.675000000745,
+        "wasm": null,
+        "context": 1253.870000001043,
+        "firstDraw": 1274.5600000005215,
+        "blocks": 1326.0050000008196,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 167.67999999970198,
+            "end": 1234.675000000745,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 11,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2200.0250000003725,
+        "wasm": 2201.730000000447,
+        "context": 2219.1150000002235,
+        "firstDraw": 2243.109999999404,
+        "blocks": 2243.109999999404,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 171.535000000149,
+            "end": 486.2050000000745,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 490.3300000000745,
+            "end": 2200.0250000003725,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 12,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1234.9850000012666,
+        "wasm": null,
+        "context": 1258.640000000596,
+        "firstDraw": 1279.7949999999255,
+        "blocks": 1332.1800000015646,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 166.68500000052154,
+            "end": 1234.9850000012666,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 12,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2187.3300000000745,
+        "wasm": 2189.1199999991804,
+        "context": 2207.289999999106,
+        "firstDraw": 2233.5600000005215,
+        "blocks": 2233.5600000005215,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 168.2999999988824,
+            "end": 474.26500000059605,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 477.9599999990314,
+            "end": 2187.3300000000745,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 13,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1234.320000000298,
+        "wasm": null,
+        "context": 1249.0299999993294,
+        "firstDraw": 1266.285000000149,
+        "blocks": 1312.2200000006706,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 167.98499999940395,
+            "end": 1234.320000000298,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 13,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2181.945000000298,
+        "wasm": 2184.0400000009686,
+        "context": 2204.5400000009686,
+        "firstDraw": 2230.5999999996275,
+        "blocks": 2230.5999999996275,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 168.51500000059605,
+            "end": 475.304999999702,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 477.17500000074506,
+            "end": 2181.945000000298,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 14,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1238.339999999851,
+        "wasm": null,
+        "context": 1259.2799999993294,
+        "firstDraw": 1284.089999999851,
+        "blocks": 1337.929999999702,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 170.25999999977648,
+            "end": 1238.339999999851,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 14,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2186.179999999702,
+        "wasm": 2188.6850000005215,
+        "context": 2209.265000000596,
+        "firstDraw": 2231.4000000003725,
+        "blocks": 2231.4000000003725,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 171.57000000029802,
+            "end": 477.73499999940395,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 481.125,
+            "end": 2186.179999999702,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 15,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1235.9749999996275,
+        "wasm": null,
+        "context": 1258.625,
+        "firstDraw": 1279.8800000008196,
+        "blocks": 1332.1899999994785,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 168.81499999947846,
+            "end": 1235.9749999996275,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 15,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2181.9900000002235,
+        "wasm": 2184.969999998808,
+        "context": 2198,
+        "firstDraw": 2213.969999998808,
+        "blocks": 2213.969999998808,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 170.6699999999255,
+            "end": 475.214999999851,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 478.53999999910593,
+            "end": 2181.9900000002235,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 16,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1233.6850000005215,
+        "wasm": null,
+        "context": 1253.7449999991804,
+        "firstDraw": 1274.429999999702,
+        "blocks": 1326.2999999988824,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 165.47499999962747,
+            "end": 1233.6850000005215,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 16,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2184.8800000008196,
+        "wasm": 2187.2400000002235,
+        "context": 2204.410000000149,
+        "firstDraw": 2225.5250000003725,
+        "blocks": 2225.5250000003725,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 173.40000000037253,
+            "end": 478.80000000074506,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 483.304999999702,
+            "end": 2184.8800000008196,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 17,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1239.820000000298,
+        "wasm": null,
+        "context": 1262.3100000005215,
+        "firstDraw": 1284.4700000006706,
+        "blocks": 1335.5250000003725,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 174.035000000149,
+            "end": 1239.820000000298,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 17,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2190.7999999988824,
+        "wasm": 2193.464999999851,
+        "context": 2209.1899999994785,
+        "firstDraw": 2230.109999999404,
+        "blocks": 2230.109999999404,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 173.75,
+            "end": 476.99499999918044,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 481.07499999925494,
+            "end": 2190.7999999988824,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 18,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1237.804999999702,
+        "wasm": null,
+        "context": 1258.609999999404,
+        "firstDraw": 1280.3149999994785,
+        "blocks": 1332.484999999404,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 170.56999999843538,
+            "end": 1237.804999999702,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 18,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2190.3650000002235,
+        "wasm": 2193.3300000000745,
+        "context": 2211.910000000149,
+        "firstDraw": 2234.539999999106,
+        "blocks": 2234.539999999106,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 170.1049999985844,
+            "end": 476.625,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 480.23499999940395,
+            "end": 2190.3650000002235,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 19,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1234.925000000745,
+        "wasm": null,
+        "context": 1254.4049999993294,
+        "firstDraw": 1276.3149999994785,
+        "blocks": 1328.5,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 167.02999999932945,
+            "end": 1234.925000000745,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 19,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2185.640000000596,
+        "wasm": 2188.2599999997765,
+        "context": 2203.7949999999255,
+        "firstDraw": 2225.8149999994785,
+        "blocks": 2225.8149999994785,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 166.49000000022352,
+            "end": 471.67500000074506,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 475.55000000074506,
+            "end": 2185.640000000596,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 20,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 1239.570000000298,
+        "wasm": null,
+        "context": 1252.9150000009686,
+        "firstDraw": 1268.9750000014901,
+        "blocks": 1320.1300000008196,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 172.26500000059605,
+            "end": 1239.570000000298,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-network",
+      "trial": 20,
+      "engine": "rust",
+      "values": {
+        "downloaded": 2182.2400000002235,
+        "wasm": 2184.9500000011176,
+        "context": 2205.7949999999255,
+        "firstDraw": 2229.820000000298,
+        "blocks": 2229.820000000298,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 168.97000000067055,
+            "end": 469.9050000011921,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 473.3700000010431,
+            "end": 2182.2400000002235,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 1,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 45.769999999552965,
+        "wasm": null,
+        "context": 132.035000000149,
+        "firstDraw": 178.964999999851,
+        "blocks": 274.40000000037253,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 37.67500000074506,
+            "end": 45.769999999552965,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 1,
+      "engine": "rust",
+      "values": {
+        "downloaded": 79.05499999970198,
+        "wasm": 125.0800000000745,
+        "context": 165.30499999970198,
+        "firstDraw": 206.83499999903142,
+        "blocks": 206.83499999903142,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 36.48499999940395,
+            "end": 42.41000000014901,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 76.23499999940395,
+            "end": 79.05499999970198,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 2,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 42.915000000968575,
+        "wasm": null,
+        "context": 131.58500000089407,
+        "firstDraw": 178.36500000022352,
+        "blocks": 279.4300000015646,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 37.690000001341105,
+            "end": 42.915000000968575,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 2,
+      "engine": "rust",
+      "values": {
+        "downloaded": 78.08999999985099,
+        "wasm": 125.75999999977648,
+        "context": 165.23999999836087,
+        "firstDraw": 210.33499999903142,
+        "blocks": 210.33499999903142,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 36.644999999552965,
+            "end": 42.69499999843538,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 75.37999999895692,
+            "end": 78.08999999985099,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 3,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 43.32499999925494,
+        "wasm": null,
+        "context": 132.09999999962747,
+        "firstDraw": 178.01999999955297,
+        "blocks": 277.99499999918044,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 38.24000000022352,
+            "end": 43.32499999925494,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 3,
+      "engine": "rust",
+      "values": {
+        "downloaded": 78.5449999999255,
+        "wasm": 126.58500000089407,
+        "context": 166.22000000067055,
+        "firstDraw": 208.76500000059605,
+        "blocks": 208.76500000059605,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 35.59500000067055,
+            "end": 42.47000000067055,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 75.875,
+            "end": 78.5449999999255,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 4,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 43.52000000141561,
+        "wasm": null,
+        "context": 129.99000000022352,
+        "firstDraw": 174.42500000074506,
+        "blocks": 269.31000000052154,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 36.100000001490116,
+            "end": 43.52000000141561,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 4,
+      "engine": "rust",
+      "values": {
+        "downloaded": 79.16000000014901,
+        "wasm": 131.2800000011921,
+        "context": 173.38000000081956,
+        "firstDraw": 217.11500000022352,
+        "blocks": 217.11500000022352,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 37.08999999985099,
+            "end": 43.01500000059605,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 76.38000000081956,
+            "end": 79.16000000014901,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 5,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 43.76500000059605,
+        "wasm": null,
+        "context": 132.30499999970198,
+        "firstDraw": 179.839999999851,
+        "blocks": 280.47000000067055,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 36.955000000074506,
+            "end": 43.76500000059605,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 5,
+      "engine": "rust",
+      "values": {
+        "downloaded": 79.00999999977648,
+        "wasm": 124.80499999970198,
+        "context": 163.61500000022352,
+        "firstDraw": 204.48499999940395,
+        "blocks": 204.48499999940395,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 37.130000000819564,
+            "end": 42.544999999925494,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 76.03500000014901,
+            "end": 79.00999999977648,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 6,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 42.019999999552965,
+        "wasm": null,
+        "context": 131.29000000096858,
+        "firstDraw": 177.99000000022352,
+        "blocks": 277.01500000059605,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 36.69500000029802,
+            "end": 42.019999999552965,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 6,
+      "engine": "rust",
+      "values": {
+        "downloaded": 79.92500000074506,
+        "wasm": 131.64000000059605,
+        "context": 170.92500000074506,
+        "firstDraw": 212.90499999932945,
+        "blocks": 212.90499999932945,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 36.75999999977648,
+            "end": 41.33999999985099,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 76.09999999962747,
+            "end": 79.92500000074506,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 7,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 44.00999999977648,
+        "wasm": null,
+        "context": 131.61999999918044,
+        "firstDraw": 179.75499999895692,
+        "blocks": 281.6749999988824,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 37.21499999985099,
+            "end": 44.00999999977648,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 7,
+      "engine": "rust",
+      "values": {
+        "downloaded": 80.86500000022352,
+        "wasm": 132.4699999988079,
+        "context": 172.50999999977648,
+        "firstDraw": 213.16499999910593,
+        "blocks": 213.16499999910593,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 37.98499999940395,
+            "end": 42.76500000059605,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 76.8300000000745,
+            "end": 80.86500000022352,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 8,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 42.625,
+        "wasm": null,
+        "context": 134.16500000096858,
+        "firstDraw": 180.58500000089407,
+        "blocks": 278.52500000037253,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 37.21500000171363,
+            "end": 42.625,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 8,
+      "engine": "rust",
+      "values": {
+        "downloaded": 79.0149999987334,
+        "wasm": 131.13499999977648,
+        "context": 171.19999999925494,
+        "firstDraw": 215.99000000022352,
+        "blocks": 215.99000000022352,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 36.57000000029802,
+            "end": 41.27999999932945,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 75.64999999850988,
+            "end": 79.0149999987334,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 9,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 46.87000000104308,
+        "wasm": null,
+        "context": 137.43999999947846,
+        "firstDraw": 184.01500000059605,
+        "blocks": 288.429999999702,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 38.919999999925494,
+            "end": 46.87000000104308,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 9,
+      "engine": "rust",
+      "values": {
+        "downloaded": 80.19999999925494,
+        "wasm": 133.03499999828637,
+        "context": 172.464999999851,
+        "firstDraw": 212.4199999999255,
+        "blocks": 212.4199999999255,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 37.00999999977648,
+            "end": 43.69999999925494,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 77.43999999947846,
+            "end": 80.19999999925494,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 10,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 42.34999999962747,
+        "wasm": null,
+        "context": 132.17999999970198,
+        "firstDraw": 177.56000000052154,
+        "blocks": 276.11999999918044,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 36.74000000022352,
+            "end": 42.34999999962747,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 10,
+      "engine": "rust",
+      "values": {
+        "downloaded": 79.71499999985099,
+        "wasm": 128.44500000029802,
+        "context": 168.53999999910593,
+        "firstDraw": 208.47499999962747,
+        "blocks": 208.47499999962747,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 36.334999999031425,
+            "end": 42.81499999947846,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 76.93500000052154,
+            "end": 79.71499999985099,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 11,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 44.90499999932945,
+        "wasm": null,
+        "context": 132.91500000096858,
+        "firstDraw": 178.90499999932945,
+        "blocks": 278.09500000067055,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 37.75999999977648,
+            "end": 44.90499999932945,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 11,
+      "engine": "rust",
+      "values": {
+        "downloaded": 78.91500000096858,
+        "wasm": 130.92999999970198,
+        "context": 169.34500000067055,
+        "firstDraw": 211.93500000052154,
+        "blocks": 211.93500000052154,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 36.85999999940395,
+            "end": 43.605000000447035,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 76.16500000096858,
+            "end": 78.91500000096858,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 12,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 45.02500000037253,
+        "wasm": null,
+        "context": 106.57000000029802,
+        "firstDraw": 155.05499999970198,
+        "blocks": 281.35999999940395,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 37.32000000029802,
+            "end": 45.02500000037253,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 12,
+      "engine": "rust",
+      "values": {
+        "downloaded": 79.35999999940395,
+        "wasm": 131.2949999999255,
+        "context": 169.93999999947846,
+        "firstDraw": 211.89499999955297,
+        "blocks": 211.89499999955297,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 36.54999999888241,
+            "end": 42.98499999940395,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 76.19999999925494,
+            "end": 79.35999999940395,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 13,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 44.119999999180436,
+        "wasm": null,
+        "context": 132.02500000037253,
+        "firstDraw": 176.73000000044703,
+        "blocks": 278.52999999932945,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 36.105000000447035,
+            "end": 44.119999999180436,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 13,
+      "engine": "rust",
+      "values": {
+        "downloaded": 79.26999999955297,
+        "wasm": 126.8449999988079,
+        "context": 165.10500000044703,
+        "firstDraw": 207.72499999962747,
+        "blocks": 207.72499999962747,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 37.080000000074506,
+            "end": 42.88499999977648,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 75.68999999947846,
+            "end": 79.26999999955297,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 14,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 45.455000000074506,
+        "wasm": null,
+        "context": 137.785000000149,
+        "firstDraw": 186.62000000104308,
+        "blocks": 292.7050000000745,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 38.3600000012666,
+            "end": 45.455000000074506,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 14,
+      "engine": "rust",
+      "values": {
+        "downloaded": 80.40000000037253,
+        "wasm": 125.74500000104308,
+        "context": 164.92999999970198,
+        "firstDraw": 203.8300000000745,
+        "blocks": 203.8300000000745,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 36.6100000012666,
+            "end": 42.81000000052154,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 76.45000000111759,
+            "end": 80.40000000037253,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 15,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 42.72499999962747,
+        "wasm": null,
+        "context": 132.92999999970198,
+        "firstDraw": 177.7649999987334,
+        "blocks": 274.3549999985844,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 37.294999999925494,
+            "end": 42.72499999962747,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 15,
+      "engine": "rust",
+      "values": {
+        "downloaded": 78.06000000052154,
+        "wasm": 130.3600000012666,
+        "context": 170.1550000011921,
+        "firstDraw": 209.63000000081956,
+        "blocks": 209.63000000081956,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 36.07000000029802,
+            "end": 43.005000000819564,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 75.01500000059605,
+            "end": 78.06000000052154,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 16,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 44.244999999180436,
+        "wasm": null,
+        "context": 134.05499999970198,
+        "firstDraw": 178.70999999903142,
+        "blocks": 275.82499999925494,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 37.03500000014901,
+            "end": 44.244999999180436,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 16,
+      "engine": "rust",
+      "values": {
+        "downloaded": 81.49500000104308,
+        "wasm": 134.89000000059605,
+        "context": 175.06000000052154,
+        "firstDraw": 215.63000000081956,
+        "blocks": 215.63000000081956,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 37.830000000074506,
+            "end": 42.74000000022352,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 78.08500000089407,
+            "end": 81.49500000104308,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 17,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 44.01000000163913,
+        "wasm": null,
+        "context": 132.49000000022352,
+        "firstDraw": 176.49500000104308,
+        "blocks": 273.09500000067055,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 36.80000000074506,
+            "end": 44.01000000163913,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 17,
+      "engine": "rust",
+      "values": {
+        "downloaded": 78.82499999925494,
+        "wasm": 126.61500000022352,
+        "context": 164.57000000029802,
+        "firstDraw": 206.24000000022352,
+        "blocks": 206.24000000022352,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 36.644999999552965,
+            "end": 41.32499999925494,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 75.9550000000745,
+            "end": 78.82499999925494,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 18,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 43.290000000968575,
+        "wasm": null,
+        "context": 132.39499999955297,
+        "firstDraw": 177.60500000044703,
+        "blocks": 275.02500000037253,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 37.31000000052154,
+            "end": 43.290000000968575,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 18,
+      "engine": "rust",
+      "values": {
+        "downloaded": 79.625,
+        "wasm": 126.67500000074506,
+        "context": 166.60500000044703,
+        "firstDraw": 209.22000000067055,
+        "blocks": 209.22000000067055,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 37.665000000968575,
+            "end": 42.125,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 76.7350000012666,
+            "end": 79.625,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 19,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 45.78500000014901,
+        "wasm": null,
+        "context": 135.98499999940395,
+        "firstDraw": 184.00999999977648,
+        "blocks": 286.714999999851,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 38.05000000074506,
+            "end": 45.78500000014901,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 19,
+      "engine": "rust",
+      "values": {
+        "downloaded": 79.85999999940395,
+        "wasm": 132.53999999910593,
+        "context": 171.99000000022352,
+        "firstDraw": 215.0149999987334,
+        "blocks": 215.0149999987334,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 37.459999999031425,
+            "end": 43.774999998509884,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 77.0949999988079,
+            "end": 79.85999999940395,
+            "transferSize": 316944
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 20,
+      "engine": "typescript",
+      "values": {
+        "downloaded": 43.99000000022352,
+        "wasm": null,
+        "context": 132.44500000029802,
+        "firstDraw": 177.02999999932945,
+        "blocks": 280.875,
+        "resources": [
+          {
+            "path": "/assets/index-CAMRtrzs.js",
+            "start": 36.37999999895692,
+            "end": 43.99000000022352,
+            "transferSize": 185182
+          }
+        ]
+      }
+    },
+    {
+      "condition": "slow-cpu",
+      "trial": 20,
+      "engine": "rust",
+      "values": {
+        "downloaded": 81.78999999910593,
+        "wasm": 131.089999999851,
+        "context": 169.72499999962747,
+        "firstDraw": 210.31499999947846,
+        "blocks": 210.31499999947846,
+        "resources": [
+          {
+            "path": "/assets/index-DGUxUmqe.js",
+            "start": 36.29999999888241,
+            "end": 42.92499999888241,
+            "transferSize": 28539
+          },
+          {
+            "path": "/assets/matrix_wasm_bg-CRD3MXyK.wasm",
+            "start": 78.5800000000745,
+            "end": 81.78999999910593,
+            "transferSize": 316944
+          }
+        ]
+      }
+    }
+  ]
+}
