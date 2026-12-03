@@ -1,19 +1,90 @@
 # 한국 투자계좌 다차원 매트릭스
 
-한국의 투자계좌, 금융상품, 세금, 수수료와 연도별 제도 변화를 3D 매트릭스로 탐색하는 프로젝트입니다.
+한국의 투자계좌, 금융상품, 세금, 수수료와 연도별 제도 변화를 3D 매트릭스로 탐색하는 프로젝트입니다. 계좌, 상품, 항목을 세 축으로 하는 큐브를 브라우저에 띄우고, 단면을 표로 봅니다.
 
-## 계획
+같은 엔진을 TypeScript와 Three.js로 한 번, Rust와 WebAssembly로 한 번 만들고, 두 엔진을 비교합니다. 두 엔진은 서로 의존하지 않고, 엔진마다 그 엔진을 쓰는 예제가 있습니다.
 
-같은 엔진을 두 가지 방식으로 만들어 보고 비교합니다.
+## 구조
 
-- **Three.js 엔진**: TypeScript
-- **Rust 엔진**: WebAssembly
+```text
+data/                규칙 데이터(JSON). 값의 원본
+schemas/             데이터의 JSON Schema
+engines/typescript/  TypeScript와 Three.js로 만든 엔진
+engines/rust/        Rust와 WebAssembly로 만든 엔진. 패키지로 냄
+examples/typescript/ TypeScript 엔진을 쓰는 예제 페이지
+examples/rust/       Rust 엔진을 쓰는 예제 페이지
+tests/               계약 사례, 두 엔진의 동등성 검사, 데이터와 측정 도구의 테스트
+tools/               데이터 검사, 비교 측정 도구
+docs/                설계, 데이터, 화면, 비교 결과, 실행 안내
+```
 
-두 엔진은 독립적으로 만들고, 각 엔진을 사용하는 예제를 함께 둡니다. 대상 환경은 웹 브라우저입니다.
+패키지 사이의 의존 규칙은 [docs/architecture/REPOSITORY.md](docs/architecture/REPOSITORY.md)에 있습니다. 두 엔진의 안쪽 구조는 [TYPESCRIPT_ENGINE.md](docs/architecture/TYPESCRIPT_ENGINE.md)와 [RUST_ENGINE.md](docs/architecture/RUST_ENGINE.md)에 있습니다.
 
-## 패키지
+## 사용 방법
 
-Rust 엔진은 패키지 `@gzupark/matrix-engine-rust`로 냅니다. 설치와 쓰는 방법은 [engines/rust/package/README.md](engines/rust/package/README.md)에 있습니다.
+Node 26과 pnpm이 필요하고, Rust 예제에는 rustup이 더 필요합니다. 도구와 버전, 3D를 쓸 수 없을 때의 화면, 문제가 생길 때 할 일은 [docs/guide/RUN_EXAMPLES.md](docs/guide/RUN_EXAMPLES.md)에 있습니다.
+
+```sh
+pnpm install --frozen-lockfile
+
+# TypeScript 예제
+pnpm --filter example-typescript dev
+
+# Rust 예제
+(cd engines/rust && rustup toolchain install)
+pnpm run build:rust
+pnpm --filter example-rust dev
+```
+
+전체 테스트는 `pnpm test`입니다. 데이터 검사, 두 엔진과 예제의 테스트, 계약 사례, 동등성 검사를 모두 돌립니다. CI도 pull request마다 같은 명령을 돌립니다.
+
+다른 웹 프로젝트에서 Rust 엔진을 쓰려면 패키지를 설치합니다. 방법은 [engines/rust/package/README.md](engines/rust/package/README.md)에 있습니다.
+
+## 두 엔진 비교
+
+두 엔진은 공개 API가 같고, 계약 사례에 같은 결과를 냅니다. 화면에서 보이는 차이는 거의 없고, 차이는 크기와 속도, 만드는 비용에 있습니다.
+
+- **배포 크기.** 페이지가 받는 크기는 Rust가 큽니다. 대부분이 wasm입니다.
+- **로딩.** 보통의 네트워크에서는 Rust가 블록을 조금 먼저 그립니다. 느린 네트워크에서는 받는 바이트가 많은 Rust가 늦습니다.
+- **렌더링.** 두 엔진 모두 화면 주사율에 묶여 보이는 매끄러움은 같습니다. 프레임마다 쓰는 CPU 시간은 Rust가 깁니다.
+- **상호작용.** 움직임이 있는 조작에서는 Rust가 바뀐 그림을 먼저 보입니다. 칸을 고를 때의 tooltip만 TypeScript가 빠릅니다.
+- **개발 경험.** Rust 엔진이 소스와 테스트의 줄이 더 많고, 이슈와 PR도 더 많이 들었습니다.
+
+숫자와 재는 법은 [docs/benchmark/RESULTS.md](docs/benchmark/RESULTS.md)와 [METHOD.md](docs/benchmark/METHOD.md)에 있습니다. 표는 원자료에서 만들므로 이 문서에 옮겨 적지 않습니다.
+
+## 배포
+
+### Rust 엔진 패키지
+
+Rust 엔진은 패키지 `@gzupark/matrix-engine-rust`로 냅니다. npm 레지스트리가 아니라 GitHub Releases에 묶음(tarball)을 붙이고, 쓰는 쪽은 그 URL로 설치합니다.
+
+```sh
+npm install https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/download/rust-v<버전>/gzupark-matrix-engine-rust-<버전>.tgz
+```
+
+낸 버전은 [Releases](https://github.com/GzuPark/finance-kr-n-dim-matrix/releases)에 있습니다.
+
+릴리스는 저장소 주인이 정할 때만 합니다. pull request를 합치거나 이슈를 닫는 것은 릴리스가 아닙니다. 그 전에는 `examples/`의 예제로 시험합니다.
+
+1. `engines/rust/package/package.json`의 `version`을 올리는 커밋을 `main`에 넣습니다.
+2. 그 커밋에 태그를 달아 push합니다.
+
+   ```sh
+   git tag rust-v<버전> <커밋>
+   git push origin rust-v<버전>
+   ```
+
+3. `.github/workflows/release.yml`이 태그와 버전을 비교하고, `pnpm test`를 돌리고, 묶음을 만들어 GitHub Release에 붙입니다.
+
+Release는 불변으로 설정되어 있습니다. 한 번 낸 묶음과 태그는 바꾸거나 지울 수 없습니다. 고칠 것이 있으면 버전을 올려 다시 냅니다. 자세한 규칙은 [docs/architecture/RUST_PACKAGE.md](docs/architecture/RUST_PACKAGE.md)의 "릴리스"에 있습니다.
+
+### TypeScript 엔진
+
+TypeScript 엔진은 workspace 안에서만 쓰는 비공개 패키지이고, 따로 내지 않습니다.
+
+### 예제
+
+예제는 지금 어디에도 올리지 않습니다. `pnpm --filter <예제> build`가 `examples/<이름>/dist`에 정적 파일을 만들고, 이 폴더를 정적 파일 서버에 올리면 됩니다. Rust 예제는 서버가 `.wasm`을 `application/wasm`으로 보내야 합니다. 자세한 것은 [docs/guide/RUN_EXAMPLES.md](docs/guide/RUN_EXAMPLES.md)의 "정적 파일로 빌드하기"에 있습니다.
 
 ## License
 
