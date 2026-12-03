@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "node ../../engines/rust/scripts/stale-package.mjs && vite",
+    "build": "node ../../engines/rust/scripts/stale-package.mjs && vite build",
     "preview": "vite preview",
-    "test": "tsc -p . && tsc -p test && node --test \"test/**/*.test.ts\""
+    "test": "node ../../engines/rust/scripts/stale-package.mjs && tsc -p . && tsc -p test && node --test \"test/**/*.test.ts\""
   },
   "dependencies": {
     "@gzupark/matrix-engine-rust": "link:../../engines/rust/target/package"

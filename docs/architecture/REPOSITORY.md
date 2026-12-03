@@ -118,7 +118,7 @@ flowchart TD
 - 루트 패키지는 Rust 엔진의 JS 쪽 빌드와 검사에 쓰는 도구도 가집니다. `wasm-pack`은 wasm을 묶고, `vite`와 `typescript`는 설치한 패키지를 번들러로 빌드하고 타입을 검사합니다([RUST_PACKAGE.md](RUST_PACKAGE.md) "설치해 쓰는 검사"). `engines/rust`는 pnpm 패키지가 아니므로 루트에 둡니다. TypeScript 엔진에도 `vite`와 `typescript`가 있지만 빌려 쓰지 않습니다. 두 엔진은 도구를 공유하지 않기 때문입니다.
 - Cargo workspace의 루트는 `engines/rust`입니다. `target/`과 `node_modules/`가 서로 다른 폴더 아래에 생깁니다.
 - `examples/rust`는 pnpm 패키지입니다. Rust 엔진의 빌드 결과물을 브라우저에 올리는 페이지이고 Cargo workspace에는 넣지 않습니다. 예제에는 Rust 코드가 없습니다(#56).
-- Rust 예제는 엔진을 `link:../../engines/rust/target/package`로 의존합니다(#56). `pnpm run test:rust`가 만드는 패키지를 설치한 패키지처럼 이름(`@gzupark/matrix-engine-rust`)으로 가져오고, 예제의 Vite가 wasm을 자산으로 내보냅니다. 패키지는 빌드해야 생기므로 처음에는 `pnpm run test:rust`를 먼저 합니다. 링크는 `pnpm install` 때 대상이 없어도 만들어집니다.
+- Rust 예제는 엔진을 `link:../../engines/rust/target/package`로 의존합니다(#56). `pnpm run test:rust`가 만드는 패키지를 설치한 패키지처럼 이름(`@gzupark/matrix-engine-rust`)으로 가져오고, 예제의 Vite가 wasm을 자산으로 내보냅니다. 패키지는 빌드해야 생기므로 처음에는 `pnpm run test:rust`를 먼저 합니다. 링크는 `pnpm install` 때 대상이 없어도 만들어집니다. 예제의 `dev`, `build`, `test`는 먼저 `engines/rust/scripts/stale-package.mjs`를 돌려, 패키지가 없거나 Rust 소스보다 오래되었으면 그 명령을 적고 멈춥니다. 오래된 엔진으로 조용히 돌지 않게 하려는 것입니다. 루트의 공개 API 검사도 같은 스크립트로 확인합니다.
 
 workspace 설정 파일은 패키지를 처음 만드는 이슈에서 만듭니다.
 

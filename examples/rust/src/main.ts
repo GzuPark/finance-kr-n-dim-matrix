@@ -35,8 +35,11 @@ const nameOf = (axis: Axis, id: string) => names[axis].get(id) ?? id;
 
 const lightScheme = matchMedia('(prefers-color-scheme: light)');
 
-/** Paints the page and the cube in the system's light or dark, and returns whether the cube could be drawn. */
-function applyTheme(): boolean {
+/** Whether the cube is drawn. Without it the page shows only the tables. */
+let has3d = false;
+
+/** Paints the page in the system's light or dark, and draws the cube in it when the browser can. */
+function applyTheme(): void {
   const theme = lightScheme.matches ? 'light' : 'dark';
   const palette = colors(theme);
   document.documentElement.dataset.theme = theme;
@@ -50,13 +53,17 @@ function applyTheme(): boolean {
       return item;
     }),
   );
-  return engine.attach(element<HTMLCanvasElement>('canvas'), { theme }).ok;
+  has3d = engine.attach(element<HTMLCanvasElement>('canvas'), { theme }).ok;
+  element('stage').hidden = !has3d;
+  element('no-3d').hidden = has3d;
+  element<HTMLFieldSetElement>('camera').disabled = !has3d;
 }
 
-const has3d = applyTheme();
-element('stage').hidden = !has3d;
-element('no-3d').hidden = has3d;
-if (has3d) lightScheme.addEventListener('change', applyTheme);
+applyTheme();
+lightScheme.addEventListener('change', () => {
+  applyTheme();
+  syncView();
+});
 
 const checked = new Set(engine.state.accounts);
 for (const { id, name } of taxonomy.accounts) {
@@ -74,7 +81,6 @@ for (const { id, name } of taxonomy.accounts) {
 const rotate = element<HTMLInputElement>('rotate');
 rotate.addEventListener('change', () => engine.setAutoRotate(rotate.checked));
 element('reset').addEventListener('click', () => engine.resetCamera());
-element<HTMLFieldSetElement>('camera').disabled = !has3d;
 
 const tip = element('tip');
 const TIP_OFFSET = 14;

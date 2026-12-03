@@ -1,21 +1,16 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { glob, readFile, readdir, stat } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import { readFile, readdir } from 'node:fs/promises';
+
+import { stalePackage } from '../../engines/rust/scripts/stale-package.mjs';
 
 // docs/benchmark/PARITY.md "공개 API".
 const root = new URL('../../', import.meta.url);
 const built = new URL('engines/rust/target/package/', root);
 
 // `pnpm run test:rust` builds the package this file reads. Run alone, the file would read a build older than the code.
-const sources = ['crates/**', 'package/**', 'scripts/build-package.mjs', 'Cargo.*'];
-const engine = fileURLToPath(new URL('engines/rust/', root));
-const builtAt = (await stat(new URL('matrix_wasm_bg.wasm', built))).mtimeMs;
-for await (const file of glob(sources, { cwd: engine, withFileTypes: true })) {
-  if (file.isFile() && (await stat(`${file.parentPath}/${file.name}`)).mtimeMs > builtAt) {
-    throw new Error(`engines/rust/target/package is older than ${file.name}. Run \`pnpm run test:rust\` first.`);
-  }
-}
+const stale = await stalePackage();
+if (stale !== undefined) throw new Error(stale);
 
 const typescript = await import(new URL('engines/typescript/src/index.ts', root));
 const rust = await import(new URL('matrix_wasm.js', built));
@@ -81,7 +76,7 @@ test('the query-only entry exports the names of the main entry but createEngine 
 });
 
 test('colors gives the same colours in both engines', () => {
-  for (const theme of [undefined, 'dark', 'light']) assert.deepEqual(rust.colors(theme), typescript.colors(theme), String(theme));
+  for (const theme of [undefined, null, 'dark', 'light']) assert.deepEqual(rust.colors(theme), typescript.colors(theme), String(theme));
 });
 
 test('a Matrix has the same methods and getters in both engines but for the differences kept', () => {
