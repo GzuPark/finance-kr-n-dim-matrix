@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SOURCES = ['crates/**', 'package/**', 'scripts/build-package.mjs', 'Cargo.*'];
-const BUILD = 'Run `pnpm run test:rust` at the repository root to build it.';
+const BUILD = 'Run `pnpm run build:rust` at the repository root to build it.';
 
 /** Why the package in `engine` cannot be used as built, or `undefined` when it can. */
 export async function stalePackage(engine = fileURLToPath(new URL('../', import.meta.url))) {
