@@ -198,6 +198,98 @@ matrix.free();
 | `not_in_cube` | 큐브에 없는 단면 |
 | `not_selectable` | 큐브에서 고를 수 없는 칸 |
 
+## 번들러 없이 쓰기
+
+정적 사이트처럼 번들러가 없는 곳에서는 묶음을 풀어 정적 파일로 두고, 브라우저의 import map으로 가져옵니다.
+
+묶음을 사이트의 정적 파일 폴더에 풉니다. 아래의 `static/vendor/matrix-engine-rust`는 예입니다.
+
+```sh
+mkdir -p static/vendor/matrix-engine-rust
+curl -L https://github.com/GzuPark/finance-kr-n-dim-matrix/releases/latest/download/gzupark-matrix-engine-rust.tgz | tar -xz -C static/vendor/matrix-engine-rust --strip-components=1
+```
+
+- 폴더째 둡니다. JS가 옆의 wasm과 `snippets/`를 상대 경로로 찾습니다.
+- 위 URL은 가장 최근에 낸 버전입니다. 새 버전으로 바꾸려면 같은 명령을 다시 실행합니다. 버전을 고정하려면 위 "설치"처럼 버전이 있는 URL을 씁니다.
+- 서버는 `.wasm`을 `application/wasm`으로 보내야 합니다.
+
+페이지의 `<head>`에 import map을 둡니다. 엔진을 가져오는 모듈 스크립트보다 앞에 있어야 합니다. 주소는 위에서 푼 폴더가 사이트에서 보이는 주소입니다.
+
+```html
+<script type="importmap">
+  {
+    "imports": {
+      "@gzupark/matrix-engine-rust": "/vendor/matrix-engine-rust/matrix_wasm.js",
+      "@gzupark/matrix-engine-rust/query": "/vendor/matrix-engine-rust/query/matrix_wasm.js",
+      "@gzupark/matrix-engine-rust/data": "/vendor/matrix-engine-rust/data/index.js"
+    }
+  }
+</script>
+```
+
+엔진을 쓰는 코드는 JS 파일(아래에서는 `static/matrix.js`)에 두고, 페이지에서 그 파일을 부릅니다.
+
+```html
+<div class="matrix" data-date="2026-01-01">
+  <canvas style="width: 100%; height: 400px"></canvas>
+</div>
+<script type="module" src="/matrix.js"></script>
+```
+
+`static/matrix.js`는 `class="matrix"`인 요소마다 엔진을 만들어 그 안의 canvas에 붙입니다. 엔진은 붙어 있는 동안 스스로를 붙잡으므로 반복문 안의 지역 변수로 두어도 됩니다.
+
+```js
+import init, { createEngine, createMatrix } from '@gzupark/matrix-engine-rust';
+import data from '@gzupark/matrix-engine-rust/data';
+
+await init();
+const matrix = createMatrix(data);
+for (const root of document.querySelectorAll('.matrix')) {
+  const engine = createEngine(matrix, { date: root.dataset.date });
+  engine.attach(root.querySelector('canvas'), { theme: 'light', background: 'filled' });
+}
+```
+
+- Markdown으로 글을 쓰는 정적 사이트 생성기에서는 엔진을 쓰는 코드를 글 안의 `<script>`에 직접 넣지 않습니다. Markdown 처리기는 HTML 블록을 빈 줄에서 끝내므로, 스크립트 안에 빈 줄이 있으면 그 뒤가 글로 바뀌어 문법 오류가 납니다.
+
+### Zola
+
+Zola 0.23.6에서 확인했습니다. Zola 0.23은 shortcode를 없애고 component를 씁니다.
+
+1. 위 명령으로 묶음을 `static/vendor/matrix-engine-rust`에 풀고, 위 `matrix.js`를 `static/matrix.js`에 둡니다.
+2. `templates/base.html`의 `<head>`에 import map을 둡니다. 주소는 `get_url`로 적어 `base_url`을 따르게 합니다.
+
+   ```html
+   <script type="importmap">
+     {
+       "imports": {
+         "@gzupark/matrix-engine-rust": "{{ get_url(path='vendor/matrix-engine-rust/matrix_wasm.js') }}",
+         "@gzupark/matrix-engine-rust/query": "{{ get_url(path='vendor/matrix-engine-rust/query/matrix_wasm.js') }}",
+         "@gzupark/matrix-engine-rust/data": "{{ get_url(path='vendor/matrix-engine-rust/data/index.js') }}"
+       }
+     }
+   </script>
+   ```
+
+3. `templates/components.html`에 component를 둡니다. 스크립트는 `src`로만 부르므로 Markdown에 깨지지 않습니다.
+
+   ```html
+   {% component matrix(date) %}
+   <div class="matrix" data-date="{{ date }}">
+   <canvas style="width: 100%; height: 400px"></canvas>
+   </div>
+   <script type="module" src="{{ get_url(path='matrix.js') }}"></script>
+   {% endcomponent matrix %}
+   ```
+
+4. 글에서 component를 부릅니다.
+
+   ```md
+   {{ <matrix date="2026-01-01" /> }}
+   ```
+
+`zola serve`는 `.wasm`을 `application/wasm`으로 보냅니다. 배포할 호스팅에서는 따로 확인합니다.
+
 ## 공개 API
 
 `.`과 `./query`가 함께 내보내는 것입니다. 인자와 결과의 타입은 패키지의 `.d.ts`에 있습니다.
@@ -266,10 +358,11 @@ matrix.free();
 | Chrome 158 (macOS, arm64) | 번들러 없이 import map으로 이 문서의 예를 모두 실행함. canvas에 붙으면 `{ ok: true }`이고, `--disable-3d-apis`로 3D를 끄면 표로 넘어감 |
 | Vite 8.4.0 | 플러그인 없이 빌드하면 진입점마다 wasm이 자산 하나로 나오고 JS가 그 이름을 가리킴. 표와 canvas의 예를 빌드한 결과가 Chrome 158에서 돎 |
 | TypeScript 7.0.2 | `moduleResolution`이 `bundler`, `lib`이 `esnext`와 `dom`일 때 선언으로 타입 검사가 통과함 |
+| Zola 0.23.6 | 위 "번들러 없이 쓰기"의 import map과 component로 글 안에 큐브와 표를 띄움. `zola serve`가 `.wasm`을 `application/wasm`으로 보냄 |
 | Node 26.14.0 | 이 문서의 예를 실행함. 테스트에만 쓰고 받치는 환경은 아님 |
 
 - Firefox와 Safari는 확인하지 않았습니다.
-- 번들러 없이 쓸 때 서버는 `.wasm`을 `application/wasm`으로 보내야 합니다.
+- 번들러 없이 쓰는 방법은 위 "번들러 없이 쓰기"에 있습니다.
 - TypeScript에서는 `lib`에 `esnext`를 넣거나 `skipLibCheck`를 켭니다. 선언 파일이 `Symbol.dispose`를 씁니다.
 - CommonJS(`require`)는 받치지 않습니다.
 
