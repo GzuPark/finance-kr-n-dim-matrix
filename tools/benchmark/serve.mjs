@@ -40,7 +40,13 @@ async function load(dir) {
 export async function serve(dir) {
   const files = await load(dir);
   const server = createServer((request, response) => {
-    const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    let path;
+    try {
+      path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+    } catch {
+      response.writeHead(400, ISOLATED).end();
+      return;
+    }
     const file = files.get(path.endsWith('/') ? `${path}index.html` : path);
     if (!file) {
       response.writeHead(404, ISOLATED).end();
