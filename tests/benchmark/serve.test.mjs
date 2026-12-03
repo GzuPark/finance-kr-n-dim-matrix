@@ -85,3 +85,8 @@ test('a file that is not there is a 404', async () => {
 test('a path that climbs out of the served folder is a 404', async () => {
   assert.equal((await get('/%2e%2e/%2e%2e/etc/hosts')).status, 404);
 });
+
+test('a path with a broken percent escape is a 400 and the server keeps serving', async () => {
+  assert.equal((await get('/%E0%A4%A')).status, 400);
+  assert.equal((await get('/')).status, 200);
+});
