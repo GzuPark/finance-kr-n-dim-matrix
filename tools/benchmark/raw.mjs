@@ -54,14 +54,14 @@ export async function writeRaw(dir, item, raw, env) {
  * and pixel ratio that were set, isolation across origins, and the same canvas size for both engines in each condition.
  */
 export function pagesSeen(runs, { viewport, dpr }) {
-  const same = (key, of = runs) => {
+  const same = (key, of = runs, where = '') => {
     const values = new Set(of.map((run) => JSON.stringify(run.page[key])));
-    if (values.size !== 1) throw new Error(`the pages differ in ${key}: ${[...values].join(', ')}`);
+    if (values.size !== 1) throw new Error(`the pages differ in ${key}${where}: ${[...values].join(', ')}`);
     return of[0].page[key];
   };
   const seen = Object.fromEntries(['userAgent', 'browser', 'viewport', 'dpr', 'crossOriginIsolated'].map((key) => [key, same(key)]));
   // A view can give the canvas less room, so the size has to agree only between the runs of one condition.
-  seen.canvas = Object.fromEntries(Map.groupBy(runs, (run) => run.condition).entries().map(([condition, held]) => [condition, same('canvas', held)]));
+  seen.canvas = Object.fromEntries(Map.groupBy(runs, (run) => run.condition).entries().map(([condition, held]) => [condition, same('canvas', held, ` in ${condition}`)]));
   if (JSON.stringify(seen.viewport) !== JSON.stringify(viewport)) throw new Error(`the pages had the viewport ${seen.viewport}, not ${viewport}`);
   if (seen.dpr !== dpr) throw new Error(`the pages had the dpr ${seen.dpr}, not ${dpr}`);
   if (seen.crossOriginIsolated !== true) throw new Error('the pages were not crossOriginIsolated');

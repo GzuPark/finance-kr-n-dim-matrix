@@ -111,8 +111,8 @@
 - `#rotate`를 눌러 자동 회전을 켜고 1초를 버린 뒤 5초 동안 잽니다. 시작이 이 5초 안에 든 vsync를 셉니다.
 - 보기는 둘입니다. 전체와 계좌 `general`의 단면입니다. 정면에서는 두 엔진 모두 자동 회전을 멈추므로 잴 프레임이 없습니다(`engines/typescript/src/renderer/renderer.ts`의 `syncSpin`, `engines/rust/crates/render/src/scene.rs`의 `set_spinning`). 측정 도구는 보기마다 프레임이 있는지 확인합니다.
 - CPU는 1배와 4배입니다.
-- 조건은 넷입니다. `full`, `full-slow-cpu`, `slice`, `slice-slow-cpu`입니다(`tools/benchmark/items/render.mjs`). 단면은 페이지의 URL 인수(`?view=slice&axis=account&id=general`)로 엽니다. 단면에서는 표가 무대 옆에 나와 canvas가 좁아집니다. 두 페이지가 같이 좁아지므로 canvas 크기는 조건마다 두 엔진이 같은지 봅니다.
-- 원자료의 `values`는 vsync마다의 `durations`(콜백 시간), `intervals`(앞 vsync와의 간격, 앞이 없으면 `null`), `draws`(그리기 호출 수)와, 그 실행의 `median`, `p95`입니다. 시간은 µs까지 남깁니다. 페이지의 시계(교차 출처 격리에서 5µs)보다 잘게 자르지 않습니다.
+- 조건은 넷입니다. `full`, `full-slow-cpu`, `slice`, `slice-slow-cpu`입니다(`tools/benchmark/items/render.mjs`). 단면은 페이지의 URL 인수(`?view=slice&axis=account&id=general`)로 엽니다. 두 페이지는 모르는 인수를 조용히 무시하므로, 재기 전에 페이지의 `#axis`, `#member`, `#front`가 URL이 가리킨 보기를 보이는지 확인하고 아니면 멈춥니다. 단면에서는 표가 무대 옆에 나와 canvas가 좁아집니다. 두 페이지가 같이 좁아지므로 canvas 크기는 조건마다 두 엔진이 같은지 봅니다.
+- 원자료의 `values`는 vsync마다의 `durations`(콜백 시간), `intervals`(앞 vsync와의 간격, 앞이 없으면 `null`), `draws`(canvas에 그린 호출 수), `offscreenDraws`(다른 render target에 그린 호출 수)와, 그 실행의 `median`, `p95`입니다. #232의 원자료에는 `offscreenDraws`가 없습니다. 그 뒤 한 번 재 보았을 때 두 엔진 모두 0이었습니다. 시간은 µs까지 남깁니다. 페이지의 시계(교차 출처 격리에서 5µs)보다 잘게 자르지 않습니다.
 - 간격이 8.3ms 근처에 머물면 vsync에 묶인 것이고, 콜백 시간이 8.3ms를 넘어 간격이 늘면 CPU에 묶인 것입니다. 결과에 둘 가운데 어느 쪽인지 적습니다.
 - GPU 시간은 재지 않습니다. WebGL에서 GPU 시간을 재는 `EXT_disjoint_timer_query_webgl2`는 브라우저에 따라 없고, 있어도 두 엔진의 코드에 넣어야 합니다.
 
