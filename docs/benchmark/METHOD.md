@@ -137,9 +137,10 @@
 | 칸 고르기 | 없음 | 첫 계좌의 정면 | 칸 하나를 누른 `pointerup` |
 | 가리키기 | 없음 | 첫 계좌의 정면 | 칸 위로 옮긴 `pointermove` |
 
-- 원자료의 조건 이름은 차례로 `slice`, `front`, `back`, `account`, `select`, `hover`입니다(`tools/benchmark/items/interaction.mjs`). 원자료의 `values`는 시작 이벤트의 시각(`start`)과, 시작 뒤의 ms인 `inHandler`(입력 처리 안의 그리기), `firstFrame`(처음 바뀐 그림), `firstFrameTime`(그 프레임의 시각), `end`(끝남), `tip`(가리키기에서 `#tip`이 보인 때)입니다. 해당하지 않는 값은 `null`입니다.
+- 원자료의 조건 이름은 차례로 `slice`, `front`, `back`, `account`, `select`, `hover`입니다(`tools/benchmark/items/interaction.mjs`). 원자료의 `values`는 시작 이벤트의 시각(`start`)과, 시작 뒤의 ms인 `inHandler`(입력 처리 안의 그리기), `firstFrame`(처음 바뀐 그림), `firstFrameTime`(그 프레임의 시각), `end`(끝남), `tip`(`#tip`이 보인 때)입니다. 해당하지 않는 값은 `null`입니다. `inHandler`는 시작 뒤의 첫 그리기가 프레임 밖일 때만 남기고, 첫 그리기가 프레임 안이면 `null`입니다. `tip`은 가리키기와 칸 고르기에서 남깁니다. 칸 고르기에서는 누를 때 숨은 `#tip`이 뗀 뒤 다시 보인 때입니다.
 - 단면 고르기는 ego의 `selectOption`으로 `#axis`를 바꿉니다. 체크박스와 `#back`은 ego의 `click`으로 누릅니다. 칸을 고르고 가리키는 포인터는 CDP `Input.dispatchMouseEvent`로 보냅니다.
-- 포인터는 매 조작 전에 `#axis` 위로 옮겨 canvas 밖에 둡니다. 칸은 canvas의 너비 40%, 높이 60% 자리입니다. 2026-01-01의 `general` 정면에서 두 엔진 모두 그 자리에 블록이 있습니다. canvas의 가운데는 블록이 없는 칸이라 두 엔진 모두 답하지 않습니다. 칸 고르기는 포인터를 먼저 그 자리에 두고 쉬게 한 뒤 누르고 뗍니다. 그때 `#tip`이 보이지 않으면 멈춥니다. 가리키기도 `#tip`이 보이지 않으면 멈춥니다.
+- 조작 뒤에는 시작 이벤트와 그 뒤의 그리기가 기록되기를 먼저 기다린 뒤 250ms 쉬기를 기다립니다. 조작 전에 이미 쉬고 있었으므로, 이 순서가 없으면 페이지가 답하기 전에 끝났다고 볼 수 있습니다. 기다림은 10초를 넘기면 멈춥니다.
+- 포인터는 매 조작 전에 `#axis` 위로 옮겨 canvas 밖에 둡니다. 칸은 canvas의 너비 40%, 높이 60% 자리입니다. 2026-01-01의 `general` 정면에서 두 엔진 모두 그 자리에 블록이 있습니다. canvas의 가운데는 블록이 없는 칸이라 두 엔진 모두 답하지 않습니다. 칸 고르기는 포인터를 먼저 그 자리에 두고 쉬게 한 뒤 누르고 뗍니다. 그때 `#tip`이 보이지 않으면 멈춥니다. 두 조작 모두 시작 뒤에 `#tip`이 보이지 않으면 멈춥니다.
 - 단면 고르기는 `#member`의 바꿈으로 재지 않습니다. `#axis`를 바꾸는 처리가 `#member`를 첫 계좌로 채우고 그 단면을 바로 부르므로(`engines/typescript/check/main.ts`, `engines/rust/check/main.js`의 `axisBox` 처리), 이어서 `#member`를 첫 계좌로 바꿔도 값이 같아 `change`가 나지 않습니다.
 - 계좌 체크박스의 `change`를 듣는 곳이 두 페이지에서 다릅니다. TypeScript 페이지는 체크박스마다 듣고, Rust 페이지는 `#accounts` 하나에서 듣습니다(`showAccounts`). 시작 시각은 capture 단계에서 `document`가 받은 체크박스의 `change`의 `timeStamp`이므로 두 쪽이 같은 이벤트를 씁니다. 듣는 곳의 차이는 결과에 적습니다.
 - Event Timing API는 쓰지 않습니다. 16ms보다 짧은 이벤트를 남기지 않아서, 탐침에서 단면 고르기가 하나도 남지 않았습니다.

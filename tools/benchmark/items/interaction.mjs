@@ -10,13 +10,19 @@ export const conditions = {
   front: { operation: 'front', params: SLICE, start: 'change', motion: true },
   back: { operation: 'back', params: FRONT, start: 'click', motion: true },
   account: { operation: 'account', params: {}, start: 'change', motion: true },
-  select: { operation: 'cell', params: FRONT, start: 'pointerup', motion: false },
+  select: { operation: 'cell', params: FRONT, start: 'pointerup', motion: false, tip: true },
   hover: { operation: 'hover', params: FRONT, start: 'pointermove', motion: false, tip: true },
 };
 
 /** How long the page has gone without drawing or running a frame, at its time `now`. */
 export function quietFor({ draws, frames }, now) {
   return now - Math.max(-Infinity, ...draws.map(({ at }) => at), ...frames.map(({ end }) => end));
+}
+
+/** Whether the page has answered the operation that began at `since`: its start event and a draw after it. */
+export function answered({ inputs, draws }, { start: type }, since) {
+  const started = inputs.find((input) => input.type === type && input.at >= since);
+  return started !== undefined && draws.some(({ at }) => at >= started.at);
 }
 
 /** The values of one operation from the probe's `marks`, its first `start` event after `since` the time it began. */
@@ -28,11 +34,11 @@ export function interactionValues({ inputs, draws, frames, tips }, { start: type
   if (after.length === 0) throw new Error(`the page drew nothing after the ${type}`);
   const end = after.at(-1).at;
   const framed = motion ? after.find(({ frame }) => frame !== null) : undefined;
-  const tip = tips.find((at) => at >= start);
+  const tip = tipped ? tips.find((at) => at >= start) : undefined;
   if (tipped && tip === undefined) throw new Error(`the tooltip did not show after the ${type}`);
   return {
     start,
-    inHandler: after[0].at - start,
+    inHandler: after[0].frame === null ? after[0].at - start : null,
     firstFrame: framed ? framed.at - start : null,
     end: end - start,
     // The time the browser gave the frame's callbacks: when the frame began, which can be before the event.
@@ -43,17 +49,23 @@ export function interactionValues({ inputs, draws, frames, tips }, { start: type
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Waits until the page has been quiet for `QUIET_MS`: no draw and no frame. METHOD.md "상호작용" "끝남". */
-async function settle(page) {
-  for (let tried = 0; tried < 200; tried += 1) {
-    const { marks, now } = await page.evaluate(() => ({
-      marks: { draws: window.__benchmark.draws.slice(-1), frames: window.__benchmark.frames.slice(-1) },
-      now: performance.now(),
-    }));
-    if (quietFor(marks, now) >= QUIET_MS) return;
+const SETTLE_MS = 10_000;
+
+/**
+ * Waits until `ready` holds for what the probe recorded, then until the page has been quiet for `QUIET_MS`: no draw
+ * and no frame. METHOD.md "상호작용" "끝남".
+ */
+async function settle(page, ready = () => true) {
+  const deadline = Date.now() + SETTLE_MS;
+  while (Date.now() < deadline) {
+    const { marks, now } = await page.evaluate(() => {
+      const { inputs, draws, frames } = window.__benchmark;
+      return { marks: { inputs, draws, frames }, now: performance.now() };
+    });
+    if (ready(marks) && quietFor(marks, now) >= QUIET_MS) return;
     await wait(50);
   }
-  throw new Error('the page did not settle in 10 seconds');
+  throw new Error(`the page did not settle in ${SETTLE_MS / 1000} seconds`);
 }
 
 /**
@@ -114,7 +126,7 @@ export const measure = async (page, condition) => {
   }
   const since = await page.evaluate(() => performance.now());
   await OPERATIONS[condition.operation](page, point);
-  await settle(page);
+  await settle(page, (marks) => answered(marks, condition, since));
   const marks = await page.evaluate(() => {
     const { inputs, draws, frames, tips } = window.__benchmark;
     return { inputs, draws, frames, tips };
