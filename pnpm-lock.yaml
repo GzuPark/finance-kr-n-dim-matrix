@@ -220,6 +220,25 @@ importers:
         specifier: ^8.4.0
         version: 8.4.0(@types/node@26.6.11)
 
+  examples/rust:
+    dependencies:
+      '@gzupark/matrix-engine-rust':
+        specifier: link:../../engines/rust/target/package
+        version: link:../../engines/rust/target/package
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      oxc-parser:
+        specifier: ^0.160.0
+        version: 0.160.0
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.4.0
+        version: 8.4.0(@types/node@26.6.11)
+
   examples/typescript:
     dependencies:
       matrix-engine-typescript:

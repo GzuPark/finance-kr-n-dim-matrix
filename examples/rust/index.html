@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>투자 제도 매트릭스 · Rust 엔진</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>투자 제도 매트릭스</h1>
+      <p id="date"></p>
+    </header>
+    <form id="controls" onsubmit="return false">
+      <fieldset id="accounts">
+        <legend>큐브에 넣을 계좌</legend>
+      </fieldset>
+      <fieldset id="view">
+        <legend>보기</legend>
+        <label>축 <select id="axis"></select></label>
+        <label>자리 <select id="member"></select></label>
+        <label class="check"><input type="checkbox" id="front" /> 정면 보기</label>
+        <button type="button" id="back">되돌리기</button>
+      </fieldset>
+      <fieldset id="camera">
+        <legend>시점</legend>
+        <button type="button" id="reset">시점 초기화</button>
+        <label class="check"><input type="checkbox" id="rotate" /> 자동 회전</label>
+      </fieldset>
+    </form>
+    <main>
+      <section id="stage" aria-label="3D 큐브">
+        <canvas id="canvas"></canvas>
+        <dl id="tip" role="tooltip"></dl>
+        <p id="legend"></p>
+      </section>
+      <section id="panel" aria-labelledby="panel-title">
+        <div id="panel-head">
+          <h2 id="panel-title"></h2>
+          <button type="button" id="transpose" aria-pressed="false">행과 열 바꾸기</button>
+        </div>
+        <p id="no-3d" hidden>이 브라우저에서는 3D를 쓸 수 없어 표로만 보입니다. 축과 자리를 골라 단면을 바꿉니다.</p>
+        <p id="hint"></p>
+        <div id="tables"></div>
+        <ol id="footnotes"></ol>
+        <p id="picked" aria-live="polite"></p>
+      </section>
+    </main>
+    <footer>
+      <p>값은 연금소득이 기준금액 이하인 경우입니다. 표의 칸은 화살표 키로 옮기고 Enter로 고릅니다.</p>
+    </footer>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
