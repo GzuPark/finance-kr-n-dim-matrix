@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /** What METHOD.md "환경" asks the head of every raw file to say. */
-const ENV = ['commit', 'userAgent', 'browser', 'node', 'device', 'viewport', 'dpr', 'power', 'crossOriginIsolated', 'trials', 'measuredAt'];
+export const BROWSER_ENV = ['commit', 'userAgent', 'browser', 'node', 'device', 'viewport', 'dpr', 'power', 'crossOriginIsolated', 'trials', 'measuredAt'];
 const RUN = ['engine', 'trial', 'condition', 'values'];
 
 /** Every run to make, the engines taking turns within each trial. METHOD.md "반복과 통계". */
@@ -12,8 +12,8 @@ export const runOrder = (conditions, engines, trials) =>
     Array.from({ length: trials }, (_, index) => engines.map((engine) => ({ condition, trial: index + 1, engine }))).flat(),
   );
 
-const problems = ({ env, conditions, runs }) => [
-  ...ENV.filter((key) => env?.[key] === undefined).map((key) => `env.${key}`),
+const problems = ({ env, conditions, runs }, required) => [
+  ...required.filter((key) => env?.[key] === undefined).map((key) => `env.${key}`),
   ...runs.flatMap((run, index) => [
     ...RUN.filter((key) => run[key] === undefined).map((key) => `runs[${index}].${key}`),
     ...(run.condition !== undefined && !Object.hasOwn(conditions, run.condition) ? [`runs[${index}].condition`] : []),
@@ -22,10 +22,11 @@ const problems = ({ env, conditions, runs }) => [
 
 /**
  * Writes `raw` to `<item>-<day>.json` in `dir`, the day the one it was measured on. A file already there stays, and
- * the new one takes the next free `-2`, `-3`, …: raw data is never edited, only measured again.
+ * the new one takes the next free `-2`, `-3`, …: raw data is never edited, only measured again. `env` names the
+ * environment fields the item must give; a page item gives `BROWSER_ENV`.
  */
-export async function writeRaw(dir, item, raw) {
-  const missing = problems(raw);
+export async function writeRaw(dir, item, raw, env = BROWSER_ENV) {
+  const missing = problems(raw, env);
   if (missing.length > 0) throw new Error(`raw data lacks ${missing.join(', ')}`);
   await mkdir(dir, { recursive: true });
   const base = `${item}-${raw.env.measuredAt.slice(0, 10)}`;

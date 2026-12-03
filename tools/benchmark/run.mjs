@@ -18,7 +18,7 @@ const sh = (command, ...args) => execFileSync(command, args, { encoding: 'utf8' 
 const { name, trials } = options(process.argv.slice(2), await itemNames(new URL('items/', import.meta.url)));
 
 const item = new URL(`items/${name}.mjs`, import.meta.url);
-const { conditions } = await import(item);
+const { conditions, measureBuilds, environment, env: envKeys } = await import(item);
 const order = runOrder(Object.keys(conditions), ENGINES, trials);
 
 /** The script `ego-browser nodejs` runs. It prints the result as one line after `MARKER`. */
@@ -51,32 +51,40 @@ const inBrowser = (config) =>
 
 const env = {
   commit: `${sh('git', '-C', path('./'), 'rev-parse', '--short', 'HEAD')}${dirty(execFileSync('git', ['-C', path('./'), 'status', '--porcelain'], { encoding: 'utf8' })) ? '-dirty' : ''}`,
+  // The tree outlives a rebase merge, which gives the commit a new hash.
+  tree: sh('git', '-C', path('./'), 'rev-parse', '--short', 'HEAD^{tree}'),
   node: process.version,
   device: `${sh('sysctl', '-n', 'hw.model')}, ${sh('sysctl', '-n', 'machdep.cpu.brand_string')}, ${Number(sh('sysctl', '-n', 'hw.memsize')) / 2 ** 30}GB`,
   power: powerSource(sh('pmset', '-g', 'batt')),
 };
 
-const built = buildPages(path('target/benchmark'));
-const servers = {};
-try {
-  for (const engine of ENGINES) servers[engine] = await serve(built[engine]);
-  const measuredAt = new Date().toISOString();
-  const runs = await inBrowser({
-    space: `benchmark ${name} ${measuredAt}`,
-    pages: Object.fromEntries(ENGINES.map((engine) => [engine, servers[engine].url])),
-    query: QUERY,
-    probe: await readFile(new URL('probe.js', import.meta.url), 'utf8'),
-    item: item.href,
-    order,
-    ...WINDOW,
-  });
-  const seen = pagesSeen(runs, WINDOW);
-  const raw = {
-    env: { ...env, ...seen, query: QUERY, trials, measuredAt },
-    conditions,
-    runs: runs.map(({ page, ...run }) => run),
-  };
-  console.log(await writeRaw(path('docs/benchmark/raw'), name, raw));
-} finally {
-  await Promise.all(Object.values(servers).map((server) => server.close()));
+const measuredAt = new Date().toISOString();
+if (measureBuilds) {
+  const runs = await measureBuilds(path('target/benchmark'));
+  const raw = { env: { ...env, ...environment(), trials: 1, measuredAt }, conditions, runs };
+  console.log(await writeRaw(path('docs/benchmark/raw'), name, raw, envKeys));
+} else {
+  const built = buildPages(path('target/benchmark'));
+  const servers = {};
+  try {
+    for (const engine of ENGINES) servers[engine] = await serve(built[engine]);
+    const runs = await inBrowser({
+      space: `benchmark ${name} ${measuredAt}`,
+      pages: Object.fromEntries(ENGINES.map((engine) => [engine, servers[engine].url])),
+      query: QUERY,
+      probe: await readFile(new URL('probe.js', import.meta.url), 'utf8'),
+      item: item.href,
+      order,
+      ...WINDOW,
+    });
+    const seen = pagesSeen(runs, WINDOW);
+    const raw = {
+      env: { ...env, ...seen, query: QUERY, trials, measuredAt },
+      conditions,
+      runs: runs.map(({ page, ...run }) => run),
+    };
+    console.log(await writeRaw(path('docs/benchmark/raw'), name, raw));
+  } finally {
+    await Promise.all(Object.values(servers).map((server) => server.close()));
+  }
 }

@@ -60,9 +60,12 @@
 
 이슈 #230입니다. 브라우저 없이 빌드 결과의 파일로 잽니다.
 
-- 파일마다 원래 크기, gzip(수준 9), brotli(수준 11)를 잽니다. 압축은 Node의 `zlib`으로 하고 Node 버전을 적습니다.
-- 몫을 나눕니다. 엔진(Rust는 wasm과 JS glue, TypeScript는 엔진 소스와 Three.js), 데이터, 페이지의 코드입니다. 나누는 방법은 #230이 정하고 적습니다.
-- Rust의 조회만 쓰는 진입점(`./query`)도 잽니다.
+- 파일마다 원래 크기, gzip(수준 9), brotli(수준 11)를 잽니다. 압축은 Node의 `zlib`으로 하고 Node, zlib, brotli, Vite의 버전을 원자료에 적습니다. 원본 지도(`.map`)는 세지 않습니다.
+- 내려받는 크기는 "로딩"이 여는 것과 같은 배포 빌드(`page` 조건)에서 잽니다. 측정 서버가 같은 수준 9의 gzip으로 보내므로, 브라우저가 받는 크기는 원자료의 `gzip`과 같습니다(#230에서 ego lite의 Resource Timing으로 파일마다 확인).
+- **몫을 나누는 법(#230).** 같은 페이지를 한 번 더 빌드하되, rolldown의 `codeSplitting` 그룹으로 데이터(`data/`), Three.js, 엔진(TypeScript `src/`, Rust 패키지의 JS glue)을 각자 다른 청크로 냅니다(`shares` 조건). 청크의 이름이 몫이고, wasm은 엔진, html과 남은 entry 청크는 페이지입니다. 엔진의 몫은 TypeScript가 `engine`과 `three`의 합, Rust가 `engine`(glue와 wasm)입니다.
+- 이렇게 나누면 청크 사이의 import와 export가 더해져 합이 배포 빌드와 조금 다릅니다. 그래서 전체는 `page`에서, 몫은 `shares`에서 읽습니다. sourcemap으로 나누는 길은 쓰지 않았습니다. JSON 데이터 모듈과 Vite의 modulepreload polyfill이 지도에 없어 데이터의 몫을 가를 수 없었습니다.
+- **조회만 쓰는 묶음(`query` 조건).** 조회만 쓰는 프로젝트가 가져올 이름을 entry 하나에 모아 페이지와 같은 설정(Vite 기본, 압축)으로 묶습니다. Rust는 `./query` 진입점의 `default`, `createMatrix`, `createView`, 오류 둘이고, TypeScript는 `src/query`와 `src/view`에서 같은 이름을 가져옵니다. 데이터는 들지 않습니다.
+- TypeScript는 같은 이름을 `src/index.ts`에서 가져온 묶음도 잽니다(`query-from-index` 조건). 엔진의 진입점이 렌더러도 내보내므로, 번들러가 Three.js의 일부를 남기는지 보려는 것입니다.
 
 ### 로딩
 
@@ -189,16 +192,19 @@
 pnpm benchmark <항목> [--trials 20]
 ```
 
-- `<항목>`은 `tools/benchmark/items/`의 파일 이름입니다. 지금은 `overhead`(아래 "재는 코드의 비용") 하나입니다. 로딩, 렌더링, 상호작용은 각 이슈가 이 폴더에 항목을 더합니다.
+- `<항목>`은 `tools/benchmark/items/`의 파일 이름입니다. 지금은 `overhead`(아래 "재는 코드의 비용")와 `size`(위 "배포 크기")입니다. 로딩, 렌더링, 상호작용은 각 이슈가 이 폴더에 항목을 더합니다.
 - 명령은 두 확인 페이지를 `target/benchmark/`에 배포 빌드하고, 엔진마다 서버를 띄우고, ego lite에서 조건마다 두 엔진을 번갈아 `--trials`번 잽니다. 끝나면 원자료의 경로를 찍습니다.
 - 원자료의 이름은 `<항목>-<YYYY-MM-DD>.json`이고 날짜는 UTC입니다. 같은 날 다시 재면 앞의 파일을 두고 `-2`, `-3`을 붙인 새 파일을 씁니다.
 - 원자료를 쓰기 전에 모든 페이지에서 창 크기, 픽셀 비율, 교차 출처 격리, 브라우저가 같은지, 두 엔진의 canvas 크기가 같은지 확인합니다. 하나라도 어긋나면 쓰지 않고 멈춥니다.
+- 원자료의 `tree`는 잰 커밋의 git 트리 해시입니다. rebase merge는 커밋의 해시를 바꾸지만 같은 내용의 트리 해시는 그대로이므로, main에서 같은 트리를 찾을 수 있습니다(#230).
 - 커밋하지 않은 변경이 있으면 원자료의 `commit`에 `-dirty`가 붙습니다. 앞선 측정이 남긴 커밋하지 않은 원자료 파일은 셈에서 뺍니다. 남길 원자료는 커밋한 트리에서 잽니다.
 - 전원은 `pmset`이 알려 준 이름(`AC Power` 따위)을 그대로 적습니다.
 
 ### 항목의 모양
 
-항목은 `conditions`와 `measure(page)`를 내보내는 모듈입니다. 도구는 페이지를 열고 엔진이 canvas에 블록을 처음 그릴 때까지 기다린 뒤 `measure`를 부릅니다. `measure`는 ego-browser의 Page를 받아 `values`를 돌려줍니다. 재는 코드가 남긴 기록은 페이지의 `window.__benchmark`에 있습니다.
+브라우저 없이 빌드 결과만 재는 항목은 `conditions`, `env`(원자료에 꼭 있어야 할 환경 필드), `environment()`(그 항목이 더하는 환경), `measureBuilds(out)`를 내보냅니다. 도구는 `measureBuilds`에 빌드할 폴더를 주고, 돌려받은 runs를 원자료로 씁니다. 이 항목에는 `--trials`가 없고 `trials`는 1입니다. 크기는 같은 커밋에서 늘 같기 때문입니다.
+
+페이지를 재는 항목은 `conditions`와 `measure(page)`를 내보내는 모듈입니다. 도구는 페이지를 열고 엔진이 canvas에 블록을 처음 그릴 때까지 기다린 뒤 `measure`를 부릅니다. `measure`는 ego-browser의 Page를 받아 `values`를 돌려줍니다. 재는 코드가 남긴 기록은 페이지의 `window.__benchmark`에 있습니다.
 
 | `window.__benchmark`의 | 담는 것 |
 |---|---|
