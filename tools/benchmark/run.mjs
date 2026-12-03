@@ -54,7 +54,8 @@ const inBrowser = (config) =>
     child.stdin.end(script(config));
   });
 
-const dirty = sh('git', '-C', path('./'), 'status', '--porcelain') !== '';
+// Raw data written by an earlier run is not a change to what is measured.
+const dirty = sh('git', '-C', path('./'), 'status', '--porcelain', '--', '.', ':!docs/benchmark/raw') !== '';
 const env = {
   commit: `${sh('git', '-C', path('./'), 'rev-parse', '--short', 'HEAD')}${dirty ? '-dirty' : ''}`,
   node: process.version,
