@@ -13,6 +13,12 @@ test('a Rust file counts as test from its #[cfg(test)] module to its end, and as
   assert.deepEqual(rustLines('fn a() {}\n'), { source: 1, test: 0 });
 });
 
+test('a #[cfg(test)] that is not an inline module ending the file is refused rather than miscounted', () => {
+  assert.throws(() => rustLines('#[cfg(test)]\nmod tests;\nfn a() {}\n'), /#\[cfg\(test\)\]/);
+  assert.throws(() => rustLines('#[cfg(test)]\nfn helper() {}\nfn a() {}\n'), /#\[cfg\(test\)\]/);
+  assert.throws(() => rustLines('#[cfg(test)]\nmod tests {\n}\nfn a() {}\n'), /#\[cfg\(test\)\]/);
+});
+
 test('the tests a run reports are added up from node --test and from every cargo test binary', () => {
   const output = [
     'ℹ tests 12',
@@ -38,6 +44,12 @@ test('crates are the ones named outside the workspace, directly by any member an
   assert.deepEqual(cargoDependencies(members, lock), { direct: ['proptest', 'serde', 'web-sys'], total: 2 });
 });
 
+test('a crate named by a dotted workspace key or by a table of its own is a direct crate', () => {
+  const members = ['[package]\nname = "a"\n\n[dependencies]\nserde.workspace = true\nmatrix-query.path = "../query"\n\n[dependencies.web-sys]\nversion = "0.3"\nfeatures = ["Window"]\n\n[dependencies.matrix-view]\npath = "../view"\n'];
+
+  assert.deepEqual(cargoDependencies(members, '').direct, ['serde', 'web-sys']);
+});
+
 test('npm packages are the ones a package names and every name and version its tree pulls in', () => {
   const list = [
     {
@@ -54,8 +66,22 @@ test('a time is the median of the runs after the first, which warms the caches',
   assert.equal(settledMs([900, 120, 100, 110]), 110);
 });
 
+const merged = (number) => ({ number, state: 'MERGED' });
+
 test('an engine counts every issue in its tree under the parent, and each pull request that closed one of them once', () => {
-  const tree = { number: 3, prs: [], children: [{ number: 45, prs: [60], children: [] }, { number: 46, prs: [60, 61], children: [{ number: 80, prs: [], children: [] }] }] };
+  const tree = { number: 3, prs: [], children: [{ number: 45, prs: [merged(60)], children: [] }, { number: 46, prs: [merged(60), merged(61)], children: [{ number: 80, prs: [], children: [] }] }] };
 
   assert.deepEqual(issueCounts(tree), { issues: 3, pullRequests: 2 });
+});
+
+test('a pull request that is not merged is not counted', () => {
+  const tree = { number: 3, prs: [], children: [{ number: 45, prs: [merged(60), { number: 86, state: 'OPEN' }, { number: 87, state: 'CLOSED' }], children: [] }] };
+
+  assert.deepEqual(issueCounts(tree), { issues: 1, pullRequests: 1 });
+});
+
+test('a pull request that closed only the parent is not counted', () => {
+  const tree = { number: 4, prs: [merged(300)], children: [{ number: 94, prs: [merged(141)], children: [] }] };
+
+  assert.deepEqual(issueCounts(tree), { issues: 1, pullRequests: 1 });
 });
