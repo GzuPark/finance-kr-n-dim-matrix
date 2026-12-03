@@ -20,7 +20,16 @@
 
 ## 측정 대상
 
-두 확인 페이지는 #205부터 같은 URL 인수, 같은 배치, 같은 CSS를 씁니다. 같은 창에서 canvas의 CSS 크기가 같으므로 두 엔진이 같은 크기의 그림을 그립니다.
+두 확인 페이지는 #205부터 같은 URL 인수와 같은 배치를 씁니다. 같은 창에서 canvas의 CSS 크기가 같으므로 두 엔진이 같은 크기의 그림을 그립니다.
+
+두 페이지가 다른 곳은 아래와 같습니다. `engines/typescript/check/index.html`과 `engines/rust/check/index.html`을 견주어 찾았습니다.
+
+| 다른 곳 | Rust 페이지 | 측정에서 다루는 법 |
+|---|---|---|
+| 무대 왼쪽 위의 덧층 `#rust` | 상태 글, 문제 글, `?canvas=` 링크 넷, 버튼 둘. 덧층은 `pointer-events: none`이고 링크와 버튼만 포인터를 받음 | 누르거나 가리킬 칸은 덧층에서 먼 곳을 고름. 측정 도구가 그 자리에서 `document.elementFromPoint`가 canvas인지 두 페이지 모두 확인함 |
+| 상태 글 | 불러오는 동안 `불러오는 중`, 붙은 뒤 `attached`로 바꿈 | 엔진이 아닌 페이지의 일로 봄. 글을 한 번 바꾸는 DOM 일이라 로딩에서 따로 빼지 않고, 결과에 이 차이를 적음 |
+| canvas의 속성 | `width="640" height="480"` | 기본 배치에서는 두 엔진 모두 CSS 크기와 픽셀 비율로 그림의 크기를 정하므로 같은 크기가 됨. 측정 도구가 붙은 뒤 두 canvas의 `width`, `height`가 같은지 확인함 |
+| 더 있는 CSS | `canvas.unstyled`, `canvas.padded`, `#rust` | `?canvas=`를 쓰지 않으므로 앞의 둘은 쓰이지 않음 |
 
 - 각 페이지는 자기 엔진의 Vite 설정으로 `vite build`를 합니다. Rust 페이지는 먼저 `engines/rust/scripts/build-package.mjs`로 배포 빌드의 패키지를 만듭니다.
 - 날짜는 오늘이 아니라 `2026-01-01`로 고정합니다. 날마다 보이는 칸이 달라지면 측정을 되풀이할 수 없습니다. 데이터는 측정한 커밋의 `data/`입니다.
@@ -34,13 +43,13 @@
 | 감싸는 것 | 남기는 것 |
 |---|---|
 | `HTMLCanvasElement.prototype.getContext`에 `'webgl2'` | 엔진이 canvas에 붙기 시작한 때 |
-| `WebGL2RenderingContext.prototype.bindFramebuffer` | 그리는 곳이 canvas(`null`)인지 다른 render target인지 |
+| `WebGL2RenderingContext.prototype.bindFramebuffer` | 그리는 곳이 canvas인지 다른 render target인지. 문맥마다 처음은 canvas이고, `null`이 아닌 framebuffer를 묶은 동안만 다른 곳으로 봄. Rust 렌더러는 `bindFramebuffer`를 부르지 않고 늘 canvas에 그림 |
 | `WebGL2RenderingContext.prototype`의 `drawArrays`, `drawElements`, `drawArraysInstanced`, `drawElementsInstanced` | 그리기 호출의 시각과 수 |
 | `window.requestAnimationFrame` | 콜백마다 시작과 끝의 시각 |
 | `document`의 capture 단계 입력 이벤트(`pointerdown`, `pointerup`, `click`, `input`, `change`, `pointermove`) | 이벤트의 `timeStamp` |
 | `#tip`의 `class`를 보는 `MutationObserver` | tooltip이 보인 때(`shown`이 붙은 때) |
 
-- 감싸는 함수는 시각을 적는 일만 합니다. 그리기 호출 하나에 `performance.now()` 하나가 더해집니다. 엔진마다 그리기 호출의 수가 다르므로(탐침에서 첫 프레임에 TypeScript 110번, Rust 16번) 이 몫은 두 쪽에 같지 않습니다. 측정 도구(#229)가 감싼 것과 감싸지 않은 것의 차이를 한 번 재서 원자료에 적습니다. 호출 하나에 수십 ns이므로 첫 프레임에서도 타이머의 해상도보다 작을 것으로 봅니다(재지 않은 추정).
+- 감싸는 함수는 시각을 적는 일만 합니다. 그리기 호출 하나에 `performance.now()` 하나가 더해집니다. 엔진마다 그리기 호출의 수가 다르므로(탐침에서 페이지를 연 때부터 첫 그리기 호출 뒤 1초까지 TypeScript 110번, Rust 16번) 이 몫은 두 쪽에 같지 않습니다. 측정 도구(#229)가 감싼 것과 감싸지 않은 것의 차이를 한 번 재서 원자료에 적습니다. 호출 하나에 수십 ns이므로 첫 프레임에서도 타이머의 해상도보다 작을 것으로 봅니다(재지 않은 추정).
 - 시각은 모두 페이지의 `performance.now()`입니다. 0은 탐색 시작입니다. 교차 출처 격리가 없으면 Chromium이 `performance.now()`를 약 100µs 단위로 거칠게 하므로, 서버가 COOP와 COEP 헤더를 보내고 원자료에 `crossOriginIsolated`를 적습니다.
 - CDP `Emulation.setEmulatedMedia`로 `prefers-reduced-motion`을 `no-preference`로 고정합니다. 두 엔진 모두 이 값이 `reduce`이면 움직임을 건너뜁니다.
 - 브라우저를 조작하는 입력은 실제 입력 이벤트(CDP `Input.dispatch*`)로 보냅니다. 요소의 `click()`을 부르면 브라우저가 입력을 처리하는 시간이 빠집니다.
@@ -60,7 +69,7 @@
 이슈 #231입니다. 페이지를 연 때부터 큐브가 처음 그려진 때까지입니다.
 
 - **시작.** 탐색 시작(`performance.now()`의 0)입니다.
-- **끝.** canvas에 블록을 그린 첫 호출입니다. 그리는 곳이 canvas(`bindFramebuffer(…, null)`)일 때의 첫 인스턴스 그리기(`drawArraysInstanced`, `drawElementsInstanced`)입니다. 두 엔진 모두 블록을 인스턴스로 그립니다. 탐침에서 두 엔진 모두 `attach` 안에서 첫 프레임을 바로 그렸고 `requestAnimationFrame`을 기다리지 않았습니다.
+- **끝.** canvas에 블록을 그린 첫 호출입니다. 그리는 곳이 canvas일 때의 첫 인스턴스 그리기(`drawArraysInstanced`, `drawElementsInstanced`)입니다. 두 엔진 모두 블록을 인스턴스로 그립니다. 탐침에서 두 엔진 모두 `attach` 안에서 첫 프레임을 바로 그렸고 `requestAnimationFrame`을 기다리지 않았습니다.
 - 첫 그리기 호출을 끝으로 쓰지 않는 까닭입니다. TypeScript 엔진은 붙을 때 `PMREMGenerator.fromScene(RoomEnvironment)`로 환경 맵을 다른 render target에 그리고(`engines/typescript/src/renderer/scene.ts`), 블록 전에 배경만 그릴 수도 있습니다. 첫 그리기 호출은 나누어 남기는 때로만 씁니다.
 - GPU가 그림을 마친 때와 화면에 보인 때는 재지 않습니다.
 - **나누어 남기는 때.** 스크립트와 wasm을 받은 때(Resource Timing의 `responseEnd`), 엔진이 canvas에 붙기 시작한 때(`getContext`), 종류를 가리지 않은 첫 그리기 호출입니다. 받은 뒤부터 붙기 전까지에는 wasm 컴파일, 데이터 합치기, 엔진 만들기가 함께 듭니다. 이 셋을 더 나누려면 페이지에 표지가 있어야 합니다. 필요하면 #231이 두 페이지에 같은 이름의 `performance.mark`를 둡니다.
@@ -93,21 +102,23 @@
 
 - **시작.** 조작마다 정한 입력 이벤트의 `timeStamp`입니다(아래 표). 체크박스 하나를 눌러도 `pointerdown`, `pointerup`, `click`, `input`, `change`가 차례로 나므로 하나를 정합니다. 페이지가 듣는 이벤트를 고릅니다.
 - **입력 처리 안의 그리기.** 시작 뒤의 첫 그리기 호출입니다. 두 엔진 모두 상태가 바뀌면 이벤트를 처리하는 안에서 움직임의 처음(바뀌기 전과 같은 그림)을 바로 그립니다. 그래서 이 값은 화면이 바뀐 때가 아니라 입력을 처리한 비용입니다.
-- **처음 바뀐 그림.** 시작 뒤 첫 `requestAnimationFrame` 콜백 안의 그리기 호출입니다.
-- **끝남.** 엔진이 250ms 동안 `requestAnimationFrame`을 부르지 않게 되기 전의 마지막 그리기 호출입니다. 두 엔진 모두 쉬는 동안에는 프레임을 부르지 않습니다(탐침에서 0번).
-- **움직임을 뺀 값.** 두 엔진의 움직임은 모두 450ms입니다(`engines/typescript/src/renderer/motion.ts`의 `MOVEMENT_MS`, `engines/rust/crates/render/src/motion.rs`의 `DURATION`). 다만 시계를 켜는 때가 다릅니다. TypeScript는 이벤트를 처리하는 안의 `performance.now()`에서, Rust는 첫 `requestAnimationFrame`의 시각에서 셉니다. 그래서 끝남에서 "처음 바뀐 그림"의 프레임 시각과 450ms를 뺀 값을 남기고, 시작점의 차이를 결과에 적습니다.
+- **처음 바뀐 그림.** 시작 뒤 첫 `requestAnimationFrame` 콜백 안의 그리기 호출입니다. 움직임이 있는 조작에만 씁니다.
+- **끝남.** 시작 뒤의 마지막 그리기 호출입니다. 이벤트를 처리하는 안의 그리기도 셉니다. 엔진이 250ms 동안 그리기도 `requestAnimationFrame`도 부르지 않으면 끝난 것으로 봅니다. 두 엔진 모두 쉬는 동안에는 프레임을 부르지 않습니다(탐침에서 0번).
+- **움직임이 없는 조작.** 칸 고르기와 가리키기는 움직임을 만들지 않습니다. TypeScript는 선택만 바뀌면 이벤트를 처리하는 안에서 바로 그리고 `requestAnimationFrame`을 부르지 않습니다(`engines/typescript/src/renderer/renderer.ts`의 `reselect`). 그래서 이 두 조작에는 "처음 바뀐 그림"과 "움직임을 뺀 값"이 없고, 끝남은 위의 정의대로 마지막 그리기 호출입니다. 가리키기는 `#tip`이 보인 때도 함께 남깁니다.
+- **움직임을 뺀 값.** 두 엔진의 움직임은 모두 450ms입니다(`engines/typescript/src/renderer/motion.ts`의 `MOVEMENT_MS`, `engines/rust/crates/render/src/motion.rs`의 `DURATION`). 다만 시계를 켜는 때가 다릅니다. TypeScript는 이벤트를 처리하는 안의 `performance.now()`에서, Rust는 첫 `requestAnimationFrame`의 시각에서 셉니다. 그래서 움직임이 있는 조작에서는 끝남에서 "처음 바뀐 그림"의 프레임 시각과 450ms를 뺀 값을 남기고, 시작점의 차이를 결과에 적습니다.
 - 조작은 아래와 같습니다. 각 조작 전에 페이지를 같은 상태로 되돌립니다.
 
-| 조작 | 준비 | 시작 이벤트 |
-|---|---|---|
-| 단면 고르기 | 전체 보기에서 `#axis`를 계좌로 둠 | `#member`를 `general`로 바꾼 `change` |
-| 정면 보기 | 계좌 `general`의 단면 | `#front`의 `change` |
-| 되돌리기 | 계좌 `general`의 정면 | `#back`의 `click` |
-| 계좌 빼기 | 전체 보기 | `#accounts`의 체크박스 하나를 끈 `change` |
-| 칸 고르기 | 계좌 `general`의 정면 | 칸 하나를 누른 `pointerup` |
-| 가리키기 | 계좌 `general`의 정면 | 칸 위로 옮긴 `pointermove`. 끝은 `#tip`에 `shown`이 붙은 때 |
+| 조작 | 움직임 | 준비 | 시작 이벤트 |
+|---|---|---|---|
+| 단면 고르기 | 있음 | 전체 보기 | `#axis`를 계좌로 바꾼 `change`. 두 페이지 모두 이 바꿈에서 첫 계좌의 단면으로 감 |
+| 정면 보기 | 있음 | 첫 계좌의 단면 | `#front`의 `change` |
+| 되돌리기 | 있음 | 첫 계좌의 정면 | `#back`의 `click` |
+| 계좌 빼기 | 있음 | 전체 보기 | 계좌 체크박스 하나를 끈 `change` |
+| 칸 고르기 | 없음 | 첫 계좌의 정면 | 칸 하나를 누른 `pointerup` |
+| 가리키기 | 없음 | 첫 계좌의 정면 | 칸 위로 옮긴 `pointermove` |
 
-- 각 페이지가 어느 이벤트를 듣는지는 측정 도구(#229)가 확인하고, 위와 다르면 이 표를 고칩니다.
+- 단면 고르기는 `#member`의 바꿈으로 재지 않습니다. `#axis`를 바꾸는 처리가 `#member`를 첫 계좌로 채우고 그 단면을 바로 부르므로(`engines/typescript/check/main.ts`, `engines/rust/check/main.js`의 `axisBox` 처리), 이어서 `#member`를 첫 계좌로 바꿔도 값이 같아 `change`가 나지 않습니다.
+- 계좌 체크박스의 `change`를 듣는 곳이 두 페이지에서 다릅니다. TypeScript 페이지는 체크박스마다 듣고, Rust 페이지는 `#accounts` 하나에서 듣습니다(`showAccounts`). 시작 시각은 capture 단계에서 `document`가 받은 체크박스의 `change`의 `timeStamp`이므로 두 쪽이 같은 이벤트를 씁니다. 듣는 곳의 차이는 결과에 적습니다.
 - Event Timing API는 쓰지 않습니다. 16ms보다 짧은 이벤트를 남기지 않아서, 탐침에서 단면 고르기가 하나도 남지 않았습니다.
 - 두 엔진의 움직임 길이가 같은지 먼저 확인하고, 다르면 결과에 적습니다.
 
@@ -173,7 +184,7 @@
 #6을 나눌 때와 이 이슈에서, 두 페이지를 `vite build`로 빌드해 압축 없는 로컬 서버로 띄우고 ego lite에서 한 번씩 보았습니다. 창은 1650 × 954, 픽셀 비율 2였습니다. 한 번씩 본 값이라 결과로 쓰지 않습니다. 위의 결정에 쓴 사실만 적습니다.
 
 - 페이지의 `load`는 엔진이 준비된 때를 재지 못합니다. Rust 페이지는 `load`가 14ms였고 그때 wasm은 아직 띄우지 않았습니다.
-- 두 엔진 모두 첫 그리기 호출이 `requestAnimationFrame` 밖, `getContext` 뒤 십몇 ms 안에 있었습니다.
+- 두 엔진 모두 첫 그리기 호출이 `requestAnimationFrame` 밖, `getContext` 뒤 십몇 ms 안에 있었습니다. 페이지를 연 때부터 첫 그리기 호출 뒤 1초까지의 그리기 호출은 TypeScript 110번, Rust 16번이었습니다.
 - 자동 회전 중 프레임 간격은 두 엔진 모두 p50 8.3ms였습니다.
 - 자동 회전 중 `requestAnimationFrame` 콜백의 시간은 두 엔진 사이에 차이가 보였고, CPU를 6배 늦추면 두 쪽 모두 길어졌습니다. CDP의 CPU 늦추기가 ego lite에서 동작합니다.
 - 단면을 고른 뒤 Event Timing은 아무것도 남기지 않았습니다.
