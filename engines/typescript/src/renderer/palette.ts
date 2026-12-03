@@ -78,3 +78,17 @@ export const THEME_COLORS: Record<Theme, ThemeColors> = {
     background: { flat: 0xf3f6fa, top: '#ffffff', bottom: '#e6ebf3', glow: 'rgba(255, 255, 255, 0.9)', glowEdge: 'rgba(255, 255, 255, 0)' },
   },
 };
+
+/** The colours a page needs to match the cube: each tone's, and the selection's on `theme`. CSS hex strings. */
+export type Colors = {
+  readonly tones: Readonly<Record<CubeTone, string>>;
+  readonly selected: string;
+};
+
+const hex = (colour: number) => `#${colour.toString(16).padStart(6, '0')}`;
+
+/** The colours the cube draws with, for a legend or a table beside it. */
+export function colors(theme: Theme = 'dark'): Colors {
+  const tones = Object.fromEntries(Object.entries(TONE_COLOR).map(([tone, colour]) => [tone, hex(colour)])) as Record<CubeTone, string>;
+  return { tones, selected: THEME_COLORS[theme].selected };
+}

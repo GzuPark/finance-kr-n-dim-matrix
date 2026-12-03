@@ -1,6 +1,4 @@
-import { createEngine, createMatrix, createView, QueryError } from '../src/index.ts';
-// The one non-public import. The example (#55) will need a public way to get these colours.
-import { THEME_COLORS, TONE_COLOR } from '../src/renderer/palette.ts';
+import { colors, createEngine, createMatrix, createView, QueryError } from '../src/index.ts';
 import type { CellRef, CubeAxisName, CubeHover, CubeTone, CubeView, Slice, SliceTable } from '../src/index.ts';
 
 const TONE_NAME: Record<CubeTone, string> = {
@@ -48,18 +46,16 @@ const accountBox = element('accounts');
 const rotate = element<HTMLInputElement>('rotate');
 const reset = element<HTMLButtonElement>('reset');
 
-element('legend').innerHTML = [
-  ...Object.entries(TONE_NAME).map(([tone, name]) => {
-    const hex = TONE_COLOR[tone as CubeTone].toString(16).padStart(6, '0');
-    return `<span><span class="swatch" style="background:#${hex}"></span>${name}</span>`;
-  }),
-].join(' ');
-
 const theme = params.get('theme') === 'light' ? 'light' : 'dark';
+const palette = colors(theme);
+element('legend').innerHTML = Object.entries(TONE_NAME)
+  .map(([tone, name]) => `<span><span class="swatch" style="background:${palette.tones[tone as CubeTone]}"></span>${name}</span>`)
+  .join(' ');
+
 const background = params.get('background') === 'filled' ? 'filled' : 'transparent';
 document.documentElement.dataset.theme = theme;
 if (params.get('backdrop') === 'stripes') document.documentElement.dataset.backdrop = 'stripes';
-document.documentElement.style.setProperty('--selected', THEME_COLORS[theme].selected);
+document.documentElement.style.setProperty('--selected', palette.selected);
 
 const result = engine.attach(canvas, { theme, background });
 if (!result.ok) element('message').classList.add('shown');

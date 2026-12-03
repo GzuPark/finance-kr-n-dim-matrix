@@ -59,4 +59,5 @@ export type {
 } from './view/index.ts';
 export { createEngine } from './engine/index.ts';
 export type { AttachResult, CubeHover, Engine, EngineState } from './engine/index.ts';
-export type { Appearance } from './renderer/index.ts';
+export { colors } from './renderer/index.ts';
+export type { Appearance, Colors } from './renderer/index.ts';
