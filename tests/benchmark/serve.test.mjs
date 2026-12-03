@@ -90,3 +90,13 @@ test('a path with a broken percent escape is a 400 and the server keeps serving'
   assert.equal((await get('/%E0%A4%A')).status, 400);
   assert.equal((await get('/')).status, 200);
 });
+
+test('a file under assets/ is kept a year without asking again, because Vite names it after its content', async () => {
+  for (const path of ['/assets/main.js', '/assets/engine.wasm']) {
+    assert.equal((await get(path)).headers['cache-control'], 'public, max-age=31536000, immutable', path);
+  }
+});
+
+test('the page itself is asked for again on every visit, so a new build reaches the browser', async () => {
+  assert.equal((await get('/')).headers['cache-control'], 'no-cache');
+});

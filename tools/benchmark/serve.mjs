@@ -1,5 +1,5 @@
-// The local server METHOD.md "결정" asks for: gzip for html, js, and wasm, wasm as application/wasm, and the
-// headers that isolate the page across origins.
+// The local server METHOD.md "결정" asks for: gzip for html, js, and wasm, wasm as application/wasm, the headers
+// that isolate the page across origins, and the cache headers of a deployment.
 import { createServer } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { extname, join, relative } from 'node:path';
@@ -14,6 +14,8 @@ const TYPES = {
   '.svg': 'image/svg+xml',
 };
 const GZIPPED = new Set(['.html', '.js', '.wasm']);
+/** How a deployment would cache: Vite names what it puts in assets/ after its content, so only the page asks again. */
+const cacheFor = (path) => (path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');
 const ISOLATED = { 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' };
 
 /**
@@ -47,7 +49,8 @@ export async function serve(dir) {
       response.writeHead(400, ISOLATED).end();
       return;
     }
-    const file = files.get(path.endsWith('/') ? `${path}index.html` : path);
+    const served = path.endsWith('/') ? `${path}index.html` : path;
+    const file = files.get(served);
     if (!file) {
       response.writeHead(404, ISOLATED).end();
       return;
@@ -56,6 +59,7 @@ export async function serve(dir) {
     response.writeHead(200, {
       ...ISOLATED,
       'content-type': file.type,
+      'cache-control': cacheFor(served),
       ...(gzip && { 'content-encoding': 'gzip' }),
       vary: 'accept-encoding',
     });

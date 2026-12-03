@@ -11,7 +11,7 @@
 | 재는 코드를 넣는 법 | CDP의 `Page.addScriptToEvaluateOnNewDocument`로 페이지의 스크립트보다 먼저 넣음. 페이지와 엔진은 고치지 않음 |
 | 브라우저 | ego lite(Chromium). 버전은 원자료에 적음 |
 | 창 | CSS 1280 × 800, 픽셀 비율 2. CDP `Emulation.setDeviceMetricsOverride`로 고정 |
-| 서버 | 측정 도구의 로컬 서버. 엔진마다 포트를 따로 둠. `.js`, `.wasm`, `.html`을 gzip으로 보내고 `.wasm`은 `application/wasm`으로 보냄. COOP와 COEP 헤더를 보냄 |
+| 서버 | 측정 도구의 로컬 서버. 엔진마다 포트를 따로 둠. `.js`, `.wasm`, `.html`을 gzip으로 보내고 `.wasm`은 `application/wasm`으로 보냄. COOP와 COEP 헤더를 보냄. 배포처럼 `assets/`는 1년 `immutable`, 나머지는 `no-cache`로 캐시함 |
 | 반복 | 조건마다 엔진별 20번. 엔진을 번갈아 잼. 차이는 bootstrap 95% 신뢰 구간으로 판단 |
 | 보고하는 값 | 중앙값과 사분위 범위. 프레임처럼 값이 많은 것은 p95도. 모든 원값을 원자료에 남김 |
 | 원자료 | 측정 항목마다 JSON 파일 하나. `docs/benchmark/raw/` |
@@ -46,6 +46,7 @@
 | `WebGL2RenderingContext.prototype.bindFramebuffer` | 그리는 곳이 canvas인지 다른 render target인지. 문맥마다 처음은 canvas이고, `null`이 아닌 framebuffer를 묶은 동안만 다른 곳으로 봄. Rust 렌더러는 `bindFramebuffer`를 부르지 않고 늘 canvas에 그림 |
 | `WebGL2RenderingContext.prototype`의 `drawArrays`, `drawElements`, `drawArraysInstanced`, `drawElementsInstanced` | 그리기 호출의 시각과 수 |
 | `window.requestAnimationFrame` | 콜백마다 시작과 끝의 시각 |
+| `WebAssembly.instantiateStreaming`, `WebAssembly.instantiate` | wasm을 띄우기 시작한 때와 끝난 때. Rust의 glue가 부름 |
 | `document`의 capture 단계 입력 이벤트(`pointerdown`, `pointerup`, `click`, `input`, `change`, `pointermove`) | 이벤트의 `timeStamp` |
 | `#tip`의 `class`를 보는 `MutationObserver` | tooltip이 보인 때(`shown`이 붙은 때) |
 
@@ -75,18 +76,30 @@
 - **끝.** canvas에 블록을 그린 첫 호출입니다. 그리는 곳이 canvas일 때의 첫 인스턴스 그리기(`drawArraysInstanced`, `drawElementsInstanced`)입니다. 두 엔진 모두 블록을 인스턴스로 그립니다. 탐침에서 두 엔진 모두 `attach` 안에서 첫 프레임을 바로 그렸고 `requestAnimationFrame`을 기다리지 않았습니다.
 - 첫 그리기 호출을 끝으로 쓰지 않는 까닭입니다. TypeScript 엔진은 붙을 때 `PMREMGenerator.fromScene(RoomEnvironment)`로 환경 맵을 다른 render target에 그리고(`engines/typescript/src/renderer/scene.ts`), 블록 전에 배경만 그릴 수도 있습니다. 첫 그리기 호출은 나누어 남기는 때로만 씁니다.
 - GPU가 그림을 마친 때와 화면에 보인 때는 재지 않습니다.
-- **나누어 남기는 때.** 스크립트와 wasm을 받은 때(Resource Timing의 `responseEnd`), 엔진이 canvas에 붙기 시작한 때(`getContext`), 종류를 가리지 않은 첫 그리기 호출입니다. 받은 뒤부터 붙기 전까지에는 wasm 컴파일, 데이터 합치기, 엔진 만들기가 함께 듭니다. 이 셋을 더 나누려면 페이지에 표지가 있어야 합니다. 필요하면 #231이 두 페이지에 같은 이름의 `performance.mark`를 둡니다.
+- **나누어 남기는 때.** 원자료의 `values`에 아래를 ms로 남깁니다. 0은 탐색 시작입니다(`tools/benchmark/items/loading.mjs`).
+
+| 값 | 때 |
+|---|---|
+| `downloaded` | 마지막 스크립트나 wasm을 다 받은 때(Resource Timing의 `responseEnd`) |
+| `wasm` | wasm을 띄우는 첫 호출이 끝난 때. wasm이 없는 TypeScript는 `null` |
+| `context` | 엔진이 canvas에 붙기 시작한 때(`getContext`) |
+| `firstDraw` | 종류를 가리지 않은 첫 그리기 호출 |
+| `blocks` | 끝. canvas에 블록을 그린 첫 호출 |
+| `resources` | 받은 파일마다 경로, 시작, 끝, `transferSize` |
+
+- 받은 뒤부터 붙기 전까지에는 데이터 합치기와 엔진 만들기가 함께 듭니다(TypeScript는 스크립트의 실행도). 이 둘은 나누지 않았습니다(#231). 나누려면 두 페이지에 `performance.mark`를 넣어야 하는데, 그러면 "페이지와 엔진은 고치지 않음"을 어깁니다. 탐침에서 이 구간은 두 엔진 모두 20ms 안팎이었습니다. wasm 컴파일은 페이지를 고치지 않고 재는 코드로 나눕니다.
 - **조건.** 아래 넷을 각각 잽니다.
 
-| 조건 | 캐시 | 네트워크 | CPU |
-|---|---|---|---|
-| 처음 열기 | 끔 | 늦추지 않음 | 1배 |
-| 다시 열기 | 켬 | 늦추지 않음 | 1배 |
-| 느린 네트워크 | 끔 | 지연 150ms, 받기 1,638,400bit/s, 보내기 768,000bit/s | 1배 |
-| 느린 CPU | 끔 | 늦추지 않음 | 4배 |
+| 조건 | 원자료의 이름 | 캐시 | 네트워크 | CPU |
+|---|---|---|---|---|
+| 처음 열기 | `cold` | 끔 | 늦추지 않음 | 1배 |
+| 다시 열기 | `warm` | 켬 | 늦추지 않음 | 1배 |
+| 느린 네트워크 | `slow-network` | 끔 | 지연 150ms, 받기 1,638,400bit/s, 보내기 768,000bit/s | 1배 |
+| 느린 CPU | `slow-cpu` | 끔 | 늦추지 않음 | 4배 |
 
-- 캐시는 CDP `Network.setCacheDisabled`, 네트워크는 `Network.emulateNetworkConditions`, CPU는 `Emulation.setCPUThrottlingRate`로 바꿉니다. 느린 네트워크의 수치는 이 문서가 정한 값이고, 특정 기기를 흉내 낸 것이 아닙니다.
+- 캐시는 CDP `Network.setCacheDisabled`, 네트워크는 `Network.emulateNetworkConditions`, CPU는 `Emulation.setCPUThrottlingRate`로 바꿉니다. 실행마다 셋을 모두 보내므로 앞 조건의 설정이 남지 않습니다(`tools/benchmark/drive.mjs`의 `browserFor`). 느린 네트워크의 수치는 이 문서가 정한 값이고, 특정 기기를 흉내 낸 것이 아닙니다.
 - 매번 새로 탐색합니다. "다시 열기"는 같은 페이지를 세 번 연 뒤에 잽니다. 스크립트와 wasm의 컴파일 캐시는 한 번 열어서는 다 차지 않을 수 있기 때문입니다(확인하지 않은 추정). 엔진마다 포트가 달라 한쪽의 캐시가 다른 쪽에 닿지 않습니다.
+- 캐시가 쓰였는지는 `resources`의 `transferSize`로 봅니다. 다시 열기에서 스크립트와 wasm은 0이어야 합니다. 서버가 캐시 헤더를 보내지 않던 때(#229)에는 다시 열기도 파일을 모두 다시 받았습니다(#231의 탐침).
 
 ### 렌더링
 
@@ -180,7 +193,7 @@
 
 - 측정 도구는 `tools/benchmark/`에 둡니다. 도구는 두 엔진을 가져오지 않습니다. 각 엔진의 확인 페이지를 그 엔진의 설정으로 빌드하고, 브라우저로 띄워 잽니다. 그래서 "두 엔진은 서로 의존하지 않음"과 "예제는 엔진 하나에만 의존"에 닿지 않습니다([REPOSITORY.md](../architecture/REPOSITORY.md) "의존 방향").
 - 브라우저로 재는 일은 `pnpm test`에 넣지 않습니다. 브라우저가 있어야 하고, 값이 기기에 따라 달라 통과와 실패를 정할 수 없습니다. 도구 안의 계산(통계, 원자료의 모양)은 `pnpm test`가 검사합니다.
-- 그 검사는 `tests/benchmark/`에 둡니다(#229). 루트의 `tests/` 아래 검사는 모두 `pnpm test`가 돌립니다([REPOSITORY.md](../architecture/REPOSITORY.md) "테스트와 CI"). 서버의 헤더와 압축, 재는 코드(가짜 WebGL과 DOM 위에서), 실행 순서, 원자료의 모양과 파일 이름, 페이지 확인, 명령의 인수와 항목 목록, 결과 줄 읽기, dirty와 전원 판단을 봅니다.
+- 그 검사는 `tests/benchmark/`에 둡니다(#229). 루트의 `tests/` 아래 검사는 모두 `pnpm test`가 돌립니다([REPOSITORY.md](../architecture/REPOSITORY.md) "테스트와 CI"). 서버의 헤더와 압축, 재는 코드(가짜 WebGL과 DOM 위에서), 조건마다 보내는 CDP 명령, 로딩의 값, 실행 순서, 원자료의 모양과 파일 이름, 페이지 확인, 명령의 인수와 항목 목록, 결과 줄 읽기, dirty와 전원 판단을 봅니다.
 - 브라우저와 빌드가 있어야 도는 부분(`build.mjs`, `drive.mjs`, 각 항목의 `measure`, 이를 잇는 `run.mjs`)은 `pnpm test`에 넣지 않습니다. 명령을 실제로 돌려 원자료가 남는지로 확인합니다.
 - 문서와 원자료는 `docs/benchmark/`에 둡니다. 이 문서, 원자료(`raw/`), 결과 문서(`RESULTS.md`)입니다.
 
@@ -192,7 +205,7 @@
 pnpm benchmark <항목> [--trials N]
 ```
 
-- `<항목>`은 `tools/benchmark/items/`의 파일 이름입니다. 지금은 `overhead`(아래 "재는 코드의 비용")와 `size`(위 "배포 크기")입니다. 로딩, 렌더링, 상호작용은 각 이슈가 이 폴더에 항목을 더합니다.
+- `<항목>`은 `tools/benchmark/items/`의 파일 이름입니다. 지금은 `overhead`(아래 "재는 코드의 비용"), `size`(위 "배포 크기"), `loading`(위 "로딩")입니다. 렌더링과 상호작용은 각 이슈가 이 폴더에 항목을 더합니다.
 - 명령은 두 확인 페이지를 `target/benchmark/`에 배포 빌드하고, 엔진마다 서버를 띄우고, ego lite에서 조건마다 두 엔진을 번갈아 `--trials`번(주지 않으면 20번) 잽니다. 끝나면 원자료의 경로를 찍습니다.
 - 원자료의 이름은 `<항목>-<YYYY-MM-DD>.json`이고 날짜는 UTC입니다. 같은 날 다시 재면 앞의 파일을 두고 `-2`, `-3`을 붙인 새 파일을 씁니다.
 - 원자료를 쓰기 전에 모든 페이지에서 창 크기, 픽셀 비율, 교차 출처 격리, 브라우저가 같은지, 두 엔진의 canvas 크기가 같은지 확인합니다. 하나라도 어긋나면 쓰지 않고 멈춥니다.
@@ -204,7 +217,7 @@ pnpm benchmark <항목> [--trials N]
 
 브라우저 없이 빌드 결과만 재는 항목은 `conditions`, `env`(원자료에 꼭 있어야 할 환경 필드), `environment()`(그 항목이 더하는 환경), `measureBuilds(out)`를 내보냅니다. 도구는 `measureBuilds`에 빌드할 폴더를 주고, 돌려받은 runs를 원자료로 씁니다. 이 항목에 `--trials`를 주면 멈춥니다. `trials`는 1입니다. 크기는 같은 커밋에서 늘 같기 때문입니다.
 
-페이지를 재는 항목은 `conditions`와 `measure(page)`를 내보내는 모듈입니다. 도구는 페이지를 열고 엔진이 canvas에 블록을 처음 그릴 때까지 기다린 뒤 `measure`를 부릅니다. `measure`는 ego-browser의 Page를 받아 `values`를 돌려줍니다. 재는 코드가 남긴 기록은 페이지의 `window.__benchmark`에 있습니다.
+페이지를 재는 항목은 `conditions`와 `measure(page)`를 내보내는 모듈입니다. 조건에는 `cache`(기본 켬), `network`(기본 늦추지 않음), `cpu`(기본 1), `warmups`(재기 전에 같은 페이지를 연 횟수, 기본 0)를 둘 수 있습니다. 도구는 조건대로 브라우저를 맞추고 페이지를 열고 엔진이 canvas에 블록을 처음 그릴 때까지 기다린 뒤 `measure`를 부릅니다. `measure`는 ego-browser의 Page를 받아 `values`를 돌려줍니다. 재는 코드가 남긴 기록은 페이지의 `window.__benchmark`에 있습니다.
 
 | `window.__benchmark`의 | 담는 것 |
 |---|---|
@@ -213,10 +226,10 @@ pnpm benchmark <항목> [--trials N]
 | `frames` | `requestAnimationFrame` 콜백마다 `{ time, start, end }`. `time`은 브라우저가 콜백에 준 시각 |
 | `inputs` | capture 단계의 입력 이벤트마다 `{ type, at }`. `at`은 `timeStamp` |
 | `tips` | `#tip`에 `shown`이 붙은 시각 |
+| `wasm` | wasm을 띄우는 호출마다 `{ method, start, end }` |
 | `bare` | 감싸기 전의 함수. 재는 코드 자신의 비용을 잴 때 씀 |
 
 - 브라우저의 버전은 ego lite가 CDP의 `Browser.getVersion`을 받지 않아 페이지의 `navigator.userAgentData`에서 읽습니다.
-- 서버는 캐시 헤더를 보내지 않습니다. "다시 열기"(#231)에 캐시 헤더가 필요하면 그 이슈가 정합니다.
 
 ### 재는 코드의 비용
 

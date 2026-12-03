@@ -41,7 +41,12 @@ function page() {
       this.options = options;
     }
   }
+  /** Each instantiation waits until the test resolves it. */
+  const instantiations = [];
+  const instantiate = (method) => (source) =>
+    new Promise((resolve) => instantiations.push({ method, source, resolve }));
   const sandbox = {
+    WebAssembly: { instantiateStreaming: instantiate('instantiateStreaming'), instantiate: instantiate('instantiate') },
     HTMLCanvasElement,
     WebGL2RenderingContext,
     MutationObserver,
@@ -66,6 +71,7 @@ function page() {
     },
     listeners,
     observers,
+    instantiations,
   };
 }
 
@@ -218,3 +224,18 @@ test('the functions as they were before wrapping stay reachable and mark nothing
   assert.deepEqual(plain(marks.draws), []);
   assert.equal(typeof marks.bare.getContext, 'function');
 });
+
+for (const method of ['instantiateStreaming', 'instantiate']) {
+  test(`WebAssembly.${method} is marked from its call until it resolves, and gives back what it resolved to`, async () => {
+    const { clock, marks, window, instantiations } = page();
+
+    clock.now = 40;
+    const made = window.WebAssembly[method]('module');
+    clock.now = 52.5;
+    instantiations[0].resolve('instance');
+
+    assert.equal(await made, 'instance');
+    assert.equal(instantiations[0].source, 'module');
+    assert.deepEqual(plain(marks.wasm), [{ method, start: 40, end: 52.5 }]);
+  });
+}

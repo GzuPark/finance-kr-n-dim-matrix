@@ -6,7 +6,7 @@
   const glProto = WebGL2RenderingContext.prototype;
   const DRAWS = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'];
   const INPUTS = ['pointerdown', 'pointerup', 'click', 'input', 'change', 'pointermove'];
-  const marks = { contexts: [], draws: [], frames: [], inputs: [], tips: [], bare: {} };
+  const marks = { contexts: [], draws: [], frames: [], inputs: [], tips: [], wasm: [], bare: {} };
   window.__benchmark = marks;
 
   // A context draws to its canvas until a non-null framebuffer is bound for drawing.
@@ -19,6 +19,18 @@
     if (kind === 'webgl2') marks.contexts.push(now());
     return getContext.call(this, kind, ...rest);
   };
+
+  for (const method of ['instantiateStreaming', 'instantiate']) {
+    const instantiate = WebAssembly[method];
+    marks.bare[method] = instantiate;
+    WebAssembly[method] = async (...args) => {
+      const mark = { method, start: now(), end: undefined };
+      marks.wasm.push(mark);
+      const made = await instantiate.apply(WebAssembly, args);
+      mark.end = now();
+      return made;
+    };
+  }
 
   const bindFramebuffer = glProto.bindFramebuffer;
   marks.bare.bindFramebuffer = bindFramebuffer;
